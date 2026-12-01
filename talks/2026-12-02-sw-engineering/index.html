@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>archi-board로 배운 소프트웨어 공학</title>
+<meta name="description" content="AITool기반소프트웨어공학 2026-12-02 발표 · 8분 · 수업 3 ~ 9강을 archi-board에 써 본 것">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="assets/base.css">
+<style>
+/* 결: PELOVA v2 — 바탕 #f2f3f8 · 흰 카드 + 1px #e2e5ee · 강조 파랑 #2B6BF3 하나 · 다크 #0f1218 + 격자. 로고 · 마스코트 없음
+   장마다 제목 한 줄 + 그림 하나. 그림자 · 그러데이션 면 · 머리말(eyebrow) 없음 */
+:root{
+  --bg:#f2f3f8; --card:#ffffff; --line:#e2e5ee;
+  --ink:#14171f; --ink2:#354153; --ink3:#5b6577;
+  --accent:#2B6BF3; --accent-text:#1f55d0; --accent-soft:#e8effe; --accent-ink:#ffffff;
+  --dark:#0f1218; --dark-card:#171b23; --dark-line:#262c38; --dark-ink:#f2f3f8; --dark-ink2:#aab2c3;
+  --text-1:var(--ink); --text-2:var(--ink2); --text-3:var(--ink3);
+  --font-sans:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --font-display:var(--font-sans);
+  --font-mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace; /* taste-skill-ignore: mono는 보드 창 id · 파일 경로 같은 식별자에만 */
+}
+html,body{background:var(--bg)}
+body{font-family:var(--font-sans);color:var(--ink);word-break:keep-all;overflow-wrap:break-word;letter-spacing:0}
+::selection{background:var(--accent);color:#fff}
+
+/* 장 틀: 위 제목 한 줄 · 가운데 그림 · 아래 꼬리 */
+.slide{padding:88px 120px 96px;justify-content:flex-start;background:var(--bg)}
+.slide h2{font-size:64px;line-height:1.15;font-weight:600;letter-spacing:-.025em;margin:0;color:var(--ink)}
+.slide .lead{font-size:30px;line-height:1.45;color:var(--ink2);margin:16px 0 0;font-weight:400}
+.fig{flex:1;min-height:0;margin-top:48px;display:flex;gap:32px;align-items:stretch}
+.foot{position:absolute;left:120px;right:120px;bottom:36px;display:flex;justify-content:space-between;font-size:20px;color:var(--ink3)}
+.foot b{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 보드 창 틀: 흰 카드 + 1px 선, 머리 줄에 창 이름과 보드 id(서명) */
+.win{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;min-height:0;min-width:0}
+.win .hd{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:4px 8px 12px}
+.win .hd span{font-size:24px;font-weight:600;color:var(--ink)}
+.win .hd code{font-size:20px;color:var(--accent-text);background:var(--accent-soft);padding:4px 10px;border-radius:6px}
+.win .im{flex:1;min-height:0;border-radius:8px;overflow:hidden;background:var(--bg);display:flex;align-items:center;justify-content:center}
+.win .im img{width:100%;height:100%;object-fit:contain}
+.win .im.top img{object-fit:cover;object-position:top center}
+
+/* 다크 장: 무한 캔버스 격자 */
+.slide.dark{background-color:var(--dark);color:var(--dark-ink);
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px); /* taste-skill-ignore: 다크 히어로 격자 = 주인이 고정한 PELOVA v2 결(무한 캔버스) */
+  background-size:48px 48px}
+.slide.dark h1,.slide.dark h2{color:var(--dark-ink)}
+.slide.dark .lead{color:var(--dark-ink2)}
+.slide.dark .foot{color:var(--dark-ink2)}
+.slide.dark .win{background:var(--dark-card);border-color:var(--dark-line)}
+.slide.dark .win .hd span{color:var(--dark-ink)}
+.slide.dark .win .hd code{background:rgba(43,107,243,.18);color:#8fb0ff}
+.slide.dark .win .im{background:#0b0e13}
+
+/* 1 표지 */
+.cover{display:grid;grid-template-columns:880px 1fr;gap:64px;align-items:center;flex:1}
+.cover h1{font-size:80px;line-height:1.12;font-weight:600;letter-spacing:-.03em;margin:0}
+.cover .lead{margin-top:32px}
+.cover .who{margin-top:64px;font-size:26px;color:var(--dark-ink2)}
+.cover .who b{color:var(--dark-ink);font-weight:600}
+.cover .win{height:620px}
+
+/* 2 출발점: 다섯 그림 → 보드 한 장 */
+.start{display:grid;grid-template-columns:1fr 120px 520px;align-items:center;gap:0;flex:1}
+.five{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.five div{background:var(--card);border:1px solid var(--line);border-radius:16px;height:320px;padding:24px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.five b{font-size:34px;font-weight:600;line-height:1.3}
+.five span{font-size:22px;color:var(--ink3)}
+.change{margin-top:32px;background:var(--accent-soft);border:1px solid #c9d8fb;border-radius:16px;padding:24px 28px;font-size:28px;line-height:1.45;color:var(--ink)}
+.change b{color:var(--accent-text);font-weight:600}
+.arrow{font-size:64px;color:var(--accent);text-align:center;line-height:1}
+.one{background:var(--card);border:2px solid var(--accent);border-radius:16px;padding:40px 36px;height:100%;max-height:520px;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.one b{font-size:44px;font-weight:600;line-height:1.2}
+.one p{margin:0;font-size:26px;line-height:1.5;color:var(--ink2)}
+.one code{font-size:24px;color:var(--accent-text)}
+
+/* 3 배움 지도: 표 */
+.map{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;font-size:28px}
+.map th{text-align:left;font-weight:600;font-size:22px;color:var(--ink3);padding:20px 28px;border-bottom:1px solid var(--line);background:#fafbfd}
+.map td{padding:0 28px;height:84px;border-bottom:1px solid var(--line);color:var(--ink2)}
+.map tr:last-child td{border-bottom:0}
+.map td:first-child{color:var(--accent-text);font-weight:600;width:120px;font-variant-numeric:tabular-nums}
+.map td:nth-child(2){color:var(--ink);font-weight:600;width:300px}
+.map td:nth-child(3){width:420px}
+.map td:nth-child(4){color:var(--ink)}
+.map code{font-size:22px;color:var(--accent-text);background:var(--accent-soft);padding:4px 10px;border-radius:6px;margin-left:12px;white-space:nowrap}
+
+/* 5 두 창 나란히 */
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:32px;flex:1;min-height:0}
+
+/* 8 보드 → 문서 */
+.pipe{display:grid;grid-template-columns:720px 1fr;gap:48px;flex:1;min-height:0}
+.steps{display:flex;flex-direction:column;justify-content:center;gap:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px 28px}
+.box b{display:block;font-size:30px;font-weight:600;line-height:1.3}
+.box p{margin:8px 0 0;font-size:24px;color:var(--ink2);line-height:1.45}
+.box code{font-size:24px;color:var(--accent-text)}
+.box.key{border:2px solid var(--accent)}
+.down{font-size:40px;color:var(--accent);text-align:center;line-height:1;padding:12px 0}
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.docs .box b{font-size:28px}
+.docs .n{font-size:56px;font-weight:600;color:var(--accent);line-height:1.1;font-variant-numeric:tabular-nums;display:block;margin-top:8px}
+.docs .n small{font-size:24px;color:var(--ink2);font-weight:400;margin-left:6px}
+
+/* 9 시연 */
+.demo{display:grid;grid-template-columns:1fr 600px;gap:48px;flex:1;min-height:0}
+.demo .win{min-height:0}
+.route{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:16px;justify-content:center;counter-reset:r}
+.route li{counter-increment:r;background:var(--dark-card);border:1px solid var(--dark-line);border-radius:16px;padding:24px 28px 24px 92px;position:relative;font-size:28px;line-height:1.4;color:var(--dark-ink)}
+.route li::before{content:counter(r);position:absolute;left:28px;top:22px;width:44px;height:44px;border-radius:22px;background:var(--accent);color:#fff;font-size:24px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.route li span{display:block;font-size:22px;color:var(--dark-ink2);margin-top:4px}
+.url{margin-top:24px;font-size:30px;font-weight:600;color:#8fb0ff}
+.url small{display:block;font-size:22px;font-weight:400;color:var(--dark-ink2);margin-top:6px}
+
+/* 10 정리 */
+.learn{display:grid;grid-template-columns:1fr 64px 1fr 64px 1fr;align-items:stretch;flex:1;max-height:520px}
+.learn .box{display:flex;flex-direction:column;justify-content:center;padding:40px 36px}
+.learn .box b{font-size:40px}
+.learn .box p{font-size:26px;margin-top:16px}
+.learn .to{display:flex;align-items:center;justify-content:center;font-size:44px;color:var(--accent)}
+.end{margin-top:40px;display:flex;justify-content:space-between;align-items:baseline;font-size:28px;color:var(--ink2)}
+.end b{color:var(--ink);font-weight:600}
+.end a{color:var(--accent-text);font-weight:600}
+
+/* 인쇄: 한 장 = PDF 한 쪽 (1920x1080) */
+@page{size:1920px 1080px;margin:0}
+@media print{
+  html,body{background:#fff}
+  .deck .slide{width:1920px!important;height:1080px!important;max-height:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body data-fit="fill">
+<div class="deck">
+
+<!-- 1 표지 (다크) -->
+<section class="slide dark" data-title="표지">
+  <div class="cover">
+    <div>
+      <h1>archi-board를 만들며<br>배운 소프트웨어 공학</h1>
+      <p class="lead">수업 3 ~ 9강을 내 프로젝트에 직접 써 본 8분</p>
+      <p class="who"><b>이재엽</b> · AITool기반소프트웨어공학 · 2026. 12. 2</p>
+    </div>
+    <div class="win">
+      <div class="hd"><span>archi-board가 자기 저장소를 그린 보드</span><code>v_arch</code></div>
+      <div class="im top"><img src="img/board.png" alt="archi-board 보드 첫 화면: 유저층 · UI · 기능 · 인프라 네 층 한 장 그림"></div>
+    </div>
+  </div>
+  <div class="foot"><span>github.com/gamercross/archi-board</span><b>1 / 10</b></div>
+  <div class="notes">안녕하세요, 이재엽입니다. 오늘은 archi-board를 만들면서 수업 3강부터 9강까지 배운 것을 제 프로젝트에 어떻게 썼는지 8분 동안 말씀드리겠습니다.</div>
+</section>
+
+<!-- 2 출발점 -->
+<section class="slide" data-title="출발점">
+  <h2>배운 그림 다섯 장이 내 프로젝트에선 따로 놀았다</h2>
+  <div class="fig">
+    <div class="start">
+      <div>
+        <div class="five">
+          <div><b>유스케이스</b><span>4강</span></div>
+          <div><b>클래스</b><span>5강</span></div>
+          <div><b>순서</b><span>6강</span></div>
+          <div><b>3계층</b><span>7강</span></div>
+          <div><b>ERD</b><span>8강</span></div>
+        </div>
+        <p class="change">요구 하나가 바뀌면 <b>다섯 장을 다시</b> 그려야 했고, 그림끼리 어긋나고, 코드와도 따로 놀았다</p>
+      </div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="one">
+        <b>코드를 읽어<br>보드 한 장으로</b>
+        <p>그림은 모두 내용 파일 <code>board-data.js</code> 하나에서 나온다</p>
+        <p>첫 커밋 10월 23일 · 엔진 1.6까지</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>archi-board를 만들며 배운 소프트웨어 공학</span><b>2 / 10</b></div>
+  <div class="notes">출발점은 막힘이었습니다. 수업에서 유스케이스, 클래스, 순서 다이어그램, 3계층, ERD를 배우고 제 프로젝트에 그려 봤습니다. 그런데 요구가 하나 바뀌면 다섯 장을 다 다시 그려야 했고, 그림끼리 어긋났고, 코드와도 따로 놀았습니다. 그래서 손으로 그리지 않고, AI가 코드를 읽어 보드 한 장으로 그리게 했습니다. 그게 archi-board입니다.</div>
+</section>
+
+<!-- 3 배움 지도 -->
+<section class="slide" data-title="배움 지도">
+  <h2>수업 3 ~ 9강이 보드의 창 하나씩이 됐다</h2>
+  <div class="fig" style="display:block">
+    <table class="map">
+      <thead><tr><th>강</th><th>배운 것</th><th>수업 그림</th><th>보드에서 · 창 id</th></tr></thead>
+      <tbody>
+        <tr><td>3강</td><td>요구분석</td><td>기능 · 비기능 요구</td><td>요구 상자 · 바뀌면 다시 볼 곳<code>v_course_req</code></td></tr>
+        <tr><td>4강</td><td>기능적 모델</td><td>유스케이스</td><td>누가 와서 무엇을 하나<code>v_usecase</code></td></tr>
+        <tr><td>5강</td><td>정적 모델링</td><td>클래스 · CRC 카드</td><td>무엇이 어디에 있나 · 객체 지도<code>v_place</code></td></tr>
+        <tr><td>6강</td><td>동적 모델링</td><td>순서 · 모델 검증</td><td>만들기 · 고치기 순서도 · check.mjs<code>v_proc</code></td></tr>
+        <tr><td>7강</td><td>아키텍처</td><td>계층 · 느슨한 결합</td><td>네 층 한눈에 · 엔진과 데이터 분리<code>v_arch</code></td></tr>
+        <tr><td>8강</td><td>데이터 설계</td><td>저장소 · ERD</td><td>내용 파일 하나가 어디로 가나<code>v_dataflow</code></td></tr>
+        <tr><td>9강</td><td>UI 설계</td><td>가시성 · 피드백</td><td>앞면 · 뒷면 · 읽는 법<code>v_method</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>강의안 목차 · archi-board README와 board-data.js 창 이름 기준</span><b>3 / 10</b></div>
+  <div class="notes">이 표가 오늘의 지도입니다. 3강 요구분석은 요구 상자로, 4강 유스케이스는 유즈케이스 창으로, 5강 클래스는 구성 그림과 객체 지도로, 6강 순서 다이어그램은 순서도와 점검 스크립트로 갔습니다. 7강 계층은 엔진과 데이터를 나눈 구조로, 8강은 데이터 흐름으로, 9강은 앞면과 뒷면으로 이어졌습니다. 오른쪽 이름은 보드에서 그 창을 여는 열쇠입니다.</div>
+</section>
+
+<!-- 4 3·4강 -->
+<section class="slide" data-title="요구 · 유스케이스">
+  <h2>요구는 기능 목록보다 먼저 "누가 무엇을 하려나"였다</h2>
+  <div class="fig">
+    <div class="win" style="flex:1">
+      <div class="hd"><span>누가 와서 무엇을 하나 · 3강 요구분석 + 4강 유스케이스</span><code>v_usecase</code></div>
+      <div class="im"><img src="img/usecase.png" alt="유즈케이스 창: 처음 보는 사람 · 평가자 · 새 팀원 · 만드는 사람이 각자 하고 싶은 일과 여는 칸, 아래에 순서도 둘"></div>
+    </div>
+  </div>
+  <div class="foot"><span>보드 앞면 · 동적 그림 · 12/1 더함 (PR #26)</span><b>4 / 10</b></div>
+  <div class="notes">처음에는 부품을 전부 그리면 된다고 생각했는데, 처음 보는 사람은 그 그림을 읽지 못했습니다. 그래서 3강에서 배운 대로, 누가 와서 무엇을 원하는지부터 다시 정했습니다. 처음 보는 사람, 평가자, 새 팀원, 만드는 사람, 넷이 각자 여는 칸이 다릅니다. 아래 순서도는 4강 유스케이스를 차례로 풀어 쓴 것입니다.</div>
+</section>
+
+<!-- 5 5·6강 -->
+<section class="slide" data-title="정적 · 동적">
+  <h2>구조와 차례는 다른 그림이어야 했다</h2>
+  <div class="fig">
+    <div class="pair">
+      <div class="win">
+        <div class="hd"><span>정적 · 무엇이 어디에 있나 (5강)</span><code>v_place</code></div>
+        <div class="im"><img src="img/place.png" alt="정적 그림: 쓰는 사람 · 내 컴퓨터 · 관리자 · 공개 저장소 · 공개 주소 층에 놓인 부품"></div>
+      </div>
+      <div class="win">
+        <div class="hd"><span>동적 · 만들기 · 고치기 순서도 (6강)</span><code>v_proc</code></div>
+        <div class="im"><img src="img/proc.png" alt="동적 그림: 만들기 · 고치기 · 꺼내기 절차와 판단 · 금지 칸"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>점검 스크립트 check.mjs가 없는 id · 근거 빠짐을 잡는다 (6강 모델 검증)</span><b>5 / 10</b></div>
+  <div class="notes">5강과 6강에서 정적 모델과 동적 모델을 따로 배운 이유를 직접 겪었습니다. 부품 그림 위에 화살표로 차례까지 그렸더니 선이 엉켰습니다. 그래서 왼쪽은 무엇이 어디에 있는지만, 오른쪽은 어떤 차례로 도는지만 그립니다. 6강의 모델 검증은 check.mjs가 맡아서, 없는 id나 근거 빠진 상자를 잡아 줍니다.</div>
+</section>
+
+<!-- 6 7·8강 -->
+<section class="slide" data-title="아키텍처 · 데이터">
+  <h2>코드는 읽기만, 쓰는 곳은 내용 파일 하나</h2>
+  <div class="fig">
+    <div class="win" style="flex:1">
+      <div class="hd"><span>데이터 흐름 · 내용 파일 하나가 어디로 가나 (7 · 8강)</span><code>v_dataflow</code></div>
+      <div class="im"><img src="img/dataflow.png" alt="데이터 흐름: 프로젝트 코드와 문서는 읽기만, Claude 스킬이 board-data.js 하나에 쓰고, 공용 엔진이 그것을 읽어 보드 화면을 그린다"></div>
+    </div>
+  </div>
+  <div class="foot"><span>엔진 engine/v1 과 내용 board-data.js 를 나눔 · v1 안에서는 칸을 더하기만</span><b>6 / 10</b></div>
+  <div class="notes">7강의 계층과 느슨한 결합은 엔진과 데이터를 나누는 것으로 썼습니다. 그림을 그리는 엔진은 공용 주소 한 곳, 내용은 board-data.js 한 파일입니다. 8강 데이터 설계처럼 데이터가 어디에 놓이고 누가 쓰고 읽는지를 그려 보니, 코드는 읽기만 하고 쓰는 곳은 내용 파일 하나뿐이라는 게 한눈에 보입니다. 그래서 고칠 곳도 한 곳입니다.</div>
+</section>
+
+<!-- 7 9강 + 과목 요구 -->
+<section class="slide" data-title="과목 요구 대응표">
+  <h2>평가자는 과목 요구를 보드 칸에서 바로 찾는다</h2>
+  <div class="fig">
+    <div class="win" style="flex:1">
+      <div class="hd"><span>분석서 항목에 답하는 칸 · 9강 가시성</span><code>v_course_req</code></div>
+      <div class="im"><img src="img/course_req.png" alt="과목 요구 대응표: 요구사항 분석서 항목마다 그 항목에 답하는 보드 칸이 이룬다 선으로 이어짐"></div>
+    </div>
+  </div>
+  <div class="foot"><span>보드 위 띠 "과목 요구" 단추 · 계획서 대응표 v_course_plan 도 같은 꼴 (PR #26)</span><b>7 / 10</b></div>
+  <div class="notes">9강에서 좋은 UI는 보이게 하는 것이라고 배웠습니다. 그래서 평가하시는 분이 과목 요구를 보드에서 바로 찾게 했습니다. 왼쪽이 요구사항 분석서 항목, 오른쪽이 그 항목에 답하는 보드 칸입니다. 답할 칸이 없으면 숨기지 않고 아직이라고 남깁니다.</div>
+</section>
+
+<!-- 8 보드 → 계획서 · 분석서 -->
+<section class="slide" data-title="계획서 · 분석서">
+  <h2>보드 한 장에서 과목 양식 계획서 · 분석서가 나온다</h2>
+  <div class="fig">
+    <div class="pipe">
+      <div class="steps">
+        <div class="box"><b>보드 내용 파일 하나</b><p><code>docs/board/board-data.js</code></p></div>
+        <div class="down" aria-hidden="true">↓</div>
+        <div class="box key"><b>plan.mjs --shots --html</b><p>항목 차례대로 쓰고, 그림 자리에 창 사진을 넣는다 (PR #27 · #28)</p></div>
+        <div class="down" aria-hidden="true">↓</div>
+        <div class="docs">
+          <div class="box"><b>프로젝트 관리 계획서</b><span class="n">11<small>곳 그림</small></span></div>
+          <div class="box"><b>요구사항 분석서</b><span class="n">4<small>곳 그림</small></span></div>
+        </div>
+      </div>
+      <div class="win">
+        <div class="hd"><span>뽑힌 계획서 · 2.1 개발 절차 모형</span><code>docs/board/plan/</code></div>
+        <div class="im top"><img src="img/plan_page.png" alt="plan.mjs로 뽑은 프로젝트 관리 계획서 쪽: 2.1 개발 절차 모형 글과 보드 창 사진(그림 2)"></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다 · 사람이 채운다</span><b>8 / 10</b></div>
+  <div class="notes">오늘 더한 것입니다. 보드가 이미 요구, 구조, 차례, 데이터를 다 알고 있으니, 과목 양식 문서도 보드에서 뽑게 했습니다. plan.mjs 한 번이면 프로젝트 관리 계획서와 요구사항 분석서 초안이 항목 차례대로 나오고, 그림 자리 열다섯 곳에 보드 창 사진이 저절로 들어갑니다. 보드에 없는 칸은 지어내지 않고 아직으로 남깁니다.</div>
+</section>
+
+<!-- 9 시연 (다크) -->
+<section class="slide dark" data-title="보드 시연">
+  <h2>보드를 직접 열어 봅니다</h2>
+  <div class="fig">
+    <div class="demo">
+      <div class="win">
+        <div class="hd"><span>공개 보드</span><code>index.html</code></div>
+        <div class="im top"><img src="img/board.png" alt="공개 보드 화면"></div>
+      </div>
+      <div style="display:flex;flex-direction:column;justify-content:center">
+        <ol class="route">
+          <li>처음 보는 사람으로 열기<span>네 층 한 장 그림</span></li>
+          <li>위 띠 "과목 요구" 누르기<span>분석서 항목 ↔ 보드 칸</span></li>
+          <li>상자 하나 누르기<span>근거 · 코드 위치 · 바뀌면 볼 곳</span></li>
+        </ol>
+        <p class="url">gamercross.github.io/archi-board<small>시연 약 50초 · 안 열리면 이 화면으로 설명</small></p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>시연</span><b>9 / 10</b></div>
+  <div class="notes">이제 실제 보드를 잠깐 보여 드리겠습니다. (보드 열기 → 처음 보는 사람 → 과목 요구 단추 → 상자 하나 눌러 근거 보기, 약 50초) 상자마다 근거와 코드 위치가 붙어 있어서, AI가 그린 것도 바로 확인할 수 있습니다.</div>
+</section>
+
+<!-- 10 정리 -->
+<section class="slide" data-title="정리">
+  <h2>그림은 외울 것이 아니라 함께 바뀌는 한 장이었다</h2>
+  <div class="fig" style="flex-direction:column;gap:0">
+    <div class="learn">
+      <div class="box"><b>요구부터</b><p>누가 무엇을 하려는지 정해야 그림이 읽힌다</p></div>
+      <div class="to" aria-hidden="true">→</div>
+      <div class="box"><b>나눠 그리기</b><p>구조와 차례, 엔진과 데이터를 나누면 고칠 곳이 하나</p></div>
+      <div class="to" aria-hidden="true">→</div>
+      <div class="box key"><b>확인할 수 있게</b><p>근거 · 점검 · [아직] 칸으로, AI가 그린 것도 믿을 수 있다</p></div>
+    </div>
+    <div class="end"><span><b>질문 받겠습니다</b> · 이재엽</span><a href="https://github.com/gamercross/archi-board">github.com/gamercross/archi-board</a></div>
+  </div>
+  <div class="foot"><span>archi-board를 만들며 배운 소프트웨어 공학</span><b>10 / 10</b></div>
+  <div class="notes">정리하겠습니다. 첫째, 요구부터 정해야 그림이 읽힙니다. 둘째, 구조와 차례, 엔진과 데이터를 나누면 고칠 곳이 하나가 됩니다. 셋째, 근거와 점검이 붙어 있어야 AI가 그린 것도 믿을 수 있습니다. 수업 그림은 외울 것이 아니라 함께 바뀌는 한 장이었습니다. 감사합니다. 질문 받겠습니다.</div>
+</section>
+
+</div>
+<script src="assets/runtime.js"></script>
+</body>
+</html>
