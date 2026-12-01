@@ -518,7 +518,7 @@ window.BOARD = {
     {f: 'v_dataflow', id: 'df_data', t: 'dobject', n: '보드 내용 파일', sub: 'board-data.js · 쓰는 곳은 여기 하나', s: 'done', row: 6, col: 0, span: 2, see: 'do_bdata'},
     {f: 'v_dataflow', id: 'df_single', t: 'dobject', n: '묶은 한 파일', sub: '엔진까지 넣은 html', s: 'done', row: 6, col: 2, see: 'art_single'},
     {f: 'v_dataflow', id: 'df_pref', t: 'dobject', n: '보기 기억', sub: '고른 쪽을 이 브라우저에만 남긴다', s: 'done', row: 7, col: 4},
-    {f: 'v_dataflow', id: 'df_out', t: 'dobject', n: '내보낸 파일', sub: '그림 · 교환 파일 · 계획서 초안', d: '계획서 초안에서 보드에 없는 칸은 "아직"으로 남는다.', s: 'done', row: 6, col: 4, ch: '12/1 · 계획서 · 분석서 초안이 더해짐'},
+    {f: 'v_dataflow', id: 'df_out', t: 'dobject', n: '내보낸 파일', sub: '그림 · 교환 파일 · 계획서 초안', d: '계획서 초안에는 창 사진이 들어가고, 보드에 없는 칸은 "아직"으로 남는다.', s: 'done', row: 6, col: 4, ch: '12/1 · 계획서 · 분석서 초안과 창 사진이 더해짐'},
     {f: 'v_dataflow', id: 'df_art', t: 'aiface', n: '아티팩트 보드', sub: '메모는 거기 db에만 남는다', s: 'done', row: 7, col: 2, see: 'art_single'},
     {f: 'v_dataflow', id: 'df_screen', t: 'aiface', n: '보드 화면', sub: '앞면 · 뒷면', s: 'done', row: 7, col: 3, see: 'ac_canvas'},
 
@@ -1279,7 +1279,7 @@ window.BOARD = {
           'reading-code.md로 부품 → 오가는 길 → 데이터 → 판단 값 순서의 역공학 규칙을 안내한다',
           'data-format.md로 9종 레이아웃과 ArchiMate 3 요소·관계·인사이트 스키마를 정의한다'
         ],
-        api: ['새로 만들 때 7단계 절차', '고칠 때 증분 업데이트 절차', '단일 파일 묶기/꺼내기 절차', '계획서 뽑기 절차 — 보드에서 계획서 · 분석서 초안'],
+        api: ['새로 만들 때 7단계 절차', '고칠 때 증분 업데이트 절차', '단일 파일 묶기/꺼내기 절차', '계획서 뽑기 절차 — 보드에서 계획서 · 분석서 초안(창 사진 포함)'],
         rules: ['앞면 없이 뒷면만 있는 보드를 고칠 때는 앞면 두 장을 먼저 더하자고 제안한다', '계획서를 뽑을 때 보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다'],
         files: [
           'skills/archi-board/SKILL.md',
@@ -1287,7 +1287,8 @@ window.BOARD = {
           'skills/archi-board/references/reading-code.md',
           'skills/archi-board/references/data-format.md',
           'skills/archi-board/references/plan.md',
-          'skills/archi-board/scripts/plan.mjs'
+          'skills/archi-board/scripts/plan.mjs',
+          'skills/archi-board/scripts/shots.mjs'
         ]
       },
       ac_check: {

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // archi-board 계획서 뽑기 — board-data.js를 읽어 프로젝트 관리 계획서 · 요구사항 분석서 초안(마크다운)을 쓴다. 브라우저 없이 돈다.
-// 쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--date 2026-12-06] [--bare]
+// 쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 2026-12-06] [--bare]
 //   --plan  프로젝트 관리 계획서 (서론 · 개발 계획 · 팀 · 품질 · 환경 · 산출물 · 리스크)
 //   --req   요구사항 분석서 (행위자 · 유즈케이스 · 정적 · CRC · 동적 · 인터페이스 · 제약 · 추적표)
 //   --date  문서 머리에 적을 날짜. 없으면 [아직]으로 둔다 — 같은 보드면 늘 같은 글이 나온다.
 //   --bare  "보드: …" 줄(어느 칸에서 읽었나)을 뺀다.
+//   --html  마크다운 옆에 같은 이름의 .html(A4 인쇄용)도 쓴다 — 브라우저로 열어 PDF로 인쇄한다.
+//   --shots 창 사진 폴더(<창 id>.png — shots.mjs가 찍는다). 사진이 있는 창은 [그림] 줄 대신 그림으로 들어간다.
 // 보드에 없는 칸은 지어내지 않고 **[아직]**으로 남긴다. 남은 칸은 문서 끝과 터미널에 모아 보여 준다. 규칙: references/plan.md
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [dataFile, ...rest] = process.argv.slice(2);
 const opt = k => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
-const outPlan = opt('--plan'), outReq = opt('--req'), date = opt('--date'), bare = rest.includes('--bare');
-if (!dataFile || dataFile.startsWith('--') || (!outPlan && !outReq)) { console.error('쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--date 날짜] [--bare]'); process.exit(2); }
+const outPlan = opt('--plan'), outReq = opt('--req'), date = opt('--date'), bare = rest.includes('--bare'), shots = opt('--shots'), html = rest.includes('--html');
+if (!dataFile || dataFile.startsWith('--') || (!outPlan && !outReq)) { console.error('쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 날짜] [--bare]'); process.exit(2); }
 
 // 엔진의 종류 표를 그대로 읽는다 — 표가 바뀌어도 이 파일을 고치지 않게 (check.mjs와 같은 길)
 const eng = fs.readFileSync(opt('--engine') || path.resolve(here, '../../../engine/v1/board.js'), 'utf8');
@@ -68,10 +70,13 @@ const frameOf = id => frame(id) || (byId[id] && frame(byId[id].f)) || (objs[id] 
 const cell = v => String(v == null || v === '' ? '—' : v).replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 const table = (head, rows) => rows.length ? ['| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|', ...rows.map(r => '| ' + r.map(cell).join(' | ') + ' |'), ''] : [];
 const YET = '**[아직]**';
-function mkDoc(kind, docName) {
-  const out = [], left = [], pics = []; let cur = '', skip = false;
+// 창 사진 — --shots 폴더에 <창 id>.png(webp · jpg)가 있으면 그 그림을 문서에 넣는다. 길은 문서가 놓이는 폴더에서 본 길로 쓴다
+const shotOf = id => shots ? ['png', 'webp', 'jpg', 'jpeg'].map(x => path.join(shots, `${id}.${x}`)).find(p => fs.existsSync(p)) : null;
+function mkDoc(kind, docName, outFile) {
+  const out = [], left = [], pics = []; let cur = '', skip = false, figs = 0;
+  const relTo = p => encodeURI(path.relative(path.dirname(path.resolve(outFile)), path.resolve(p)).split(path.sep).join('/'));
   const D = {
-    kind, out, left, pics,
+    kind, out, left, pics, figs: () => figs,
     look(no) { const m = course[kind]; for (let p = String(no).split('.'); p.length; p.pop()) if (m[p.join('.')]) return m[p.join('.')]; return null; },   // 그 항목, 없으면 윗항목
     seeFrame(no) { const c = D.look(no), a = c && c.ans.find(x => x.see); return a ? frameOf(a.see) : null; },
     h(no, title) {
@@ -85,7 +90,13 @@ function mkDoc(kind, docName) {
     },
     p(...lines) { if (!skip) out.push(...lines.flat()); },
     yet(what) { if (skip) return ''; left.push([cur, what]); return `${YET} ${what}`; },
-    pic(f, what) { if (!f || skip) return; if (!pics.some(p => p[0] === cur && p[1] === f.title)) pics.push([cur, f.title]); out.push(`**[그림]** 보드의 「${f.title}」 창${what ? ` (${what})` : ''} — 찍어서 여기에 붙인다.`, ''); },
+    pic(f, what) {
+      if (!f || skip) return;
+      const img = shotOf(f.id);
+      if (img) { figs++; out.push(`![${f.title}](${relTo(img)})`, '', `*그림 ${figs}. 보드의 「${f.title}」 창${what ? ` — ${what}` : ''}*`, ''); return; }
+      if (!pics.some(p => p[0] === cur && p[1] === f.title)) pics.push([cur, f.title, f.id]);
+      out.push(`**[그림]** 보드의 「${f.title}」 창${what ? ` (${what})` : ''} — 찍어서 여기에 붙인다.`, '');
+    },
     head() {
       out.push(`# ${B.title || 'archi-board'} — ${docName}`, '',
         `> archi-board 보드(board-data.js)에서 뽑은 초안이다. 보드에 없는 칸은 지어내지 않고 ${YET}으로 남겼다 — 그 칸은 사람이 채운다.${bare ? '' : ' 채운 뒤에는 이 줄과 "보드:" 줄, 끝의 "아직 남은 칸"을 지운다.'}`, '');
@@ -149,8 +160,8 @@ const funcReqs = els.filter(e => e.t === 'requirement' && e.kind !== 'nonfunc');
 const rules = () => uniq([...els.filter(e => ['principle', 'constraint', 'course'].includes(e.t)), ...els.filter(e => e.t === 'requirement' && e.kind === 'nonfunc')]);
 
 /* ───────── 프로젝트 관리 계획서 ───────── */
-function plan() {
-  const D = mkDoc('계획서', '프로젝트 관리 계획서'), T = B.title || '이 프로젝트';
+function plan(outFile) {
+  const D = mkDoc('계획서', '프로젝트 관리 계획서', outFile), T = B.title || '이 프로젝트';
   D.head();
 
   D.h(1, '서론');
@@ -314,8 +325,8 @@ function plan() {
 }
 
 /* ───────── 요구사항 분석서 ───────── */
-function req() {
-  const D = mkDoc('분석서', '요구사항 분석서'), T = B.title || '이 프로젝트';
+function req(outFile) {
+  const D = mkDoc('분석서', '요구사항 분석서', outFile), T = B.title || '이 프로젝트';
   D.head();
 
   D.h(1, '서론');
@@ -405,12 +416,62 @@ function req() {
   return D;
 }
 
+/* ───────── 인쇄용 HTML — 브라우저에서 열어 PDF로 인쇄한다 ───────── */
+// 이 파일이 쓰는 마크다운 꼴(머리 · 표 · 목록 · 인용 · 그림 · 굵게)만 옮긴다. 다른 마크다운을 넣는 도구가 아니다.
+const escH = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const inl = s => escH(s).replace(/\\\|/g, '|').replace(/\*\*\[(아직|그림)\]\*\*/g, '<mark>[$1]</mark>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
+function toHtml(md, title) {
+  const L = md.split('\n'), out = []; let i = 0;
+  const item = /^(\s*)(?:- |(\d+)\. )(.*)$/;
+  const list = ind => {
+    const ord = /^\s*\d+\. /.test(L[i]); let h = ord ? '<ol>' : '<ul>';
+    while (i < L.length) {
+      const m = L[i].match(item); if (!m || m[1].length < ind) break;
+      if (m[1].length > ind) { h = h.replace(/<\/li>$/, '') + list(m[1].length) + '</li>'; continue; }
+      if ((m[2] != null) !== ord) break;
+      h += `<li${m[2] ? ` value="${m[2]}"` : ''}>${inl(m[3].replace(/^\[ \] /, '☐ '))}</li>`; i++;
+    }
+    return h + (ord ? '</ol>' : '</ul>');
+  };
+  const cells = l => l.trim().slice(1, -1).split(/(?<!\\)\|/).map(c => c.trim());
+  while (i < L.length) {
+    const l = L[i]; let m;
+    if (!l.trim()) i++;
+    else if ((m = l.match(/^(#{1,4}) (.*)$/))) { out.push(`<h${m[1].length}>${inl(m[2])}</h${m[1].length}>`); i++; }
+    else if (l.startsWith('> ')) { const q = []; while (i < L.length && L[i].startsWith('> ')) q.push(inl(L[i++].slice(2))); out.push(`<blockquote>${q.join('<br>')}</blockquote>`); }
+    else if (l.startsWith('|')) {
+      const head = cells(L[i]), rows = []; i += 2;
+      while (i < L.length && L[i].startsWith('|')) rows.push(cells(L[i++]));
+      out.push(`<table><thead><tr>${head.map(c => `<th>${inl(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>`);
+    }
+    else if ((m = l.match(/^!\[([^\]]*)\]\(([^)]+)\)$/))) {
+      i++; while (i < L.length && !L[i].trim()) i++;
+      const cap = L[i] && L[i].match(/^\*(그림 .*)\*$/); if (cap) i++;
+      out.push(`<figure><img src="${escH(m[2])}" alt="${escH(m[1])}">${cap ? `<figcaption>${inl(cap[1])}</figcaption>` : ''}</figure>`);
+    }
+    else if (item.test(l)) out.push(list(l.match(item)[1].length));
+    else { out.push(`<p>${inl(l)}</p>`); i++; }
+  }
+  const css = `@page{size:A4;margin:18mm 16mm}*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0 auto;max-width:178mm;font:10.5pt/1.65 "Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:#1f2a44;word-break:keep-all;overflow-wrap:break-word}
+h1{font-size:20pt;line-height:1.3;margin:0 0 6mm}h2{font-size:15pt;margin:9mm 0 3mm;padding-bottom:1.5mm;border-bottom:1.5pt solid #b9c6e4}h3{font-size:12.5pt;margin:6mm 0 2mm}h4{font-size:11pt;margin:4mm 0 1.5mm}
+h1,h2,h3,h4{break-after:avoid}p{margin:0 0 2.5mm}ul,ol{margin:0 0 2.5mm;padding-left:6mm}li{margin:.6mm 0}
+blockquote{margin:0 0 3mm;padding:2mm 3.5mm;background:#eef2fa;border-left:2.5pt solid #b9c6e4;border-radius:1.5mm;font-size:9.5pt;color:#44506b}
+table{width:100%;border-collapse:collapse;margin:0 0 4mm;font-size:9pt;line-height:1.5}th,td{border:.6pt solid #c5cee0;padding:1.3mm 2mm;text-align:left;vertical-align:top}
+th{background:#e6ecf8}tr{break-inside:avoid}thead{display:table-header-group}
+figure{margin:2mm 0 5mm;text-align:center;break-inside:avoid}img{max-width:100%;max-height:225mm;border:.6pt solid #c5cee0;border-radius:1.5mm}figcaption{margin-top:1.5mm;font-size:9pt;color:#44506b}
+mark{background:#fff0b8;color:#6b4e00;border-radius:1mm;padding:0 1mm;font-weight:600}code{font:9pt ui-monospace,Menlo,Consolas,monospace;background:#eef2fa;border-radius:1mm;padding:0 1mm}`;
+  return `<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(title)}</title><style>${css}</style></head>\n<body>\n${out.join('\n')}\n</body></html>\n`;
+}
+
 /* ───────── 쓰기 ───────── */
 for (const [file, make, name] of [[outPlan, plan, '프로젝트 관리 계획서'], [outReq, req, '요구사항 분석서']]) {
   if (!file) continue;
-  const D = make();
+  const D = make(file);
   fs.mkdirSync(path.dirname(path.resolve(file)), { recursive: true });
   fs.writeFileSync(file, D.text());
-  console.log(`${name} → ${file}  (아직 ${D.left.length}칸 · 붙일 그림 ${D.pics.length}장)`);
+  if (html) fs.writeFileSync(file.replace(/\.md$/i, '') + '.html', toHtml(D.text(), `${B.title || 'archi-board'} — ${name}`));
+  console.log(`${name} → ${file}  (아직 ${D.left.length}칸 · 넣은 그림 ${D.figs()}장 · 붙일 그림 ${D.pics.length}장)`);
   D.left.forEach(([s, w]) => console.log(`  [아직] ${s} — ${w}`));
+  if (D.pics.length) console.log(`  [그림] 사진이 없는 창: ${[...new Set(D.pics.map(p => p[2]))].join(',')} — shots.mjs <보드> <폴더> --ids 로 찍고 --shots <폴더> 로 다시 뽑는다`);
 }
