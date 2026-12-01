@@ -97,6 +97,16 @@ docs/board/
 
 이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다), claude.ai 아티팩트로도 올릴 수 있다. 위 띠의 탭으로 보드를 바꾼다.
 
+## 보드에서 계획서 뽑기
+
+보드에 그린 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 **프로젝트 관리 계획서 · 요구사항 분석서 초안**(마크다운)을 쓴다. 스킬에게 "보드로 계획서 뽑아줘"라고 하거나 직접 돌린다.
+
+```
+node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan 계획서.md --req 분석서.md
+```
+
+보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않고 `[아직]`으로 남기고, 문서 끝과 터미널에 모아 보여 준다 — 그 칸은 사람이 채운다. 항목마다 읽는 곳은 [plan.md](skills/archi-board/references/plan.md), 이 저장소 보드에서 뽑은 견본은 [docs/board/plan/](docs/board/plan/).
+
 ## 구조
 
 ```
@@ -108,7 +118,8 @@ engine/v1/board.js · board.css      그리는 엔진 (GitHub Pages로 나간다
 skills/archi-board/SKILL.md         Claude가 따르는 절차
 skills/archi-board/references/      데이터 형식 · 코드 읽는 법
 skills/archi-board/assets/          보드 틀 (index.html)
-skills/archi-board/scripts/         check.mjs (점검) · inline.mjs (한 파일로 묶기) · unpack.mjs (묶은 파일에서 데이터 꺼내기)
+skills/archi-board/scripts/         check.mjs (점검) · inline.mjs (한 파일로 묶기) · unpack.mjs (묶은 파일에서 데이터 꺼내기) · plan.mjs (계획서 뽑기)
+docs/board/plan/                    이 저장소 보드에서 뽑은 계획서 · 분석서 견본 (tools/test-plan.mjs --write가 쓴다)
 examples/memo/                      예시 보드 (작은 메모 앱)
 ```
 
@@ -120,6 +131,7 @@ examples/memo/                      예시 보드 (작은 메모 앱)
   - `node --check engine/v1/board.js`
   - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (스킬 아키텍처 보드는 `docs/board/board-data.js`)
   - 엔진이나 보드 데이터를 고쳤다면 `node tools/build-showcase.mjs`로 루트 `index.html`을 다시 만든다 (CI가 `--check`로 같은지 본다)
+  - 보드 데이터나 `plan.mjs`를 고쳤다면 `node tools/test-plan.mjs --write`로 계획서 견본(`docs/board/plan/`)을 다시 쓴다 (CI가 같은지 본다)
   - 차트를 고쳤다면 예시 보드의 `판단 · 차트` 단추로 세 가지가 다 그려지는지 본다
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
