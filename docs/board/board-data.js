@@ -80,6 +80,104 @@ window.BOARD = {
       why: '숫자만 보여 주면 믿어도 되는지 알 수 없다. 기준과 근거를 같은 자리에 두어 누구나 다시 확인할 수 있게 한다.'
     },
 
+    // ───────── [앞면 · 12/1 더함: 동적 그림 셋 · 정적 그림 하나 · 데이터 흐름 · 과목 요구 대응표] ─────────
+    // 동적 = 차례대로 움직이는 것(흐름 · 절차 · 유즈케이스), 정적 = 어디에 무엇이 있나(구성과 위치 · 객체 지도 · 데이터 지도)
+    {
+      id: 'v_flow',
+      kicker: '동적 그림 1 · 흐름',
+      title: '말 한마디가 보드가 되는 길',
+      button: '동적',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 4,
+      rows: {0: '점검', 1: '차례', 2: '보는 곳'},
+      sub: '사람 → 스킬 → 내용 파일 → 엔진 → 화면, 번호 차례대로',
+      desc: '상자 아래 번호를 1부터 따라 읽는다. 실선 화살표는 다음 차례, 점선은 파일을 쓰고 읽는 일이다. 6에서 보드를 본 사람이 다시 1로 돌아가 고칠 곳을 말한다.',
+      why: '처음 보는 사람이 "누가 무엇을 하면 그림이 나오나"를 한 줄로 알게 하려고 둔다.'
+    },
+    {
+      id: 'v_proc',
+      kicker: '동적 그림 2 · 절차',
+      title: '만들기 · 고치기 · 꺼내기 순서도',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 6,
+      rows: {1: '시작', 2: '판단 1', 3: '차례 1', 4: '차례 2', 5: '판단 2', 6: '끝'},
+      sub: '세 줄기를 위에서 아래로. 판단은 "?"로 끝나고, 오른쪽 칸이 "예"일 때 가는 곳',
+      desc: '왼쪽부터 만들기 · 고치기 · 꺼내기(묶은 한 파일에서 내용 파일을 다시 꺼냄). 판단 상자의 오른쪽 칸이 "예"일 때 가는 곳이고, "아니오"면 아래로 내려간다. 보라 "?" 상자가 판단, 주황 "금지" 상자가 하면 안 되는 일이다. 엔진에는 마름모 모양이 없어 판단은 동기 층의 평가 모양으로 그렸다.',
+      why: '새 팀원이 보드를 처음 만들 때와 고칠 때 어디서 멈추고 무엇을 하지 않는지 알게 하려고 둔다.'
+    },
+    {
+      id: 'v_usecase',
+      kicker: '동적 그림 3 · 유즈케이스',
+      title: '누가 와서 무엇을 하나',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 4,
+      rows: {1: '누가', 2: '하고 싶은 일', 5: '여는 칸'},
+      sub: '처음 보는 사람 · 평가자 · 새 팀원 · 만드는 사람, 넷이 각자 여는 칸',
+      desc: '위 띠의 사람마다 아래로 읽는다. 맨 아래가 그 사람이 보드에서 여는 칸이다. 창 아래 순서도 둘(처음 열기 · 요구 맞춰 보기)은 차례를 칸마다 보여 준다.',
+      why: '유즈케이스 다이어그램(누가 무엇을)과 유즈케이스 순서도(어떤 차례로)를 한 창에 두려고 둔다.'
+    },
+    {
+      id: 'v_place',
+      kicker: '정적 그림 · 구성과 위치',
+      title: '무엇이 어디에 있나',
+      button: '정적',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 4,
+      rows: {1: '누가', 3: '내 컴퓨터', 4: '관리자', 5: '공개 저장소', 7: '공개 주소', 8: '읽는 법'},
+      sub: '묶음 상자 하나가 한 자리. 색과 점선으로 누가 손대는 것인지 나눈다',
+      desc: '띠마다 한 자리다. 파랑은 쓰는 사람이 보거나 쓰는 것, 초록은 관리자만 고치는 것, 점선은 아직 짓지 않은 것이다. 맨 아래 "읽는 법" 묶음이 범례다.',
+      why: '보드 파일 · 엔진 · 스킬이 서로 다른 곳에 살아서, 고칠 때 어디로 가야 하는지 헷갈리지 않게 하려고 둔다.'
+    },
+    {
+      id: 'v_dataflow',
+      kicker: '데이터 흐름 · 데이터가 움직이는 길',
+      title: '내용 파일 하나가 어디로 가나',
+      button: '데이터 흐름',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 5,
+      rows: {1: '들어오는 것', 4: '일하는 것', 6: '남는 것', 7: '보는 곳'},
+      sub: '코드는 읽기만 하고, 쓰는 파일은 내용 파일 하나. 거기서 화면 · 한 파일 · 다른 도구로 간다',
+      desc: '점선 화살표가 데이터를 쓰고 읽는 길이다. 프로젝트 코드는 읽기만 하고 고치지 않는다. 보기 기억은 그 브라우저에만 남고, 메모는 아티팩트로 올렸을 때만 남는다.',
+      why: '"내 코드가 어디로 나가나"와 "무엇이 남나"를 처음 보는 사람이 바로 알게 하려고 둔다.'
+    },
+    {
+      id: 'v_course_plan',
+      kicker: '과목 요구 1 · 프로젝트 관리 계획서',
+      title: '계획서 항목에 답하는 칸',
+      button: '과목 요구',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 3,
+      rows: {1: '개요 · 목표', 2: '개발 절차', 3: '일정 · WBS', 4: '팀 · 역할', 5: '변경 · 산출물', 6: '개발 환경', 7: '산출물 담당', 8: '리스크', 9: '팀 미팅'},
+      sub: '왼쪽은 SW공학 과목 텀 프로젝트의 계획서 항목, 오른쪽은 그 항목에 답하는 보드 칸',
+      desc: '줄마다 왼쪽 요구 상자를 오른쪽 칸이 채운다(점선 화살표 = 이룬다). "일부"는 칸은 있지만 계획서 항목을 다 채우지 못한 것, "아직"은 답하는 칸이 없는 것이다. 칸을 누르면 그 그림으로 간다.',
+      why: '평가자가 과목에서 낸 계획서 항목과 보드를 하나씩 맞춰 볼 수 있게 하려고 둔다.'
+    },
+    {
+      id: 'v_course_req',
+      kicker: '과목 요구 2 · 요구사항 분석서',
+      title: '분석서 항목에 답하는 칸',
+      weight: 4,
+      w: 1840,
+      layout: 'view',
+      cols: 3,
+      rows: {1: '문맥도 · 행위자', 2: '유즈케이스 설명', 3: '정적 분석 · CRC', 4: '동적 분석', 5: '인터페이스', 6: '제약사항', 7: '추적표'},
+      sub: '분석서의 목차 순서대로 한 줄씩. 강의 3 ~ 9장(요구 · 기능 · 정적 · 동적 · 아키텍처 · 데이터 · UI)과 같은 차례',
+      desc: '줄마다 왼쪽 분석서 항목을 오른쪽 보드 칸이 채운다. 이 창 자체가 요구사항 추적표다 — 요구 상자를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 칸이 밝게 남는다.',
+      why: '요구사항 분석서의 그림(행위자 표 · 유즈케이스 · CRC · 순서도)이 보드 어디에 있는지 한 번에 찾게 하려고 둔다.'
+    },
+
     // ───────── [뒷면: 만드는 사람용 (layout: 'rows' | 'ring' | 'cards' | 'time' | 'objects' | 'datamap' | 'matrix')] ─────────
     {
       id: 'bpmn_loop',
@@ -149,7 +247,7 @@ window.BOARD = {
     },
     {
       id: 'objects',
-      kicker: '한 장으로 · 4계층 부품 카드',
+      kicker: '정적 그림 · 4계층 부품 카드',
       title: '객체 지도 (유저층 · UI · 기능 · 인프라)',
       weight: 5,
       w: 2200,
@@ -160,7 +258,7 @@ window.BOARD = {
     },
     {
       id: 'data',
-      kicker: '한 장으로 · 데이터 흐름과 저장소',
+      kicker: '정적 그림 · 데이터가 놓이는 곳',
       title: '데이터 지도',
       weight: 5,
       w: 2200,
@@ -323,6 +421,148 @@ window.BOARD = {
   // ───────── [ArchiMate 상자 (elements)] ─────────
   elements: [
     // =========================================================================
+    // 12/1 더함 · 동적 그림 1: v_flow (흐름 — 번호 차례)
+    // =========================================================================
+    {f: 'v_flow', id: 'fl_check', t: 'acomp', n: '점검기', sub: '4 · 잘못이 0개가 될 때까지 고친다', d: '브라우저 없이 내용 파일을 읽어 빠진 칸 · 틀린 id · 어려운 말을 알린다.', s: 'done', row: 0, col: 2, see: 'ac_check'},
+    {f: 'v_flow', id: 'fl_user', t: 'bactor', n: '쓰는 사람', sub: '1 · "보드 만들어 줘"라고 말한다', d: '프로젝트 폴더에서 Claude Code에 한마디 한다.', s: 'done', row: 1, col: 0, see: 'ba_builder'},
+    {f: 'v_flow', id: 'fl_skill', t: 'acomp', n: 'Claude 스킬', sub: '2 · 코드와 문서를 읽는다', d: '절차서대로 앞면부터 쓰고, 코드에 있는 것만 칸에 옮긴다.', s: 'done', row: 1, col: 1, see: 'ac_skill'},
+    {f: 'v_flow', id: 'fl_data', t: 'dobject', n: '보드 내용 파일', sub: '3 · board-data.js 한 파일에 쓴다', d: '보드의 모든 칸이 이 파일 하나에 있다. 고칠 때도 이 파일만 고친다.', s: 'done', row: 1, col: 2, see: 'do_bdata'},
+    {f: 'v_flow', id: 'fl_engine', t: 'syssw', n: '공용 엔진', sub: '5 · 공용 주소에서 받아 그린다', d: '보드 틀이 엔진을 공용 주소에서 불러온다. 엔진이 좋아지면 보드도 저절로 바뀐다.', s: 'done', row: 1, col: 3, see: 'ac_engine'},
+    {f: 'v_flow', id: 'fl_screen', t: 'aiface', n: '무한 보드 화면', sub: '6 · 앞면 · 뒷면을 오가며 본다 → 고칠 곳이 있으면 다시 1로', d: '브라우저에 보드가 뜬다. 처음 보는 사람 / 만드는 사람 전환으로 두 쪽을 오간다.', s: 'done', row: 2, col: 0, span: 4, see: 'ac_canvas'},
+
+    // =========================================================================
+    // 동적 그림 2: v_proc (절차 — 만들기 · 고치기 · 꺼내기, 판단 · 금지)
+    // =========================================================================
+    {f: 'v_proc', id: 'pm_start', t: 'bevent', n: '"보드 만들어 줘"', sub: '만들기 · 시작', s: 'done', row: 1, col: 0},
+    {f: 'v_proc', id: 'pe_start', t: 'bevent', n: '코드나 요구가 바뀜', sub: '고치기 · 훅 메모', s: 'done', row: 1, col: 2},
+    {f: 'v_proc', id: 'pu_start', t: 'bevent', n: '묶은 한 파일만 있다', sub: '꺼내기 · 아티팩트', s: 'done', row: 1, col: 4},
+
+    {f: 'v_proc', id: 'pm_q1', t: 'assessment', n: '내용 파일이 이미 있나?', sub: '판단', row: 2, col: 0},
+    {f: 'v_proc', id: 'pm_y1', t: 'bprocess', n: '고치기로 간다', sub: '예 →', s: 'done', row: 2, col: 1},
+    {f: 'v_proc', id: 'pe_q1', t: 'assessment', n: '요구가 바뀌었나?', sub: '판단', row: 2, col: 2},
+    {f: 'v_proc', id: 'pe_y1', t: 'bprocess', n: '요구 상자부터 고친다', sub: '예 → 영향 보기', s: 'done', row: 2, col: 3},
+    {f: 'v_proc', id: 'pu_s1', t: 'bprocess', n: '내용 파일을 꺼낸다', sub: 'unpack → board-data.js', s: 'done', row: 2, col: 4},
+
+    {f: 'v_proc', id: 'pm_s1', t: 'bprocess', n: '자리를 정하고 틀 복사', sub: 'docs/board/ 에 두 파일', s: 'done', row: 3, col: 0},
+    {f: 'v_proc', id: 'pm_no1', t: 'course', n: '금지 · 엔진 파일 고치기', sub: '공용 주소에서만', row: 3, col: 1},
+    {f: 'v_proc', id: 'pe_s1', t: 'bprocess', n: '바뀐 칸만 다시 읽는다', sub: '바뀜 표시를 단다', s: 'done', row: 3, col: 2},
+    {f: 'v_proc', id: 'pu_s2', t: 'bprocess', n: '내용 파일을 고친다', sub: '엔진은 그대로', s: 'done', row: 3, col: 4},
+
+    {f: 'v_proc', id: 'pm_s2', t: 'bprocess', n: '앞면부터 쓰고 뒷면', sub: '한 장 · 차례 → 객체', s: 'done', row: 4, col: 0},
+    {f: 'v_proc', id: 'pm_no2', t: 'course', n: '금지 · 코드에 없는 것', sub: '모르면 "아직"', row: 4, col: 1},
+    {f: 'v_proc', id: 'pe_q2', t: 'assessment', n: '기능이 바뀌었나?', sub: '판단', row: 4, col: 2},
+    {f: 'v_proc', id: 'pe_y2', t: 'bprocess', n: '앞면도 같이 고친다', sub: '예 → 옛 그림 없게', s: 'done', row: 4, col: 3},
+
+    {f: 'v_proc', id: 'pm_q2', t: 'assessment', n: '점검에 잘못이 있나?', sub: '판단', row: 5, col: 0},
+    {f: 'v_proc', id: 'pm_n2', t: 'bprocess', n: '칸을 고치고 다시 점검', sub: '예 →', s: 'done', row: 5, col: 1},
+    {f: 'v_proc', id: 'pe_q3', t: 'assessment', n: '점검에 잘못이 있나?', sub: '판단', row: 5, col: 2},
+    {f: 'v_proc', id: 'pe_n3', t: 'bprocess', n: '칸을 고치고 다시 점검', sub: '예 →', s: 'done', row: 5, col: 3},
+    {f: 'v_proc', id: 'pu_q', t: 'assessment', n: '점검에 잘못이 있나?', sub: '판단', row: 5, col: 4},
+    {f: 'v_proc', id: 'pu_n', t: 'bprocess', n: '칸을 고치고 다시 점검', sub: '예 →', s: 'done', row: 5, col: 5},
+
+    {f: 'v_proc', id: 'pm_end', t: 'bevent', n: '열어 보고 5초 시험', sub: '끝 · 통과는 사람이 정한다', s: 'done', row: 6, col: 0},
+    {f: 'v_proc', id: 'pe_end', t: 'bevent', n: '바뀐 곳을 알린다', sub: '끝 · 경고도 함께', s: 'done', row: 6, col: 2},
+    {f: 'v_proc', id: 'pu_end', t: 'bevent', n: '다시 묶어 같은 주소로', sub: '끝 · 저절로 안 바뀜', s: 'done', row: 6, col: 4},
+    {f: 'v_proc', id: 'pu_no', t: 'course', n: '금지 · 새 주소로 올리기', sub: '메모가 끊긴다', row: 6, col: 5},
+
+    // =========================================================================
+    // 동적 그림 3: v_usecase (유즈케이스 — 누가 무엇을, 아래에 순서도 둘)
+    // =========================================================================
+    {f: 'v_usecase', id: 'vu_first', t: 'bactor', n: '처음 보는 사람', sub: '사용자 · 기획자', d: '코드를 몰라도 무엇이고 누구를 돕는지 알고 싶다.', s: 'done', row: 1, col: 0, see: 'ba_viewer'},
+    {f: 'v_usecase', id: 'vu_eval', t: 'bactor', n: '평가자', sub: '발표 · 과목 평가', d: '요구한 항목이 어디에 답해져 있는지 맞춰 보고 싶다.', s: 'done', row: 1, col: 1, see: 'ba_viewer'},
+    {f: 'v_usecase', id: 'vu_new', t: 'bactor', n: '새 팀원', sub: '이어받아 고칠 사람', d: '어디서부터 읽고 무엇을 하지 말아야 하는지 알고 싶다.', s: 'done', row: 1, col: 2, see: 'ba_builder'},
+    {f: 'v_usecase', id: 'vu_maker', t: 'bactor', n: '만드는 사람', sub: '개발자 · 코딩 에이전트', d: '말 한마디로 보드를 만들고, 코드가 바뀌면 그 칸만 고치고 싶다.', s: 'done', row: 1, col: 3, see: 'ba_agent'},
+    {f: 'v_usecase', id: 'vu_w1', t: 'bservice', n: '5초 안에 무엇인지 안다', s: 'done', row: 2, col: 0},
+    {f: 'v_usecase', id: 'vu_w2', t: 'bservice', n: '요구와 근거를 맞춰 본다', s: 'done', row: 2, col: 1},
+    {f: 'v_usecase', id: 'vu_w3', t: 'bservice', n: '길을 따라가며 익힌다', s: 'done', row: 2, col: 2},
+    {f: 'v_usecase', id: 'vu_w4', t: 'bservice', n: '말 한마디로 만들고 고친다', s: 'done', row: 2, col: 3},
+    {f: 'v_usecase', id: 'vu_o1', t: 'aiface', n: '앞면 한 장 그림', sub: '흐름 · 구성과 위치', s: 'done', row: 5, col: 0, see: 'v_arch'},
+    {f: 'v_usecase', id: 'vu_o2', t: 'aiface', n: '과목 요구 대응표', sub: '판단 차트 · 근거', s: 'done', row: 5, col: 1, see: 'v_course_plan'},
+    {f: 'v_usecase', id: 'vu_o3', t: 'aiface', n: '흐름 따라가기 · 절차', sub: '객체 지도로 이어진다', s: 'done', row: 5, col: 2, see: 'v_proc'},
+    {f: 'v_usecase', id: 'vu_o4', t: 'aiface', n: '스킬과 점검기', sub: '만들기 · 고치기 절차', s: 'done', row: 5, col: 3, see: 'ac_skill'},
+
+    // =========================================================================
+    // 정적 그림: v_place (구성과 위치 — 묶음 상자 · 범례)
+    // =========================================================================
+    {f: 'v_place', id: 'ps_user', t: 'bactor', n: '쓰는 사람', sub: '보드를 만들고 본다', s: 'done', row: 1, col: 0, see: 'ba_builder'},
+    {f: 'v_place', id: 'ps_mac', t: 'node', n: '내 컴퓨터 · 쓰는 사람', d: '쓰는 사람이 손대는 곳', s: 'done', row: 3, col: 0, span: 4, kids: ['ps_plugin', 'ps_proj', 'ps_browser'], chain: false},
+    {f: 'v_place', id: 'ps_plugin', t: 'acomp', n: 'Claude Code 플러그인', sub: '스킬 · 훅 · 점검 명령', d: '설치하면 스킬과 "보드도 다시 보라" 훅이 함께 켜진다.', s: 'done', see: 'ac_skill'},
+    {f: 'v_place', id: 'ps_proj', t: 'dobject', n: '프로젝트의 보드 폴더', sub: 'docs/board/ · 틀과 내용 두 파일', d: '틀(index.html)과 내용(board-data.js). 엔진은 여기 없다.', s: 'done', see: 'do_bdata'},
+    {f: 'v_place', id: 'ps_browser', t: 'aiface', n: '브라우저의 보드 화면', sub: '보기 기억은 이 브라우저에만', s: 'done', see: 'ac_canvas'},
+    {f: 'v_place', id: 'ps_admin', t: 'brole', n: '관리자', sub: '엔진 · 스킬을 고친다', s: 'done', row: 4, col: 3, see: 'node_cdn'},
+    {f: 'v_place', id: 'ps_repo', t: 'node', n: '공개 저장소 · 관리자 전용', d: 'GitHub · 관리자만 고친다', s: 'done', row: 5, col: 0, span: 4, kids: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab'], chain: false},
+    {f: 'v_place', id: 'ps_skillsrc', t: 'artifact', n: '스킬 원본', sub: 'skills/archi-board/', s: 'done', see: 'ac_skill'},
+    {f: 'v_place', id: 'ps_enginesrc', t: 'artifact', n: '엔진 원본', sub: 'engine/v1/', s: 'done', see: 'ac_engine'},
+    {f: 'v_place', id: 'ps_ci', t: 'artifact', n: '자동 점검', sub: '올릴 때마다 보드 둘을 점검', s: 'done', see: 'node_cdn'},
+    {f: 'v_place', id: 'ps_ab', t: 'artifact', n: '보조 도구 내려받기', sub: '코드는 rust/ 에 · 배포본은 아직', s: 'todo'},
+    {f: 'v_place', id: 'ps_pages', t: 'node', n: '공개 주소 · 관리자 전용', d: 'GitHub Pages', s: 'done', row: 7, col: 0, span: 2, kids: ['ps_engineurl', 'ps_v2'], chain: false},
+    {f: 'v_place', id: 'ps_engineurl', t: 'tservice', n: '엔진 공용 주소', sub: 'engine/v1/ · 모든 보드가 불러간다', s: 'done', see: 'node_cdn'},
+    {f: 'v_place', id: 'ps_v2', t: 'tservice', n: '엔진 v2', sub: '형식이 바뀔 때만 따로 낸다', s: 'todo'},
+    {f: 'v_place', id: 'ps_claude', t: 'node', n: 'claude.ai', d: '올리면 생기는 곳', s: 'done', row: 7, col: 2, span: 2, kids: ['ps_art'], chain: false},
+    {f: 'v_place', id: 'ps_art', t: 'aiface', n: '아티팩트 보드', sub: '묶은 한 파일 · 메모는 여기 db에', s: 'done', see: 'art_single'},
+    {f: 'v_place', id: 'ps_legend', t: 'resource', n: '읽는 법', d: '범례', row: 8, col: 0, span: 4, kids: ['lg_user', 'lg_admin', 'lg_todo'], chain: false},
+    {f: 'v_place', id: 'lg_user', t: 'aiface', n: '쓰는 사람이 보는 것', sub: '파랑', s: 'done'},
+    {f: 'v_place', id: 'lg_admin', t: 'artifact', n: '관리자 전용', sub: '초록 · 쓰는 사람은 읽기만', s: 'done'},
+    {f: 'v_place', id: 'lg_todo', t: 'artifact', n: '아직 안 지은 것', sub: '점선 · "아직" 표', s: 'todo'},
+
+    // =========================================================================
+    // 데이터 흐름: v_dataflow (데이터가 움직이는 길)
+    // =========================================================================
+    {f: 'v_dataflow', id: 'df_src', t: 'bobject', n: '프로젝트 코드 · 문서', sub: '읽기만 · 고치지 않는다', s: 'done', row: 1, col: 0},
+    {f: 'v_dataflow', id: 'df_req', t: 'bobject', n: '요구 문서', sub: 'PRD · README의 요구 번호', s: 'done', row: 1, col: 1},
+    {f: 'v_dataflow', id: 'df_xml', t: 'bobject', n: '다른 도구의 그림', sub: 'ArchiMate 교환 파일', s: 'done', row: 1, col: 4},
+    {f: 'v_dataflow', id: 'df_skill', t: 'acomp', n: 'Claude 스킬', sub: '읽고 칸을 채운다', s: 'done', row: 4, col: 0, span: 2, see: 'ac_skill'},
+    {f: 'v_dataflow', id: 'df_check', t: 'acomp', n: '점검기', sub: '읽기만 · 잘못과 경고를 알린다', s: 'done', row: 4, col: 2, see: 'ac_check'},
+    {f: 'v_dataflow', id: 'df_engine', t: 'syssw', n: '공용 엔진', sub: '읽어서 그린다', s: 'done', row: 4, col: 3, see: 'ac_engine'},
+    {f: 'v_dataflow', id: 'df_port', t: 'acomp', n: '내보내기 · 가져오기', sub: 'Mermaid · ArchiMate', s: 'done', row: 4, col: 4},
+    {f: 'v_dataflow', id: 'df_data', t: 'dobject', n: '보드 내용 파일', sub: 'board-data.js · 쓰는 곳은 여기 하나', s: 'done', row: 6, col: 0, span: 2, see: 'do_bdata'},
+    {f: 'v_dataflow', id: 'df_single', t: 'dobject', n: '묶은 한 파일', sub: '엔진까지 넣은 html', s: 'done', row: 6, col: 2, see: 'art_single'},
+    {f: 'v_dataflow', id: 'df_pref', t: 'dobject', n: '보기 기억', sub: '고른 쪽을 이 브라우저에만 남긴다', s: 'done', row: 7, col: 4},
+    {f: 'v_dataflow', id: 'df_out', t: 'dobject', n: '내보낸 파일', sub: '마크다운 그림 · 교환 파일', s: 'done', row: 6, col: 4},
+    {f: 'v_dataflow', id: 'df_art', t: 'aiface', n: '아티팩트 보드', sub: '메모는 거기 db에만 남는다', s: 'done', row: 7, col: 2, see: 'art_single'},
+    {f: 'v_dataflow', id: 'df_screen', t: 'aiface', n: '보드 화면', sub: '앞면 · 뒷면', s: 'done', row: 7, col: 3, see: 'ac_canvas'},
+
+    // =========================================================================
+    // 과목 요구 1: v_course_plan (SW공학 과목 텀 프로젝트 · 프로젝트 관리 계획서 항목 → 보드 칸)
+    // =========================================================================
+    {f: 'v_course_plan', id: 'cp_r1', t: 'requirement', n: '개요와 목표', sub: '계획서 1.2 · 1.3', no: '계획서 1.2 · 1.3', accept: '무엇을 누구에게 왜 만드는지 한 장으로 보인다.', verify: 'inspection', s: 'done', row: 1, col: 0},
+    {f: 'v_course_plan', id: 'cp_a1', t: 'aiface', n: '앞면 한 장 그림', sub: '목표 · 원칙 띠와 누가 쓰나 띠', s: 'done', row: 1, col: 1, span: 2, see: 'v_arch'},
+    {f: 'v_course_plan', id: 'cp_r2', t: 'requirement', n: '개발 절차 모형', sub: '계획서 2.1', no: '계획서 2.1', accept: '만드는 차례가 단계로 보인다.', verify: 'inspection', s: 'done', row: 2, col: 0},
+    {f: 'v_course_plan', id: 'cp_a2', t: 'aiface', n: '말 한마디에서 완성까지', sub: '차례 사슬 · 순환 고리 · 절차 순서도', s: 'done', row: 2, col: 1, span: 2, see: 'v_bpmn'},
+    {f: 'v_course_plan', id: 'cp_r3', t: 'requirement', n: 'WBS와 개발 일정', sub: '계획서 2.2 · 2.4', no: '계획서 2.2 · 2.4', accept: '일의 묶음과 시기가 막대로 보인다.', verify: 'inspection', s: 'part', row: 3, col: 0},
+    {f: 'v_course_plan', id: 'cp_a3', t: 'aiface', n: '만드는 순서 간트', sub: '시기 × 일 막대 · 일을 쪼갠 나무 모양은 없음', s: 'part', row: 3, col: 1, span: 2, see: 'roadmap'},
+    {f: 'v_course_plan', id: 'cp_r4', t: 'requirement', n: '팀 구조와 역할', sub: '계획서 3.1 · 3.2', no: '계획서 3.1 · 3.2', accept: '누가 무엇을 맡는지 보인다.', verify: 'inspection', s: 'part', row: 4, col: 0},
+    {f: 'v_course_plan', id: 'cp_a4', t: 'aiface', n: '누가 와서 무엇을 하나', sub: '역할 넷 · 사람 이름과 담당은 적지 않음', s: 'part', row: 4, col: 1, span: 2, see: 'v_usecase'},
+    {f: 'v_course_plan', id: 'cp_r5', t: 'requirement', n: '변경 · 산출물 관리', sub: '계획서 4.2 · 4.3', no: '계획서 4.2 · 4.3', accept: '바뀐 곳과 다시 볼 곳을 찾을 수 있다.', verify: 'demonstration', s: 'done', row: 5, col: 0},
+    {f: 'v_course_plan', id: 'cp_a5', t: 'aiface', n: '고치기 절차 · 바뀜 표시', sub: '영향 보기 · 올릴 때 자동 점검', s: 'done', row: 5, col: 1, span: 2, see: 'v_proc'},
+    {f: 'v_course_plan', id: 'cp_r6', t: 'requirement', n: '개발 환경', sub: '계획서 5.1 ~ 5.3', no: '계획서 5.1 ~ 5.3', accept: '무엇이 어디서 도는지 보인다.', verify: 'inspection', s: 'part', row: 6, col: 0},
+    {f: 'v_course_plan', id: 'cp_a6', t: 'aiface', n: '무엇이 어디에 있나', sub: '소프트웨어 자리는 있음 · 하드웨어 사양은 없음', s: 'part', row: 6, col: 1, span: 2, see: 'v_place'},
+    {f: 'v_course_plan', id: 'cp_r7', t: 'requirement', n: '산출물 · 작성일 · 담당자', sub: '계획서 6.1 · 6.2', no: '계획서 6.1 · 6.2', accept: '산출물마다 날짜와 담당이 보인다.', verify: 'inspection', s: 'part', row: 7, col: 0},
+    {f: 'v_course_plan', id: 'cp_a7', t: 'aiface', n: '구성과 위치 · 데이터 흐름', sub: '무엇 · 어디는 있음 · 날짜와 담당은 없음', s: 'part', row: 7, col: 1, span: 2, see: 'v_dataflow'},
+    {f: 'v_course_plan', id: 'cp_r8', t: 'requirement', n: '리스크 관리', sub: '계획서 7.1', no: '계획서 7.1', accept: '걱정되는 곳과 대응이 보인다.', verify: 'analysis', s: 'part', row: 8, col: 0},
+    {f: 'v_course_plan', id: 'cp_a8', t: 'aiface', n: '판단 차트 열지도', sub: '걱정되는 정도와 근거 · 대응 칸은 없음', s: 'part', row: 8, col: 1, span: 2, see: 'v_insight'},
+    {f: 'v_course_plan', id: 'cp_r9', t: 'requirement', n: '팀 미팅 계획', sub: '계획서 4.1', no: '계획서 4.1', accept: '언제 누가 모여 무엇을 정하는지 보인다.', verify: 'inspection', s: 'todo', row: 9, col: 0},
+    {f: 'v_course_plan', id: 'cp_a9', t: 'aiface', n: '답하는 칸 없음', sub: '회의 계획은 계획서에 따로 쓴다', s: 'todo', row: 9, col: 1, span: 2},
+
+    // =========================================================================
+    // 과목 요구 2: v_course_req (요구사항 분석서 항목 → 보드 칸)
+    // =========================================================================
+    {f: 'v_course_req', id: 'cr_r1', t: 'requirement', n: '문맥도와 유즈케이스 그림', sub: '분석서 2.1', no: '분석서 2.1', accept: '행위자와 그들이 하는 일이 한 장에 보인다.', verify: 'inspection', s: 'done', row: 1, col: 0},
+    {f: 'v_course_req', id: 'cr_a1', t: 'aiface', n: '누가 와서 무엇을 하나', sub: '행위자 넷 · 하고 싶은 일 · 여는 칸', s: 'done', row: 1, col: 1, span: 2, see: 'v_usecase'},
+    {f: 'v_course_req', id: 'cr_r2', t: 'requirement', n: '유즈케이스 설명', sub: '분석서 2.2', no: '분석서 2.2', accept: '유즈케이스마다 차례와 갈래가 글로 보인다.', verify: 'inspection', s: 'done', row: 2, col: 0},
+    {f: 'v_course_req', id: 'cr_a2', t: 'aiface', n: '유저 스토리 장면', sub: '순서도 칸을 누르면 누가 · 왜 · 갈래', s: 'done', row: 2, col: 1, span: 2, see: 'arch_4tier'},
+    {f: 'v_course_req', id: 'cr_r3', t: 'requirement', n: '정적 분석 · CRC 카드', sub: '분석서 3.1 · 3.2', no: '분석서 3.1 · 3.2', accept: '부품마다 맡은 일과 함께 일하는 부품이 보인다.', verify: 'inspection', s: 'done', row: 3, col: 0},
+    {f: 'v_course_req', id: 'cr_a3', t: 'aiface', n: '객체 지도 카드', sub: '맡은 일 · 부르는 것 = 책임 · 협력', s: 'done', row: 3, col: 1, span: 2, see: 'objects'},
+    {f: 'v_course_req', id: 'cr_r4', t: 'requirement', n: '동적 분석', sub: '분석서 3.3', no: '분석서 3.3', accept: '유즈케이스마다 부품 사이 차례가 보인다.', verify: 'inspection', s: 'done', row: 4, col: 0},
+    {f: 'v_course_req', id: 'cr_a4', t: 'aiface', n: '유즈케이스 순서도', sub: '세로 줄 × 차례 · 흐름 · 절차 그림', s: 'done', row: 4, col: 1, span: 2, see: 'v_usecase'},
+    {f: 'v_course_req', id: 'cr_r5', t: 'requirement', n: '인터페이스 분석', sub: '분석서 4', no: '분석서 4', accept: '사람이 만나는 화면과 입구가 보인다.', verify: 'inspection', s: 'part', row: 5, col: 0},
+    {f: 'v_course_req', id: 'cr_a5', t: 'aiface', n: '화면 띠 · 상세 부품', sub: '전환 띠 · 보드 · 옆 칸 · 화면 사진은 없음', s: 'part', row: 5, col: 1, span: 2, see: 'arch_4tier'},
+    {f: 'v_course_req', id: 'cr_r6', t: 'requirement', n: '제약사항', sub: '분석서 5', no: '분석서 5', accept: '지켜야 할 규칙이 보인다.', verify: 'inspection', s: 'done', row: 6, col: 0},
+    {f: 'v_course_req', id: 'cr_a6', t: 'aiface', n: '지키는 원칙 · 금지 칸', sub: '쉬운 말 · 25상자 · 코드에 있는 것만', s: 'done', row: 6, col: 1, span: 2, see: 'v_method'},
+    {f: 'v_course_req', id: 'cr_r7', t: 'requirement', n: '요구사항 추적표', sub: '분석서 6', no: '분석서 6', accept: '요구마다 채우는 칸과 다시 볼 곳이 보인다.', verify: 'demonstration', s: 'done', row: 7, col: 0},
+    {f: 'v_course_req', id: 'cr_a7', t: 'aiface', n: '이 대응표 · 영향 보기', sub: '요구 → 칸 · 바뀌면 다시 볼 곳', s: 'done', row: 7, col: 1, span: 2, see: 'v_course_plan'},
+
+    // =========================================================================
     // 1. 앞면 창 1: v_arch (유저층 · UI · 기능 · 인프라 4계층 한 장 그림) — 20개 상자, 쉬운 말
     // =========================================================================
     // 띠 0: 목표 · 원칙 (row: 0)
@@ -479,6 +719,51 @@ window.BOARD = {
 
   // ───────── [상자 사이 관계 (relations)] ─────────
   relations: [
+    // 12/1 · v_flow — 실선 = 다음 차례, 점선 = 파일을 쓰고 읽음
+    ['fl_user', 'fl_skill', 'triggering'],
+    ['fl_skill', 'fl_data', 'access'],
+    ['fl_check', 'fl_data', 'access'],
+    ['fl_engine', 'fl_data', 'access'],
+    ['fl_engine', 'fl_screen', 'triggering'],
+    ['fl_screen', 'fl_user', 'serving'],
+    // v_proc — 세 줄기는 아래로, 판단의 오른쪽은 "예"
+    ['pm_start', 'pm_q1', 'triggering'], ['pm_q1', 'pm_y1', 'triggering'], ['pm_y1', 'pe_start', 'triggering'],
+    ['pm_q1', 'pm_s1', 'triggering'], ['pm_s1', 'pm_s2', 'triggering'], ['pm_s2', 'pm_q2', 'triggering'],
+    ['pm_q2', 'pm_n2', 'triggering'], ['pm_q2', 'pm_end', 'triggering'],
+    ['pm_no1', 'pm_s1', 'association'], ['pm_no2', 'pm_s2', 'association'],
+    ['pe_start', 'pe_q1', 'triggering'], ['pe_q1', 'pe_y1', 'triggering'], ['pe_y1', 'pe_s1', 'triggering'],
+    ['pe_q1', 'pe_s1', 'triggering'], ['pe_s1', 'pe_q2', 'triggering'], ['pe_q2', 'pe_y2', 'triggering'],
+    ['pe_q2', 'pe_q3', 'triggering'], ['pe_q3', 'pe_n3', 'triggering'], ['pe_q3', 'pe_end', 'triggering'],
+    ['pu_start', 'pu_s1', 'triggering'], ['pu_s1', 'pu_s2', 'triggering'], ['pu_s2', 'pu_q', 'triggering'],
+    ['pu_q', 'pu_n', 'triggering'], ['pu_q', 'pu_end', 'triggering'], ['pu_no', 'pu_end', 'association'],
+    // v_usecase — 여는 칸이 하고 싶은 일을 돕고, 그 일이 사람을 돕는다
+    ['vu_w1', 'vu_first', 'serving'], ['vu_w2', 'vu_eval', 'serving'], ['vu_w3', 'vu_new', 'serving'], ['vu_w4', 'vu_maker', 'serving'],
+    ['vu_o1', 'vu_w1', 'serving'], ['vu_o2', 'vu_w2', 'serving'], ['vu_o3', 'vu_w3', 'serving'], ['vu_o4', 'vu_w4', 'serving'],
+    // v_place — 어디서 어디로
+    ['ps_plugin', 'ps_user', 'serving'],
+    ['ps_plugin', 'ps_proj', 'access'],
+    ['ps_admin', 'ps_skillsrc', 'assignment'],
+    ['ps_admin', 'ps_enginesrc', 'assignment'],
+    ['ps_skillsrc', 'ps_plugin', 'realization'],
+    ['ps_enginesrc', 'ps_engineurl', 'realization'],
+    ['ps_engineurl', 'ps_browser', 'serving'],
+    ['ps_proj', 'ps_art', 'flow'],
+    // v_dataflow — 데이터가 움직이는 쪽으로 점선 화살표
+    ['df_src', 'df_skill', 'flow'], ['df_req', 'df_skill', 'flow'],
+    ['df_skill', 'df_data', 'flow'],
+    ['df_data', 'df_check', 'flow'],
+    ['df_data', 'df_engine', 'flow'],
+    ['df_engine', 'df_screen', 'flow'],
+    ['df_screen', 'df_pref', 'flow'],
+    ['df_data', 'df_single', 'flow'], ['df_single', 'df_art', 'flow'],
+    ['df_xml', 'df_port', 'flow'], ['df_port', 'df_out', 'flow'],
+    // 과목 요구 — 보드 칸이 요구를 이룬다(요구사항 추적)
+    ['cp_a1', 'cp_r1', 'realization'], ['cp_a2', 'cp_r2', 'realization'], ['cp_a3', 'cp_r3', 'realization'],
+    ['cp_a4', 'cp_r4', 'realization'], ['cp_a5', 'cp_r5', 'realization'], ['cp_a6', 'cp_r6', 'realization'],
+    ['cp_a7', 'cp_r7', 'realization'], ['cp_a8', 'cp_r8', 'realization'],
+    ['cr_a1', 'cr_r1', 'realization'], ['cr_a2', 'cr_r2', 'realization'], ['cr_a3', 'cr_r3', 'realization'],
+    ['cr_a4', 'cr_r4', 'realization'], ['cr_a5', 'cr_r5', 'realization'], ['cr_a6', 'cr_r6', 'realization'],
+    ['cr_a7', 'cr_r7', 'realization'],
     // 1. 앞면 v_arch (4계층 한 장 그림 내부 관계)
     ['va_pr1', 'va_goal', 'realization'],
     ['va_pr2', 'va_goal', 'realization'],
@@ -586,7 +871,12 @@ window.BOARD = {
     ['bpmn_loop', 'arch_4tier', '6단계 고리가 4계층 부품을 움직인다'],
     ['arch_4tier', 'practices', '8대 방법론과 UI/UX 원칙을 따른다'],
     ['practices', 'roadmap', '제안된 UX 모범사례를 로드맵으로 이행한다'],
-    ['objects', 'data', '4계층 부품이 데이터를 쓰고 읽는다']
+    ['objects', 'data', '4계층 부품이 데이터를 쓰고 읽는다'],
+    // 12/1 · 동적 → 정적 → 데이터 흐름 → 과목 요구
+    ['v_flow', 'v_proc', '차례를 판단 · 금지까지 펼친다'],
+    ['v_proc', 'v_usecase', '누가 그 차례를 밟나'],
+    ['v_place', 'v_dataflow', '자리 사이로 데이터가 움직인다'],
+    ['v_course_plan', 'v_course_req', '계획서 다음은 분석서']
   ],
 
   // ───────── [흐름 따라가기 (tour)] ─────────
@@ -615,6 +905,42 @@ window.BOARD = {
       f: ['v_insight'],
       ids: [],
       p: '기준을 먼저 쓰고, 값을 매기고, 칸마다 근거를 단 뒤 차트로 그립니다. 아래 줄이 이 값을 만든 순서입니다.'
+    },
+    {
+      t: '동적 1. 말 한마디가 보드가 되는 길',
+      f: ['v_flow'],
+      ids: ['fl_user', 'fl_skill', 'fl_data', 'fl_check', 'fl_engine', 'fl_screen'],
+      p: '상자 아래 번호 1 ~ 6을 따라 읽습니다. 쓰는 곳은 내용 파일 하나이고, 엔진은 공용 주소에서 받아 그립니다.'
+    },
+    {
+      t: '동적 2. 만들기 · 고치기 · 꺼내기 순서도',
+      f: ['v_proc'],
+      ids: ['pm_q1', 'pe_q1', 'pe_q2', 'pm_q2', 'pm_no1', 'pm_no2', 'pu_no'],
+      p: '"?"로 끝나는 상자가 판단이고, 오른쪽 칸이 "예"일 때 가는 곳입니다. "금지" 상자는 하지 않는 일입니다.'
+    },
+    {
+      t: '동적 3. 누가 와서 무엇을 하나',
+      f: ['v_usecase'],
+      ids: ['vu_first', 'vu_eval', 'vu_new', 'vu_maker'],
+      p: '사람 넷마다 아래로 읽으면 그 사람이 여는 칸이 나옵니다. 창 아래 순서도 둘이 차례를 칸마다 보여 줍니다.'
+    },
+    {
+      t: '정적. 무엇이 어디에 있나',
+      f: ['v_place'],
+      ids: ['ps_mac', 'ps_repo', 'ps_pages', 'ps_claude', 'ps_legend'],
+      p: '묶음 상자 하나가 한 자리입니다. 파랑은 쓰는 사람이 보는 것, 초록은 관리자 전용, 점선은 아직 짓지 않은 것입니다.'
+    },
+    {
+      t: '데이터 흐름. 내용 파일 하나가 어디로 가나',
+      f: ['v_dataflow'],
+      ids: ['df_src', 'df_data', 'df_engine', 'df_single', 'df_pref'],
+      p: '코드는 읽기만 합니다. 쓰는 파일은 내용 파일 하나이고, 거기서 화면 · 한 파일 · 다른 도구로 갑니다.'
+    },
+    {
+      t: '과목 요구. 계획서 · 분석서 항목에 답하는 칸',
+      f: ['v_course_plan', 'v_course_req'],
+      ids: ['cp_r3', 'cp_r4', 'cp_r9', 'cr_r1', 'cr_r3', 'cr_r7'],
+      p: '왼쪽 요구 상자를 오른쪽 보드 칸이 채웁니다. "일부"와 "아직"이 아직 다 답하지 못한 곳입니다.'
     },
     // 뒷면 포함 전체 투어 (만드는 사람 모드에서 이어서 돈다)
     {
@@ -654,10 +980,46 @@ window.BOARD = {
     checker: ['정적 점검기', 'ac_check'],
     bundler: ['번들러', 'ac_bundle'],
     engine: ['공용 엔진', 'ac_engine'],
-    cdn: ['GitHub Pages · CI', 'node_cdn']
+    cdn: ['GitHub Pages · CI', 'node_cdn'],
+    u_first: ['처음 보는 사람', 'vu_first'],
+    u_eval: ['평가자', 'vu_eval']
   },
 
   usecases: [
+    {
+      id: 'uc_first',
+      f: 'v_usecase',
+      s: '처음 열기',
+      t: '처음 보는 사람이 보드를 열고 무엇인지 안다',
+      d: '링크를 열면 앞면 한 장 그림이 뜨고, 따라가기로 앞면 창을 차례로 본다.',
+      lanes: ['u_first', 'showcase', 'engine', 'canvas'],
+      steps: [
+        ['u_first', 'showcase', '공유받은 보드 링크를 연다', 'index.html'],
+        ['showcase', 'engine', '공용 엔진을 불러온다', 'engine/v1/board.js'],
+        ['engine', 'canvas', '처음 보는 사람 쪽으로 첫 창을 연다', 'start: v_arch'],
+        ['canvas', 'u_first', '한 장 그림이 첫 화면에 뜬다', '', {r: true}],
+        ['u_first', 'showcase', '흐름 따라가기를 누른다', '따라가기 단추'],
+        ['showcase', 'canvas', '앞면 창을 차례로 비춘다', 'tour'],
+        ['canvas', 'u_first', '창마다 한두 문장 설명이 붙는다', '', {r: true}]
+      ]
+    },
+    {
+      id: 'uc_eval',
+      f: 'v_usecase',
+      s: '요구 맞춰 보기',
+      t: '평가자가 과목 요구와 보드 칸을 맞춰 본다',
+      d: '위 띠의 과목 요구 단추로 대응표에 가서, 요구마다 채운 칸과 다시 볼 곳을 본다.',
+      lanes: ['u_eval', 'showcase', 'canvas'],
+      steps: [
+        ['u_eval', 'showcase', '위 띠의 "과목 요구" 단추를 누른다', 'button'],
+        ['showcase', 'canvas', '계획서 대응표 창으로 간다', 'v_course_plan'],
+        ['u_eval', 'canvas', '요구 상자를 누른다', '요구 상자'],
+        ['canvas', 'u_eval', '채운 칸과 일부 · 아직 표를 보여 준다', '옆 칸', {r: true}],
+        ['u_eval', 'canvas', '"이 요구가 바뀌면"을 누른다', '영향 보기'],
+        ['canvas', 'u_eval', '다시 볼 칸만 밝게 남긴다', '', {r: true}],
+        ['canvas', 'u_eval', '답하는 칸이 없으면 "아직"으로 남는다', '', {r: true, alt: '칸이 없으면'}]
+      ]
+    },
     {
       id: 'uc_create',
       f: 'arch_4tier',
@@ -1305,13 +1667,16 @@ window.BOARD = {
   // ───────── [읽는 법에 더할 설명 (legend)] ─────────
   legend: [
     '이 보드는 **archi-board 스킬 자체**를 설명하기 위해 만든 메타 아키텍처 보드입니다. **유저층 · 사용자 인터페이스 · 기능(BPMN) · 인프라**의 4계층 구조와 **8대 아키텍처 방법론 · UI/UX 모범사례**를 한 장에 담았습니다.',
-    '외부 사용자를 위한 **쇼케이스 헤더 · 원클릭 설치 복사**(index.html)와 **플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크**(엔진 v1.3)까지 모두 실제 코드에 반영되었습니다.'
+    '외부 사용자를 위한 **쇼케이스 헤더 · 원클릭 설치 복사**(index.html)와 **플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크**(엔진 v1.3)까지 모두 실제 코드에 반영되었습니다.',
+    '12/1에 **동적 그림 셋**(흐름 · 절차 · 유즈케이스), **정적 그림**(구성과 위치), **데이터 흐름**, **과목 요구 대응표 둘**(프로젝트 관리 계획서 · 요구사항 분석서)을 더했습니다. 위 띠의 동적 · 정적 · 데이터 흐름 · 과목 요구 단추로 바로 갑니다.'
   ],
 
   // ───────── [창 배치 (arrange) — 열 → 줄 → 창] ─────────
   arrange: [
     [['v_arch'], ['v_bpmn'], ['v_method'], ['v_insight']],
-    [['objects'], ['data']],
+    [['v_flow'], ['v_proc'], ['v_usecase']],
+    [['v_place'], ['v_dataflow'], ['objects'], ['data']],
+    [['v_course_plan'], ['v_course_req']],
     [['bpmn_loop', 'roadmap'], ['arch_4tier'], ['practices'], ['matrix']]
   ]
 };
