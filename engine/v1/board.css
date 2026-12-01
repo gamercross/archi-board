@@ -659,7 +659,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .acts::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .acts>*{flex:none}
 .aud{display:flex;gap:6px}
-.acts.scr,.chips.scr{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
+.acts.fade,.chips.fade{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 36px),transparent)}
 .chipf{font-size:13px}
 .mini{width:150px;opacity:.94}
 .hint{font-size:12px}
