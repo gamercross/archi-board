@@ -63,7 +63,9 @@ all.filter(e => e.t === 'requirement' && e.no).forEach(e => {
 });
 // 대응표 창의 상자와 '읽는 법 · 범례' 틀(과 그 안의 상자)은 내용으로 읽지 않는다
 const legendIds = new Set(all.filter(e => /^(읽는 법|범례)$/.test(String(e.n).trim())).flatMap(e => [e.id, ...arr(e.kids)]));
-const els = all.filter(e => !courseFrames.has(e.f) && !legendIds.has(e.id));
+// 설계 지도(map) 창은 다른 칸을 다시 모은 그림이다 — 요구 상자만 읽고, 분석 · 설계 칸은 원래 칸(객체 · 데이터 · 순서도)에서 읽는다
+const mapFrames = new Set(frames.filter(f => f.map).map(f => f.id));
+const els = all.filter(e => !courseFrames.has(e.f) && !legendIds.has(e.id) && (!mapFrames.has(e.f) || e.t === 'requirement'));
 const frameOf = id => frame(id) || (byId[id] && frame(byId[id].f)) || (objs[id] && frames.find(f => f.layout === 'objects')) || null;
 
 /* ───────── 문서 쓰는 틀 ───────── */
