@@ -7906,6 +7906,8 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
   const on = Math.max(0, pics.findIndex(x => repPic && x.dia === repPic)), fig = x => hasPic(x) ? `<figure>${thumb(x.img, x.cap || it.n, x.dia, x.hl)}${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>` : '';
   const pane = (x, i) => `<div class="rpv"${i === on ? '' : ' hidden'}>${fig(x)}${own ? repTable(it, x.table ? Object.assign({}, rep, {rows: undefined, cols: undefined, std: undefined}, x) : Object.assign({}, rep, {dia: x.dia}), i) : ''}</div>`;
   return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.slice(0, 1).map(para).join('') + (ps.length > 1 ? ($('#presBar').hidden ? ps.slice(1).map(para).join('') : `<details class="fold rpe"><summary>왜 · 어떻게</summary><div>${ps.slice(1).map(para).join('')}</div></details>`) : '') + // 발표 중에는 첫 문단만 크게 보이고 나머지는 접는다
+    // 그림이 없는 칸 — 선으로 이어진 상자가 있으면 "이어진 것" 그림이 저절로 들어간다(누를 때 그린다). 발표 중에는 쓰지 않는다
+    (!pics.length && !inPres() && byId[it.id] && R.some(([a, b]) => (a === it.id && byId[b] && b !== it.vin) || (b === it.id && byId[a] && a !== it.vin)) ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') +
     (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="그림 고르기">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(x.n)}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
     (src.length ? `<section class="rps"><h3>원본</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">원본 열기</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
@@ -8279,9 +8281,10 @@ function inFig(id, path) { // 안쪽 구조 — 그림이 없으면 부품 목�
 }
 function inDraw() { // 그릴 수 있으면 목록 자리를 그림으로 바꾼다. 그리개가 늦게 와도 여기로 온다
   $('#pB').querySelectorAll('[data-fig]:not([data-done])').forEach(g => {
-    const v = inSvg({type: g.dataset.fig, of: g.dataset.of}); if (!v) return;
+    if (g.dataset.fig === 'context' && $('#pB').querySelector('[data-fig="composite"], .rp .pthumb')) return g.remove();   // 다른 그림이 이미 있는 칸에는 넣지 않는다
+    const v = inSvg({type: g.dataset.fig, of: g.dataset.of}); if (!v || (g.dataset.fig === 'context' && v.split('data-n=').length < 3)) return;   // 이어진 상자가 하나도 없으면 그리지 않는다
     g.dataset.done = '1'; g.hidden = false;
-    g.innerHTML = `<div class="dg">${v}</div><figcaption>${g.dataset.fig === 'composite' ? '안쪽 구조(복합 구조 다이어그램) · 부품을 누르면 그 안으로 들어간다' : '이어진 것 · 누르면 그 상자로 간다'}</figcaption>`;
+    g.innerHTML = `<div class="dg">${v}</div><figcaption>${g.dataset.fig === 'composite' ? '안쪽 구조(복합 구조 다이어그램) · 부품을 누르면 그 안으로 들어간다' : '이어진 것: 왼쪽에서 들어오고 오른쪽으로 나간다 · 누르면 그 상자로 간다'}</figcaption>`;
   });
   inWire($('#pB'));
 }
