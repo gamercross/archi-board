@@ -183,6 +183,7 @@ elements: [
 - 손으로 쓰는 칸은 배열이면 한 줄에 하나씩 보인다. 저절로 나온 줄과 이름이 같으면 저절로 나온 쪽을 쓴다.
 - 줄이 여덟을 넘으면 일곱 줄만 먼저 보이고 "모두 보기"로 편다.
 - 표 위의 표준 한 줄을 바꾸려면 `std`.
+- 그림 대신 `dia: '<id>'`를 주면 보드의 `diagrams`에 있는 다이어그램을 그려 넣는다(카드도 같다). `img`를 함께 두면 그리개가 없을 때 그 사진을 쓴다.
 - 그림은 `images`에 밝은 판 · 어두운 판을 함께 둘 수 있다: `images: {uc_save: {light: 'models/save.webp', dark: 'models/save.dark.webp'}}`.
 
 ## flows · tour

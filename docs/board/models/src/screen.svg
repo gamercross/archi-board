@@ -10,7 +10,7 @@
       <rect x="32" y="200" width="260" height="120" fill="#F4EAD2"/><rect x="346" y="196" width="288" height="128" fill="#1F6FB2"/><rect x="354" y="204" width="272" height="112" fill="#BBDCF3"/><rect x="688" y="200" width="260" height="120" fill="#BBDCF3"/>
       <g font-size="32" font-weight="800" text-anchor="middle"><text x="162" y="272">쓰는 사람</text><text x="490" y="272">Claude 스킬</text><text x="818" y="272">보드 내용 파일</text></g>
       <!-- 나머지: 흐리게 -->
-      <g opacity=".32">
+      <g class="mu">
         <g stroke="#46527F" stroke-width="4"><line x1="850" y1="404" x2="850" y2="320"/><path d="M618,404 V378 H744 V320" fill="none"/></g>
         <rect x="346" y="404" width="288" height="120" fill="#DCF0E7"/><rect x="688" y="404" width="260" height="120" fill="#E6E1F6"/>
         <g font-size="32" font-weight="700" text-anchor="middle"><text x="490" y="476">공용 엔진</text><text x="818" y="476">점검기</text></g>

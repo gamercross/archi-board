@@ -124,6 +124,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
     chk(w, r.img);
+    if (r.dia !== undefined && !(B.diagrams || {})[r.dia]) err(`${w}: dia ${r.dia}가 diagrams에 없다`);
     of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
     if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
     if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);

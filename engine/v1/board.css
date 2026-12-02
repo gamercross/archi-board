@@ -15,14 +15,14 @@
   --board:#0C0F14; --dot:#1D2430; --sheet:#161A21; --soft:#1C2129; --line:#2B313C; --line2:#3E4654;
   --ink:#EEF0F4; --ink2:#CFD4DC; --mute:#98A1B0; --acc:#7FA4FF; --acc-ink:#A9C2FF; --acc-soft:#1A2541;
   --edge:#8891A3; --track:rgba(127,164,255,.16); --shade:rgba(0,0,0,.45);
-  --l-mot:#2B2950; --l-str:#4A3016; --l-bus:#3A3715; --l-app:#153B3F; --l-tec:#20351C; --l-imp:#4A2036; --l-pla:#35224A;
+  --l-mot:#484381; --l-str:#763F25; --l-bus:#635819; --l-app:#0B5B62; --l-tec:#3A643B; --l-imp:#763350; --l-pla:#5F3B74;
   --ok:#7FD4A0; --okbg:#163323; --warn:#F2C26B; --warnbg:#382C12; --bad:#F29A9A; --badbg:#3C1B1B;
   --cand:#C3B2FF; --candbg:#281F46; --gone:#A3AAB6; --gonebg:#242932; color-scheme:dark}}
 :root[data-theme="dark"]{
   --board:#0C0F14; --dot:#1D2430; --sheet:#161A21; --soft:#1C2129; --line:#2B313C; --line2:#3E4654;
   --ink:#EEF0F4; --ink2:#CFD4DC; --mute:#98A1B0; --acc:#7FA4FF; --acc-ink:#A9C2FF; --acc-soft:#1A2541;
   --edge:#8891A3; --track:rgba(127,164,255,.16); --shade:rgba(0,0,0,.45);
-  --l-mot:#2B2950; --l-str:#4A3016; --l-bus:#3A3715; --l-app:#153B3F; --l-tec:#20351C; --l-imp:#4A2036; --l-pla:#35224A;
+  --l-mot:#484381; --l-str:#763F25; --l-bus:#635819; --l-app:#0B5B62; --l-tec:#3A643B; --l-imp:#763350; --l-pla:#5F3B74;
   --ok:#7FD4A0; --okbg:#163323; --warn:#F2C26B; --warnbg:#382C12; --bad:#F29A9A; --badbg:#3C1B1B;
   --cand:#C3B2FF; --candbg:#281F46; --gone:#A3AAB6; --gonebg:#242932; color-scheme:dark}
 
@@ -106,8 +106,14 @@ svg.layer{overflow:visible;pointer-events:none}
 .chip.done{background:var(--okbg);color:var(--ok)} .chip.part{background:var(--warnbg);color:var(--warn)} .chip.todo{background:var(--badbg);color:var(--bad)}
 .chip.cand{background:var(--candbg);color:var(--cand)} .chip.gone{background:var(--gonebg);color:var(--gone)}
 .el:hover{box-shadow:0 0 0 3px var(--track)}
-.board.focus .el{opacity:.18}
-.board.focus .el.on{opacity:1}
+/* 비추지 않는 것: 투명하게 하지 않고 색만 뺀다 — 글은 계속 읽히고 뒤의 선이 비치지 않는다 (1.7) */
+.board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on),.board.ofocus .ob:not(.on){border-color:var(--line)}
+.board.focus .el:not(.on){background:var(--soft)!important}
+.board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on),.board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on) *,.board.ofocus .ob:not(.on),.board.ofocus .ob:not(.on) *{color:var(--mute)!important}
+.board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on) :is(.chip,.verb,.alt,header),.board.ofocus .ob:not(.on) :is(.chip,.oh,.ofile,.th){background:var(--soft)!important}
+.board.focus .el:not(.on) .vic{stroke:var(--line2)}
+.board.focus :is(.cd,.scr):not(.on) img{filter:grayscale(1);opacity:.45}
+.board.focus .dmc:not(.on) .dbig,.board.ofocus .ob:not(.on) .obig{background:var(--soft)}
 .el.sel{box-shadow:0 0 0 4px var(--acc);transform:translateY(-1px)}
 .board.focus .el.on:not(.sel){box-shadow:0 0 0 2px var(--acc)}
 
@@ -194,6 +200,7 @@ svg.layer{overflow:visible;pointer-events:none}
 .panel ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
 .panel li{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .verb{font-size:12px;font-weight:600;color:var(--acc-ink);background:var(--acc-soft);border-radius:6px;padding:1px 7px;white-space:nowrap}
+.panel li.rl{flex-wrap:nowrap} .panel li.rl .go{min-width:0} .panel li.rl .verb{flex:none}
 .go{border:1px solid var(--line);background:var(--soft);border-radius:7px;padding:2px 8px;font-size:13px;cursor:pointer;text-align:left}
 .go:hover{border-color:var(--acc)}
 .go small{color:var(--mute);margin-left:4px}
@@ -278,7 +285,6 @@ svg.layer{overflow:visible;pointer-events:none}
 .scr .sacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
 .scr .sacts .btn{padding:5px 10px;font-size:12.5px}
 .scr.on{box-shadow:0 0 0 4px var(--acc)}
-.board.focus .scr:not(.on){opacity:.3}
 .lightbox{position:fixed;inset:0;z-index:20;background:rgba(6,10,20,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 16px;cursor:zoom-out}
 .lightbox img{max-width:min(1280px,100%);max-height:calc(100% - 60px);border-radius:10px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .lightbox p{margin:0;color:#fff;font-size:14px;text-align:center}
@@ -345,7 +351,6 @@ svg.layer{overflow:visible;pointer-events:none}
 .mseq .ms.me{stroke:var(--acc);opacity:1;stroke-width:1.7}
 .mseq .ms.hd{fill:var(--edge);stroke:none} .mseq .ms.hd.me{fill:var(--acc)}
 .ob .ofile{flex:none;padding:8px 16px;border-top:1px solid var(--line);font-family:var(--f-mono);font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--soft)}
-.board.ofocus .ob:not(.on){opacity:.2}
 .board.ofocus .pkg{opacity:.55}
 .ob.on{box-shadow:0 0 0 3px var(--acc)}
 .ob.sel,.ob.from{box-shadow:0 0 0 6px var(--acc)}
@@ -436,7 +441,6 @@ a.btn{color:var(--ink);text-decoration:none;display:inline-block}
 .dob.p{cursor:default;border-style:dashed;background:none}
 .dmc .dlim{margin:auto 0 0;padding:8px 16px 0;border-top:1px solid var(--line);font-size:12.5px;color:var(--mute);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .dmc.on,.dfl.on{box-shadow:0 0 0 5px var(--acc)}
-.board.focus .dmc:not(.on),.board.focus .dfl:not(.on){opacity:.28}
 .board.focus .dst{opacity:.6}
 .dmc .dbig,.dbg{display:none}
 .board.oz .dmc > :not(.dbig),.board.oz .dfl > :not(.dbg),.board.oz .dst > :not(.dbg),.board.oz .dfh{visibility:hidden}
@@ -489,7 +493,6 @@ a.btn{color:var(--ink);text-decoration:none;display:inline-block}
 /* 카드 창 (layout 'cards') — 카드 하나 = 장면 · 화면 · 단계 하나. 사진은 위, 칸은 두 줄(사진이 있으면 한 줄), 메모는 아래 */
 .cd{position:absolute;background:var(--sheet);border:1px solid var(--line2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;transition:opacity .2s,box-shadow .2s;box-shadow:0 10px 24px -20px var(--shade)}
 .cd.on{box-shadow:0 0 0 4px var(--acc)}
-.board.focus .cd:not(.on){opacity:.3}
 .cd .shot{display:block;border:0;padding:0;background:#0E1330;cursor:zoom-in;flex:none}
 .cd .shot img{display:block;width:100%;height:100%;object-fit:cover}
 .cd header{flex:none;display:flex;align-items:center;gap:12px;padding:12px 18px 10px;border-bottom:1px solid var(--line);background:var(--soft);min-width:0}
@@ -684,8 +687,18 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .board.oz .dst .dbg{top:6px;font-size:40px;line-height:1.2;max-height:134px;overflow:hidden}
 .board.oz .dst .dbg small{font-size:24px}
 /* 발표 모드 — 지금 보는 창만 또렷하게, 옆 창과 창 사이 선은 흐리게 */
-.app[data-pres="1"] .fr:not(.on){opacity:.1;transition:opacity .25s}
-.app[data-pres="1"] .flows{opacity:0}
+/* 발표 중에는 지금 창에 속한 것만 보인다. 글은 화면에서 이름 24px · 설명 18px보다 작아지지 않는다(--pn · --ps는 엔진이 확대에 맞춰 넣는다) */
+.app[data-pres="1"] [data-fid]:not(.pf),.app[data-pres="1"] :is(.flows,.sum,.runner,.ringp:not(.pf)){visibility:hidden!important}
+.app[data-pres="1"] .vf .fh :is(.fk,.fm){display:none}
+.app[data-pres="1"] .vf .fh .ft{font-size:max(30px,calc(var(--pn)*1.25))}
+.app[data-pres="1"] .vband span{font-size:clamp(19px,var(--pn),26px);line-height:1.2;left:12px;width:138px}
+.app[data-pres="1"] .el.vw{padding:3px 12px;gap:2px;overflow-wrap:normal}
+.app[data-pres="1"] .el.vw :is(.vn,.vs){flex:none}
+.app[data-pres="1"] .el.vw .vic{display:none}
+.app[data-pres="1"] .el.vw .vn{font-size:max(20px,calc(var(--pn)*var(--fit,1)));line-height:1.2;-webkit-line-clamp:3}
+.app[data-pres="1"] .el.vw.vbox .vn{font-size:clamp(18px,var(--pn),26px)}
+.app[data-pres="1"] .el.vw .vs{font-size:max(14.5px,var(--ps));line-height:1.25;-webkit-line-clamp:2}
+.app[data-pres="1"] .el.vw.nos .vs{display:none}
 
 /* 패널 안 사진 한 칸 — 높이가 고정이라 사진이 늦게 떠도 글이 밀리지 않는다(그리드 안에서 비율만 주면 높이가 0이 된다) */
 .pthumb{display:block;width:100%;height:168px;padding:0;margin:2px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft);cursor:zoom-in}
@@ -743,6 +756,9 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rp figure{margin:0}
 .rp .pthumb{height:auto;margin:0;border:0;border-radius:10px;background:var(--soft)}
 .rp .pthumb img{height:auto}
+.dg{display:block;width:100%} .dg svg{display:block;width:100%;height:auto}
+.cd .shot .dg,.cd .shot .dg svg{height:100%}
+.lightbox .dg{width:min(1280px,100%);max-height:calc(100% - 60px);border-radius:10px;overflow:hidden;background:var(--soft)} .lightbox .dg svg{max-height:calc(100vh - 110px)}
 .rp figcaption{margin-top:8px;font-size:calc(var(--rp) - 2px);color:var(--mute)}
 .rpt{width:100%;border-collapse:separate;border-spacing:0 3px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
 .rpt caption{text-align:left;margin-bottom:5px}
