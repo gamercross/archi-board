@@ -779,6 +779,8 @@ function flowOf(spec, B, errs, seen) {
 }
 /* 차례 → 액티비티: 칸마다 액션(보내는 쪽 레인), opt 틀은 선택 · 병합 마디, loop 틀은 되돌아가는 흐름.
  * loop 안에 opt가 있으면 그 opt가 되풀이의 조건이다 — opt 갈래의 끝에서 loop의 처음으로 돌아간다 */
+// loop를 빠져나가는 갈래의 말 — 틀에 exit를 적었으면 그것, "…가 될 때까지"면 "…면"으로 바꿔 쓴다. 없을 때만 [아니면]
+const exitOf = f => { const g = String(f.guard || ''), m = g.match(/^(.*?)(이|가)?\s*될\s*때까지$/); return f.exit ? `[${f.exit}]` : m && m[1].trim() ? `[${m[1].trim()}면]` : ''; };
 function activityOf(F, frames) {
   const nodes = [], edges = [], st = F.steps, n = st.length, laneL = {}; F.lanes.forEach(l => { laneL[l.id] = l.l; });
   let row = 0, cur = null, lab = '', k = 0;
@@ -795,9 +797,9 @@ function activityOf(F, frames) {
     FR.forEach(f => arr(f.else).forEach(el => { if (f.d && el.at === i && i > f.from && i <= f.to) { f.tails.push(cur); cur = f.d; lab = `[${el.guard || '아니면'}]`; f.hasElse = true; } }));
     link(add({id: 's' + (s.no != null ? s.no : i + 1), n: s.t}, s.a));
     FR.filter(f => f.to === i).sort((p, q) => size(p) - size(q) || q.i - p.i).forEach(f => {
-      if (f.k === 'loop') { if (f.driven) return; const d = add({id: 'd' + (++k), k: 'decision'}, s.a); link(d); edges.push([d, f.m, 'flow', f.until ? '[아니면]' : `[${f.guard || '되풀이'}]`]); cur = d; lab = f.until ? `[${f.guard}]` : '[아니면]'; return; }
+      if (f.k === 'loop') { if (f.driven) return; const d = add({id: 'd' + (++k), k: 'decision'}, s.a), out = exitOf(f); link(d); edges.push([d, f.m, 'flow', out ? '[아니면]' : `[${f.guard || '되풀이'}]`]); cur = d; lab = out || '[아니면]'; return; }
       const lp = FR.filter(g => g.k === 'loop' && !g.driven && g.m && g.from <= f.from && g.to >= f.to).sort((p, q) => size(p) - size(q))[0];
-      if (lp && !f.hasElse) { edges.push([cur, lp.m, 'flow']); lp.driven = true; cur = f.d; lab = '[아니면]'; return; }
+      if (lp && !f.hasElse) { edges.push([cur, lp.m, 'flow']); lp.driven = true; cur = f.d; lab = exitOf(lp) || '[아니면]'; return; }
       const mm = add({id: 'm' + (++k), k: 'merge'}, s.a); link(mm);
       if (f.hasElse) f.tails.forEach(t => edges.push([t, mm, 'flow'])); else edges.push([f.d, mm, 'flow', '[아니면]']);
     });

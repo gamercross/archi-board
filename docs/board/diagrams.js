@@ -65,7 +65,8 @@
     cls_create: {
       type: 'class', t: '보드를 만든다 — 보드 · 창 · 상자 · 선', from: 'cls_model', pick: ['board', 'frame', 'rel', 'el'], drop: ['frame>frame'],
       at: {board: [0, 0], frame: [0, 1], rel: [1, 0], el: [1, 1]},
-      wide: {detail: 'concept', max: 3, note: '', at: {board: [0, 0], frame: [0, 1], el: [0, 2], rel: [0, 3]}},
+      // 발표 칸에서는 개념만 — 클래스 넷과 담는다 · 잇는다. 회귀 연관은 세운 그림에만 둔다
+      wide: {detail: 'concept', max: 3, note: '', drop: ['frame>frame', 'el>el'], at: {board: [0, 0], frame: [0, 1], el: [0, 2], rel: [0, 3]}},
       note: '창 하나에 상자는 0개 이상(0..*), 선 하나는 상자 둘(2)을 잇는다. 상자는 다른 상자를 단계로 품을 수 있다(회귀 연관)'
     },
     seq_create: {type: 'sequence', of: 'uc_create'},
