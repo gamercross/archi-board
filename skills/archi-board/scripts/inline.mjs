@@ -17,6 +17,10 @@ const guard = s => s.replace(/<\/script/gi, '<\\/script');
 // 폴더에 head.html(unpack.mjs가 남긴 머리 주석)이 있으면 <title> 아래에 그대로 붙인다
 const headFile = path.join(dir, 'head.html');
 const head = fs.existsSync(headFile) ? read(headFile).trimEnd() + '\n' : '';
+// 다이어그램 — 보드 폴더에 diagrams.js가 있거나 내용에 diagrams 칸이 있으면 그리개(engine/v1/diagram.js)도 함께 넣는다. 없는 보드는 예전과 똑같이 묶인다
+const diaFile = path.join(dir, 'diagrams.js'), diaData = fs.existsSync(diaFile) ? read(diaFile).trimEnd() : '';
+const hasDia = !!diaData || /\bdiagrams["']?\s*[:=]/.test(data);
+const diaHtml = (diaData ? `<script>\n/*@diagrams.js*/\n${guard(diaData)}\n</script>\n` : '') + (hasDia ? `<script>\n${guard(read(path.join(eng, 'diagram.js')))}\n</script>\n` : '');
 const html = `<!doctype html>
 <html lang="ko">
 <head>
@@ -31,11 +35,11 @@ ${read(path.join(eng, 'board.css'))}
 <script>
 ${guard(data)}
 </script>
-<script>
+${diaHtml}<script>
 ${guard(read(path.join(eng, 'board.js')))}
 </script>
 </body>
 </html>
 `;
 fs.writeFileSync(out, html);
-console.log(`묶음: ${out} (${(html.length / 1024).toFixed(0)}KB${imgN ? ` · 사진 ${imgN}장` : ''}) — 엔진이 새로 나오면 다시 묶는다`);
+console.log(`묶음: ${out} (${(html.length / 1024).toFixed(0)}KB${imgN ? ` · 사진 ${imgN}장` : ''}${hasDia ? ' · 다이어그램 그리개' : ''}) — 엔진이 새로 나오면 다시 묶는다`);
