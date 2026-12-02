@@ -290,14 +290,14 @@ window.BOARD = {
     },
     {
       id: 'objects',
-      kicker: '정적 그림 · 4계층 부품 카드',
-      title: '객체 지도 (유저층 · UI · 기능 · 인프라)',
+      kicker: '정적 그림 · 부품 카드',
+      title: '객체 지도',
       weight: 5,
       w: 2200,
       layout: 'objects',
-      sub: '4계층 11개 핵심 주체와 부품의 책임 · 내부 순서 · 입구 · 실패 처리 · 관련 파일',
-      desc: '위에서부터 1계층(유저층) → 2계층(사용자 인터페이스) → 3계층(기능 · BPMN 도구) → 4계층(인프라 · 엔진) 순서로 묶음을 나누어 배치했다.',
-      why: '각 계층의 부품이 실제로 어떤 파일을 읽고 어떤 약속(rules)을 지키는지 깊이 탐색할 때 여는 지도다.'
+      sub: '사람 셋과 부품 여덟. 카드를 누르면 그 안으로 들어간다',
+      desc: '위에서부터 쓰는 사람, 보는 화면, 만드는 도구, 받쳐 주는 것이다. 카드를 누르면 안쪽 부품과 하는 일이 나오고, 부품을 누르면 한 단계 더 들어간다.',
+      why: '코드를 고치기 전에 어느 부품이 무엇을 맡는지 보려고 연다.'
     },
     {
       id: 'data',
@@ -306,9 +306,9 @@ window.BOARD = {
       weight: 5,
       w: 2200,
       layout: 'datamap',
-      sub: '스킬 규칙 · 보드 데이터 · 메타모델 · 브라우저 상태 · 단일 번들 파일의 생성과 소비',
-      desc: '스킬 저장소, 대상 프로젝트 폴더, 브라우저 런타임, 아티팩트 파일 네 곳에 놓이는 6가지 핵심 데이터의 모양과 수명 주기를 보여 준다.',
-      why: '데이터 파일 하나(board-data.js)를 중심으로 어떻게 검증·렌더링·번들링이 이루어지는지 파악하기 위해 둔다.'
+      sub: '데이터 여섯이 어디에 놓이고, 누가 쓰고 읽는지',
+      desc: '데이터가 놓이는 곳이 넷 있고, 그 안의 카드가 데이터 하나다. 카드를 누르면 무엇이 들었는지, 누가 쓰고 읽는지 나온다.',
+      why: '내용 파일 하나가 어디로 가고 무엇이 남는지 보려고 둔다.'
     },
     {
       id: 'matrix',
@@ -516,11 +516,11 @@ window.BOARD = {
     // =========================================================================
     // 12/1 더함 · 동적 그림 1: v_flow (흐름 — 번호 차례)
     // =========================================================================
-    {f: 'v_flow', id: 'fl_check', t: 'acomp', n: '점검기', sub: '4 · 잘못이 0개가 될 때까지 고친다', d: '브라우저 없이 내용 파일을 읽어 빠진 칸 · 틀린 id · 어려운 말을 알린다.', s: 'done', row: 0, col: 2, see: 'ac_check'},
+    {f: 'v_flow', id: 'fl_check', t: 'acomp', n: '틀린 곳 찾는 도구', sub: '4 · 잘못이 0개가 될 때까지 고친다', d: '브라우저 없이 내용 파일을 읽어 빠진 칸 · 틀린 id · 어려운 말을 알린다.', s: 'done', row: 0, col: 2, see: 'ac_check'},
     {f: 'v_flow', id: 'fl_user', t: 'bactor', n: '쓰는 사람', sub: '1 · "보드 만들어 줘"라고 말한다', d: '프로젝트 폴더에서 Claude Code에 한마디 한다.', s: 'done', row: 1, col: 0, see: 'ba_builder'},
     {f: 'v_flow', id: 'fl_skill', t: 'acomp', n: 'Claude 스킬', sub: '2 · 코드와 문서를 읽는다', d: '절차서대로 앞면부터 쓰고, 코드에 있는 것만 칸에 옮긴다.', s: 'done', row: 1, col: 1, see: 'ac_skill'},
     {f: 'v_flow', id: 'fl_data', t: 'dobject', n: '보드 내용 파일', sub: '3 · board-data.js 한 파일에 쓴다', d: '보드의 모든 칸이 이 파일 하나에 있다. 고칠 때도 이 파일만 고친다.', s: 'done', row: 1, col: 2, see: 'do_bdata'},
-    {f: 'v_flow', id: 'fl_engine', t: 'syssw', n: '공용 엔진', sub: '5 · 공용 주소에서 받아 그린다', d: '보드 틀이 엔진을 공용 주소에서 불러온다. 엔진이 좋아지면 보드도 저절로 바뀐다.', s: 'done', row: 1, col: 3, see: 'ac_engine'},
+    {f: 'v_flow', id: 'fl_engine', t: 'syssw', n: '그림을 그려 주는 엔진', sub: '5 · 공용 주소에서 받아 그린다', d: '보드 틀이 엔진을 공용 주소에서 불러온다. 엔진이 좋아지면 보드도 저절로 바뀐다.', s: 'done', row: 1, col: 3, see: 'ac_engine'},
     {f: 'v_flow', id: 'fl_screen', t: 'aiface', n: '무한 보드 화면', sub: '6 · 앞면 · 뒷면을 오가며 본다 → 고칠 곳이 있으면 다시 1로', d: '브라우저에 보드가 뜬다. 처음 보는 사람 / 만드는 사람 전환으로 두 쪽을 오간다.', s: 'done', row: 2, col: 0, span: 4, see: 'ac_canvas'},
 
     // =========================================================================
@@ -564,7 +564,7 @@ window.BOARD = {
     {f: 'v_usecase', id: 'vu_first', t: 'bactor', n: '처음 보는 사람', sub: '사용자 · 기획자', d: '코드를 몰라도 무엇이고 누구를 돕는지 알고 싶다.', s: 'done', row: 1, col: 0, see: 'ba_viewer'},
     {f: 'v_usecase', id: 'vu_eval', t: 'bactor', n: '평가자', sub: '발표 · 과목 평가', d: '요구한 항목이 어디에 답해져 있는지 맞춰 보고 싶다.', s: 'done', row: 1, col: 1, see: 'ba_viewer'},
     {f: 'v_usecase', id: 'vu_new', t: 'bactor', n: '새 팀원', sub: '이어받아 고칠 사람', d: '어디서부터 읽고 무엇을 하지 말아야 하는지 알고 싶다.', s: 'done', row: 1, col: 2, see: 'ba_builder'},
-    {f: 'v_usecase', id: 'vu_maker', t: 'bactor', n: '만드는 사람', sub: '개발자 · 코딩 에이전트', d: '말 한마디로 보드를 만들고, 코드가 바뀌면 그 칸만 고치고 싶다.', s: 'done', row: 1, col: 3, see: 'ba_agent'},
+    {f: 'v_usecase', id: 'vu_maker', t: 'bactor', n: '만드는 사람', sub: '개발하는 사람 · 그리는 AI', d: '말 한마디로 보드를 만들고, 코드가 바뀌면 그 칸만 고치고 싶다.', s: 'done', row: 1, col: 3, see: 'ba_builder'},
     {f: 'v_usecase', id: 'vu_w1', t: 'bservice', n: '5초 안에 무엇인지 안다', s: 'done', row: 2, col: 0},
     {f: 'v_usecase', id: 'vu_w2', t: 'bservice', n: '요구와 근거를 맞춰 본다', s: 'done', row: 2, col: 1},
     {f: 'v_usecase', id: 'vu_w3', t: 'bservice', n: '길을 따라가며 익힌다', s: 'done', row: 2, col: 2},
@@ -572,7 +572,7 @@ window.BOARD = {
     {f: 'v_usecase', id: 'vu_o1', t: 'aiface', n: '앞면 한 장 그림', sub: '흐름 · 구성과 위치', s: 'done', row: 5, col: 0, see: 'v_arch'},
     {f: 'v_usecase', id: 'vu_o2', t: 'aiface', n: '과목 요구 대응표', sub: '판단 차트 · 근거', s: 'done', row: 5, col: 1, see: 'v_course_plan'},
     {f: 'v_usecase', id: 'vu_o3', t: 'aiface', n: '흐름 따라가기 · 절차', sub: '객체 지도로 이어진다', s: 'done', row: 5, col: 2, see: 'v_proc'},
-    {f: 'v_usecase', id: 'vu_o4', t: 'aiface', n: '스킬과 점검기', sub: '만들기 · 고치기 절차', s: 'done', row: 5, col: 3, see: 'ac_skill'},
+    {f: 'v_usecase', id: 'vu_o4', t: 'aiface', n: '절차서와 틀린 곳 찾는 도구', sub: '만들기 · 고치기 절차', s: 'done', row: 5, col: 3, see: 'ac_skill'},
 
     // =========================================================================
     // 정적 그림: v_place (구성과 위치 — 묶음 상자 · 범례)
@@ -605,8 +605,8 @@ window.BOARD = {
     {f: 'v_dataflow', id: 'df_req', t: 'bobject', n: '요구 문서', sub: 'PRD · README의 요구 번호', s: 'done', row: 1, col: 1},
     {f: 'v_dataflow', id: 'df_xml', t: 'bobject', n: '다른 도구의 그림', sub: '그림 도구끼리 주고받는 파일', s: 'done', row: 1, col: 4},
     {f: 'v_dataflow', id: 'df_skill', t: 'acomp', n: 'Claude 스킬', sub: '읽고 칸을 채운다', s: 'done', row: 4, col: 0, span: 2, see: 'ac_skill'},
-    {f: 'v_dataflow', id: 'df_check', t: 'acomp', n: '점검기', sub: '읽기만 · 잘못과 경고를 알린다', s: 'done', row: 4, col: 2, see: 'ac_check'},
-    {f: 'v_dataflow', id: 'df_engine', t: 'syssw', n: '공용 엔진', sub: '읽어서 그린다', s: 'done', row: 4, col: 3, see: 'ac_engine'},
+    {f: 'v_dataflow', id: 'df_check', t: 'acomp', n: '틀린 곳 찾는 도구', sub: '읽기만 · 잘못과 경고를 알린다', s: 'done', row: 4, col: 2, see: 'ac_check'},
+    {f: 'v_dataflow', id: 'df_engine', t: 'syssw', n: '그림을 그려 주는 엔진', sub: '읽어서 그린다', s: 'done', row: 4, col: 3, see: 'ac_engine'},
     {f: 'v_dataflow', id: 'df_port', t: 'acomp', n: '내보내기 · 가져오기', sub: '그림 파일 · 계획서 초안', d: '내용 파일을 읽어 마크다운 그림 · 교환 파일 · 계획서와 분석서 초안으로 바꾼다.', s: 'done', row: 4, col: 4, ch: '12/1 · 계획서 뽑기를 더함'},
     {f: 'v_dataflow', id: 'df_data', t: 'dobject', n: '보드 내용 파일', sub: 'board-data.js · 쓰는 곳은 여기 하나', s: 'done', row: 6, col: 0, span: 2, see: 'do_bdata'},
     {f: 'v_dataflow', id: 'df_single', t: 'dobject', n: '묶은 한 파일', sub: '엔진까지 넣은 html', s: 'done', row: 6, col: 2, see: 'art_single'},
@@ -677,7 +677,7 @@ window.BOARD = {
     {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '보는 사람 고르기', sub: '처음 보는 사람 · 만드는 사람', d: '누가 보느냐에 따라 필요한 창과 단추만 보여 주는 위쪽 띠.', row: 2, col: 0, see: 'ac_shell'},
     {f: 'v_arch', id: 'va_ui_cv', t: 'aiface', n: '끝없이 넓은 보드', sub: '끌어서 옮기고 키워서 본다', d: '멀리서는 창 제목이, 가까이서는 상자와 선이 보인다. 왼쪽 아래 작은 지도로 자리를 안다.', row: 2, col: 1, see: 'ac_canvas'},
     {f: 'v_arch', id: 'va_ui_pn', t: 'aiface', n: '눌러서 자세히 보기', sub: '설명 · 순서 · 차트가 옆 칸에 나온다', d: '상자를 누르면 설명과 이어진 것이 나오고, 순서도를 한 칸씩 따라간다.', row: 2, col: 2, see: 'ac_panel'},
-    {f: 'v_arch', id: 'va_ui_new', t: 'aiface', n: '발표하며 보여 주기', sub: '창을 한 장씩 넘긴다', d: '처음 온 사람을 차례로 안내하고, 발표할 때는 지금 창만 크게 보인다.', s: 'done', row: 2, col: 3, see: 'ui_showcase'},
+    {f: 'v_arch', id: 'va_ui_new', t: 'aiface', n: '발표하며 보여 주기', sub: '창을 한 장씩 넘긴다', d: '처음 온 사람을 차례로 안내하고, 발표할 때는 지금 창만 크게 보인다.', s: 'done', row: 2, col: 3, see: 'ac_panel'},
 
     // 띠 3: 3계층 · 기능 (BPMN 프로세스 사슬, row: 3)
     {f: 'v_arch', id: 'va_ev', t: 'bevent', n: '"보드 만들어 줘"', sub: '말 한마디로 시작', d: '새로 만들거나 고쳐 달라고 말하면 시작된다.', row: 3, col: 0, see: 'be_req'},
@@ -691,7 +691,7 @@ window.BOARD = {
     {f: 'v_arch', id: 'va_in_sk', t: 'acomp', n: '보드 그리는 절차서', sub: '누구에게 · 무엇을 · 어떻게 적나', d: 'AI가 보드를 만들 때 따르는 차례와 규칙을 적은 글(SKILL.md).', row: 5, col: 0, see: 'ac_skill'},
     {f: 'v_arch', id: 'va_in_ck', t: 'acomp', n: '틀린 곳 찾는 도구', sub: '빠진 칸 · 끊긴 선 · 어려운 말', d: '보드를 열지 않고도 잘못 적은 곳을 찾아 알려 준다(check.mjs).', row: 5, col: 1, see: 'ac_check'},
     {f: 'v_arch', id: 'va_in_en', t: 'acomp', n: '그림을 그려 주는 엔진', sub: '상자 · 선 · 차트를 그린다', d: '내용 파일을 읽어 보드를 그린다. 모든 보드가 같은 엔진을 받아 쓴다.', row: 5, col: 2, see: 'ac_engine'},
-    {f: 'v_arch', id: 'va_in_cd', t: 'node', n: '한 파일로 묶어 올리기', sub: '인터넷 없이도 열린다', d: '한 파일로 묶는 도구와, 올릴 때마다 저절로 점검하고 공개하는 자리.', row: 5, col: 3, see: 'node_cdn'},
+    {f: 'v_arch', id: 'va_in_cd', t: 'node', n: '한 파일로 묶어 올리기', sub: '인터넷 없이도 열린다', d: '엔진과 내용을 파일 하나로 묶는다. 인터넷이 없어도, claude.ai에 올려도 열린다.', row: 5, col: 3, see: 'ac_bundle'},
 
     // =========================================================================
     // 2. 앞면 창 2: v_bpmn (BPMN 종단간 실행 사슬) — 16개 상자, 쉬운 말
@@ -712,8 +712,8 @@ window.BOARD = {
 
     // 띠 4: 사용자 인터페이스 경험 (row: 4)
     {f: 'v_bpmn', id: 'vb_ui1', t: 'aservice', n: '처음 온 사람 안내', sub: '무엇인지 알리고 설치 명령을 준다', d: '공개된 보드에 처음 들어온 사람에게 쓰는 법을 알려 준다.', s: 'done', row: 4, col: 0, see: 'ui_showcase'},
-    {f: 'v_bpmn', id: 'vb_ui2', t: 'aservice', n: '차례로 따라가기', sub: '창을 하나씩 짚어 준다', d: '길을 잃지 않게 아래 단추로 창을 차례대로 보여 준다.', s: 'done', row: 4, col: 2, see: 'ui_tour_cta'},
-    {f: 'v_bpmn', id: 'vb_ui3', t: 'aservice', n: '앞면 · 뒷면 바꾸기와 발표', sub: '볼 사람에 맞춰 바꾼다', d: '앞면과 뒷면을 바꾸거나, 발표할 때 창을 한 장씩 넘긴다.', s: 'done', row: 4, col: 4, see: 'ui_pres'},
+    {f: 'v_bpmn', id: 'vb_ui2', t: 'aservice', n: '차례로 따라가기', sub: '창을 하나씩 짚어 준다', d: '길을 잃지 않게 아래 단추로 창을 차례대로 보여 준다.', s: 'done', row: 4, col: 2, see: 'ac_panel'},
+    {f: 'v_bpmn', id: 'vb_ui3', t: 'aservice', n: '앞면 · 뒷면 바꾸기와 발표', sub: '볼 사람에 맞춰 바꾼다', d: '앞면과 뒷면을 바꾸거나, 발표할 때 창을 한 장씩 넘긴다.', s: 'done', row: 4, col: 4, see: 'ac_panel'},
 
     // 띠 5: 받쳐 주는 인프라 (row: 5)
     {f: 'v_bpmn', id: 'vb_in1', t: 'tservice', n: '스킬이 저절로 새로워진다', sub: '두 줄 설치 · 자동 업데이트', d: '플러그인 마켓에 올려 두어 새 판이 나오면 저절로 받는다.', row: 5, col: 1, see: 'node_cdn'},
@@ -739,7 +739,7 @@ window.BOARD = {
     {f: 'v_method', id: 'vm_u1', t: 'bservice', n: '앞면과 뒷면', sub: '쉬운 말 ↔ 자세한 코드', d: '위쪽 단추 하나로 볼 사람에 맞는 쪽으로 바꾼다.', row: 2, col: 0, see: 'ac_shell'},
     {f: 'v_method', id: 'vm_u2', t: 'bservice', n: '멀리선 제목만, 누르면 이어진 것만', sub: '한 번에 볼 만큼만 보인다', d: '멀리서는 큰 제목이 보이고, 상자를 누르면 이어진 것만 밝게 남는다.', row: 2, col: 1, see: 'ac_canvas'},
     {f: 'v_method', id: 'vm_u3', t: 'bservice', n: '처음 온 사람도 바로 쓴다', sub: '쓰는 법 · 설치 명령 · 작은 예시', d: '링크를 열면 무엇인지 알고 바로 해 볼 수 있다.', s: 'done', row: 2, col: 2, see: 'ui_showcase'},
-    {f: 'v_method', id: 'vm_u4', t: 'bservice', n: '발표할 때는 한 장씩', sub: '다른 단추는 숨긴다', d: '복잡한 도구를 숨기고 지금 창만 크게 보여 준다.', s: 'done', row: 2, col: 3, see: 'ui_pres'},
+    {f: 'v_method', id: 'vm_u4', t: 'bservice', n: '발표할 때는 한 장씩', sub: '다른 단추는 숨긴다', d: '복잡한 도구를 숨기고 지금 창만 크게 보여 준다.', s: 'done', row: 2, col: 3, see: 'ac_panel'},
 
     // 띠 3: 품질 보증 차례 (row: 3)
     {f: 'v_method', id: 'vm_q', t: 'bprocess', n: '내보내기 전 세 번 확인', row: 3, col: 0, span: 4, kids: ['vm_q1', 'vm_q2', 'vm_q3'], see: 'ac_check'},
@@ -750,7 +750,7 @@ window.BOARD = {
     // =========================================================================
     // 4. 뒷면 창: bpmn_loop (메인 흐름 · BPMN 순환 고리, layout: 'ring')
     // =========================================================================
-    {f: 'bpmn_loop', id: 'ba_agent', t: 'bactor', n: 'Claude와 쓰는 사람', d: 'SKILL.md 절차에 따라 코드를 분석하고 보드를 생성·검증·탐색하는 협업 주체.', s: 'done', c: 'skills/archi-board/SKILL.md'},
+    {f: 'bpmn_loop', id: 'ba_agent', t: 'bactor', n: '그리는 AI', d: '절차서를 따라 코드를 읽고 보드를 만들고 고치는 Claude.', s: 'done', c: 'skills/archi-board/SKILL.md'},
     {f: 'bpmn_loop', id: 'bp_front', t: 'bprocess', n: '1. 청중 정의 · 앞면 설계', d: '누가 보는지 정의하고 네 질문에 답하는 앞면(한 장 그림 · 차례 그림)을 쉬운 말로 먼저 구성한다.', s: 'done', c: 'skills/archi-board/references/audience.md'},
     {f: 'bpmn_loop', id: 'bp_read', t: 'bprocess', n: '2. 코드 역공학 · 사실 수집', d: '진입점부터 부품 목록 → 유즈케이스 순서도 → 데이터 저장소 순서로 코드에 있는 사실만 수집한다.', s: 'done', c: 'skills/archi-board/references/reading-code.md'},
     {f: 'bpmn_loop', id: 'bp_write', t: 'bprocess', n: '3. 데이터 합성 · 채점', d: 'board-data.js를 쓴다 — 상자 · 지도 · 판단 차트.', s: 'done', c: 'skills/archi-board/references/data-format.md'},
@@ -782,21 +782,21 @@ window.BOARD = {
     {f: 'arch_4tier', id: 'bs_audit', t: 'bservice', n: '아키텍처 · 데이터 · 위험도 감사', d: '부품별 책임, 데이터 수명 주기, 정량 위험도(열지도)를 근거와 함께 점검하는 서비스.', s: 'done', c: 'skills/archi-board/references/reading-code.md'},
 
     // [프로그램 층 - app : 2계층 사용자 인터페이스(UI) & 3계층 기능(Function)]
-    {f: 'arch_4tier', id: 'ac_shell', t: 'aiface', n: '상단 전환 띠', d: '머리글 · 앞면/뒷면 전환 · 창 바로가기.', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'ac_canvas', t: 'aiface', n: '무한 보드 · 미니맵', d: '끌기 · 확대, 멀리서는 요약 · 가까이서는 상자.', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'ac_panel', t: 'aiface', n: '상세 패널 · 투어', d: '오른쪽 패널, 아래 따라가기 단추, 읽는 법.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'ac_shell', t: 'aiface', n: '위쪽 띠', d: '머리글 · 앞면/뒷면 전환 · 창 바로가기.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'ac_canvas', t: 'aiface', n: '보드 화면', d: '끌기 · 확대, 멀리서는 요약 · 가까이서는 상자.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'ac_panel', t: 'aiface', n: '옆 칸과 따라가기', d: '오른쪽 패널, 아래 따라가기 단추, 읽는 법.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ui_showcase', t: 'aiface', n: '쇼케이스 웰컴 헤더', d: '외부 방문자에게 스킬 가치 요약, 원클릭 설치 명령어 복사, 도메인별 예시 전환 탭을 제공.', s: 'done', c: 'index.html'},
     {f: 'arch_4tier', id: 'ui_tour_cta', t: 'aiface', n: '투어 배너 · 안내', d: '첫 화면 아래 배너와 조작 안내.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ui_pres', t: 'aiface', n: '발표 모드', d: '상단 칩과 미니맵을 숨기고 키보드 화살표로 프레임 간을 프레젠테이션처럼 이동하는 뷰 모드(#presBar).', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'ac_skill', t: 'acomp', n: '스킬 절차서', d: '7단계 신규 생성 절차와 증분 수정 절차를 정의한 SKILL.md 및 3종 레퍼런스 가이드.', s: 'done', c: 'skills/archi-board/SKILL.md'},
-    {f: 'arch_4tier', id: 'ac_check', t: 'acomp', n: '점검기', d: 'Node VM에서 엔진 MODEL과 board-data.js를 대조해 참조·범위·순환·쉬운 말 규칙을 검증.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
-    {f: 'arch_4tier', id: 'ac_bundle', t: 'acomp', n: '단일 파일 묶기', d: '한 파일로 묶고(inline) 데이터를 꺼낸다(unpack).', s: 'done', c: 'skills/archi-board/scripts/inline.mjs'},
-    {f: 'arch_4tier', id: 'do_bdata', t: 'dobject', n: 'board-data.js', d: '보드의 모든 것을 담는 유일한 데이터 파일.', s: 'done', c: 'examples/memo/board-data.js'},
+    {f: 'arch_4tier', id: 'ac_skill', t: 'acomp', n: '보드 그리는 절차서', d: '새로 만드는 일곱 걸음과 고치는 차례를 적은 글.', s: 'done', c: 'skills/archi-board/SKILL.md'},
+    {f: 'arch_4tier', id: 'ac_check', t: 'acomp', n: '틀린 곳 찾는 도구', d: '내용 파일을 읽어 빠진 칸 · 끊긴 선 · 어려운 말을 찾는다.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
+    {f: 'arch_4tier', id: 'ac_bundle', t: 'acomp', n: '한 파일로 묶는 도구', d: '한 파일로 묶고(inline) 데이터를 꺼낸다(unpack).', s: 'done', c: 'skills/archi-board/scripts/inline.mjs'},
+    {f: 'arch_4tier', id: 'do_bdata', t: 'dobject', n: 'board-data.js', d: '보드의 모든 것을 담는 유일한 데이터 파일.', s: 'done', c: 'examples/memo/board-data.js', see: 'd_bdata'},
 
     // [기술 층 - tec : 4계층 인프라(Infrastructure)]
-    {f: 'arch_4tier', id: 'ac_engine', t: 'syssw', n: '공용 엔진', d: '레이아웃 · 선 긋기 · 앞뒷면 · 발표 모드. 의존성 없음.', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'node_cdn', t: 'node', n: '공개하는 곳 · 자동 점검', d: '엔진 호스팅, 점검 CI, 플러그인 마켓.', s: 'done', c: '.github/workflows/check.yml'},
-    {f: 'arch_4tier', id: 'art_single', t: 'artifact', n: 'board.single.html', d: '인터넷 없이 열리는 한 파일 사본.', s: 'done', c: 'skills/archi-board/scripts/inline.mjs'},
+    {f: 'arch_4tier', id: 'ac_engine', t: 'syssw', n: '그림을 그려 주는 엔진', d: '내용 파일을 읽어 보드를 그린다. 바깥 부품을 쓰지 않는다.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'node_cdn', t: 'node', n: '공개하고 점검하는 곳', d: '엔진 호스팅, 점검 CI, 플러그인 마켓.', s: 'done', c: '.github/workflows/check.yml'},
+    {f: 'arch_4tier', id: 'art_single', t: 'artifact', n: 'board.single.html', d: '인터넷 없이 열리는 한 파일 사본.', s: 'done', c: 'skills/archi-board/scripts/inline.mjs', see: 'd_single'},
 
     // =========================================================================
     // 6. 뒷면 창: roadmap (이행 로드맵, layout: 'time')
@@ -1071,14 +1071,14 @@ window.BOARD = {
   lanes: {
     viewer: ['처음 보는 사람', 'ba_viewer'],
     builder: ['만드는 사람', 'ba_builder'],
-    agent: ['코딩 에이전트', 'ba_agent'],
+    agent: ['그리는 AI', 'ba_agent'],
     showcase: ['위쪽 띠', 'ac_shell'],
     canvas: ['보드 화면', 'ac_canvas'],
-    skill: ['스킬 절차서', 'ac_skill'],
-    checker: ['점검기', 'ac_check'],
-    bundler: ['한 파일 묶기', 'ac_bundle'],
-    engine: ['공용 엔진', 'ac_engine'],
-    cdn: ['GitHub Pages · CI', 'node_cdn'],
+    skill: ['보드 그리는 절차서', 'ac_skill'],
+    checker: ['틀린 곳 찾는 도구', 'ac_check'],
+    bundler: ['한 파일로 묶는 도구', 'ac_bundle'],
+    engine: ['그림을 그려 주는 엔진', 'ac_engine'],
+    cdn: ['공개하고 점검하는 곳', 'node_cdn'],
     u_first: ['처음 보는 사람', 'vu_first'],
     u_eval: ['평가자', 'vu_eval']
   },
@@ -1254,248 +1254,238 @@ window.BOARD = {
 
   // ───────── [객체 지도 (objectMap) — 4계층 패키지 분류] ─────────
   objectMap: {
+    repo: 'https://github.com/gamercross/archi-board/blob/main/',
     packages: [
-      {
-        id: 'p_user',
-        row: 0,
-        l: 'bus',
-        n: '1계층 · 유저층',
-        d: '보드를 읽는 처음 보는 사람, 개발·관리하는 만드는 사람, 절차를 수행하는 코딩 에이전트.',
-        ids: ['ba_viewer', 'ba_builder', 'ba_agent']
-      },
-      {
-        id: 'p_ui',
-        row: 1,
-        l: 'app',
-        n: '2계층 · 사용자 인터페이스',
-        d: '청중 전환 상단 띠 · 쇼케이스 헤더, 무한 보드 캔버스 · 미니맵, 상세 패널 · 투어 · 차트 뷰어.',
-        ids: ['ac_shell', 'ac_canvas', 'ac_panel']
-      },
-      {
-        id: 'p_func',
-        row: 2,
-        l: 'app',
-        n: '3계층 · 기능',
-        d: '코드 역공학과 앞뒷면 작성을 이끄는 스킬 절차서, 무브라우저 정적 점검기, 단일 파일 번들러.',
-        ids: ['ac_skill', 'ac_check', 'ac_bundle']
-      },
-      {
-        id: 'p_infra',
-        row: 3,
-        l: 'tec',
-        n: '4계층 · 인프라',
-        d: '공용 렌더링 엔진 코어(board.js/css)와 GitHub Pages 정적 CDN · GitHub Actions CI · 플러그인 마켓.',
-        ids: ['ac_engine', 'node_cdn']
-      }
+      {id: 'p_user', row: 0, l: 'bus', n: '쓰는 사람', d: '보는 사람, 만드는 사람, 대신 그려 주는 AI.', ids: ['ba_viewer', 'ba_builder', 'ba_agent']},
+      {id: 'p_ui', row: 1, l: 'app', n: '보는 화면', d: '위쪽 띠로 고르고, 보드에서 누르고, 옆 칸에서 읽는다.', ids: ['ac_shell', 'ac_canvas', 'ac_panel']},
+      {id: 'p_func', row: 2, l: 'app', n: '만드는 도구', d: '보드를 적고, 틀린 곳을 찾고, 한 파일로 묶는다.', ids: ['ac_skill', 'ac_check', 'ac_bundle']},
+      {id: 'p_infra', row: 3, l: 'tec', n: '받쳐 주는 것', d: '그림을 그려 주는 엔진과, 그것을 공개하는 곳.', ids: ['ac_engine', 'node_cdn']}
     ],
+    // 객체 안: parts(부품) · links(부품 사이에 오가는 것) · ports(밖과 이어진 자리). table: 'actor'는 안쪽 대신 하는 일 · 쓰는 기능 · 만나는 화면을 보인다
     objects: {
       ba_viewer: {
-        name: '처음 보는 사람',
-        kind: '1계층 · 유저층',
-        one: '앞면(한 장 그림 · 차례 그림)과 따라가기로 5초 안에 프로젝트를 이해한다',
-        what: '서비스 사용자, 대회/과제 평가자, 기획자, 새로 합류한 팀원 등 코드를 직접 읽지 않는 청중.',
-        why: '이 사람들이 첫 화면에서 길을 잃지 않게 하는 것이 보드 앞면(layout: view)의 존재 이유다.',
-        how: [
-          '보드를 열면 기본값으로 활성화된 처음 보는 사람 모드(앞면)를 본다',
-          '흐름 따라가기(tour)로 핵심 상자와 설명을 순서대로 따라간다',
-          '5초 시험 질문(무엇이고 누구를 돕나 / 어떤 차례로 쓰나)에 자기 말로 답한다'
-        ],
-        api: ['앞면 한 장 그림 · 차례 그림 열람', '흐름 따라가기 실행', '5초 인지 시험 판정'],
-        fails: ['한 장에 상자가 30개를 넘거나 코드 용어가 섞이면 길을 잃는다 → check.mjs가 사전 경고'],
-        rules: ['5초 시험의 통과 여부는 AI가 선언하지 않고 반드시 사람이 직접 판정한다'],
+        name: '처음 보는 사람', kind: '사람', table: 'actor',
+        one: '보드를 열고 5초 안에 무엇인지 알아본다',
+        what: '서비스를 쓰는 사람, 평가하는 사람, 기획자, 새로 온 팀원처럼 코드를 읽지 않는 사람입니다.',
+        why: '이 사람이 첫 화면에서 길을 잃지 않게 하려고 앞면을 따로 둔다.',
+        how: ['보드를 열면 앞면 첫 그림이 먼저 보인다', '흐름 따라가기를 누르면 창을 차례로 본다', '무엇이고 누구를 돕는지 자기 말로 말해 본다'],
+        api: ['앞면 그림 보기', '차례로 따라가기', '5초 시험에 답하기'],
+        fails: ['한 장에 상자가 30개를 넘거나 코드 말이 섞이면 길을 잃는다 — 틀린 곳 찾는 도구가 미리 알려 준다'],
+        rules: ['5초 시험을 통과했는지는 AI가 아니라 사람이 정한다'],
         files: ['skills/archi-board/references/audience.md']
       },
       ba_builder: {
-        name: '만드는 사람',
-        kind: '1계층 · 유저층',
-        one: '보드를 요청·활용해 코드를 유지보수하고 공용 엔진을 발전시킨다',
-        what: '프로젝트 개발자, 시스템 아키텍트, 그리고 archi-board 엔진 관리자.',
-        why: '코드 변경 시 영향 범위를 파악하고 부품·데이터·위험도를 한눈에 감사하기 위해 뒷면을 사용한다.',
-        how: [
-          '에이전트에게 자연어로 보드 생성·업데이트·단일 파일 묶기를 지시한다',
-          '만드는 사람 모드에서 객체 지도, 데이터 지도, 유즈케이스 순서도, 판단 차트를 탐색한다',
-          '엔진 관리자는 하위 호환성을 지키며 engine/v1/을 개선하고 CI로 배포한다'
-        ],
-        api: ['자연어 프롬프트 지시', '만드는 사람 모드(build) 전체 도구 사용', 'engine/v1/ 업데이트 및 배포'],
-        rules: ['프로젝트 안에서 엔진 파일을 복사해 수정하지 않는다', 'v1 엔진 수정 시 기존 필드의 의미를 바꾸거나 삭제하지 않는다'],
-        files: ['README.md', '.github/workflows/check.yml']
+        name: '만드는 사람', kind: '사람', table: 'actor',
+        one: '말 한마디로 보드를 받고, 코드가 바뀌면 그 칸만 고친다',
+        what: '프로젝트를 개발하는 사람입니다. 이 도구의 엔진을 돌보는 사람도 여기에 듭니다.',
+        why: '어디를 고치면 무엇이 흔들리는지 보려고 뒷면을 쓴다.',
+        how: ['보드를 만들어 달라고 말한다', '뒷면에서 객체 지도 · 데이터 지도 · 순서도를 본다', '엔진을 돌보는 사람은 이미 만든 보드가 깨지지 않게 엔진을 고친다'],
+        api: ['보드 만들어 달라고 말하기', '뒷면에서 자세히 보기', '엔진 고치기'],
+        rules: ['프로젝트 안에 엔진 파일을 베껴 고치지 않는다', '이미 있는 칸의 뜻을 바꾸거나 지우지 않는다'],
+        files: ['README.md']
       },
       ba_agent: {
-        name: '코딩 에이전트',
-        kind: '1계층 · 유저층',
-        one: 'SKILL.md 절차를 따라 코드를 읽고 board-data.js를 작성·검증한다',
-        what: '사용자의 요청을 받아 아키텍처 보드를 생성하거나 증분 수정하는 AI 페어 프로그래머.',
-        why: '수동 문서화의 부담을 없애고 코드에서 확인된 사실만 빠르게 구조화하기 위해 참여한다.',
-        how: [
-          '1~2단계: 보드 폴더(docs/board/)를 정하고 틀(assets/board.html)을 복사한다',
-          '3단계: audience.md를 따라 처음 보는 사람용 앞면 두 장부터 쉬운 말로 설계한다',
-          '4~5단계: reading-code.md와 data-format.md를 따라 뒷면 데이터와 판단 값을 작성한다',
-          '6~7단계: check.mjs로 오류 0개를 확인한 뒤 브라우저 열람 및 5초 시험을 안내한다'
-        ],
-        api: ['"아키텍처 보드 만들어줘"', '"보드 업데이트해줘"', '"보드 다시 묶어줘"'],
-        fails: ['코드에서 확인되지 않는 내용은 추측해 채우지 않고 비워 두거나 상태 todo/cand로 표기한다'],
-        rules: ['키 · 토큰 · 비밀번호 · 서버 주소 · 실명은 보드에 절대 기록하지 않는다'],
+        name: '그리는 AI', kind: '사람을 돕는 AI', table: 'actor',
+        one: '절차서를 따라 코드를 읽고 보드 내용을 적는다',
+        what: '부탁을 받아 보드를 새로 만들거나 바뀐 칸만 고치는 Claude입니다.',
+        why: '사람이 그림을 손으로 그리지 않아도 되게 하려고 둔다.',
+        how: ['보드를 둘 자리를 정하고 틀을 베낀다', '처음 보는 사람이 볼 그림부터 쉬운 말로 그린다', '코드를 읽고 뒷면의 내용을 적는다', '틀린 곳이 0개가 될 때까지 고친 뒤 보여 준다'],
+        api: ['"보드 만들어 줘"', '"보드 업데이트해 줘"', '"보드 다시 묶어 줘"'],
+        fails: ['코드에서 확인하지 못한 것은 짐작해 채우지 않고 비워 둔다'],
+        rules: ['키 · 비밀번호 · 서버 주소 · 사람 이름은 보드에 적지 않는다'],
         files: ['skills/archi-board/SKILL.md', 'skills/archi-board/references/reading-code.md']
       },
       ac_shell: {
-        name: '전환 띠 · 쇼케이스',
-        kind: '2계층 · 사용자 인터페이스',
-        one: '청중 모드(앞면/뒷면)를 전환하고 원하는 창과 기능으로 즉시 이동시킨다',
-        what: '상단 헤더 바(.top), 청중 토글(.aud), 액션 단추(.acts), 창 바로가기 칩 바(.chips) 및 제안된 쇼케이스 배너.',
-        why: '처음 보는 사람과 만드는 사람이 같은 보드 위에서 각자에게 필요한 도구만 깔끔하게 보게 하려고 분리했다.',
-        how: [
-          'view 창이 있으면 처음 보는 사람 / 만드는 사람 전환 단추를 렌더링한다',
-          '선택된 청중 모드를 localStorage에 기억하고 data-mode 속성으로 UI 노출을 제어한다',
-          '창마다 완료/일부/미구현 비율을 계산해 작은 진행 막대(meter)와 함께 칩으로 그린다',
-          '[제안] 첫 방문자에게 쇼케이스 웰컴 카드와 원클릭 설치 명령어 복사 버튼을 제공한다'
+        name: '위쪽 띠', kind: '화면',
+        one: '누가 볼지 고르고, 가고 싶은 창으로 바로 간다',
+        what: '보드 맨 위의 두 줄입니다. 윗줄은 단추, 아랫줄은 창 이름입니다.',
+        why: '처음 보는 사람과 만드는 사람이 같은 보드에서 저마다 필요한 것만 보게 하려고 나눴다.',
+        how: ['앞면 창이 있으면 보는 사람을 고르는 단추를 보인다', '고른 쪽에 맞는 창과 단추만 남긴다', '고른 쪽을 이 브라우저에 적어 두고 다음에 열 때 그대로 보인다'],
+        holds: ['고른 쪽: 처음 보는 사람 또는 만드는 사람', '창 이름 줄: 지금 쪽에 보이는 창들'],
+        api: ['쪽 바꾸기(고른 쪽): 그 쪽의 창과 단추', '창으로 가기(창 이름): 그 창이 크게 보인다'],
+        change: ['단추를 더하면 누구에게 보일지도 함께 정한다'],
+        parts: [
+          {id: 'mode', n: '보는 사람 고르기', d: '처음 보는 사람 쪽과 만드는 사람 쪽을 바꾼다', has: ['고른 쪽: 처음 보는 사람 또는 만드는 사람'], does: ['쪽 바꾸기(고른 쪽): 그 쪽에 보일 창과 단추'], fn: 'setMode()', file: 'engine/v1/board.js'},
+          {id: 'acts', n: '기능 단추', d: '지도 · 따라가기 · 발표 · 읽는 법을 연다', does: ['기능 열기(누른 단추): 그 지도나 칸'], fn: 'SHELL', file: 'engine/v1/board.js'},
+          {id: 'chips', n: '창 이름 줄', d: '이름을 누르면 그 창으로 간다', has: ['진행 막대: 있음 · 일부 · 없음이 차지하는 몫'], does: ['창 열기(창 이름): 그 창이 크게 보인다'], fn: 'openFrame()', file: 'engine/v1/board.js'},
+          {id: 'site', n: '공개 쪽 윗줄', d: '공개된 주소에만 있다. 보드 · 스튜디오 · 가이드를 바꾼다', does: ['화면 바꾸기(보드 · 스튜디오 · 가이드): 고른 화면', '설치 명령 복사(누른 단추): 붙여 넣을 두 줄'], fn: 'setView()', file: 'showcase/index.src.html'}
         ],
-        holds: ["localStorage 'archi-board:aud:<title>' — 마지막 선택한 청중 모드"],
-        api: ['setAudMode(m) — 앞면/뒷면 전환', 'openFrame(id) — 특정 창으로 카메라 이동'],
-        change: ['상단 버튼 추가 시 SHELL 템플릿과 data-aud 노출 규칙을 함께 맞춘다'],
-        calls: ['무한 보드 — openFrame(id)로 창을 연다', '상세 패널 — showStep(0)으로 따라가기를 시작한다'],
-        files: ['engine/v1/board.js', 'engine/v1/board.css']
+        ports: [{id: 'in', n: '보드 내용', to: 'd_bdata'}, {id: 'pref', n: '보던 쪽 기억', to: 'd_aud_pref'}, {id: 'board', n: '보드 화면', to: 'ac_canvas'}, {id: 'side', n: '옆 칸', to: 'ac_panel'}],
+        links: [['@in', 'chips', '창 이름'], ['@in', 'site', '보드 여럿'], ['mode', 'chips', '보일 창'], ['mode', 'acts', '보일 단추'], ['mode', '@pref', '고른 쪽'], ['@pref', 'mode', '지난번에 고른 쪽'], ['chips', '@board', '열 창'], ['acts', '@side', '열 칸']],
+        files: ['engine/v1/board.js', 'engine/v1/board.css', 'showcase/index.src.html']
       },
       ac_canvas: {
-        name: '무한 보드 · 미니맵',
-        kind: '2계층 · 사용자 인터페이스',
-        one: '줌·드래그 월드 좌표계 위에 창·상자·화살표·순서도·요약 뷰를 그린다',
-        what: '무한 캔버스(#board, #world), 시맨틱 줌 요약 층(#sums), SVG 간선 층(#edges, #flows), 우측 하단 미니맵(#mini).',
-        why: '수십 개의 부품과 여러 관점의 다이어그램을 페이지 이동 없이 한 장의 지도처럼 탐색하게 하려고.',
-        how: [
-          '배율(scale)이 낮을 때는 far 클래스를 켜서 창 제목과 진행률 요약(.sum)만 큼직하게 보여 준다',
-          '가까이 확대하면 창 내부의 ArchiMate 상자(.el), 계층 띠(.band/.vband), 유즈케이스 순서도를 선명하게 그린다',
-          '상자에 마우스를 올리거나 누르면 focus 모드를 켜서 연결된 상자와 곡선 화살표(.e.on)만 강조한다',
-          '순서도 따라가기 실행 시 객체 지도 카드 사이로 파란 점(dot) 애니메이션을 움직인다'
+        name: '보드 화면', kind: '화면',
+        one: '끝없이 넓은 판 위에 창과 상자를 펼쳐 놓는다',
+        what: '끌어서 옮기고, 키우거나 줄여서 보는 한 장의 큰 종이입니다.',
+        why: '그림이 여럿이어도 쪽을 넘기지 않고 한 장의 지도처럼 보게 하려고 만들었다.',
+        how: ['멀리서는 창 제목만 크게 보인다', '가까이 가면 창 안의 상자 · 선 · 순서도가 보인다', '상자를 누르면 이어진 것만 밝게 남는다', '움직임을 줄이는 설정이면 바로 그 자리로 간다'],
+        holds: ['보는 자리: 가로 · 세로 · 배율', '누른 상자: 이어진 것과 함께 밝게 남는 상자'],
+        api: ['옮기기(끈 거리): 새로 보는 자리', '키우고 줄이기(누른 곳, 배수): 새 배율', '전체 보기(): 창이 모두 보이는 자리'],
+        parts: [
+          {id: 'frames', n: '창', d: '제목이 있는 판 하나. 질문 하나에 답한다', does: ['열기(누른 제목): 그 창의 설명'], fn: '#frames', file: 'engine/v1/board.js'},
+          {id: 'boxes', n: '상자와 카드', d: '창 안에 놓인 것 하나하나', has: ['이름: 22자 안쪽', '층 색: 무엇에 드는지'], does: ['누르기(상자): 이어진 것과 자세한 글'], fn: '#els', file: 'engine/v1/board.js'},
+          {id: 'lines', n: '선', d: '상자와 상자, 창과 창을 잇는다', fn: '#edges · #flows', file: 'engine/v1/board.js'},
+          {id: 'cover', n: '멀리서 보는 제목', d: '작아져서 글이 안 보이면 창 제목을 크게 덮는다', has: ['바뀌는 때: 배율이 45%보다 작아질 때'], fn: 'apply()', file: 'engine/v1/board.js'},
+          {id: 'hand', n: '끌고 키우는 손', d: '마우스와 손가락을 보는 자리로 바꾼다', has: ['보는 자리: 가로 · 세로 · 배율'], does: ['옮기기(끈 거리): 새로 보는 자리', '키우고 줄이기(누른 곳, 배수): 새 배율'], fn: 'zoomAt()', file: 'engine/v1/board.js'},
+          {id: 'mini', n: '작은 지도', d: '왼쪽 아래에서 지금 어디를 보는지 알려 준다', does: ['그 자리로 가기(누른 곳): 새로 보는 자리'], fn: 'miniFit()', file: 'engine/v1/board.js'}
         ],
-        holds: ['카메라 상태 (panX, panY, scale)', '선택·포커스된 상자 및 간선 집합'],
-        api: ['드래그 이동 · Ctrl/⌘+휠 확대/축소', '전체 보기(#bFit) · 미니맵 클릭 이동'],
-        fails: ['prefers-reduced-motion 환경에서는 카메라 이동과 점선 애니메이션을 즉시 전환으로 대체한다'],
-        calls: ['상세 패널 — 상자를 누르면 select(id)가 연다'],
+        ports: [{id: 'in', n: '그린 것', to: 'ac_engine'}, {id: 'pick', n: '누른 것', to: 'ac_panel'}],
+        links: [['@in', 'frames', '창 자리'], ['@in', 'boxes', '상자 자리'], ['@in', 'lines', '선 모양'], ['hand', 'cover', '배율'], ['hand', 'mini', '보는 자리'], ['mini', 'hand', '누른 곳'], ['frames', '@pick', '누른 창'], ['boxes', '@pick', '누른 상자']],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       ac_panel: {
-        name: '상세 패널 · 이야기',
-        kind: '2계층 · 사용자 인터페이스',
-        one: '선택한 항목의 깊은 설명과 유저 스토리(story), 판단 차트, 발표 모드를 보여 준다',
-        what: '우측 상세 패널(#panel), 유저 스토리 뷰어(openUStory), 하단 따라가기(#tour · #tourCta), 발표 모드(#presBar), 읽는 법(#legend).',
-        why: '캔버스 위의 상자는 22자 이내로 간결하게 유지하고, 유저 스토리·코드 위치·루브릭·근거·내부 로직은 눌렀을 때만 깊게 보여 주려고.',
-        how: [
-          '상자·창·객체·데이터를 누르면 우측 패널을 열고 연결된 관계, 유즈케이스, 판단 차트를 함께 묶어 보여 준다',
-          '순서도 카드를 누르면 유저 스토리(누가·무엇을·왜 → 장면별 보는 것 sees와 근거 basis → 갈래)를 열고 보드 순서도와 동기화한다',
-          '판단 · 차트 단추를 누르면 열지도(heatmap), 막대(bar), 흐름도(sankey)와 채점 기준(rubric)·근거(basis)를 그린다',
-          '플로팅 투어 배너(#tourCta)와 발표 모드(#presBar)로 첫 방문자 온보딩 및 슬라이드 발표를 지원한다'
+        name: '옆 칸과 따라가기', kind: '화면',
+        one: '누른 것의 자세한 글을 보여 주고, 차례대로 짚어 준다',
+        what: '오른쪽에서 열리는 칸과, 아래에 뜨는 따라가기 · 발표 띠입니다.',
+        why: '상자에는 짧은 이름만 두고, 긴 설명은 눌렀을 때만 보이게 하려고 나눴다.',
+        how: ['상자를 누르면 글 → 그림 → 표 → 원본 차례로 나온다', '순서도를 누르면 누가 무엇을 하는지 장면마다 짚어 준다', '따라가기를 누르면 창과 상자를 차례로 비춘다'],
+        holds: ['지금 걸음: 따라가기의 몇 번째인지', '따라가는 칸: 어느 순서도의 몇 번째 칸인지'],
+        api: ['자세히 보기(누른 것): 글 · 그림 · 표 · 원본', '따라가기(걸음 번호): 비출 상자와 한마디', '발표하기(): 창 하나씩 크게'],
+        rules: ['장면에 "사용자가 보는 것"을 적으면 근거도 함께 적는다'],
+        parts: [
+          {id: 'side', n: '옆 칸', d: '누른 것의 글 · 그림 · 표 · 원본을 보여 준다', has: ['지금 보는 것: 누른 상자나 객체'], does: ['열기(제목, 내용): 오른쪽에 열린 칸'], fn: 'openPanel()', file: 'engine/v1/board.js'},
+          {id: 'story', n: '이야기', d: '순서도를 장면으로 나눠 누가 무엇을 하는지 들려준다', has: ['장면: 사용자가 보는 것과 안에서 일어나는 일'], does: ['장면 보기(순서도, 장면 번호): 그 장면의 글과 칸'], fn: 'openUStory()', file: 'engine/v1/board.js'},
+          {id: 'tour', n: '차례로 따라가기', d: '창과 상자를 하나씩 짚어 준다', has: ['지금 걸음: 몇 번째인지'], does: ['걸음 보기(걸음 번호): 비출 상자와 한마디'], fn: 'showStep()', file: 'engine/v1/board.js'},
+          {id: 'pres', n: '발표 모드', d: '다른 것을 숨기고 지금 창만 크게 보인다', does: ['시작(): 첫 창', '넘기기(앞 · 뒤): 다음 창'], fn: 'startPres()', file: 'engine/v1/board.js'},
+          {id: 'big', n: '그림 크게 보기', d: '그림을 누르면 화면 가득 띄운다', does: ['띄우기(그림, 이름): 화면 가득한 그림'], fn: 'openImg()', file: 'engine/v1/board.js'},
+          {id: 'legend', n: '읽는 법', d: '색 · 모양 · 선이 무슨 뜻인지 알려 준다', fn: '#legend', file: 'engine/v1/board.js'}
         ],
-        api: ['openUStory(id, scene) — 유저 스토리 및 순서도 연동', 'openInsights(id) — 열지도/막대/흐름도 렌더링', 'startPres() — 발표(슬라이드) 모드'],
-        rules: ['판단 차트와 유저 스토리(sees)에 근거(basis)가 없으면 check.mjs가 경고하고 화면에 표시한다'],
-        holds: ['지금 걸음 번호 (ti) · 자동 넘기기 시계 (timer)', '따라가는 순서도와 칸 (cur)'],
-        calls: ['무한 보드 — fly(camFor(…))로 옮기고 focusOn으로 비춘다'],
+        ports: [{id: 'board', n: '보드 화면', to: 'ac_canvas'}, {id: 'kinds', n: '종류 표', to: 'd_model'}],
+        links: [['@board', 'side', '누른 상자'], ['story', 'side', '장면의 글'], ['side', 'big', '누른 그림'], ['story', '@board', '비출 칸'], ['tour', '@board', '비출 상자'], ['pres', '@board', '지금 창'], ['@kinds', 'legend', '색 · 모양 · 선 이름']],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       ac_skill: {
-        name: '스킬 절차서',
-        kind: '3계층 · 기능',
-        one: '에이전트가 앞면 설계부터 코드 역공학·데이터 작성·검증까지 따르는 표준 절차서',
-        what: 'skills/archi-board/SKILL.md와 3개의 레퍼런스 문서(audience.md, reading-code.md, data-format.md), 기본 HTML 틀(assets/board.html).',
-        why: '어떤 에이전트가 실행하더라도 일관된 품질과 스키마(format: 1), 쉬운 말 규칙을 지키는 보드를 만들게 하려고.',
-        how: [
-          'audience.md로 처음 보는 사람이 묻는 4가지 질문과 5초 시험 기준을 제시한다',
-          'reading-code.md로 부품 → 오가는 길 → 데이터 → 판단 값 순서의 역공학 규칙을 안내한다',
-          'data-format.md로 9종 레이아웃과 ArchiMate 3 요소·관계·인사이트 스키마를 정의한다'
+        name: '보드 그리는 절차서', kind: '글',
+        one: 'AI가 보드를 만들고 고칠 때 따르는 차례를 적은 글',
+        what: '프로그램이 아니라 글 묶음입니다. 차례를 적은 글 하나와, 걸음마다 펼쳐 보는 글이 있습니다.',
+        why: '누가 시켜도 같은 차례와 같은 규칙으로 보드가 나오게 하려고 적어 둔다.',
+        how: ['자리를 정하고 틀을 베낀다', '앞면을 먼저 그린다', '코드를 읽고 내용을 적는다', '틀린 곳을 찾고, 열어서 보여 준다'],
+        holds: ['새로 만드는 일곱 걸음', '고치는 차례', '적으면 안 되는 것: 키 · 비밀번호 · 서버 주소 · 사람 이름'],
+        api: ['새로 만들기(프로젝트 폴더): 보드 한 장', '고치기(바뀐 코드): 바뀐 칸만 고친 보드', '계획서 뽑기(보드): 계획서와 분석서 초안'],
+        rules: ['앞면이 없는 보드를 고칠 때는 앞면 두 장을 먼저 더하자고 한다', '계획서를 뽑을 때 보드에 없는 칸은 지어내지 않고 "아직"으로 남긴다'],
+        calls: ['계획서 · 창 사진 · 다른 도구로 내보내기 — 따로 있는 작은 프로그램'],
+        parts: [
+          {id: 'steps', n: '새로 만드는 차례', d: '자리 정하기부터 보여 주기까지 일곱 걸음', fn: '새로 만들 때', file: 'skills/archi-board/SKILL.md'},
+          {id: 'fix', n: '고치는 차례', d: '바뀐 코드를 찾아 그 칸만 고친다', fn: '고칠 때', file: 'skills/archi-board/SKILL.md'},
+          {id: 'frame', n: '보드 틀', d: '베껴서 쓰는 빈 쪽. 엔진을 불러오는 줄이 들어 있다', file: 'skills/archi-board/assets/board.html'},
+          {id: 'front', n: '앞면 그리는 법', d: '처음 보는 사람이 묻는 네 가지와 쉬운 말 규칙', has: ['네 질문: 무엇 · 누구 · 어떤 차례 · 무엇이 받쳐 주나', '5초 시험: 다 됐는지 사람이 보는 방법'], file: 'skills/archi-board/references/audience.md'},
+          {id: 'read', n: '코드 읽는 법', d: '부품 → 오가는 길 → 데이터 차례로 찾는다', file: 'skills/archi-board/references/reading-code.md'},
+          {id: 'form', n: '적는 꼴', d: '내용 파일에 무엇을 어떤 모양으로 적는지', file: 'skills/archi-board/references/data-format.md'},
+          {id: 'plan', n: '계획서 뽑는 법', d: '보드에서 계획서와 분석서 초안을 뽑는다', file: 'skills/archi-board/references/plan.md'}
         ],
-        api: ['새로 만들 때 7단계 절차', '고칠 때 증분 업데이트 절차', '단일 파일 묶기/꺼내기 절차', '계획서 뽑기 절차 — 보드에서 계획서 · 분석서 초안(창 사진 포함)'],
-        rules: ['앞면 없이 뒷면만 있는 보드를 고칠 때는 앞면 두 장을 먼저 더하자고 제안한다', '계획서를 뽑을 때 보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다'],
-        calls: ['정적 점검기 — check.mjs', '단일 파일 묶기 — inline.mjs · unpack.mjs', '내보내기 · 계획서 — export.mjs · plan.mjs · shots.mjs'],
-        files: [
-          'skills/archi-board/SKILL.md',
-          'skills/archi-board/references/audience.md',
-          'skills/archi-board/references/reading-code.md',
-          'skills/archi-board/references/data-format.md',
-          'skills/archi-board/references/plan.md',
-          'skills/archi-board/scripts/plan.mjs',
-          'skills/archi-board/scripts/shots.mjs'
-        ]
+        ports: [{id: 'ask', n: '부탁', to: 'ba_agent'}, {id: 'check', n: '점검', to: 'ac_check'}, {id: 'out', n: '내용 파일', to: 'd_bdata'}],
+        links: [['@ask', 'steps', '"보드 만들어 줘"'], ['@ask', 'fix', '"보드 업데이트해 줘"'], ['@ask', 'plan', '"계획서 뽑아 줘"'], ['steps', 'frame', '둘째 걸음'], ['steps', 'front', '셋째 걸음'], ['steps', 'read', '넷째 걸음'], ['steps', 'form', '다섯째 걸음'], ['steps', '@check', '여섯째 걸음'], ['fix', 'form', '고칠 칸'], ['form', '@out', '적은 내용']],
+        files: ['skills/archi-board/SKILL.md', 'skills/archi-board/references/audience.md', 'skills/archi-board/references/reading-code.md', 'skills/archi-board/references/data-format.md', 'skills/archi-board/references/plan.md', 'skills/archi-board/assets/board.html']
       },
       ac_check: {
-        name: '정적 점검기',
-        kind: '3계층 · 기능',
-        one: '브라우저 없이 board-data.js의 참조 무결성·범위·순환·가독성 규칙을 검사한다',
-        what: 'Node.js 기반 정적 검증 스크립트(skills/archi-board/scripts/check.mjs).',
-        why: '에이전트가 잘못된 ID나 깨진 차트, 코드 용어가 섞인 앞면을 만든 채 끝내는 것을 막기 위해.',
-        how: [
-          'engine/v1/board.js에서 /*MODEL-START*/ ~ /*MODEL-END*/ 구간을 읽어 최신 TYPES·RELS·INSIGHTS 표를 가져온다',
-          'vm.runInNewContext로 board-data.js를 실행해 window.BOARD 객체를 추출한다',
-          '창·상자·관계·유즈케이스·객체·데이터·카드의 ID 중복 및 참조 무결성을 전수 검사한다',
-          '앞면(view) 상자 수(>30), 단계 수(>6), 글자 수(>22), 코드 모양 정규식(CODEY) 위반을 경고한다',
-          '판단 차트의 숫자 범위, 근거(basis) 유무, 흐름도(sankey)의 순환 그래프(DFS cycle) 여부를 검사한다'
+        name: '틀린 곳 찾는 도구', kind: '프로그램',
+        one: '보드를 열지 않고도 잘못 적은 곳을 찾아 알려 준다',
+        what: '내용 파일을 처음부터 끝까지 읽고, 빠진 칸 · 끊긴 선 · 어려운 말을 한 줄씩 알려 주는 작은 프로그램입니다.',
+        why: 'AI가 잘못 적은 채로 "다 됐다"고 하지 않게 하려고 둔다.',
+        how: ['엔진에서 종류 표를 읽고, 내용 파일을 읽는다', '창 · 상자 · 선 · 순서도 · 지도 · 차트를 차례로 본다', '꼭 고칠 것과 살펴볼 것을 나눠 한 줄씩 쓴다'],
+        holds: ['꼭 고칠 것: 하나라도 있으면 실패로 끝난다', '살펴볼 것: 알려만 주고 막지 않는다'],
+        api: ['점검하기(내용 파일): 틀린 곳의 목록과 개수'],
+        fails: ['꼭 고칠 것이 하나라도 있으면 실패로 끝나, 다음 일이 이어지지 않는다'],
+        rules: ['종류 표는 엔진의 것을 그대로 읽는다 — 엔진에 새 종류가 생겨도 이 도구를 고치지 않는다'],
+        parts: [
+          {id: 'load', n: '내용과 종류 표 읽기', d: '내용 파일을 읽고, 엔진에서 종류 표를 가져온다', has: ['종류 표: 쓸 수 있는 상자 · 선 · 차트의 이름'], fn: 'model', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'boxes', n: '창 · 상자 · 선 보기', d: '겹친 이름, 없는 창, 없는 상자로 가는 선을 찾는다', does: ['겹친 이름 찾기(이름 목록): 두 번 나온 이름'], fn: 'dup()', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'front', n: '쉬운 말과 글 길이 보기', d: '앞면 이름에 코드 말이 있는지, 글이 너무 긴지 본다', has: ['상자 수 한도: 한 장에 30개', '이름 길이 한도: 22자'], does: ['글 길이 보기(글, 한도): 줄이라는 말'], fn: 'CODEY · LONG()', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'flow', n: '순서도와 이야기 보기', d: '없는 줄로 가는 화살표, 차례가 뒤집힌 장면을 찾는다', fn: 'uid', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'maps', n: '두 지도 보기', d: '객체 지도와 데이터 지도에서 없는 것을 가리키는 칸을 찾는다', fn: 'OM · DMAP', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'chart', n: '차트 값 보기', d: '범위를 벗어난 값, 근거 없는 값, 돌고 도는 흐름을 찾는다', fn: 'isNum() · cyc()', file: 'skills/archi-board/scripts/check.mjs'},
+          {id: 'tell', n: '알려 주기', d: '찾은 것을 한 줄씩 쓰고, 성공인지 실패인지로 끝난다', has: ['꼭 고칠 것: 한 줄에 하나', '살펴볼 것: 한 줄에 하나'], does: ['적어 두기(찾은 것): 한 줄'], fn: 'err() · warn()', file: 'skills/archi-board/scripts/check.mjs'}
         ],
-        api: ['node skills/archi-board/scripts/check.mjs <board-data.js> [board.js]'],
-        fails: ['잘못(err)이 1개라도 있으면 목록을 출력하고 종료 코드 1(process.exit(1))로 실패 처리한다'],
-        rules: ['엔진의 MODEL 표를 동적으로 파싱하므로 엔진에 새 종류가 추가되어도 점검기를 따로 고칠 필요가 없다'],
-        holds: ['잘못 목록 (errs) · 경고 목록 (warns)'],
-        calls: ['공용 엔진 — board.js의 종류 표(MODEL)를 읽는다'],
+        ports: [{id: 'data', n: '내용 파일', to: 'd_bdata'}, {id: 'kinds', n: '종류 표', to: 'd_model'}, {id: 'res', n: '틀린 곳 목록', to: 'ba_agent'}],
+        links: [['@data', 'load', '적은 내용'], ['@kinds', 'load', '쓸 수 있는 종류'], ['load', 'boxes', '창 · 상자 · 선'], ['load', 'front', '이름과 글'], ['load', 'flow', '순서도'], ['load', 'maps', '객체 · 데이터'], ['load', 'chart', '차트 값'], ['boxes', 'tell', '찾은 것'], ['front', 'tell', '찾은 것'], ['flow', 'tell', '찾은 것'], ['maps', 'tell', '찾은 것'], ['chart', 'tell', '찾은 것'], ['tell', '@res', '틀린 곳 목록']],
         files: ['skills/archi-board/scripts/check.mjs']
       },
       ac_bundle: {
-        name: '단일 파일 묶기',
-        kind: '3계층 · 기능',
-        one: '엔진과 데이터를 한 HTML 파일로 묶거나, 묶인 파일에서 데이터를 다시 꺼낸다',
-        what: 'skills/archi-board/scripts/inline.mjs 및 unpack.mjs 스크립트.',
-        why: '인터넷이 없는 환경이나 claude.ai 아티팩트처럼 단일 HTML 파일만 올릴 수 있는 곳에서도 보드를 쓰고 다시 고칠 수 있게 하려고.',
-        how: [
-          'inline.mjs: board.css, board-data.js, board.js(및 head.html 주석)를 읽어 board.single.html 하나로 합친다',
-          '스크립트 내부의 </script 문자열을 이스케이프(guard)해 HTML 파싱 깨짐을 방지한다',
-          'unpack.mjs: 묶인 HTML에서 window.BOARD 스크립트와 머리 주석을 분리해 board-data.js와 head.html로 복원한다'
+        name: '한 파일로 묶는 도구', kind: '프로그램',
+        one: '보드를 파일 하나로 묶고, 묶은 파일에서 내용을 다시 꺼낸다',
+        what: '묶는 프로그램과 꺼내는 프로그램 둘입니다. 묶은 파일은 인터넷이 없어도 열립니다.',
+        why: '파일 하나만 보낼 수 있는 곳에서도 보드를 쓰고, 나중에 다시 고칠 수 있게 하려고 둔다.',
+        how: ['내용 파일의 사진을 글로 바꿔 안에 넣는다', '엔진과 내용을 한 쪽에 차례로 넣는다', '꺼낼 때는 내용이 든 자리만 찾아 다시 파일로 쓴다'],
+        api: ['묶기(보드 폴더): 묶은 한 파일', '꺼내기(묶은 한 파일): 내용 파일'],
+        fails: ['묶은 보드가 아닌 파일을 넣으면 꺼낼 것이 없다고 알리고 멈춘다'],
+        rules: ['묶은 파일은 저절로 새로워지지 않는다 — 엔진이 새로 나오면 다시 묶는다고 알린다'],
+        parts: [
+          {id: 'pic', n: '사진 넣기', d: '보드 폴더의 사진을 글로 바꿔 내용 안에 넣는다', does: ['사진 바꾸기(내용, 폴더): 사진까지 든 내용'], fn: 'inlineImages()', file: 'skills/archi-board/scripts/lib-inline-images.mjs'},
+          {id: 'safe', n: '끊기지 않게 다듬기', d: '안에 넣은 글 때문에 쪽이 중간에 끊기지 않게 한다', does: ['다듬기(코드): 넣어도 되는 코드'], fn: 'guard()', file: 'skills/archi-board/scripts/inline.mjs'},
+          {id: 'pack', n: '한 쪽으로 합치기', d: '제목 · 모양 · 내용 · 엔진을 차례로 넣어 파일로 쓴다', fn: 'html', file: 'skills/archi-board/scripts/inline.mjs'},
+          {id: 'take', n: '내용 꺼내기', d: '묶은 파일에서 내용이 든 자리만 찾아 쓴다', fn: 'data', file: 'skills/archi-board/scripts/unpack.mjs'},
+          {id: 'head', n: '머리 주석 챙기기', d: '묶은 파일 머리의 주석을 따로 두었다가 다시 붙인다', fn: 'head', file: 'skills/archi-board/scripts/unpack.mjs'}
         ],
-        api: [
-          'node skills/archi-board/scripts/inline.mjs <보드 폴더> [나갈 파일]',
-          'node skills/archi-board/scripts/unpack.mjs <묶은 html> <나갈 폴더>'
-        ],
-        rules: ['묶은 파일은 자동 업데이트되지 않으므로 엔진이 새로 나오면 다시 묶어야 함을 사용자에게 알린다'],
-        calls: ['공용 엔진 — board.js · board.css를 넣는다', '사진 넣기 — lib-inline-images.mjs'],
-        files: ['skills/archi-board/scripts/inline.mjs', 'skills/archi-board/scripts/unpack.mjs']
+        ports: [{id: 'data', n: '내용 파일', to: 'd_bdata'}, {id: 'eng', n: '엔진', to: 'ac_engine'}, {id: 'single', n: '묶은 한 파일', to: 'd_single'}],
+        links: [['@data', 'pic', '적은 내용'], ['pic', 'safe', '사진까지 든 내용'], ['@eng', 'safe', '엔진 코드'], ['@eng', 'pack', '모양'], ['safe', 'pack', '넣어도 되는 코드'], ['pack', '@single', '새 파일'], ['@single', 'take', '묶은 쪽'], ['take', '@data', '꺼낸 내용'], ['take', 'head', '머리 주석'], ['head', 'pack', '다시 붙일 주석']],
+        files: ['skills/archi-board/scripts/inline.mjs', 'skills/archi-board/scripts/unpack.mjs', 'skills/archi-board/scripts/lib-inline-images.mjs']
       },
       ac_engine: {
-        name: '공용 엔진',
-        kind: '4계층 · 인프라',
-        one: 'window.BOARD 데이터를 읽어 9가지 레이아웃과 인터랙션을 그리는 무의존성 엔진',
-        what: 'engine/v1/board.js (1,603줄) 및 engine/v1/board.css (556줄).',
-        why: '모든 프로젝트가 복잡한 시각화 코드를 복사하지 않고 공용 주소에서 불러와 쓰게 하려고.',
-        how: [
-          'MODEL 정의: ArchiMate 3의 6개 층(LAYERS), 27개 요소 종류(TYPES), 10개 관계(RELS), 3종 인사이트(INSIGHTS) 메타모델 보유',
-          '레이아웃 계산: view(앞면 띠/사슬), rows(층별 줄), ring(순환 고리), time(이행 고원), objects(객체 카드), datamap(데이터 지도), cards(격자 카드), matrix(교차 표), screens(화면 사진) 배치',
-          '월드 배치(arrange): 열과 줄 배열에 따라 창들의 절대 좌표를 계산하고 SVG 곡선과 직교 꺾은선을 생성한다'
+        name: '그림을 그려 주는 엔진', kind: '프로그램',
+        one: '내용 파일을 읽어 보드를 그리고, 누르면 움직이게 한다',
+        what: '브라우저에서 도는 프로그램입니다. 보드를 열 때마다 공개된 주소에서 받아 와서, 고치면 이미 만든 보드도 함께 바뀝니다.',
+        why: '보드마다 그리는 코드를 베끼지 않고, 한 곳을 고치면 모든 보드가 좋아지게 하려고 나눴다.',
+        how: ['내용 파일을 읽어 창 · 상자 · 선으로 나눈다', '창과 상자의 자리를 계산한다', '화면에 그리고, 선이 상자를 피해 가게 긋는다', '누르거나 끌면 비추고, 옮기고, 옆 칸을 연다'],
+        holds: ['종류 표: 상자 · 선 · 층 · 차트의 이름과 모양', '보는 자리: 가로 · 세로 · 배율', '고른 쪽: 처음 보는 사람 또는 만드는 사람'],
+        api: ['보드 그리기(내용 파일): 움직이는 보드 한 장', '창 열기(창 이름): 그 창이 크게 보인다', '객체 안 열기(객체 이름): 안쪽 그림과 표'],
+        rules: ['이미 있는 칸의 뜻을 바꾸지 않는다 — 다른 사람의 보드가 깨진다', '바깥 부품을 쓰지 않는다'],
+        calls: ['카드 메모를 적은 보드를 claude.ai에서 열었을 때만 — 그곳의 저장소'],
+        parts: [
+          {id: 'read', n: '내용 읽기', d: '내용 파일을 창 · 상자 · 선 · 순서도로 나눈다', has: ['창 목록: 보드에 놓을 창', '상자 목록: 창마다 든 상자', '선 목록: 어느 상자에서 어느 상자로'], fn: 'FRAMES · E · R · UC', file: 'engine/v1/board.js'},
+          {id: 'place', n: '자리 계산', d: '창과 상자를 어디에 놓을지 정한다', does: ['창 안 자리 정하기(창 하나): 상자마다 자리와 크기', '창 늘어놓기(놓는 차례): 창마다 보드 위 자리'], fn: 'layout()', file: 'engine/v1/board.js',
+            parts: [
+              {id: 'view', n: '한 장 그림 놓기', d: '위에서 아래로 띠를 놓고, 띠 안에 상자를 줄 세운다', does: ['자리 정하기(창): 상자 자리와 창 높이'], fn: 'layoutView()', file: 'engine/v1/board.js'},
+              {id: 'objs', n: '객체 지도 놓기', d: '묶음을 줄마다 놓고 그 안에 카드를 놓는다', does: ['자리 정하기(창): 카드 자리와 창 높이'], fn: 'layoutObjects()', file: 'engine/v1/board.js'},
+              {id: 'data', n: '데이터 지도 놓기', d: '놓이는 곳마다 한 칸을 두고 데이터 카드를 쌓는다', does: ['자리 정하기(창): 카드 자리와 창 높이'], fn: 'layoutData()', file: 'engine/v1/board.js'},
+              {id: 'time', n: '시간표 놓기', d: '시기를 가로로, 할 일을 그 아래 막대로 놓는다', does: ['자리 정하기(창): 막대 자리와 창 높이'], fn: 'layoutTime()', file: 'engine/v1/board.js'},
+              {id: 'ins', n: '차트 창 놓기', d: '한 번 그려 보고 높이를 잰다', does: ['높이 재기(창): 차트 자리와 창 높이'], fn: 'layoutInsight()', file: 'engine/v1/board.js'},
+              {id: 'line', n: '창 늘어놓기', d: '다 정한 창들을 열과 줄로 늘어놓는다', has: ['놓는 차례: 열 → 줄 → 창'], fn: 'arrange()', file: 'engine/v1/board.js'}
+            ],
+            links: [['view', 'line', '창 크기'], ['objs', 'line', '창 크기'], ['data', 'line', '창 크기'], ['time', 'line', '창 크기'], ['ins', 'line', '창 크기']]},
+          {id: 'draw', n: '그리기', d: '창 · 상자 · 카드 · 순서도를 화면에 놓는다', does: ['작은 순서도 그리기(순서도, 객체): 카드에 넣을 그림'], fn: 'dataMap() · miniSeq() · renderNotes()', file: 'engine/v1/board.js'},
+          {id: 'lines', n: '선 긋기', d: '남의 상자를 뚫지 않게 선의 길을 찾는다', has: ['이미 그은 선: 겹치지 않게 비켜 갈 자리'], does: ['곧은 길 찾기(상자 둘): 선 모양', '돌아갈 길 찾기(상자 둘, 사이에 있는 상자): 선 모양'], fn: 'vPath() · vAround()', file: 'engine/v1/board.js'},
+          {id: 'chart', n: '세고 차트로 그리기', d: '상자 · 선 · 순서도를 세어 차트로 그린다', does: ['세기(내용, 무엇을 셀지): 값', '칸 색으로 그리기(값): 표', '막대로 그리기(값): 막대', '흐름으로 그리기(값): 띠'], fn: 'countIns() · insHeat() · insBar() · insSankey()', file: 'engine/v1/board.js'},
+          {id: 'cam', n: '옮기고 키우기', d: '어디를 얼마나 크게 볼지 정하고 그리로 간다', has: ['보는 자리: 가로 · 세로 · 배율'], does: ['맞춰 보기(네모 하나): 다 들어오는 자리와 배율', '날아가기(보는 자리): 천천히 옮겨 간 화면', '키우고 줄이기(누른 곳, 배수): 새 배율'], fn: 'camFor() · fly() · zoomAt()', file: 'engine/v1/board.js'},
+          {id: 'light', n: '누른 것 보여 주기', d: '이어진 것만 밝게 두고 옆 칸을 연다', has: ['누른 것: 상자나 객체 하나'], does: ['고르기(상자): 이어진 상자와 옆 칸의 글'], fn: 'select()', file: 'engine/v1/board.js',
+            parts: [
+              {id: 'focus', n: '이어진 것만 밝게', d: '나머지 상자에서는 색을 뺀다', does: ['비추기(상자 목록, 선 목록): 밝게 남은 상자'], fn: 'focusOn()', file: 'engine/v1/board.js'},
+              {id: 'rep', n: '보고서 쓰기', d: '글 · 그림 · 표 · 원본을 차례로 엮는다', does: ['엮기(상자): 옆 칸에 넣을 글'], fn: 'repHTML()', file: 'engine/v1/board.js'},
+              {id: 'inside', n: '객체 안 보여 주기', d: '안쪽 그림과 표 셋을 엮고, 부품을 누르면 더 들어간다', has: ['들어온 길: 객체 → 부품 → 부품 속'], does: ['들어가기(객체, 부품): 안쪽 그림과 표', '나오기(): 한 단계 앞'], fn: 'openIn()', file: 'engine/v1/board.js'},
+              {id: 'impact', n: '바뀌면 다시 볼 곳 찾기', d: '두 칸 건너까지 이어진 것을 모은다', does: ['모으기(상자): 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험'], fn: 'impactOf()', file: 'engine/v1/board.js'},
+              {id: 'panel', n: '옆 칸 열기', d: '만든 글을 오른쪽 칸에 넣고, 안의 단추를 잇는다', does: ['열기(제목, 글): 열린 옆 칸'], fn: 'openPanel()', file: 'engine/v1/board.js'}
+            ],
+            links: [['rep', 'panel', '엮은 글'], ['inside', 'panel', '안쪽 그림과 표'], ['impact', 'panel', '다시 볼 목록'], ['impact', 'focus', '비출 상자']]},
+          {id: 'follow', n: '차례로 짚어 주기', d: '따라가기 · 순서도 · 이야기를 한 걸음씩 넘긴다', has: ['지금 걸음: 몇 번째인지', '따라가는 칸: 어느 순서도의 몇 번째 칸인지'], does: ['걸음 보기(걸음 번호): 비출 상자와 한마디', '순서도 칸 보기(칸 번호): 보내는 쪽과 받는 쪽'], fn: 'showStep() · ucStep() · openUStory()', file: 'engine/v1/board.js'}
         ],
-        holds: ['MODEL 메타모델 (TYPES, RELS, LAYERS, INSIGHTS)', '전역 레이아웃 좌표계 (FRAMES, E, UC, OBJ, DM)'],
-        api: ['window.BOARD 전역 객체 입력', 'https://gamercross.github.io/archi-board/engine/v1/board.js · board.css'],
-        rules: ['format: 1 하위 호환성을 절대 유지하며 외부 라이브러리 없이 순수 브라우저 API만 사용한다'],
-        calls: ['브라우저 저장소 — 마지막에 본 쪽을 적는다', 'claude.ai db — 카드 메모를 쓸 때만'],
+        ports: [{id: 'in', n: '내용 파일', to: 'd_bdata'}, {id: 'out', n: '보드 화면', to: 'ac_canvas'}, {id: 'side', n: '옆 칸', to: 'ac_panel'}],
+        links: [['@in', 'read', '적은 내용'], ['read', 'place', '창과 상자'], ['read', 'chart', '셀 것'], ['place', 'draw', '자리와 크기'], ['place', 'lines', '상자 자리'], ['chart', 'draw', '차트'], ['draw', '@out', '창과 상자'], ['lines', '@out', '선 모양'], ['cam', '@out', '보는 자리'], ['light', 'cam', '옮길 곳'], ['follow', 'cam', '옮길 곳'], ['follow', 'light', '비출 상자'], ['light', '@side', '글 · 그림 · 표']],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       node_cdn: {
-        name: 'Pages · CI · 마켓',
-        kind: '4계층 · 인프라',
-        one: '엔진 정적 호스팅, 푸시 시 자동 무결성 검증, Claude 플러그인 배포를 담당한다',
-        what: '.github/workflows/check.yml, .claude-plugin/plugin.json · marketplace.json, GitHub Pages 호스팅.',
-        why: '잘못된 엔진 코드가 배포되어 전 세계 사용자의 보드가 깨지는 사고를 막고, 두 줄 명령으로 스킬을 설치·업데이트하게 하려고.',
-        how: [
-          'push / pull_request 시 Ubuntu Node 22 환경에서 엔진 문법 검사(node --check) 실행',
-          '예시 보드 데이터 정적 점검(check.mjs) 수행',
-          'inline.mjs → unpack.mjs → check.mjs → inline.mjs 왕복 실행 후 원본과 바이트 단위 비교(cmp)',
-          '통과 시 GitHub Pages로 엔진을 서빙하고 마켓플레이스를 통해 스킬 업데이트를 배포한다'
+        name: '공개하고 점검하는 곳', kind: '바탕',
+        one: '올릴 때마다 저절로 점검하고, 엔진과 보드를 공개한다',
+        what: 'GitHub에 있는 저장소와, 거기에 붙은 자동 점검 · 공개 주소 · 플러그인 목록입니다.',
+        why: '잘못된 엔진이 나가 다른 보드가 깨지는 일을 일찍 알아채고, 두 줄로 설치하게 하려고 둔다.',
+        how: ['코드를 올리면 자동 점검이 보드 둘과 도구를 시험한다', '묶었다 꺼낸 내용이 처음과 같은지 맞춰 본다', '합친 코드가 공개 주소에 올라간다', '플러그인 목록에서 스킬을 받아 간다'],
+        holds: ['엔진 · 스킬 · 보드의 원본', '공개된 주소'],
+        api: ['점검하기(올린 코드): 초록이나 빨강', '내려 주기(주소): 엔진과 보드', '설치하기(명령 두 줄): 스킬과 훅'],
+        fails: ['묶었다 꺼낸 파일이 한 글자라도 다르면 점검이 빨갛게 끝난다'],
+        parts: [
+          {id: 'ci', n: '자동 점검', d: '코드를 올릴 때마다 보드 둘과 도구를 시험한다', does: ['시험하기(올린 코드): 초록이나 빨강'], fn: 'check', file: '.github/workflows/check.yml'},
+          {id: 'site', n: '공개 쪽 만들기', d: '엔진과 보드 둘을 첫 화면 하나로 묶는다', does: ['묶기(틀, 보드 둘): 공개할 첫 화면', '같은지 보기(): 원본과 다르면 실패'], fn: 'put()', file: 'tools/build-showcase.mjs'},
+          {id: 'pages', n: '공개 주소', d: '누구나 열 수 있는 주소. GitHub Pages가 내려 준다', has: ['엔진 주소: 모든 보드가 받아 가는 곳'], file: 'index.html'},
+          {id: 'market', n: '플러그인 목록', d: '두 줄 명령으로 스킬을 설치하게 한다', has: ['설치할 것: 스킬과 훅'], file: '.claude-plugin/marketplace.json'},
+          {id: 'hook', n: '고치면 알려 주는 훅', d: '보드가 근거로 쓰는 파일을 고치면 메모를 남긴다', does: ['알리기(고친 파일): "보드도 다시 보라"는 메모'], fn: 'PostToolUse', file: 'hooks/hooks.json'}
         ],
-        api: [
-          '/plugin marketplace add gamercross/archi-board',
-          '/plugin install archi-board@archi-board'
-        ],
-        fails: ['왕복 번들링 결과(cmp)가 1바이트라도 다르면 CI 빌드를 즉시 실패시킨다'],
-        holds: ['엔진 · 스킬 · 보드의 원본과 배포본'],
-        calls: ['정적 점검기 — check.mjs로 보드 둘을 점검한다', '왕복 · 계획서 시험 — test-export.mjs · test-plan.mjs'],
-        files: ['.github/workflows/check.yml', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json']
+        ports: [{id: 'push', n: '올린 코드', to: 'ba_builder'}, {id: 'check', n: '보드 점검', to: 'ac_check'}, {id: 'eng', n: '엔진 파일', to: 'ac_engine'}, {id: 'view', n: '보드 주소', to: 'ba_viewer'}, {id: 'ai', n: '스킬 설치', to: 'ba_agent'}],
+        links: [['@push', 'ci', '올린 코드'], ['ci', '@check', '보드 둘'], ['ci', 'site', '원본과 같은지'], ['@eng', 'site', '엔진 코드'], ['site', 'pages', '첫 화면'], ['@eng', 'pages', '엔진 파일'], ['pages', '@view', '보드 주소'], ['market', '@ai', '스킬'], ['market', 'hook', '함께 설치'], ['hook', '@ai', '다시 보라는 메모']],
+        files: ['.github/workflows/check.yml', 'tools/build-showcase.mjs', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json', 'hooks/hooks.json']
       }
     },
     extra: [
-      ['ac_skill', 'ac_engine', 'format: 1 스키마 규격 공유'],
-      ['ac_check', 'ac_engine', '/*MODEL-START*/ 메타모델 동적 파싱']
+      ['ac_skill', 'ac_engine', '적는 꼴을 맞춘다'],
+      ['ac_check', 'ac_engine', '종류 표를 읽는다']
     ],
     usecaseNotes: {
       uc_first: {
@@ -1515,20 +1505,20 @@ window.BOARD = {
         fail: '잘못이 남아 있으면 0개가 될 때까지 고친 뒤에 보여 준다.'
       },
       uc_explore: {
-        when: '사용자·평가자·팀원이 브라우저로 보드를 열었을 때.',
-        end: '앞면 큰 그림부터 읽고 필요하면 따라가기와 뒷면 상세 지도로 깊이 탐색한다.',
-        fail: '오프라인 환경이어서 CDN 엔진을 못 받으면 board.single.html 단일 파일 사본을 사용한다.'
+        when: '보드를 브라우저로 열었을 때.',
+        end: '앞면 큰 그림을 읽고, 필요하면 따라가기와 뒷면으로 더 들어간다.',
+        fail: '인터넷이 없어 엔진을 못 받으면 묶은 한 파일로 연다.'
       },
       uc_bundle: {
         when: '인터넷 없이 열거나 claude.ai 아티팩트로 공유해야 할 때.',
-        end: '엔진이 인라인으로 포함된 board.single.html(또는 역추출된 board-data.js)이 만들어진다.',
-        fail: 'window.BOARD가 없는 일반 HTML을 unpack에 넣으면 안내 메시지와 함께 중단한다.'
+        end: '엔진까지 든 파일 하나가 생긴다. 꺼낼 때는 내용 파일이 생긴다.',
+        fail: '묶은 보드가 아닌 파일이면 꺼낼 것이 없다고 알리고 멈춘다.'
       },
       uc_evolve: {
-        when: '엔진 관리자가 engine/v1/ 또는 스크립트를 고쳐 저장소에 푸시할 때.',
+        when: '엔진이나 도구를 고쳐 저장소에 올릴 때.',
         must: ['자동 점검 — 올릴 때마다 보드 둘과 도구를 시험한다'],
-        end: 'CI 검증을 거쳐 공용 엔진이 업데이트되고 기존 보드들이 자동으로 새 엔진을 쓴다.',
-        fail: '문법 오류나 왕복(pack/unpack) 불일치가 발생하면 GitHub Actions가 배포를 차단한다.'
+        end: '새 엔진이 공개되고, 이미 만든 보드도 새 엔진을 받아 쓴다.',
+        fail: '문법이 틀리거나 묶었다 꺼낸 내용이 다르면 자동 점검이 빨갛게 끝난다.'
       }
     },
     journey: ['uc_create', 'uc_explore', 'uc_bundle', 'uc_evolve']
@@ -1536,181 +1526,78 @@ window.BOARD = {
 
   // ───────── [데이터 지도 (dataMap)] ─────────
   dataMap: {
+    flowNote: '말 한마디가 보드가 되고 파일로 묶이기까지',
     stores: [
-      {
-        id: 'st_repo',
-        n: '대상 프로젝트 저장소 (docs/board/)',
-        l: 'app',
-        life: '프로젝트 버전 관리(Git)와 함께 영구 보존',
-        d: '스킬이 사용자 프로젝트 안에 생성하고 업데이트하는 보드 폴더.'
-      },
-      {
-        id: 'st_skill',
-        n: '스킬 & 공용 엔진 저장소 (archi-board)',
-        l: 'tec',
-        life: '공용 GitHub 저장소 및 CDN에서 지속 관리',
-        d: '에이전트가 읽는 레퍼런스 문서와 공용 렌더링 엔진 파일이 놓이는 곳.'
-      },
-      {
-        id: 'st_browser',
-        n: '브라우저 런타임 & 스토리지',
-        l: 'app',
-        life: '세션 동안 유지 (모드/테마 설정은 localStorage에 보존)',
-        d: '브라우저에서 보드를 열었을 때 메모리에 올라가는 DOM/좌표 상태와 사용자 환경설정.'
-      },
-      {
-        id: 'st_artifact',
-        n: '단일 파일 & 아티팩트 저장소',
-        l: 'tec',
-        life: '다시 묶기 전까지 스냅샷으로 보존 (claude.ai 메모는 컬렉션 DB에 보존)',
-        d: '오프라인 배포용 단일 HTML 파일과 claude.ai 아티팩트 메모 저장소.'
-      }
+      {id: 'st_repo', n: '내 프로젝트 폴더', l: 'app', life: '프로젝트와 함께 남는다', d: '보드를 만들면 생기는 폴더(docs/board).'},
+      {id: 'st_skill', n: '공개 저장소', l: 'tec', life: '판이 바뀌어도 남는다', d: '절차서와 엔진의 원본이 있는 곳(GitHub).'},
+      {id: 'st_browser', n: '보는 사람의 브라우저', l: 'app', life: '이 브라우저에만 남는다', d: '보드를 열었을 때 기억해 두는 것.'},
+      {id: 'st_artifact', n: '묶은 파일과 claude.ai', l: 'tec', life: '다시 묶을 때까지', d: '파일 하나로 묶은 보드와, 올렸을 때 생기는 메모.'}
     ],
     data: [
       {
-        id: 'd_bdata',
-        st: 'st_repo',
-        n: '보드 데이터 (board-data.js)',
-        k: 'window.BOARD = { format: 1, … }',
-        one: '보드의 앞뒷면 창·상자·관계·순서도·객체·데이터·차트를 담는 유일한 데이터 파일',
-        shape: [
-          'format: 1, title, sub, start',
-          'frames, elements, relations, flows, tour',
-          'lanes, usecases, objectMap, dataMap, insights, cards, arrange'
-        ],
-        w: [
-          ['ba_agent', '코드를 읽고 새로 쓰거나 바뀐 칸만 증분 수정'],
-          ['ac_bundle', 'unpack.mjs 실행 시 단일 HTML에서 추출해 기록']
-        ],
-        r: [
-          ['ac_check', 'vm.runInNewContext로 불러와 정적 검증'],
-          ['ac_engine', '브라우저에서 window.BOARD를 읽어 화면 렌더링'],
-          ['ac_bundle', 'inline.mjs 실행 시 읽어서 단일 HTML 안에 삽입']
-        ],
-        lim: '앞면(view) 창당 상자 25개 권장(30개 초과 경고), 상자 이름 22자 이내.',
-        life: '프로젝트 코드가 살아 있는 동안 함께 업데이트됨.',
-        never: 'API 키 · 토큰 · 비밀번호 · 내부 서버 주소(IP/도메인) · 개인 실명 및 연락처.',
-        change: '칸을 고친 뒤에는 반드시 check.mjs를 다시 돌려 오류 0개를 확인한다.',
+        id: 'd_bdata', st: 'st_repo', n: '보드 내용 파일', k: 'docs/board/board-data.js',
+        one: '보드에 나오는 모든 것을 적은 파일 하나',
+        shape: ['제목 · 처음 열 창', '창 · 상자 · 선', '순서도와 이야기', '객체 지도 · 데이터 지도', '차트 · 카드 · 따라가기 차례'],
+        w: [['ba_agent', '새로 쓰거나 바뀐 칸만 고친다'], ['ac_bundle', '묶은 파일에서 다시 꺼내 쓴다']],
+        r: [['ac_check', '틀린 곳을 찾으려고 읽는다'], ['ac_engine', '화면에 그리려고 읽는다'], ['ac_bundle', '한 파일로 묶으려고 읽는다']],
+        lim: '앞면 한 장에 상자 25개 안쪽(30개를 넘으면 알려 준다), 이름은 22자 안쪽.',
+        life: '프로젝트가 있는 동안 함께 고쳐진다.',
+        never: '키 · 비밀번호 · 서버 주소 · 사람 이름과 연락처.',
+        change: '고친 뒤에는 틀린 곳 찾는 도구를 다시 돌려 0개인지 본다.',
         tests: ['.github/workflows/check.yml']
       },
       {
-        id: 'd_refs',
-        st: 'st_skill',
-        n: '스킬 절차서 & 3대 참조 규칙',
-        k: 'SKILL.md · audience.md · reading-code.md · data-format.md',
-        one: '에이전트가 보드를 설계하고 코드를 읽을 때 따르는 방법론 매뉴얼',
-        shape: [
-          'SKILL.md — 생성 7단계 · 수정 · 번들링 절차',
-          'audience.md — 4대 질문 · 쉬운 말 · 5초 시험',
-          'reading-code.md — 역공학 순서 · 판단 값 루브릭 규칙',
-          'data-format.md — format 1 전체 필드 규격'
-        ],
-        w: [['ba_builder', '스킬 개선 및 방법론 업데이트 시 수정']],
-        r: [['ba_agent', '보드 생성·수정 요청을 받을 때 절차 로드']],
-        life: '스킬 버전과 함께 영구 관리.',
-        change: '새 엔진 기능이 추가되면 data-format.md와 SKILL.md를 함께 갱신한다.'
+        id: 'd_refs', st: 'st_skill', n: '절차서와 규칙 글', k: 'skills/archi-board/SKILL.md · references/',
+        one: 'AI가 보드를 만들 때 따르는 차례와 규칙',
+        shape: ['만드는 차례 · 고치는 차례', '앞면 그리는 법 — 네 질문과 쉬운 말', '코드 읽는 법 — 무엇부터 찾나', '적는 꼴 — 내용 파일의 칸'],
+        w: [['ba_builder', '도구를 고칠 때 함께 고친다']],
+        r: [['ba_agent', '보드를 만들거나 고칠 때 펼쳐 본다']],
+        life: '도구와 함께 남는다.',
+        change: '엔진에 새 칸이 생기면 적는 꼴과 절차서를 함께 고친다.'
       },
       {
-        id: 'd_model',
-        st: 'st_skill',
-        n: 'ArchiMate & 인사이트 메타모델',
-        k: '/*MODEL-START*/ TYPES · LAYERS · RELS · ST · INSIGHTS /*MODEL-END*/',
-        one: '엔진과 점검기가 공유하는 ArchiMate 3 상자 종류·층·관계·차트 정의 표',
-        shape: [
-          'TYPES — 27종 ArchiMate 요소(한글명, 영문명, 층, 도형 모양)',
-          'LAYERS — 6개 층(mot, str, bus, app, tec, imp)',
-          'RELS — 10종 관계(realization, serving, triggering 등)',
-          'INSIGHTS — 3종 차트(heatmap, bar, sankey)'
-        ],
-        w: [['ba_builder', 'engine/v1/board.js 상단 MODEL 블록 정의']],
-        r: [
-          ['ac_engine', '상자 색상·모양·아이콘·범례 렌더링에 사용'],
-          ['ac_check', '정규식으로 추출해 데이터 유효성 검사 기준으로 사용']
-        ],
-        life: 'v1 엔진 수명 주기 동안 하위 호환 유지(추가만 허용).',
-        change: 'engine/v1/board.js의 MODEL 블록만 고치면 check.mjs도 자동으로 새 모델을 인식한다.',
+        id: 'd_model', st: 'st_skill', n: '종류 표', k: 'engine/v1/board.js의 MODEL',
+        one: '상자 · 층 · 선 · 차트에 쓸 수 있는 이름과 모양',
+        shape: ['상자 종류 — 한글 이름 · 표준 이름 · 층 · 모양', '층 — 동기 · 전략 · 업무 · 프로그램 · 기술 · 이행', '선 종류 — 뜻과 표준 이름', '차트 종류 — 열지도 · 막대 · 흐름도'],
+        w: [['ba_builder', '새 종류를 더할 때 고친다']],
+        r: [['ac_engine', '색 · 모양 · 이름을 그릴 때 본다'], ['ac_check', '적은 종류가 있는 것인지 맞춰 본다']],
+        life: '엔진과 함께 남는다. 더하기만 하고 지우지 않는다.',
+        change: '이 표만 고치면 틀린 곳 찾는 도구도 새 종류를 안다.',
         tests: ['.github/workflows/check.yml']
       },
       {
-        id: 'd_aud_pref',
-        st: 'st_browser',
-        n: '청중 모드 · 카메라 · 포커스 상태',
-        k: "localStorage 'archi-board:aud:<title>' & 런타임 상태",
-        one: '사용자가 보고 있는 청중 모드(앞면/뒷면)와 캔버스 배율·선택 상태',
-        shape: [
-          "AUDM — 'view'(처음 보는 사람) 또는 'build'(만드는 사람)",
-          'scale, panX, panY — 현재 월드 카메라 위치 및 줌 배율',
-          'sel, focus — 현재 선택되어 하이라이트된 상자 및 간선'
-        ],
-        w: [
-          ['ac_shell', '앞면/뒷면 전환 단추 클릭 시 localStorage에 저장'],
-          ['ac_canvas', '드래그·줌·상자 클릭 시 런타임 좌표/포커스 갱신']
-        ],
-        r: [
-          ['ac_engine', '초기 로드 시 마지막 청중 모드 복원'],
-          ['ac_panel', '현재 청중 모드에 맞춰 상세 패널 및 투어 항목 필터링']
-        ],
-        life: 'localStorage는 브라우저 데이터 삭제 전까지, 카메라 상태는 탭을 닫을 때까지.',
-        never: '개인 식별 정보나 외부 트래킹 쿠키.'
+        id: 'd_aud_pref', st: 'st_browser', n: '보던 쪽 기억', k: "localStorage 'archi-board:aud:<보드 제목>'",
+        one: '앞면과 뒷면 가운데 마지막에 본 쪽',
+        shape: ["고른 쪽 — 'view'(처음 보는 사람) 또는 'build'(만드는 사람)"],
+        w: [['ac_shell', '보는 사람을 고르면 적는다']],
+        r: [['ac_engine', '보드를 다시 열 때 그 쪽으로 시작한다']],
+        life: '브라우저에서 사이트 데이터를 지울 때까지. 보는 자리와 배율은 적지 않는다.',
+        never: '누가 봤는지, 무엇을 눌렀는지.'
       },
       {
-        id: 'd_single',
-        st: 'st_artifact',
-        n: '단일 묶음 파일 (board.single.html)',
-        k: 'board.single.html (+ head.html)',
-        one: 'CSS·데이터·엔진 JS를 한 파일에 인라인으로 묶은 오프라인·아티팩트용 사본',
-        shape: [
-          '<style> board.css 전문 </style>',
-          '<script> window.BOARD 데이터 </script>',
-          '<script> board.js 엔진 전문 </script>'
-        ],
-        w: [['ac_bundle', 'inline.mjs가 엔진과 board-data.js를 합쳐 생성']],
-        r: [
-          ['ba_viewer', '인터넷 없이 브라우저나 아티팩트 뷰어에서 직접 열람'],
-          ['ac_bundle', 'unpack.mjs가 읽어서 board-data.js와 head.html로 분리']
-        ],
-        lim: '약 100~150KB 내외의 단일 텍스트 HTML.',
-        life: '자동 업데이트되지 않으므로 엔진 업그레이드 시 다시 묶어야 함.',
-        change: 'inline.mjs 수정 시 unpack.mjs와의 왕복 동일성(cmp)을 반드시 확인한다.',
+        id: 'd_single', st: 'st_artifact', n: '묶은 한 파일', k: 'board.single.html',
+        one: '엔진과 내용을 한 파일에 넣은 보드',
+        shape: ['모양(CSS)', '보드 내용', '엔진'],
+        w: [['ac_bundle', '엔진과 내용을 합쳐 만든다']],
+        r: [['ba_viewer', '인터넷 없이 브라우저로 연다'], ['ac_bundle', '내용을 다시 꺼낼 때 읽는다']],
+        life: '저절로 새로워지지 않는다. 엔진이 새로 나오면 다시 묶는다.',
+        change: '묶는 쪽을 고치면, 다시 꺼낸 내용이 처음과 같은지 맞춰 본다.',
         tests: ['.github/workflows/check.yml']
       },
       {
-        id: 'd_notes',
-        st: 'st_artifact',
-        n: '카드 창 메모 컬렉션 (notes)',
-        k: 'frames[].notes.collection',
-        one: 'claude.ai 아티팩트 환경에서 카드마다 할 일과 의견을 적어 두는 경량 문서 데이터',
-        shape: ['[key]: 카드 id', 'text — 메모 내용', 'done — 완료 여부', 'at — 작성 시각'],
-        w: [['ac_panel', '카드 상세 패널에서 메모 추가·완료 체크·삭제']],
-        r: [['ac_panel', '카드 렌더링 및 상세 패널 열람 시 메모 목록 표시']],
-        life: '같은 아티팩트 주소로 다시 올리는 동안 유지됨.'
+        id: 'd_notes', st: 'st_artifact', n: '카드 메모', k: 'claude.ai의 저장소',
+        one: '카드마다 적어 둔 할 일과 의견',
+        shape: ['어느 카드인지', '메모 글', '끝냈는지', '적은 때'],
+        w: [['ac_panel', '카드에서 적고, 끝냄을 표시하고, 지운다']],
+        r: [['ac_panel', '카드를 그릴 때 함께 보인다']],
+        life: 'claude.ai에 올린 보드에서만 생기고, 같은 주소로 다시 올리면 이어진다.'
       }
     ],
     flow: [
-      {
-        o: 'ba_agent',
-        t: '규칙 로드 & 코드 역공학',
-        d: '참조 문서를 읽고 board-data.js를 작성한다',
-        dm: ['d_refs', 'd_bdata']
-      },
-      {
-        o: 'ac_check',
-        t: '메타모델 대조 정적 점검',
-        d: 'MODEL 표와 데이터를 대조해 무결성을 검증한다',
-        dm: ['d_model', 'd_bdata']
-      },
-      {
-        o: 'ac_engine',
-        t: '양면 렌더링 & 상태 기억',
-        d: '브라우저에서 앞뒷면 보드를 그리고 모드를 기억한다',
-        dm: ['d_bdata', 'd_aud_pref']
-      },
-      {
-        o: 'ac_bundle',
-        t: '단일 파일 번들링 & 아티팩트 공유',
-        d: '오프라인·아티팩트용 한 파일로 묶거나 메모를 남긴다',
-        dm: ['d_single', 'd_notes']
-      }
+      {o: 'ba_agent', t: '코드를 읽고 적는다', d: '규칙 글을 보며 내용 파일을 쓴다', dm: ['d_refs', 'd_bdata']},
+      {o: 'ac_check', t: '틀린 곳을 찾는다', d: '종류 표와 내용을 맞춰 본다', dm: ['d_model', 'd_bdata']},
+      {o: 'ac_engine', t: '화면에 그린다', d: '내용을 읽어 그리고, 보던 쪽을 기억한다', dm: ['d_bdata', 'd_aud_pref']},
+      {o: 'ac_bundle', t: '한 파일로 묶는다', d: '인터넷 없이 여는 파일을 만든다', dm: ['d_single', 'd_notes']}
     ]
   },
 
@@ -1777,16 +1664,16 @@ window.BOARD = {
     'node_cdn'
   ],
   rowNames: {
-    ba_viewer: '[1계층 유저] 처음 보는 사람',
-    ba_builder: '[1계층 유저] 만드는 사람',
-    ba_agent: '[1계층 유저] 코딩 에이전트',
-    ac_shell: '상단 전환 · 쇼케이스',
-    ac_canvas: '무한 보드 · 패널',
-    ac_skill: '스킬 절차서',
-    ac_check: '정적 점검기',
-    ac_bundle: '단일 파일 번들러',
-    ac_engine: '공용 렌더링 엔진',
-    node_cdn: 'CDN · Actions CI'
+    ba_viewer: '처음 보는 사람',
+    ba_builder: '만드는 사람',
+    ba_agent: '그리는 AI',
+    ac_shell: '위쪽 띠',
+    ac_canvas: '보드 화면',
+    ac_skill: '보드 그리는 절차서',
+    ac_check: '틀린 곳 찾는 도구',
+    ac_bundle: '한 파일로 묶는 도구',
+    ac_engine: '그림을 그려 주는 엔진',
+    node_cdn: '공개하고 점검하는 곳'
   },
 
   // ───────── [읽는 법에 더할 설명 (legend)] ─────────
