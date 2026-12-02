@@ -837,3 +837,5 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rps footer code{font-size:calc(var(--rp) - 2px)} .rps footer .rlk{flex:none}
 .rpt.k-in th[scope="row"]{white-space:normal;min-width:8em}
 .rpt.k-in td:nth-child(2):nth-last-child(2){white-space:nowrap}
+/* 설명(rep) 아래에 이어 붙인 객체의 안쪽 */
+.panel .inh{margin:12px 0 -6px;padding-top:20px;border-top:1px solid var(--line);font-size:calc(var(--rp) + 5px);line-height:1.3;letter-spacing:0;color:var(--ink);font-weight:700}

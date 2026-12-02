@@ -1471,8 +1471,8 @@ function select(id, flyTo) {
   if (rel.length) h += `<div><h3>이 일을 실제로 돌리는 순서</h3><ul>${rel.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${esc(FR[u.f].title)}</small></button></li>`).join('')}</ul></div>`;
   if (inn.length) h += `<div><h3>이것으로 들어오는 연결</h3><ul>${inn.map(([a, t]) => `<li class="rl">${goBtn(a, it.f)}<span class="verb">→ ${RELS[t][0]}</span></li>`).join('')}</ul></div>`;
   const kick = isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : `${ko} · ${en} · ${LK[lk]} 층`;
-  if (via && via.id) openIn(via.id, [], {from: it, more: h});
-  else if (via && via.b) openPanel(`${kick} · ${via.b.n}`, it.n, (repOf(via.b) ? repHTML(via.b, repOf(via.b), it) : autoHTML(via.b, null, it)) + repMore(it, h), 'rep');
+  if (via && via.id) openIn(via.id, [], {from: it, more: h, r: via.r});
+  else if (via && via.b) openPanel(`${(repOf(via.b) || {}).k || kick} · ${via.b.n}`, it.n, (repOf(via.b) ? repHTML(via.b, repOf(via.b), it) : autoHTML(via.b, null, it)) + repMore(it, h), 'rep');
   else openPanel(rep0 && rep0.k ? rep0.k : kick + (auto && stName(it) ? ` · ${stName(it)}` : ''), it.n, rep0 ? repHTML(it, rep0) + repMore(it, h) : auto ? auto + repMore(it, h) : h, rep ? 'rep' : false);
   if (rep) inDraw();
   const nb = [...ids].map(x => byId[x]), sameFrame = nb.filter(x => x.f === it.f);
@@ -1692,6 +1692,7 @@ function viaOf(it) {
     if (OBJ[s] || DMI[s]) return {id: s};
     if (FR[s]) return {f: FR[s]};
     const b = byId[s]; if (!b || b === it) return null;
+    if (repOf(b) && (OBJ[b.id] || OBJ[b.see] || DMI[b.see])) return {id: OBJ[b.id] ? b.id : b.see, r: b}; // 설명을 쓴 상자를 거쳐 객체 · 데이터에 닿았다
     if (repOf(b) || !b.see) return repOf(b) || autoHTML(b) ? {b} : null;
     s = b.see;
   }
@@ -1722,7 +1723,7 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
   return [...by.values()].map(([w, d, t]) => [w, d, [...new Set(t)].join(' · ')]);
 }
 // 설명(rep)을 쓴 상자: 누른 상자 → 같은 id의 상자 → 이것을 of로 적은 상자
-const inRep = (id, from) => [from, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
+const inRep = (id, from, r) => [from, r, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
 function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
   return `<section class="rps"><h3>${name || '원본'}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${esc(f)} 원본 열기">원본 열기</a>` : ''}</footer>`).join('')}</blockquote></section>`;
@@ -1794,9 +1795,9 @@ function openIn(id, path, o) {
   o = o || {}; path = path.slice(0, 2);
   while (path.length && !inNode(id, path)) path.pop();
   const ob = OBJ[id], d = DMI[id], it = byId[id] || {id, t: ob ? 'acomp' : 'dobject'}, kept = panel.contains(document.activeElement), refs = (OREF[id] || []).filter(x => ['bactor', 'brole', 'stakeholder'].includes(byId[x].t));
-  const ri = path.length ? null : inRep(id, o.from), rr = ri && repOf(ri); // 설명을 쓴 쪽이 먼저, 객체에만 있는 안쪽은 그 아래
+  const ri = path.length ? null : inRep(id, o.from, o.r), rr = ri && repOf(ri); // 설명을 쓴 쪽이 먼저, 객체에만 있는 안쪽은 그 아래
   const crc = rr && ob && !rr.table && !['bactor', 'brole', 'stakeholder', 'requirement'].includes(ri.t) && ![].concat(rr.of || []).some(x => UCI[x] || DMI[x]); // 저절로 고르는 CRC 표는 아래 표 셋과 겹친다
-  let h = (rr ? repHTML(ri, crc ? {...rr, table: 'more'} : rr, o.from && o.from !== ri ? o.from : null) : '') + '<div class="rp">', n = ob ? inNode(id, path) : d;
+  let h = (rr ? repHTML(ri, crc ? {...rr, table: 'more'} : rr, o.from && o.from !== ri ? o.from : null) : '') + '<div class="rp">' + (rr && ob && !ob.table ? `<h3 class="inh">안쪽 · ${esc(inName(id))}</h3>` : ''), n = ob ? inNode(id, path) : d;
   const fd = o.from && o.from.id !== id ? o.from.d : '';
   const ps = path.length ? [n.d] : ob ? [fd || ob.one, ob.what || (fd && ob.one)] : [fd, d.one];
   if (!rr) h += ps.filter(Boolean).map(p => `<p class="rpp">${esc(p)}</p>`).join('');
@@ -1816,8 +1817,8 @@ function openIn(id, path, o) {
     if (o.more) h += ob ? fold1('이 상자가 이어진 곳', '다시 볼 곳 비추기 · 들어 있는 창 · 연결', o.more) : fold1('더 알아보기', '한도 · 사라지는 때 · 바꿀 때', o.more);
   }
   const nm0 = inName(id), from = o.from && o.from.n !== nm0 ? `${ob ? '객체' : '데이터'} · ${nm0}` : ob ? `객체 · ${ob.pk ? ob.pk.n : OST[id]}` : `데이터 · ${DSI[d.st] ? DSI[d.st].n : ''}`; // 다른 이름의 상자에서 왔으면 제목은 그 상자, 작은 글은 가리키는 것
-  openPanel(rr && rr.k && !path.length ? rr.k : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
-  inAt = {id, path, from: o.from, more: o.more};
+  openPanel(rr && rr.k && !path.length ? rr.k + (o.from && o.from.n !== nm0 ? ` · ${nm0}` : '') : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
+  inAt = {id, path, from: o.from, more: o.more, r: o.r};
   if (path.length) $('#pK').innerHTML = '<nav class="crumb" aria-label="지금 들어온 길">' + [id, ...path].map((x, i, a) => { const nm = i ? inNode(id, path.slice(0, i)).n : ON[id]; return i < a.length - 1 ? inBtn(a.slice(0, i + 1).join('/'), nm) : `<span aria-current="location">${esc(nm)}</span>`; }).join(' › ') + '</nav>';
   $('#pK').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   inDraw();
