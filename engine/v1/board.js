@@ -181,12 +181,9 @@ const SHELL = `<div class="app" id="app" data-mode="${AUDM}">
       <div class="brand"><h1>${esc(B.title || 'archi-board')}</h1><p>${esc(B.sub || '')}</p></div>
       <div class="acts">
 ${HASV ? `        <div class="aud" role="group" aria-label="누구를 위한 보기"><button class="btn" type="button" data-audm="view">처음 보는 사람</button><button class="btn" type="button" data-audm="build">만드는 사람</button></div>` : ''}
-        <button class="btn" id="bObj" type="button" data-aud="build">객체 지도</button>
-        <button class="btn" id="bData" type="button" data-aud="build">데이터 지도</button>
         <button class="btn" id="bIns" type="button" data-aud="build">판단 · 차트</button>
-${FRAMES.filter(f => f.button).map(f => `        <button class="btn" type="button" data-frb="${esc(f.id)}" data-aud="${AUD(f)}">${esc(f.button)}</button>`).join('\n')}
-        <button class="btn" id="bTour" type="button">흐름 따라가기</button>
         <button class="btn" id="bUC" type="button" data-aud="build">순서 · 앱</button>
+        <button class="btn" id="bTour" type="button">흐름 따라가기</button>
         <button class="btn" id="bPres" type="button">발표 모드</button>
         <button class="btn" id="bFit" type="button">전체 보기</button>
         <button class="btn" id="bLegend" type="button">읽는 법</button>
@@ -207,15 +204,15 @@ ${FRAMES.filter(f => f.button).map(f => `        <button class="btn" type="butto
     <div class="hint" id="hint">끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명</div>
     <div class="tcta" id="tourCta" hidden>
       <span>처음 보시나요? 핵심 흐름부터 차례대로 짚어 드립니다</span>
-      <button class="btn pri" type="button" id="bCtaTour">▶ 30초 흐름 따라가기</button>
+      <button class="btn pri" type="button" id="bCtaTour">차례로 보기</button>
       <button class="x" type="button" id="bCtaX" aria-label="안내 배너 닫기">✕</button>
     </div>
     <div class="pnote" id="presNote" hidden><p id="pSay"></p></div>
     <nav class="pres" id="presBar" hidden aria-label="발표 모드 제어">
-      <button class="btn" type="button" id="pPrev">← 이전 창</button>
+      <button class="btn" type="button" id="pPrev"></button>
       <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
-      <button class="btn pri" type="button" id="pNext">다음 창 →</button>
-      <button class="btn" type="button" id="pExit">발표 끝내기 (Esc)</button>
+      <button class="btn pri" type="button" id="pNext"></button>
+      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기"><span class="pw">발표 끝내기 (Esc)</span><span class="pi" aria-hidden="true">✕</span></button>
     </nav>
     <div class="zoom">
       <button type="button" id="zOut" aria-label="축소">−</button>
@@ -239,21 +236,25 @@ ${FRAMES.filter(f => f.button).map(f => `        <button class="btn" type="butto
       </div>
     </section>
     <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="화면 크게 보기"><img id="lbImg" alt=""><div id="lbDia" class="dg" hidden></div><p id="lbCap"></p></div>
-    <section class="legend" id="legend" hidden>
+    <section class="legend" id="legend" hidden aria-label="읽는 법">
       <button class="x" id="lX" type="button" aria-label="닫기">✕</button>
       <h2>읽는 법</h2>
+      <dl class="lgv" id="lgV"></dl>
+      <div class="lgb" data-aud="build">
+      <h3>상자 색 (층)</h3><div class="lg" id="lgL"></div>
+      <h3>상자 모양</h3><div class="lg" id="lgS"></div>
+      <h3>상태</h3><div class="lg" id="lgT"></div>
+      <h3>선 (관계)</h3><div class="lg" id="lgR"></div>
+      <h3 data-sec="lgQ">순서 (창 안의 유즈케이스)</h3><div class="lg" id="lgQ" data-sec="lgQ"></div>
+      <h3 data-sec="lgO">객체 지도</h3><div class="lg" id="lgO" data-sec="lgO"></div>
+      <h3 data-sec="lgD">데이터 지도</h3><div class="lg" id="lgD" data-sec="lgD"></div>
+      <h3>보드를 보는 법</h3>
       <p>보드 위의 창 하나가 일 하나다. <b>창이 클수록 중심</b>이고, 파란 테두리 창이 메인 흐름이다. 멀리서는 창 이름과 진행 막대만, 가까이 가면 창 안의 ArchiMate 상자가 보인다. 창 사이의 움직이는 선은 일이 넘어가는 방향이다. 상자를 누르면 이어진 상자가 다른 창에 있어도 함께 켜진다.</p>
       <p data-sec="lgQ">창 아래의 <b>순서</b> 칸은 사람과 앱 사이를 어떤 차례로 오가는지(유즈케이스)다. 세로 줄 하나가 사람이나 앱 하나이고, 위에서 아래로 시간이 흐른다. <b>▶ 따라가기</b>를 누르면 한 칸씩 짚어 준다.</p>
       <p data-sec="lgO"><b>객체 지도</b>는 프로그램을 이루는 부품 하나를 카드 하나로 그린 것이다. 카드를 누르면 맡은 일 · 안에서 도는 순서 · 실패할 때 · 고칠 때 볼 파일이 나온다. 카드 안의 작은 순서도를 누르면 카드 사이로 점이 움직이며 따라간다.</p>
       <p data-sec="lgD"><b>데이터 지도</b>는 데이터가 놓이는 곳과, 데이터마다 어느 부품이 쓰고(→) 읽는지(←)를 카드로 그린 것이다. 카드를 누르면 모양 · 한도 · 언제 사라지나 · 남기지 않는 것 · 바꿀 때 같이 고칠 곳이 나온다.</p>
+      </div>
 ${arr(B.legend).map(t => `      <p>${md(t)}</p>`).join('\n')}
-      <h3 data-sec="lgO">객체 지도</h3><div class="lg" id="lgO" data-sec="lgO"></div>
-      <h3 data-sec="lgD">데이터 지도</h3><div class="lg" id="lgD" data-sec="lgD"></div>
-      <h3>층 (상자 색)</h3><div class="lg" id="lgL"></div>
-      <h3>상자 모양</h3><div class="lg" id="lgS"></div>
-      <h3>상태</h3><div class="lg" id="lgT"></div>
-      <h3>관계 (선)</h3><div class="lg" id="lgR"></div>
-      <h3 data-sec="lgQ">순서 (창 안의 유즈케이스)</h3><div class="lg" id="lgQ" data-sec="lgQ"></div>
     </section>
   </main>
 </div>
@@ -328,11 +329,12 @@ function layoutObjects(f) {
     });
     y += hmax + OC.rg;
   });
-  f.w = Math.max(f.w, maxW + 2 * PAD);
+  f.w0 = Math.max(f.w, maxW + 2 * PAD); // 데이터 지도가 쓰는 폭
+  f.w = Math.max(900, maxW + 2 * PAD);  // 적어 둔 w가 카드보다 넓어도 빈 자리를 두지 않는다
   return y - OC.rg + G;
 }
 function layoutData(f) {
-  if (FO) f.w = FO.w;
+  if (FO) f.w = FO.w0 || FO.w;
   const fx = PAD + 16, fw = f.w - 2 * fx, n = DFLOW.length, bg = 70, bw = (fw - (n - 1) * bg) / n, bh = 150, fy = HEAD + 30;
   const cg = 44, cw = (fw - (DS.length - 1) * cg) / DS.length, pp = 22, hh = 140, ch = 262, gap = 22;
   const sy = fy + 46 + bh + 80, most = Math.max(...DS.map(s => s.ids.length)), sh = hh + most * (ch + gap) - gap + pp;
@@ -581,9 +583,10 @@ FRAMES.forEach(f => {
 
   const ch = document.createElement('button');
   ch.type = 'button'; ch.className = 'chipf' + (f.main ? ' main' : ''); ch.dataset.aud = AUD(f);
-  ch.innerHTML = `${esc(f.title)} ${vm ? meter(f.c, f.layout === 'time') : ''}`;
-  ch.addEventListener('click', () => openFrame(f.id));
-  $('#chips').append(ch);
+  ch.innerHTML = `${esc(f.button || f.title)} ${vm ? meter(f.c, f.layout === 'time') : ''}`; // button: 칩에 쓰는 짧은 이름
+  if (f.button) ch.title = f.title;
+  ch.addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openFrame(f.id); });
+  $('#chips').append(ch); f.chip = ch;
 });
 
 // ArchiMate 표기 그림 — 상자 오른쪽 위의 작은 그림(행위자 · 서비스 · 프로세스 · 사건 · 구성요소 · 객체 · 노드 …)
@@ -1100,7 +1103,19 @@ let uiRaf = 0, idle = 0, rk = 0;
 const below = (on, k, at) => k < (on ? at * HYS : at);
 function moving() {
   board.classList.add('moving');
-  clearTimeout(idle); idle = setTimeout(() => { board.classList.remove('moving'); rk = 0; }, 180);
+  clearTimeout(idle); idle = setTimeout(() => { board.classList.remove('moving'); rk = 0; chipNow(); }, 180);
+}
+// 지금 보는 창의 칩을 진하게 — 화면 가운데에 있고 화면의 반쯤을 차지할 때만. 전체를 볼 때는 표시하지 않는다
+let nowF = null;
+function chipNow() {
+  const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
+  const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h, f = (openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null;
+  if (f === nowF) return;
+  if (nowF) nowF.chip.removeAttribute('aria-current');
+  nowF = f; if (!f) return;
+  f.chip.setAttribute('aria-current', 'true');
+  const c = $('#chips'), l = f.chip.offsetLeft - c.offsetLeft;
+  if (l < c.scrollLeft || l + f.chip.offsetWidth > c.scrollLeft + c.clientWidth - 40) c.scrollTo({left: l - (c.clientWidth - f.chip.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth'});
 }
 function apply() {
   world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
@@ -1128,9 +1143,9 @@ function viewBox() {
   const mh = innerWidth > 720 && $('#mini') && !$('#mini').hidden ? 76 : 0; // 왼쪽 아래 미니맵 · 오른쪽 아래 확대 단추가 내용을 가리지 않게
   return {w: board.clientWidth - pw, h: board.clientHeight - Math.max(ph, th, mh)};
 }
-function camFor(r, pad) {
+function camFor(r, pad, max) {
   const v = viewBox(); pad = pad == null ? 36 : pad;
-  const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, KMAX);
+  const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, max || KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k};
 }
 // 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
@@ -1561,8 +1576,9 @@ function select(id, flyTo) {
     fly(t);
   } else if (flyTo || cam.k < FAR || (rep && sameFrame.some(x => (x.x + x.w) * cam.k + cam.x > viewBox().w))) {
     const f = FR[it.f], bx = union((!rep && nb.length <= 8 ? nb : sameFrame).concat([it]).map(x => ({x: x.x, y: x.y, w: x.w, h: x.h})));
-    let t = rep && sameFrame.length < 2 ? camFor(fbox(f), 20) : camFor(bx, 70);
-    if (rep && isView(it)) { const l = camFor(union([bx, {x: f.x, y: bx.y, w: 1, h: 1}]), 30); if (l.k > t.k * .7) t = l; } // 왼쪽 띠 이름까지 보이게
+    const km = 30 / (isView(it) ? 20 : 13.5); // 다가가는 것은 상자 이름이 화면에서 30px이 되는 데까지만 (CSS의 .vn 20px · .en 13.5px)
+    let t = rep && sameFrame.length < 2 ? camFor(fbox(f), 20, km) : camFor(bx, 70, km);
+    if (rep && isView(it)) { const l = camFor(union([bx, {x: f.x, y: bx.y, w: 1, h: 1}]), 30, km); if (l.k > t.k * .7) t = l; } // 왼쪽 띠 이름까지 보이게
     if (!$('#presBar').hidden) presFit(f, t.k);
     fly(t);
   }
@@ -2137,17 +2153,25 @@ function insSankey(x) {
     let o = 0; L.filter(l => l.a === k).sort((p, q) => nd[p.b].y - nd[q.b].y).forEach(l => { l.y0 = nd[k].y + o + l.w / 2; o += l.w; });
     let n = 0; L.filter(l => l.b === k).sort((p, q) => nd[p.a].y - nd[q.a].y).forEach(l => { l.y1 = nd[k].y + n + l.w / 2; n += l.w; });
   });
-  // 글자 자리: 같은 열의 이름은 위아래로 15px 이상 벌리고, 길면 열 간격에 맞게 줄인다(전체 이름은 아래 흐름 목록과 마우스를 올린 설명에 있다)
+  // 글자 자리: 같은 열의 이름은 겹치지 않게 위아래로 벌리고, 길면 두 줄로 나눈다(전체 이름은 아래 흐름 목록과 마우스를 올린 설명에도 있다)
   const sp = (W - LM - RM - NW) / Math.max(1, C - 1), ly = {}, ew = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2E80 ? 11.5 : 6.4), 0);
-  cols.forEach(c => { const ys = c.map(k => nd[k].y + nd[k].h / 2); for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + 15); c.forEach((k, i) => { ly[k] = ys[i]; }); });
-  const H = Math.max(...Object.values(nd).map(n => n.y + n.h), ...Object.values(ly).map(y => y + 8)) + 8;
+  const roomOf = k => lay[k] === 0 ? LM - 12 : lay[k] === C - 1 ? RM - 12 : sp - 24, cut = (t, room) => { if (ew(t) <= room) return t; while (t.length > 2 && ew(t + '…') > room) t = t.slice(0, -1); return t + '…'; };
+  const wrap = (t, room) => { // 낱말에서 두 줄까지 나눈다. 한 낱말이 너무 길 때만 자른다
+    if (ew(t) <= room) return [t];
+    const ws = t.split(' '), two = ws.slice(1).map((_, i) => [ws.slice(0, i + 1).join(' '), ws.slice(i + 1).join(' ')]);
+    const ok = two.filter(p => p.every(x => ew(x) <= room)).sort((p, q) => Math.max(...p.map(ew)) - Math.max(...q.map(ew)))[0]; // 두 줄의 길이가 비슷하게
+    if (ok) return ok;
+    let a = ws.shift(); while (ws.length && ew(a + ' ' + ws[0]) <= room) a += ' ' + ws.shift();
+    return [cut(a, room), ...(ws.length ? [cut(ws.join(' '), room)] : [])];
+  };
+  const txt = Object.fromEntries(names.map(k => { const n = insLab(k).n; return [k, wrap(n.replace(/^\[[^\]]*\]\s*/, '') || n, roomOf(k))]; })); // 앞의 [3계층 기능] 같은 꼬리표는 같은 열에 모두 있어 알아볼 수 없으니 빼고 본문부터 보인다
+  cols.forEach(c => { const ys = c.map(k => nd[k].y + nd[k].h / 2); for (let i = 1; i < ys.length; i++) ys[i] = Math.max(ys[i], ys[i - 1] + (txt[c[i - 1]].length + txt[c[i]].length) * 7 + 2); c.forEach((k, i) => { ly[k] = ys[i]; }); });
+  const H = Math.max(...Object.values(nd).map(n => n.y + n.h), ...names.map(k => ly[k] + txt[k].length * 8)) + 8;
   const paths = L.map(l => { const x0 = nd[l.a].x + NW, x1 = nd[l.b].x, m = (x0 + x1) / 2; return `<path class="ins-l" d="M${x0.toFixed(1)} ${l.y0.toFixed(1)}C${m.toFixed(1)} ${l.y0.toFixed(1)} ${m.toFixed(1)} ${l.y1.toFixed(1)} ${x1.toFixed(1)} ${l.y1.toFixed(1)}" stroke-width="${l.w.toFixed(1)}"><title>${esc(insName(l.a))} → ${esc(insName(l.b))} · ${l.v}${esc(u)}</title></path>`; }).join('');
   const nodes = names.map(k => {
-    const n = nd[k], lb = insLab(k), first = lay[k] === 0, room = first ? LM - 12 : lay[k] === C - 1 ? RM - 12 : sp - 24;
-    let t = lb.n.replace(/^\[[^\]]*\]\s*/, '') || lb.n; // 앞의 [3계층 기능] 같은 꼬리표는 같은 열에 모두 있어 알아볼 수 없으니 빼고 본문부터 보인다
-    if (ew(t) > room) { while (t.length > 2 && ew(t + '…') > room) t = t.slice(0, -1); t += '…'; }
+    const n = nd[k], lb = insLab(k), first = lay[k] === 0, tx = (first ? n.x - 6 : n.x + NW + 6).toFixed(1), y0 = ly[k] - (txt[k].length - 1) * 7;
     return `<g class="ins-n"${lb.a ? ' ' + lb.a : ''}><rect x="${n.x.toFixed(1)}" y="${n.y.toFixed(1)}" width="${NW}" height="${n.h.toFixed(1)}" rx="2"><title>${esc(lb.n)} · ${val(k)}${esc(u)}</title></rect>` +
-      `<text x="${(first ? n.x - 6 : n.x + NW + 6).toFixed(1)}" y="${ly[k].toFixed(1)}" dy=".35em" text-anchor="${first ? 'end' : 'start'}">${esc(t)}</text></g>`;
+      `<text text-anchor="${first ? 'end' : 'start'}">${txt[k].map((t, i) => `<tspan x="${tx}" y="${(y0 + i * 14).toFixed(1)}" dy=".35em">${esc(t)}</tspan>`).join('')}</text></g>`;
   }).join('');
   return `<div class="skw"><svg class="sankey" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${esc(x.t)}">${paths}${nodes}</svg></div>` + // div로 감싸야 그리드 칸이 SVG 높이만큼 잡힌다
     `<div><h3>흐름 목록 · ${links.length}</h3>${fold(links.map(([a, b, v]) => `<li>${insBtn(a)} → ${insBtn(b)} <b>${v}${esc(u)}</b></li>`), 6)}</div>`;
@@ -2333,7 +2357,7 @@ function startPres() {
   stopTour(); closePanel(); $('#legend').hidden = true;
   $('#app').dataset.pres = '1'; $('#presBar').hidden = false; syncCta();
   seqOn = PRES.length > 1;
-  $('#pPrev').textContent = seqOn ? '← 이전' : '← 이전 창'; $('#pNext').textContent = seqOn ? '다음 →' : '다음 창 →';
+  [['#pPrev', seqOn ? '이전' : '이전 창', '←', 0], ['#pNext', seqOn ? '다음' : '다음 창', '→', 1]].forEach(([q, t, a, r]) => { const w = `<span class="pw">${t}</span>`, i = `<span aria-hidden="true">${a}</span>`; $(q).setAttribute('aria-label', t); $(q).innerHTML = r ? w + ' ' + i : i + ' ' + w; }); // 좁은 화면에서는 화살표만
   if (seqOn) { $('#app').dataset.seq = '1'; seqGo(0); } else presShow(0);
 }
 function stopPres() {
@@ -2349,18 +2373,16 @@ $('#tSeq').addEventListener('click', () => {
   if (mode === 'obj' && oc) { const {u, k} = oc.list[oc.i]; playUC(u.id, k); }
   else if (mode === 'uc' && cur) playObj(cur.u.id, cur.k);
 });
-$('#bObj').addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openObjects(); });
-$('#bData').addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openDataMap(); });
 $('#bIns').addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openInsights(); });
 $('#bTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); });
 $('#bCtaTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); });
 $('#bCtaX').addEventListener('click', () => { ctaOff = true; syncCta(); });
+$('#app').addEventListener('click', ev => { if (!ctaOff && !ev.target.closest('.tcta')) { ctaOff = true; syncCta(); } }); // 무엇이든 한 번 누르면 안내는 할 일을 다 했다
 $('#bPres').addEventListener('click', () => { if ($('#presBar').hidden) startPres(); else stopPres(); });
 $('#pPrev').addEventListener('click', () => presStep(-1));
 $('#pNext').addEventListener('click', () => presStep(1));
 $('#pExit').addEventListener('click', stopPres);
 setTimeout(() => { const h = $('#hint'); if (h) h.classList.add('dim'); }, 3500);
-document.querySelectorAll('[data-frb]').forEach(b => b.addEventListener('click', () => { $('#legend').hidden = true; openFrame(b.dataset.frb); }));
 $('#tNext').addEventListener('click', stepNext);
 $('#tPrev').addEventListener('click', stepPrev);
 $('#tClose').addEventListener('click', stopTour);
@@ -2370,6 +2392,14 @@ $('#tPlay').addEventListener('click', () => {
 });
 
 /* ───────── 읽는 법 ───────── */
+$('#lgV').innerHTML = [
+  ['상자 색', `<span class="lgc">${LAYERS.filter(([k]) => E.some(x => TYPES[x.t][2] === k && AUD(FR[x.f]) === 'view')).map(([k]) => `<span><i class="sw" style="background:var(--l-${k})"></i>${({mot: '까닭 · 요구', str: '할 수 있는 것', bus: '사람 · 하는 일', app: '프로그램', tec: '바탕 기술', imp: '만드는 순서'})[k]}</span>`).join('')}</span>`],
+  ['실선 화살표', '다음으로 이어지거나, 돕는다'],
+  ['점선 화살표', '이루거나, 넘겨주거나, 읽고 쓴다'],
+  ['귀퉁이의 말', '일부 · 아직 · 후보 · 뺌. 없으면 다 된 것'],
+  ['상자를 누르면', '이어진 것만 밝게 남고 설명이 나온다'],
+  ['움직이기', '끌면 옮기고, Ctrl(⌘) + 휠로 키운다']
+].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 $('#lgL').innerHTML = LAYERS.map(([k, ko, en]) => `<div><span class="sw" style="background:var(--l-${k})"></span><span>${ko} <small style="color:var(--mute)">${en}</small></span></div>`).join('') +
   `<div><span class="sw" style="background:var(--l-pla)"></span><span>이행의 단계 <small style="color:var(--mute)">Plateau</small></span></div>`;
 $('#lgS').innerHTML = [['cut','0 12px 0 12px','동기 (목표 · 원칙 · 제약)'],['round','10px','능력 · 프로세스 · 작업 묶음'],['pill','20px','서비스'],['square','3px','행위자 · 구성요소 · 객체 · 노드']]
@@ -2408,7 +2438,7 @@ $('#lX').addEventListener('click', () => { $('#legend').hidden = true; });
 
 /* ───────── 시작 ───────── */
 // 쓰지 않는 기능의 단추와 읽는 법 칸은 숨긴다
-[['#bObj', FO], ['#bData', FD], ['#bIns', INS.length], ['#bTour', TOUR.length], ['#bUC', UC.length]].forEach(([s, on]) => { if (!on) $(s).hidden = true; });
+[['#bIns', INS.length], ['#bTour', TOUR.length], ['#bUC', UC.length]].forEach(([s, on]) => { if (!on) $(s).hidden = true; });
 ['lgO', 'lgD', 'lgQ'].forEach(id => document.querySelectorAll(`[data-sec="${id}"]`).forEach(x => { x.dataset.aud = 'build'; }));
 [['lgO', FO], ['lgD', FD], ['lgQ', UC.length]].forEach(([id, on]) => { if (!on) document.querySelectorAll(`[data-sec="${id}"]`).forEach(x => { x.hidden = true; }); });
 function startFrame() {
