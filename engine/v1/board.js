@@ -208,6 +208,7 @@ ${FRAMES.filter(f => f.button).map(f => `        <button class="btn" type="butto
       <button class="btn pri" type="button" id="bCtaTour">▶ 30초 흐름 따라가기</button>
       <button class="x" type="button" id="bCtaX" aria-label="안내 배너 닫기">✕</button>
     </div>
+    <div class="pnote" id="presNote" hidden><p id="pSay"></p></div>
     <nav class="pres" id="presBar" hidden aria-label="발표 모드 제어">
       <button class="btn" type="button" id="pPrev">← 이전 창</button>
       <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
@@ -341,7 +342,27 @@ const VW = {lab: 150, gx: 36, gy: 78, bh: 104, ch: 84, cHead: 52, cPad: 22, cGap
 const VROW = {mot: 0, str: 0.5, imp: 9, bactor: 1, brole: 1, stakeholder: 1, bservice: 2, bprocess: 3, bevent: 3, bfunction: 3, aservice: 4, acomp: 5, aiface: 5, dobject: 6, bobject: 6, tservice: 7, node: 8, syssw: 8, artifact: 7};
 const vRowOf = x => x.row != null ? +x.row : (VROW[x.t] ?? VROW[TYPES[x.t][2]] ?? 4);
 const VLAB = r => ({0: '왜', 0.5: '할 수 있게 되는 것', 9: '만드는 순서', 1: '누가 쓰나', 2: '받는 도움', 3: '하는 일', 4: '프로그램이 하는 일', 5: '프로그램', 6: '남는 것', 7: '바탕 기술', 8: '돌아가는 곳'})[r] || '';
+// 설계 지도(map: true, 1.7): 열 하나가 기능 하나의 줄기, 줄은 요구 → 기능 → 분석 · 설계 → 확인. 같은 줄 같은 열의 상자는 나란히 나눈다
+const MW = {lab: 150, gx: 28, gi: 12, gy: 17, h: 80, hq: 208};
+function layoutMap(f) {
+  const n = f.cols || Math.max(1, ...f.items.map(x => (+x.col || 0) + 1)), x0 = PAD + MW.lab, cw = (f.w - x0 - PAD - (n - 1) * MW.gx) / n;
+  let y = HEAD + 18; f.vrows = [];
+  [...new Set(f.items.map(vRowOf))].sort((a, b) => a - b).forEach((r, ri) => {
+    const row = f.items.filter(x => vRowOf(x) === r), at = c => row.filter(x => (+x.col || 0) === c);
+    const h = row.some(x => x.t === 'requirement' && at(+x.col || 0).length > 1) ? MW.hq : MW.h;
+    for (let c = 0; c < n; c++) { // 한 칸을 나눌 때는 이름이 긴 쪽을 조금 넓게
+      const l = at(c), g = x => Math.sqrt(clamp([...(x.n || '')].length, 8, 26)), sum = l.reduce((a, x) => a + g(x), 0), free = cw - (l.length - 1) * MW.gi; let x = x0 + c * (cw + MW.gx);
+      l.forEach(it => { const w = +it.span > 1 ? it.span * cw + (it.span - 1) * MW.gx : free * g(it) / sum; place(it, x, y, w, h); x += w + MW.gi; });
+    }
+    f.vrows.push({r, i: ri, y: y - 8, h: h + 16, label: (f.rows && f.rows[r]) || VLAB(r), ids: row.map(x => x.id)});
+    y += h + MW.gy;
+  });
+  return y - MW.gy + G;
+}
+const mapWide = x => +x.span > 1; // 여러 기능에 걸친 상자(전체 클래스 다이어그램 같은 것)는 어느 줄기에도 들지 않는다
+const mapCol = it => FR[it.f].items.filter(x => x === it || (!mapWide(x) && !mapWide(it) && (+x.col || 0) === (+it.col || 0)));
 function layoutView(f) {
+  if (f.map) return layoutMap(f);
   const kidOf = {};
   f.items.forEach(p => arr(p.kids).forEach(k => { if (byId[k] && byId[k].f === f.id) kidOf[k] = p.id; }));
   const top = f.items.filter(x => !kidOf[x.id]);
@@ -529,7 +550,7 @@ FRAMES.forEach(f => {
   f.c = counts(f.layout === 'datamap' ? DM : f.layout === 'cards' ? cardsOf(f) : f.layout === 'time' ? f.items.filter(x => x.t === 'wp') : f.items);
   f.stl = f.layout === 'time' ? TST.wp : ST;
   const d = document.createElement('section');
-  d.className = `fr w${f.weight}` + (f.main ? ' main' : '') + (f.layout === 'view' ? ' vf' : '');
+  d.className = `fr w${f.weight}` + (f.main ? ' main' : '') + (f.layout === 'view' ? ' vf' : '') + (f.map ? ' mapf' : '');
   d.dataset.aud = AUD(f); d.dataset.fid = f.id;
   d.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`;
   const vm = f.layout !== 'view';
@@ -537,7 +558,7 @@ FRAMES.forEach(f => {
     f.bands.map(b => `<div class="band" data-l="${b.lk}" style="top:${b.y}px;height:${b.h}px"><span>${LK[b.lk]}</span></div>`).join('') +
     arr(f.vrows).map(b => `<div class="vband${b.i % 2 ? ' odd' : ''}${b.tl ? ' tl' : ''}" style="top:${b.y}px;height:${b.h}px"><span>${esc(b.label)}</span></div>`).join('') +
     arr(f.tcols).map(c => `<div class="tcol${c.cur ? ' cur' : ''}" style="left:${c.x - 6}px;width:${c.w + 12}px;top:${HEAD + 14}px;height:${f.tbot - HEAD - 14}px"></div>`).join('');
-  d.querySelector('.fh').addEventListener('click', () => { if (!moved) openFrame(f.id); });
+  d.querySelector('.fh').addEventListener('click', () => { if (!moved && !seqOn) openFrame(f.id); });
   if (f.layout === 'insight') {
     d.insertAdjacentHTML('beforeend', `<div ${ixAttr(f).replace('style="', `style="left:${f.ix.x}px;top:${f.ix.y}px;width:${f.ix.w}px;`)}>${f.insHTML}</div>`);
     d.querySelector('.ifx').addEventListener('click', ev => {
@@ -586,7 +607,7 @@ const VST = {part: '일부', todo: '아직', cand: '후보', gone: '뺌'};
   const [ko, , lk, sh] = TYPES[it.t];
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `el sh-${sh} st-${it.s}` + (isView(it) ? ' vw' + (it.vbox ? ' vbox' : '') : '') + (isTime(it) ? ` tm tm-${it.t}` : '');
+  b.className = `el sh-${sh} st-${it.s}` + (isView(it) ? ' vw' + (it.vbox ? ' vbox' : '') + (FR[it.f].map ? ' mp' + (mapWide(it) ? ' wide' : '') : '') : '') + (isTime(it) ? ` tm tm-${it.t}` : '');
   b.dataset.l = it.t === 'plateau' ? 'pla' : lk;
   b.dataset.aud = AUD(FR[it.f]); b.dataset.fid = it.f;
   b.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
@@ -962,6 +983,13 @@ function vPath(A, Bx) {
   const x1 = clamp(Bx.x + Bx.w / 2, A.x + 18, A.x + A.w - 18), x2 = clamp(A.x + A.w / 2, Bx.x + 18, Bx.x + Bx.w - 18), my = (y1 + y2) / 2;
   return `M${x1} ${y1}V${my}H${x2}V${y2}`;
 }
+// 설계 지도의 줄기: 같은 열이면 바로 다음 상자까지만 긋는다 — 한 열의 선이 이어져 줄기 하나로 보이고, 남의 상자를 지나가지 않는다
+function trunk(A, Bx) {
+  const up = Bx.y < A.y, over = x => Math.min(A.x + A.w, x.x + x.w) - Math.max(A.x, x.x) > 20;
+  const N = FR[A.f].items.filter(x => x !== A && over(x) && (up ? x.y < A.y && x.y >= Bx.y : x.y > A.y && x.y <= Bx.y)).sort((p, q) => (up ? q.y - p.y : p.y - q.y) || (q === Bx) - (p === Bx))[0] || Bx;
+  const x = (Math.max(A.x, N.x) + Math.min(A.x + A.w, N.x + N.w)) / 2;
+  return {n: N.id, d: `M${x} ${up ? A.y : A.y + A.h}V${up ? N.y + N.h : N.y}`};
+}
 // 곧은 길이 남의 상자를 지나면 상자 사이 빈 줄로 돌아간다(상자 자리는 그대로). 아무것도 안 지나면 위의 길을 그대로 쓴다
 const vpts = d => { let x = 0, y = 0; return d.match(/[MHV][^MHV]+/g).map(t => { const n = t.slice(1).trim().split(/\s+/).map(Number); if (t[0] === 'M') [x, y] = n; else if (t[0] === 'H') x = n[0]; else y = n[0]; return [x, y]; }); };
 const vhit = (p, obs) => p.some(([x1, y1], i) => { if (!i) return false; const [x0, y0] = p[i - 1], l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1); return obs.some(o => r > o.x + 3 && l < o.x + o.w - 3 && b > o.y + 3 && t < o.y + o.h - 3); });
@@ -994,7 +1022,7 @@ function vAround(A, Bx, obs, used) {
   return best && best.map(([x, y], i, p) => !i ? `M${+x.toFixed(1)} ${+y.toFixed(1)}` : x === p[i - 1][0] ? `V${+y.toFixed(1)}` : `H${+x.toFixed(1)}`).join('');
 }
 const VP = {};
-FRAMES.filter(f => f.layout === 'view').forEach(f => {
+FRAMES.filter(f => f.layout === 'view' && !f.map).forEach(f => { // 설계 지도는 줄기(trunk)로 긋는다
   const mine = R.map(([a, b], i) => ({i, A: byId[a], Bx: byId[b]})).filter(e => e.A !== e.Bx && e.A.f === f.id && e.Bx.f === f.id && e.A.vin !== e.Bx.id && e.Bx.vin !== e.A.id), used = [], segs = p => p.slice(1).forEach((q, k) => used.push([...p[k], ...q]));
   const obsOf = e => f.items.filter(o => o !== e.A && o !== e.Bx && o.id !== e.A.vin && o.id !== e.Bx.vin && o.vin !== e.A.id && o.vin !== e.Bx.id);
   const turn = mine.filter(e => { const d = VP[e.i] = vPath(e.A, e.Bx), p = vpts(d); if (vhit(p, obsOf(e))) return true; segs(p); return false; });
@@ -1003,9 +1031,10 @@ FRAMES.filter(f => f.layout === 'view').forEach(f => {
 const audE = (A, Bx) => AUD(FR[A.f]) === 'build' || AUD(FR[Bx.f]) === 'build' ? 'build' : 'view';
 R.forEach(([a, b, t], i) => {
   const A = byId[a], B = byId[b], cross = A.f !== B.f, st = ES[t];
-  if (!cross && isView(A) && (A.vin === b || B.vin === a)) { svg += `<path class="e x" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" d="M0 0"/>`; return; }
+  if (!cross && isView(A) && (A.vin === b || B.vin === a || (FR[A.f].map && (mapWide(A) || mapWide(B))))) { svg += `<path class="e x" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" d="M0 0"/>`; return; }
   if (!cross && isView(A)) {
-    svg += `<path class="e vw" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${VP[i] || vPath(A, B)}"` +
+    const tk = FR[A.f].map && mapCol(A).includes(B) ? trunk(A, B) : null;
+    svg += `<path class="e vw" data-ab="${esc(a)} ${esc(tk ? tk.n : b)}" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${tk ? tk.d : VP[i] || vPath(A, B)}"` +
       (st.d ? ` stroke-dasharray="${st.d}"` : '') + (st.s ? ` marker-start="url(#m-${st.s})"` : '') + (st.e ? ` marker-end="url(#m-${st.e})"` : '') + '/>';
     return;
   }
@@ -1093,7 +1122,7 @@ function viewBox() {
   const wide = innerWidth > 720;
   const pw = !$('#panel').hidden && wide ? $('#panel').offsetWidth + 24 : 0;
   const ph = !$('#panel').hidden && !wide ? $('#panel').offsetHeight + 16 : 0;
-  const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : !$('#presBar').hidden ? $('#presBar').offsetHeight + 24 : !$('#tourCta').hidden ? $('#tourCta').offsetHeight + 28 : 0; // 아래에 뜨는 안내 배너도 가리지 않게
+  const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : !$('#presBar').hidden ? $('#presBar').offsetHeight + 24 + ($('#presNote').hidden ? 0 : $('#presNote').offsetHeight + 10) : !$('#tourCta').hidden ? $('#tourCta').offsetHeight + 28 : 0; // 아래에 뜨는 안내 배너도 가리지 않게
   const mh = innerWidth > 720 && $('#mini') && !$('#mini').hidden ? 76 : 0; // 왼쪽 아래 미니맵 · 오른쪽 아래 확대 단추가 내용을 가리지 않게
   return {w: board.clientWidth - pw, h: board.clientHeight - Math.max(ph, th, mh)};
 }
@@ -1182,7 +1211,7 @@ board.addEventListener('wheel', ev => {
 }, {passive: false});
 board.addEventListener('click', ev => {
   if (moved) return;
-  if (ev.target === board || ev.target.closest('#frames') && !ev.target.closest('.fh')) { clearFocus(); closePanel(); }
+  if (ev.target === board || ev.target.closest('#frames') && (seqOn || !ev.target.closest('.fh'))) { if (seqOn) presStep(1); else if (!$('#presBar').hidden) presBack(); else { clearFocus(); closePanel(); } }
 });
 $('#zIn').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1.35));
 $('#zOut').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1 / 1.35));
@@ -1198,10 +1227,14 @@ addEventListener('keydown', ev => {
   if (ev.key === '+' || ev.key === '=') zoomAt(c.x, c.y, 1.25);
   else if (ev.key === '-') zoomAt(c.x, c.y, 0.8);
   else if (ev.key === '0') fitAll();
-  else if (ev.key === 'Escape') { if (!lb.hidden) lb.hidden = true; else if (!$('#legend').hidden) $('#legend').hidden = true; else if (inUp()) { /* 객체 안에서 한 단계 나온다 */ } else if (!$('#presBar').hidden) stopPres(); else if (!$('#tour').hidden) stopTour(); else { clearFocus(); endStory(); closePanel(); } }
-  else if (!$('#presBar').hidden && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
-    ev.preventDefault(); presStep(ev.key === 'ArrowRight' ? 1 : -1);
+  else if (ev.key === 'Escape') { if (!lb.hidden) lb.hidden = true; else if (!$('#legend').hidden) $('#legend').hidden = true; else if (inUp()) { /* 객체 안에서 한 단계 나온다 */ } else if (!$('#tour').hidden) stopTour(); else if (!$('#presBar').hidden) { if ($('#panel').hidden) stopPres(); else presBack(); } else { clearFocus(); endStory(); closePanel(); } }
+  else if (!$('#presBar').hidden && ['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', ' '].includes(ev.key)) { // 발표 리모컨은 PageUp · PageDown을 보낸다
+    ev.preventDefault(); if (!ev.repeat) presStep(['ArrowLeft', 'PageUp'].includes(ev.key) ? -1 : 1);
   }
+  else if (!$('#presBar').hidden && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && $('#pB .rpn') && !$('#panel').hidden) { // 위 · 아래: 그림 바꾸기
+    ev.preventDefault(); const l = [...$('#pB .rpn').children], i = l.findIndex(b => b.getAttribute('aria-pressed') === 'true'); showPic((i + (ev.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length);
+  }
+  else if (seqOn && ev.code === 'KeyN' && !ev.metaKey && !ev.ctrlKey) { sayOn = !sayOn; noteSync(); seqGo(presIdx); }
   else if (ust && !$('#panel').hidden && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
     ev.preventDefault(); openUStory(ust.u.id, ust.i + (ev.key === 'ArrowRight' ? 1 : -1));
   }
@@ -1209,7 +1242,8 @@ addEventListener('keydown', ev => {
     const s = 90; cam.x += ev.key === 'ArrowLeft' ? s : ev.key === 'ArrowRight' ? -s : 0; cam.y += ev.key === 'ArrowUp' ? s : ev.key === 'ArrowDown' ? -s : 0; apply();
   }
 });
-addEventListener('resize', apply);
+addEventListener('resize', () => { apply(); if (seqOn) { clearTimeout(rsz); rsz = setTimeout(() => seqOn && seqGo(presIdx), 200); } });
+let rsz = 0;
 
 /* ───────── 켜기 · 옆 칸 ───────── */
 function setHi(p, on) {
@@ -1260,6 +1294,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img ? imgNow(b.dataset.img) : '', b.dataset.cap, b.dataset.big)));
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
+  $('#pB').querySelectorAll('[data-pic]').forEach(b => b.addEventListener('click', () => showPic(+b.dataset.pic)));
   $('#pB').querySelectorAll('.rptm').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling.tBodies[1]; t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? `모두 보기 · ${b.dataset.rows}줄` : '접기'; }));
   $('#pB').querySelectorAll('[data-uc]').forEach(b => b.addEventListener('click', () => playUC(b.dataset.uc, +b.dataset.k)));
   $('#pB').querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => openApp(b.dataset.app)));
@@ -1280,7 +1315,7 @@ function openPanel(k, t, html, wide) {
   budgetFold($('#pB'));
 }
 function closePanel() { panel.hidden = true; }
-$('#pX').addEventListener('click', () => { clearFocus(); endStory(); closePanel(); });
+$('#pX').addEventListener('click', () => { if (!$('#presBar').hidden) return presBack(); clearFocus(); endStory(); closePanel(); });
 
 const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="button" data-go="${x.id}">${esc(x.n)}${x.f === f ? '' : `<small>${esc(FR[x.f].title)}</small>`}</button>`; }; // f: 지금 창 — 같은 창이면 창 이름을 되풀이하지 않는다
 
@@ -1341,6 +1376,18 @@ const REPT = { // 표 종류: [이름, 따른 표준]
 // 줄마다 여러 칸인 표의 머리. 상태 표는 전이 하나가 한 줄, 클래스 표는 클래스 하나가 한 줄이다 — 그림과 줄 수 · 낱말 · 다중도가 같아야 한다
 const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
 const RFOLD = 7; // 먼저 보이는 줄 수. 한 줄만 더 있으면 접지 않는다
+// 다이어그램(diagrams)이 있으면 클래스 표 · 상태 표를 그 내용에서 만든다 — 그림과 표가 어긋날 수 없다
+const josa = (w, a, b) => { const c = [...String(w)].pop().charCodeAt(0) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
+function diaRows(g) {
+  const nd = arr(g.nodes), es = arr(g.edges), nm = id => (nd.find(x => x.id === id) || arr(g.groups).find(x => x.id === id) || {}).n || id, mul = o => o && (o.a || o.b) ? ` (${o.a ? o.a + ' 대 ' : ''}${o.b || ''})` : '';
+  if (g.type === 'class') return nd.map(x => {
+    const out = es.filter(e => e[0] === x.id).map(([, b, k, t, o]) => (k === 'gen' ? nm(b) + '의 한 종류' : josa(nm(b), '을', '를') + ' ' + (t || '잇는다')) + mul(o));
+    const inn = es.filter(e => e[1] === x.id && e[2] !== 'gen').map(([a, , , t, o]) => josa(nm(a), '이', '가') + ' ' + (t || '잇는다') + mul(o));
+    return [x.n, arr(x.attrs), arr(x.ops).length ? x.ops : '—', out.length ? out : inn];
+  });
+  const st = id => { const x = nd.find(y => y.id === id) || {}; return x.k === 'start' ? '시작' : x.k === 'history' ? '보던 쪽(H)' : x.k === 'end' ? '끝' : nm(id); };
+  return es.map(([a, b, , t]) => { const ac = arr((nd.find(x => x.id === b) || {}).acts).filter(v => /^entry/.test(v)).map(v => v.replace(/^entry \/ /, '')); return [st(a), t || '', ac.length ? ac : '—', st(b)]; });
+}
 const repOf = it => it.rep && typeof it.rep === 'object' ? it.rep : null;
 const tgo = id => `<button class="rlk" type="button" data-go="${esc(id)}">${esc(byId[id].n)}</button>`;
 const tuc = u => `<button class="rlk" type="button" data-uc="${esc(u.id)}" data-k="0">${esc(u.t.replace(/^\d+\.\s*/, ''))}</button>`;
@@ -1373,10 +1420,10 @@ function repRows(it, rep, kind, of) { // [이름, HTML] — 빈 줄은 뺀다
   if (kind === 'data' && d) return [['무엇', esc(d.one)], ['필드', tls(arr(d.shape), x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], ['쓰는 곳', tls(d.w, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['읽는 곳', tls(d.r, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['한도', esc(d.lim === '—' ? '' : d.lim)], ['사라지는 때', esc(d.life)]];
   return [];
 }
-function repTable(it, rep) {
+function repTable(it, rep, no) {
   const of = [].concat(rep.of || []), kind = rep.table || (it.t === 'requirement' ? 'req' : ['bactor', 'brole', 'stakeholder'].includes(it.t) ? 'actor' : of.some(x => UCI[x]) ? 'usecase' : of.some(x => DMI[x]) ? 'data' : of.some(x => OBJ[x]) || OBJ[it.id] ? 'crc' : '');
-  const [name, std] = REPT[kind] || ['표', ''], mine = arr(rep.rows), u = of.map(x => UCI[x]).find(Boolean);
-  const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], cell = c => Array.isArray(c) ? tls(c, esc) : esc(c);
+  const g = DGM && DGM[rep.dia], mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
+  const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], e1 = t => esc(t).replace(/\(\)/g, '\u2060()'), cell = c => Array.isArray(c) ? tls(c, e1) : e1(c); // 하는 일()의 괄호가 다음 줄로 떨어지지 않게
   let rows = [];
   if (kind === 'seq' && u) {
     const ln = k => `<span class="nb">${esc(LN[k] ? LN[k][0] : k)}</span>`;
@@ -1392,14 +1439,30 @@ function repTable(it, rep) {
   if (!rows.length) return '';
   const cut = rows.length > RFOLD + 1 ? RFOLD : rows.length;
   return `<div class="rptw"><table class="rpt${cols ? ' grid' : ''} k-${esc(kind)}"><caption><b>${esc(name)}</b><span>${esc(rep.std || std)}</span></caption>${cols ? `<thead><tr>${cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(0, cut).join('')}</tbody>` +
-    (cut < rows.length ? `<tbody id="rptMore" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
+    (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
+}
+// 그림은 여럿일 수 있다 — dia: '<id>' 또는 목록 ['<id>', {dia, img, n, cap, table, rows …}]. 이름 줄을 누르면 그림이(자기 표가 있으면 표도) 바뀐다
+const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', requirement: '요구', component: '컴포넌트', deployment: '배포', package: '패키지', object: '객체'};
+let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
+function repPics(rep) {
+  const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x), has = x => DGM && DGM[x.dia];
+  const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : '그림', cap: has(x) ? DGM[x.dia].t : ''}, x));
+  if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || '그림', cap: rep.cap || ''});
+  if (ps.length === 1 && l.length < 2 && rep.cap) ps[0].cap = rep.cap;
+  return ps;
 }
 function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자 — 그 상자의 말이 먼저다
-  const ps = [from && from.d !== it.d && from.d].concat(rep.p || it.d || []).filter(Boolean), src = [].concat(rep.src || []).filter(Boolean);
-  return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.map(p => `<p class="rpp">${esc(p)}</p>`).join('') +
-    (hasPic(rep) ? `<figure>${thumb(rep.img, rep.cap || it.n, rep.dia)}${rep.cap ? `<figcaption>${esc(rep.cap)}</figcaption>` : ''}</figure>` : '') + repTable(it, rep) +
+  const ps = [from && from.d !== it.d && from.d].concat(rep.p || it.d || []).filter(Boolean), src = [].concat(rep.src || []).filter(Boolean), pics = repPics(rep), own = pics.some(x => x.table);
+  const para = p => `<p class="rpp">${esc(p)}</p>`;
+  const on = Math.max(0, pics.findIndex(x => repPic && x.dia === repPic)), fig = x => hasPic(x) ? `<figure>${thumb(x.img, x.cap || it.n, x.dia)}${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>` : '';
+  const pane = (x, i) => `<div class="rpv"${i === on ? '' : ' hidden'}>${fig(x)}${own ? repTable(it, x.table ? Object.assign({}, rep, {rows: undefined, cols: undefined, std: undefined}, x) : Object.assign({}, rep, {dia: x.dia}), i) : ''}</div>`;
+  return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.slice(0, 1).map(para).join('') + (ps.length > 1 ? ($('#presBar').hidden ? ps.slice(1).map(para).join('') : `<details class="fold rpe"><summary>왜 · 어떻게</summary><div>${ps.slice(1).map(para).join('')}</div></details>`) : '') + // 발표 중에는 첫 문단만 크게 보이고 나머지는 접는다
+    (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="그림 고르기">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(x.n)}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
     (src.length ? `<section class="rps"><h3>원본</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">원본 열기</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
+// 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
+const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
+function showPic(i) { const g = $('#pB .rpg'); if (!g) return; g.querySelectorAll('[data-pic]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pic === i))); g.querySelectorAll('.rpv').forEach((x, k) => { x.hidden = k !== i; }); }
 const repMore = (it, rest) => rest ? `<details class="fold rpm"><summary>이어진 것 <small>다시 볼 곳 비추기 · 들어 있는 창 · 연결</small></summary><div>${rest}</div></details>` : '';
 const inMode = x => !HASV || AUD(FR[x.f]) === AUDM; // 지금 보기(처음 보는 사람 / 만드는 사람)에 보이는 상자
 function openImpact(id) {
@@ -1436,6 +1499,7 @@ function openChanged(fid) {
   const vis = its.filter(inMode);
   if (vis.length) fly(camFor(union(vis.map(x => ({x: x.x, y: x.y, w: x.w, h: x.h}))), 60));
 }
+let seqSee = null, seqWhole = false; // 발표 차례에서 지금까지 나온 상자 · 이번 걸음이 줄기 하나를 통째로 보이나
 function select(id, flyTo) {
   stopTour();
   const it = byId[id], ids = new Set([id]), ei = new Set(), out = [], inn = [];
@@ -1443,6 +1507,12 @@ function select(id, flyTo) {
     if (a === id) { ids.add(b); ei.add(i); out.push([b, t]); }
     if (b === id) { ids.add(a); ei.add(i); inn.push([a, t]); }
   });
+  if (FR[it.f].map) { // 설계 지도: 그 기능의 줄기만 밝게
+    ids.clear(); ei.clear();
+    const near = mapWide(it) ? FR[it.f].items.filter(x => x === it || R.some(([a, b]) => (a === it.id && b === x.id) || (b === it.id && a === x.id))) : mapCol(it);
+    near.filter(x => (x === it || it.t !== 'requirement' || x.t !== 'requirement') && (!seqSee || seqSee.has(x.id))).forEach(x => ids.add(x.id));
+    R.forEach(([a, b], i) => { if (ids.has(a) && ids.has(b)) ei.add(i); });
+  }
   focusOn(ids, ei, true);
   it.dom.classList.add('sel');
   const [ko, en, lk] = TYPES[it.t], rep0 = repOf(it), via = rep0 ? inVia(it) : viaOf(it), auto = rep0 || (via && !via.f) ? '' : autoHTML(it, via), rep = rep0 || via || auto ? rep0 || {} : null; // 보여 줄 그림 · 표가 있으면 넓은 칸을 쓴다
@@ -1473,17 +1543,30 @@ function select(id, flyTo) {
   const kick = isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : `${ko} · ${en} · ${LK[lk]} 층`;
   if (via && via.id) openIn(via.id, [], {from: it, more: h, r: via.r});
   else if (via && via.b) openPanel(`${(repOf(via.b) || {}).k || kick} · ${via.b.n}`, it.n, (repOf(via.b) ? repHTML(via.b, repOf(via.b), it) : autoHTML(via.b, null, it)) + repMore(it, h), 'rep');
-  else openPanel(rep0 && rep0.k ? rep0.k : kick + (auto && stName(it) ? ` · ${stName(it)}` : ''), it.n, rep0 ? repHTML(it, rep0) + repMore(it, h) : auto ? auto + repMore(it, h) : h, rep ? 'rep' : false);
+  else if (rep0) openRep(it, rep0, kick, h);
+  else openPanel(kick + (auto && stName(it) ? ` · ${stName(it)}` : ''), it.n, auto ? auto + repMore(it, h) : h, auto ? 'rep' : false);
   if (rep) inDraw();
   const nb = [...ids].map(x => byId[x]), sameFrame = nb.filter(x => x.f === it.f);
   // 보고서 칸은 넓다 — 누른 상자나 같은 창의 이어진 상자가 그 아래로 들어가면 남은 자리로 옮긴다
-  if (flyTo || cam.k < FAR || (rep && sameFrame.some(x => (x.x + x.w) * cam.k + cam.x > viewBox().w))) {
+  if (FR[it.f].map && (flyTo || cam.k < FAR || !$('#presBar').hidden || sameFrame.some(x => (x.x + x.w) * cam.k + cam.x > viewBox().w))) {
+    const t = mapCam(it, $('#presBar').hidden || seqWhole);
+    if (!$('#presBar').hidden) presFit(FR[it.f], t.k);
+    fly(t);
+  } else if (flyTo || cam.k < FAR || (rep && sameFrame.some(x => (x.x + x.w) * cam.k + cam.x > viewBox().w))) {
     const f = FR[it.f], bx = union((!rep && nb.length <= 8 ? nb : sameFrame).concat([it]).map(x => ({x: x.x, y: x.y, w: x.w, h: x.h})));
     let t = rep && sameFrame.length < 2 ? camFor(fbox(f), 20) : camFor(bx, 70);
     if (rep && isView(it)) { const l = camFor(union([bx, {x: f.x, y: bx.y, w: 1, h: 1}]), 30); if (l.k > t.k * .7) t = l; } // 왼쪽 띠 이름까지 보이게
     if (!$('#presBar').hidden) presFit(f, t.k);
     fly(t);
   }
+}
+// 설계 지도의 카메라: 줄기 전체, 또는(발표) 누른 칸과 위아래 한 칸. 첫 열이면 왼쪽 줄 이름까지
+function mapCam(it, whole) {
+  const f = FR[it.f], col = mapWide(it) ? f.items.filter(x => x === it || (!mapWide(x) && !+x.col)) : mapCol(it), ys = [...new Set(col.map(x => x.y))].sort((a, b) => a - b), i = ys.indexOf(it.y);
+  const rs = whole ? col : col.filter(x => Math.abs(ys.indexOf(x.y) - i) <= 1), bx = union((rs.length > 1 ? rs.filter(x => !mapWide(x)).concat(mapWide(it) ? {x: it.x, y: it.y, w: 1, h: it.h} : []) : rs).map(x => ({x: x.x, y: x.y, w: x.w, h: x.h})));
+  if (!(+it.col)) { bx.w += bx.x - f.x - 8; bx.x = f.x + 8; }
+  const v = viewBox(), k = Math.min(camFor(bx, 30).k, 1.5);
+  return {k, x: (v.w - bx.w * k) / 2 - bx.x * k, y: (v.h - bx.h * k) / 2 - bx.y * k};
 }
 function openFrame(id) {
   if (FO && id === FO.id) return openObjects();
@@ -1522,7 +1605,7 @@ function openFrame(id) {
 /* ───────── 흐름 따라가기 ───────── */
 let ti = -1, timer = 0, mode = 'tour', cur = null;
 const tour = $('#tour');
-const rowCur = k => panel.querySelectorAll('tr[data-s]').forEach(t => { const on = t.dataset.s === k; t.classList.toggle('cur', on); if (on && t.parentNode.hidden) panel.querySelector('.rptm').click(); }); // 옆 칸의 순서 표에서 지금 칸
+const rowCur = k => panel.querySelectorAll('tr[data-s]').forEach(t => { const on = t.dataset.s === k; t.classList.toggle('cur', on); if (on && t.parentNode.hidden) t.closest('.rptw').querySelector('.rptm').click(); }); // 옆 칸의 순서 표에서 지금 칸
 function endUC() {
   if (!cur) return;
   const u = cur.u;
@@ -1643,7 +1726,7 @@ function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 
         `<ul>${u.steps.map((x, k) => {
           const A = c.keys.has(x.a), B = c.keys.has(x.b);
           if (!A && !B) return '';
-          const v = A && B ? '⟳ 안에서' : A ? `→ ${ON[L2O(x.b)]}` : `← ${ON[L2O(x.a)]}`;
+          const v = A && B ? '⟳ 안에서' : A ? `→ ${inName(L2O(x.b))}` : `← ${inName(L2O(x.a))}`;
           return `<li><button class="go wide" type="button" data-objuc="${u.id}:${k}"><span class="verb">${k + 1} · ${esc(v)}</span>${x.alt ? `<span class="alt">${esc(x.alt)}</span>` : ''}${esc(x.t)}</button></li>`;
         }).join('')}</ul>` +
         `<div class="row"><button class="btn pri" type="button" data-ustory="${u.id}:-1">▶ 이야기로</button><button class="btn" type="button" data-objuc="${u.id}:${c.first}">객체 지도에서 따라가기</button><button class="btn" type="button" data-uc="${u.id}" data-k="${c.first}">순서도에서</button><button class="btn" type="button" data-ucx="${u.id}">유즈케이스 설명</button></div>`;
@@ -1667,7 +1750,7 @@ function openUCInfo(id) {
   h += `<div class="ucx"><div><h3>언제 시작하나</h3><p>${esc(x.when || '')}</p></div><div><h3>끝나면 남는 것</h3><p>${esc(x.end || '')}</p></div><div><h3>안 될 때</h3><p>${esc(x.fail || '')}</p></div></div>`;
   h += `<div class="row"><button class="btn pri" type="button" data-ustory="${id}:-1">▶ 이야기로 따라가기</button><button class="btn" type="button" data-objuc="${id}:0">객체 지도에서 따라가기</button><button class="btn" type="button" data-uc="${id}" data-k="0">순서도에서 따라가기</button></div>`;
   h += `<div><h3>나오는 객체 · ${objs.length}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
-  h += `<div><h3>칸 · ${u.steps.length}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? ON[L2O(s.a)] + ' 안에서' : ON[L2O(s.a)] + ' → ' + ON[L2O(s.b)])}${s.r ? ' (답)' : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
+  h += `<div><h3>칸 · ${u.steps.length}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? inName(L2O(s.a)) + ' 안에서' : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? ' (답)' : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
   const shots = SCR.map((s, i) => [s, i]).filter(([s]) => s.uc === id);
   if (shots.length) h += `<div><h3>이 순서가 보이는 화면</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${(IMG[s.img] || s.img)}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
   h += `<div><h3>들어 있는 창</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
@@ -1830,7 +1913,7 @@ function goIn(ref) { // 'ac_engine' · 'ac_engine/place'
   if (path.length) return openIn(id, path);
   if (!inHas(id)) { if (OBJ[id]) openObj(id); else if (DMI[id]) openData(id); else if (byId[id]) select(id, true); return; }
   const f = inAt && inAt.from && inAt.from.f, same = f && E.find(x => x.f === f && inOf(x) === id); // 같은 창에 그 객체의 상자가 있으면 보드에서도 그리로 옮긴다
-  if (same) return select(same.id, true);
+  if (same && (!seqSee || seqSee.has(same.id))) return select(same.id, true); // 발표 차례에서 아직 안 나온 상자는 켜지 않는다
   if (inAt && !inAt.from && board.classList.contains('ofocus') && OBJ[id] && OBJ[id].dom) return openObj(id);
   openIn(id, []);
 }
@@ -1906,7 +1989,7 @@ function openUStory(id, i) {
     kicker = `장면 ${i + 1} / ${n} · ${sceneChain(u, sc)}`; title = sc.title;
     if (sc.sees) h += ustBlock('사용자가 보는 것', thumb(sc.img, sc.title) + `<p>${esc(sc.sees)}</p>` + (sc.basis.length ? `<ul class="dot ustbs">${sc.basis.map(liT).join('')}</ul>` : ''));
     h += ustBlock('안에서 일어나는 일', `<ul class="ustin">${sc.steps.map(k => { const st = u.steps[k]; return `<li><span class="verb">${esc(st.a === st.b ? laneN(st.a) + ' 안에서' : laneN(st.a) + ' → ' + laneN(st.b))}${st.r ? ' (답)' : ''}</span>${st.alt ? `<span class="alt">${esc(st.alt)}</span>` : ''}${esc(st.t)}${st.c ? ` <code>${esc(st.c)}</code>` : ''}</li>`; }).join('')}</ul>` +
-      `<div class="ustch">${[...new Set(lanes.map(L2O))].map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(o)}</span>`).join('')}</div>`);
+      `<div class="ustch">${[...new Set(lanes.map(L2O))].map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(inName(o))}</span>`).join('')}</div>`);
     const br = s.branches.filter(b => b.at === i);
     if (br.length) h += ustBlock('이 장면에서 안 되면', `<ul class="ustbr">${br.map(b => `<li><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
     h += `<div class="ustp" aria-hidden="true">${s.scenes.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -1924,7 +2007,7 @@ function openUStory(id, i) {
     if (x.fail) h += ustBlock('안 될 때', `<p>${esc(x.fail)}</p>`);
     if (s.branches.length) h += ustBlock('갈래', `<ul class="ustbr">${s.branches.map(b => `<li><span class="verb">${b.at + 1}번 장면</span><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
     const dms = DM.filter(d => ['w', 'r', 'v'].some(k => arr(d[k]).some(([o]) => o && objs.includes(o))));
-    h += ustBlock('이 이야기가 닿은 곳', `<div class="ustch">${objs.map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(o)}</span>`).join('')}</div>` +
+    h += ustBlock('이 이야기가 닿은 곳', `<div class="ustch">${objs.map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(inName(o))}</span>`).join('')}</div>` +
       (dms.length ? `<h3>쓰고 읽은 데이터</h3><div class="ustch">${dms.map(d => `<button class="go" type="button" data-dm="${esc(d.id)}">${esc(d.n)}<small>${esc(DSI[d.st] ? DSI[d.st].n : '')}</small></button>`).join('')}</div>` : ''));
     const nx = UC[UC.indexOf(u) + 1];
     h += `<div class="ustp" aria-hidden="true">${s.scenes.map(() => '<i class="done"></i>').join('')}</div>`;
@@ -2153,7 +2236,7 @@ function objStep(i) {
   }
   $('#tN').textContent = `${oc.label ? oc.label + ' · ' : ''}${u.s} · ${k + 1} / ${u.steps.length}`;
   $('#tD').innerHTML = u.steps.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
-  $('#tT').textContent = A === B ? `${ON[A]} 안에서` : `${ON[A]} → ${ON[B]}${x.r ? ' (답)' : ''}`;
+  $('#tT').textContent = A === B ? `${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? ' (답)' : ''}`;
   $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
   $('#tNext').textContent = i === n - 1 ? '처음부터' : '다음';
   $('#tSeq').hidden = false; $('#tSeq').textContent = '순서도에서 보기';
@@ -2183,10 +2266,10 @@ function showStep(i) {
 function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { tour.hidden = true; clearFocus(); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
 // 발표 중에 지금 창에 속한 것만 남기고, 글 크기의 바닥을 그 창의 확대에 맞춘다. 자리가 모자라면 설명을 먼저 감춘다(누르면 옆 칸에 나온다)
 function presMark(f) {
-  const i = shown().indexOf(f); if (i >= 0) presIdx = i;
-  $('#pNum').textContent = `발표 모드 · ${presIdx + 1} / ${shown().length}`; $('#pTitle').textContent = f.title;
+  if (seqOn) { $('#pNum').textContent = presIdx ? `${presIdx} / ${PRES.length - 1}` : '시작'; $('#pTitle').textContent = PRES[presIdx].line || PRES[presIdx].t; }
+  else { const i = shown().indexOf(f); if (i >= 0) presIdx = i; $('#pNum').textContent = `발표 모드 · ${presIdx + 1} / ${shown().length}`; $('#pTitle').textContent = f.title; }
   document.querySelectorAll('[data-fid]').forEach(x => x.classList.toggle('pf', x.dataset.fid === f.id));
-  const p = $('#panel').hidden; $('#panel').hidden = true; presFit(f, camFor(fbox(f), 28).k); $('#panel').hidden = p;
+  const p = $('#panel').hidden; $('#panel').hidden = true; presFit(f, camFor(fbox(f), seqOn ? 20 : 28).k); $('#panel').hidden = p;
 }
 function presFit(f, k) {
   if (f.layout !== 'view') return;
@@ -2194,12 +2277,41 @@ function presFit(f, k) {
   f.items.forEach(({dom: d}) => {
     const n = d.querySelector('.vn'), v = d.querySelector('.vs'), cut = e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight - e.clientHeight > parseFloat(getComputedStyle(e).fontSize) * .5;
     if (d.classList.contains('vbox')) return; // 틀의 이름은 안의 단계 위에 있어 크기를 CSS가 정한다
-    const bad = () => n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - 6 || cut(n) || !!(v && v.offsetHeight && cut(v));
+    const bad = () => n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - (f.map ? 2 : 6) || cut(n) || !!(v && v.offsetHeight && cut(v));
     d.classList.remove('nos'); d.style.removeProperty('--fit');
     if (bad()) d.classList.add('nos');
     for (let z = .94; z > .6 && bad(); z -= .06) d.style.setProperty('--fit', z.toFixed(2));
   });
 }
+/* 발표 차례(pres, 1.7): [{f, t, show, open, say, line}] — 보드에 있으면 발표 모드가 이 차례로 돈다. show: 이 걸음에 새로 나오는 상자, open: 크게 열 상자, say: 할 말(N을 누르면 보임), pic: 먼저 펼칠 그림(dia id), obj: 객체 지도에서 펼칠 객체 id, line: 제목 자리에 크게 보일 한 줄(마지막 걸음) */
+let seqOn = false, sayOn = false;
+const PRES = [];
+arr(B.pres).forEach(x => { // 첫 걸음에 아무것도 없으면 설계 지도가 빈 채로 시작한다
+  const show = [].concat(x.show || []).filter(k => byId[k]), open = byId[x.open] ? x.open : '', obj = OBJ[x.obj] && FO ? x.obj : '', at = show[0] || open, pv = PRES[PRES.length - 1];
+  const f = obj ? FO.id : FR[x.f] ? x.f : at ? byId[at].f : pv ? pv.f : (FRAMES.find(y => y.map) || {}).id;
+  if (x.pic && !(DGM && DGM[x.pic])) return; // 아직 없는 그림을 펼치는 걸음은 건너뛴다
+  if (FR[f]) PRES.push({f, show, open, obj, t: x.t || (obj ? ON[obj] : open ? byId[open].n : FR[f].title), say: x.say || '', line: x.line || '', pic: x.pic || ''});
+});
+function seqMark(i) { // 지금까지 나온 상자만 채우고, 나머지는 빈 자리로 둔다
+  const f = PRES[i].f, part = PRES.some(x => x.f === f && x.show.length);
+  seqSee = part ? new Set(PRES.slice(0, i + 1).filter(x => x.f === f).flatMap(x => x.open ? [...x.show, x.open] : x.show)) : null;
+  const fresh = PRES[i].show;
+  arr(FR[f].items).filter(x => x.dom).forEach(({id, dom: d}) => { const on = !seqSee || seqSee.has(id); d.classList.toggle('nv', !on); d.disabled = !on; d.style.setProperty('--pd', (Math.max(0, fresh.indexOf(id)) * 70) + 'ms'); });
+  EDGE.forEach(p => { const ab = p.dataset.ab; if (ab && p.dataset.fid === f) p.classList.toggle('nv', !!seqSee && !ab.split(' ').every(k => seqSee.has(k))); });
+}
+function seqGo(i) {
+  presIdx = clamp(i, 0, PRES.length - 1);
+  const s = PRES[presIdx], f = FR[s.f];
+  lb.hidden = true; stopTour(); endStory(); clearFocus();
+  seqMark(presIdx); seqWhole = s.show.length > 1;
+  $('#pTitle').classList.toggle('line', !!s.line); $('#pSay').textContent = s.say; noteSync();
+  repPic = s.pic;
+  if (s.obj) openObj(s.obj); else if (s.open) select(s.open, true); else { closePanel(); presMark(f); f.dom.classList.add('on'); fly(camFor(fbox(f), 20)); }
+  seqWhole = false; repPic = '';
+}
+function noteSync() { $('#presNote').hidden = !sayOn || !$('#pSay').textContent; }
+// 발표 중에 옆 칸을 닫으면 지금 창 전체로 돌아온다
+function presBack() { closePanel(); clearFocus(); const f = document.querySelector('.fr.pf'), x = f && FR[f.dataset.fid]; if (x) { presMark(x); x.dom.classList.add('on'); fly(camFor(fbox(x), seqOn ? 20 : 28)); } }
 function presShow(i) {
   const list = shown(); if (!list.length) return;
   presIdx = (i + list.length) % list.length;
@@ -2212,13 +2324,17 @@ function presShow(i) {
 function startPres() {
   stopTour(); closePanel(); $('#legend').hidden = true;
   $('#app').dataset.pres = '1'; $('#presBar').hidden = false; syncCta();
-  presShow(0);
+  seqOn = PRES.length > 1;
+  $('#pPrev').textContent = seqOn ? '← 이전' : '← 이전 창'; $('#pNext').textContent = seqOn ? '다음 →' : '다음 창 →';
+  if (seqOn) { $('#app').dataset.seq = '1'; seqGo(0); } else presShow(0);
 }
 function stopPres() {
   if ($('#presBar').hidden) return;
-  delete $('#app').dataset.pres; $('#presBar').hidden = true; clearFocus(); syncCta();
+  delete $('#app').dataset.pres; delete $('#app').dataset.seq; $('#presBar').hidden = true; $('#presNote').hidden = true; $('#pTitle').classList.remove('line'); seqOn = false; seqSee = null;
+  document.querySelectorAll('.nv').forEach(x => { x.classList.remove('nv'); x.disabled = false; });
+  clearFocus(); syncCta();
 }
-const presStep = d => presShow(presIdx + d);
+const presStep = d => seqOn ? seqGo(presIdx + d) : presShow(presIdx + d);
 const stepNext = () => mode === 'obj' && oc ? objStep(oc.i + 1) : mode === 'uc' && cur ? ucStep(cur.k + 1) : showStep(ti + 1);
 const stepPrev = () => mode === 'obj' && oc ? objStep(oc.i - 1) : mode === 'uc' && cur ? ucStep(cur.k - 1) : showStep(ti - 1);
 $('#tSeq').addEventListener('click', () => {
@@ -2325,6 +2441,6 @@ const edgeFade = el => { const f = () => el.classList.toggle('fade', el.scrollWi
 document.querySelectorAll('.acts,.chips').forEach(edgeFade);
 const mainF = FRAMES.find(f => f.main);
 if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
-window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
+window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
 })();

@@ -572,6 +572,9 @@ a.btn{color:var(--ink);text-decoration:none;display:inline-block}
 .el.vw.vbox[data-l="app"]{background:color-mix(in srgb,var(--l-app) 45%,var(--sheet))}
 .el.vw.vbox[data-l="tec"]{background:color-mix(in srgb,var(--l-tec) 45%,var(--sheet))}
 .el.vw.vbox .vn{font-size:18px}
+/* 설계 지도(map) */
+.el.vw.mp{padding:10px 30px 9px} .el.vw.mp .vn{-webkit-line-clamp:5} .el.vw.mp[data-l="mot"]{padding-inline:12px}
+.el.vw.mp.wide{align-items:flex-start;text-align:left;padding-left:22px}
 .e.vw{opacity:.9;stroke-width:1.7}
 .board.focus .e.vw{opacity:.1}
 .board.focus .e.vw.on{opacity:1}
@@ -693,6 +696,19 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* 발표 모드 — 지금 보는 창만 또렷하게, 옆 창과 창 사이 선은 흐리게 */
 /* 발표 중에는 지금 창에 속한 것만 보인다. 글은 화면에서 이름 24px · 설명 18px보다 작아지지 않는다(--pn · --ps는 엔진이 확대에 맞춰 넣는다) */
 .app[data-pres="1"] [data-fid]:not(.pf),.app[data-pres="1"] :is(.flows,.sum,.runner,.ringp:not(.pf)){visibility:hidden!important}
+.app[data-pres="1"] .vf.mapf .vband span{font-size:max(19px,var(--pn))}
+.app[data-pres="1"] .el.vw.mp{padding:2px 8px} .app[data-pres="1"] .el.vw.mp.wide{padding-left:22px} .app[data-pres="1"] .el.vw.mp .vn{-webkit-line-clamp:6;line-height:1.15} .app[data-pres="1"] .el.vw.mp .vs{line-height:1.15}
+/* 발표 차례(pres): 아직 안 나온 칸은 빈 자리 */
+.app[data-seq="1"] .el.vw{transition:background-color .4s var(--pd,0s),box-shadow .2s}
+.app[data-seq="1"] .el.vw>*{transition:opacity .3s var(--pd,0s)}
+.app[data-seq="1"] .el.nv{background:color-mix(in srgb,var(--ink) 4%,var(--soft))!important;border:2px dashed var(--line2)!important;box-shadow:none!important;pointer-events:none}
+.app[data-seq="1"] .el.nv>*{opacity:0}
+.app[data-seq="1"] .e.nv{visibility:hidden}
+.app[data-seq="1"] .pres .pt{max-width:420px} .app[data-seq="1"] .pres .pt small{font-size:14px} .app[data-seq="1"] .pres .pt b{font-size:18px}
+.pnote{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 66px);z-index:4;width:min(1180px,calc(100% - 48px));display:grid;gap:8px;justify-items:center;text-align:center;pointer-events:none}
+.app[data-seq="1"] .pres .pt:has(.line){max-width:none} .app[data-seq="1"] .pres .pt b.line{font-size:24px;line-height:1.2;color:var(--acc-ink)}
+.pnote p{margin:0;background:var(--sheet);border:1px solid var(--line2);border-radius:12px;padding:12px 20px;font-size:22px;line-height:1.5;text-align:left;text-wrap:pretty;word-break:keep-all}
+@media (prefers-reduced-motion: reduce){.app[data-seq="1"] .el.vw,.app[data-seq="1"] .el.vw>*{transition:none}}
 .app[data-pres="1"] .vf .fh :is(.fk,.fm){display:none}
 .app[data-pres="1"] .vf .fh .ft{font-size:max(30px,calc(var(--pn)*1.25))}
 .app[data-pres="1"] .vband span{font-size:clamp(19px,var(--pn),26px);line-height:1.2;left:12px;width:138px}
@@ -758,6 +774,14 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rp{display:grid;gap:20px;min-width:0}
 .rp .rpp{font-size:calc(var(--rp) + 1px);line-height:1.65;text-wrap:pretty;word-break:keep-all}
 .rp figure{margin:0}
+.rpg,.rpv{display:grid;gap:inherit;min-width:0} .rpg{gap:10px} .rpv{gap:20px}
+.rpe{margin:0} .rpe>summary{font-size:calc(var(--rp) - 2px);color:var(--acc-ink)} .rpe>div{display:grid;gap:8px;margin-top:8px}
+/* 그림 이름 줄 — 글자와 밑줄만 */
+.rpn{display:flex;gap:22px;border-bottom:1px solid var(--line)}
+.rpn button{border:0;background:none;padding:4px 0 8px;margin-bottom:-1px;font-size:var(--rp);color:var(--mute);border-bottom:2px solid transparent;cursor:pointer}
+.rpn button:hover{color:var(--ink)}
+.rpn button[aria-pressed="true"]{color:var(--ink);font-weight:600;border-bottom-color:var(--acc)}
+.rpn button:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
 .rp .pthumb{height:auto;margin:0;border:0;border-radius:10px;background:var(--soft)}
 .rp .pthumb img{height:auto}
 .dg{display:block;width:100%} .dg svg{display:block;width:100%;height:auto}
@@ -799,13 +823,19 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rpm>summary small{margin-left:6px;font-size:calc(var(--rp) - 3px);font-weight:400;color:var(--mute)}
 .rpm>div{display:grid;gap:12px;margin-top:12px;font-size:13.5px}
 /* 발표 모드에서는 뒷자리에서 읽히게 */
-.app[data-pres="1"] .panel.rep{--rp:21px}
-.app[data-pres="1"] .panel.rep .pk{font-size:18px}
+.app[data-pres="1"] .panel.rep{--rp:22px}
+.app[data-pres="1"] .panel.rep .pb{padding-top:16px;gap:14px} .app[data-pres="1"] :is(.rp,.rpv){gap:14px}
+.app[data-pres="1"] .panel.rep header{padding:14px 20px 10px 28px}
+.app[data-pres="1"] .rp .rpp{line-height:1.5}
+.app[data-pres="1"] .rp .pthumb :is(img,svg){max-height:42vh} /* 그림과 표의 앞부분이 한 화면에 */
+.app[data-pres="1"] .rp :is(.btn,small),.app[data-pres="1"] .rpm>summary small{font-size:20px}
+.app[data-pres="1"] .rpt :is(th,td){padding-block:7px}
+.app[data-pres="1"] .panel.rep .pk{font-size:20px}
 .app[data-pres="1"] .panel.rep h2{font-size:36px}
 .app[data-pres="1"] .rpm>div{font-size:16px}
 /* 아래에 뜨는 띠가 넓은 칸에 가리지 않게 왼쪽 남은 자리의 가운데로 */
 @media (min-width:721px){
-  .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
+  .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
   .board:has(>.panel.rep:not([hidden]))>:is(.zoom,.hint){display:none}
   .board:has(>.panel.rep:not([hidden])):has(>.tour:not([hidden]))>.mini{display:none}
 }
