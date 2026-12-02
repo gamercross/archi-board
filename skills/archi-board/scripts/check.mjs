@@ -119,7 +119,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   arr(B.insights).forEach(x => chk(`판단 ${x.id}`, x.img));
   Object.entries((B.objectMap && B.objectMap.objects) || {}).forEach(([id, o]) => chk(`객체 ${id}`, o.img));
   // 보고서(rep) — 없는 그림 · 없는 id를 가리키면 빈 칸이 된다
-  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check'], NC = {state: 4, class: 4};
+  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check', 'work', 'branch', 'ban', 'why', 'place', 'ask', 'step'], NC = {state: 4, class: 4};
   const dm = new Set(arr(B.dataMap && B.dataMap.data).map(x => x.id)), ob = new Set(Object.keys((B.objectMap && B.objectMap.objects) || {}));
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
