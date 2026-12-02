@@ -96,7 +96,7 @@ docs/board/
 엔진이 안에 들어 있으므로 **저절로 바뀌지 않는다.** 스킬에게 "보드 다시 묶어줘"라고 하면 새 엔진으로 다시 묶는다.
 묶은 파일만 남아 있으면 `unpack.mjs`가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.
 
-이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다), claude.ai 아티팩트로도 올릴 수 있다. 위 띠의 탭으로 보드를 바꾼다.
+이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다), claude.ai 아티팩트로도 올릴 수 있다. 위 띠의 **더 보기**에서 보드를 바꾼다. 링크를 보낼 때 나오는 그림은 `showcase/og.png`(실제 보드 화면)다.
 
 ## 보드에서 계획서 뽑기
 
@@ -115,7 +115,7 @@ node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan out/계
 
 ```
 index.html                          쇼케이스 한 파일 — 엔진 · 스타일 · 두 보드가 들어 있다 (tools/build-showcase.mjs가 만든다)
-showcase/index.src.html             index.html의 원본 틀 (위 띠 · 탭)
+showcase/index.src.html             index.html의 원본 틀 (위 띠 · 스튜디오 · 가이드)
 docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html)
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
 engine/v1/board.js · board.css      그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)

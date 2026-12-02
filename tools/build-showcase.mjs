@@ -24,6 +24,10 @@ put('<!--@BOARDS-->', '<script>window.__B = {}; window.__B_SRC = {};</script>\n'
   const data = inlineImages(read(f), path.join(root, path.dirname(f))).data;
   return `<script>\n(function () { var window = {};\n${guard(data)}\n__B[${JSON.stringify(k)}] = window.BOARD;\n__B_SRC[${JSON.stringify(k)}] = ${guard(JSON.stringify(data))}; })();\n</script>`;
 }).join('\n'));
+// 스튜디오의 점검이 창 종류를 따로 적어 두지 않게 check.mjs의 목록을 그대로 넣는다(상자 · 선 종류는 쪽 안의 엔진에서 읽는다)
+const layouts = read('skills/archi-board/scripts/check.mjs').match(/const LAYOUTS = (\[[^\]]*\]);/);
+if (!layouts || !/\/\*MODEL-START\*\/[\s\S]*TYPES[\s\S]*\/\*MODEL-END\*\//.test(read('engine/v1/board.js'))) { console.error('check.mjs의 LAYOUTS나 엔진의 MODEL 표를 찾지 못했다 — 스튜디오 점검이 쓰는 것이다'); process.exit(2); }
+put('/*@LAYOUTS*/', layouts[1]);
 put('<!--@ENGINE-->', `<script>\n${guard(read('engine/v1/board.js'))}\n</script>`);
 html = html.replace('<!doctype html>', '<!doctype html>\n<!-- 이 파일은 tools/build-showcase.mjs가 만든다 — 고치려면 showcase/index.src.html과 보드 데이터를 고치고 다시 만든다. -->');
 
