@@ -3,7 +3,7 @@
  *   window.ArchiDiagram = {version, types, check(spec, board), svg(spec, opt), layout(spec, opt), resolve(spec, board)}
  *   spec: {id, type, t, nodes: [{id, n, row, col, …}], edges: [[보내는, 받는, 종류, 말, {a: '1', b: '0..*'}]], groups, note}
  *         보드에 이미 있는 내용에서 저절로 — {type: 'sequence', of: '<유즈케이스 id>'} · {type: 'class', of: ['<객체 id>', …]}
- *   opt:  {big: 발표용 큰 글자, theme: 'light' | 'dark'(없으면 엔진의 CSS 변수를 따른다), bg: false면 바탕 없음, board: 보드 데이터}
+ *   opt:  {hl: [마디 id] — 그 마디만 밝게(나머지는 흐리게, 테두리도 굵게), big: 발표용 큰 글자, theme: 'light' | 'dark'(없으면 엔진의 CSS 변수를 따른다), bg: false면 바탕 없음, board: 보드 데이터}
  * 자리는 row · col로 정한다(같은 입력이면 늘 같은 그림). 선은 꺾은선으로 돌아가고 마디와 글자를 지나지 않는다.
  * 쓰는 법 · 표기 표: skills/archi-board/references/diagrams.md
  */
@@ -94,7 +94,7 @@ function css(theme, S) {
     `.adg .g-ln{fill:none;stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round;stroke-linecap:round}.adg .g-da{stroke-dasharray:${R(S.sw * 3.4)} ${R(S.sw * 2.6)}}` +
     `.adg .g-mk{fill:var(--g-ln);stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round}.adg .g-mh{fill:var(--g-bg);stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round}` +
     `.adg .g-dot{fill:var(--g-ln)}.adg .g-cut{stroke:var(--g-bg);stroke-width:${S.sw};fill:none}` +
-    LAYER.map(k => `.adg .g-${k}{fill:var(--g-${k})}`).join('') + `.adg .g-o1{fill-opacity:.38}.adg .g-o2{fill-opacity:.66}`;
+    `.adg .g-dim{opacity:.28}.adg .g-ring{fill:none;stroke:var(--g-ink);stroke-width:${R(S.sw * 1.7)}}.adg .g-hot .g-ln{stroke-width:${R(S.sw * 1.6)}}` + LAYER.map(k => `.adg .g-${k}{fill:var(--g-${k})}`).join('') + `.adg .g-o1{fill-opacity:.38}.adg .g-o2{fill-opacity:.66}`;
 }
 
 /* ───────── 펜 — SVG 조각을 쌓고, 글자 자리를 적어 둔다(시험 · 겹침 확인용) ───────── */
@@ -357,7 +357,7 @@ const overlap = (a, b, pad) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x &&
 const segBox = (s, pad) => ({x: s.x1 - pad, y: s.y1 - pad, w: s.x2 - s.x1 + 2 * pad, h: s.y2 - s.y1 + 2 * pad});
 
 /* ───────── 그래프 꼴 다이어그램(클래스 · 상태 · 유스케이스 …) — 격자에 놓고, 길을 찾고, 말을 놓는다 ───────── */
-function graph(spec, def, S0, P, wide) {
+function graph(spec, def, S0, P, wide, hl) {
   const flip = !!wide && !!def.flowDown;      // 눕히기 — 위에서 아래로 흐르던 그림을 왼쪽에서 오른쪽으로, 레인은 가로 줄로
   const S = Object.assign({}, S0, def.M ? {M: def.M * S0.p} : {}, def.gx ? {gx: (flip ? def.gy : def.gx) * S0.p} : {}, def.gy ? {gy: (flip ? def.gy : def.gy) * S0.p} : {});
   const warns = [], M = S.M, ctx = {detail: spec.detail, max: spec.max, wide: flip};
@@ -611,15 +611,20 @@ function graph(spec, def, S0, P, wide) {
     if (g.title) P.text(g.title.x, g.title.y + S.name * .98, g.n, {fs: S.name, b: 700, role: 'group', own: g.id});
     P.add('</g>');
   });
-  E.forEach(e => { drawEdge(P, e, S); if (e.link) P.line(e.link[0][0], e.link[0][1], e.link[1][0], e.link[1][1], 'g-ln g-da'); });
-  N.forEach(n => { P.add(`<g data-n="${esc(n.id)}">`); n.kd.draw(P, n, n.box, S); P.add('</g>'); });
-  E.forEach(e => {
+  // 도드라지게(hl) — 적은 마디만 밝게 두고 나머지는 흐리게. 유스케이스는 그 타원에 이어진 액터도 함께 밝힌다. 색만이 아니라 테두리 굵기로도 가른다
+  const H = new Set(arr(hl).filter(id => byId[id] && !byId[id].group));
+  if (H.size && def.group === 'system') { const H0 = [...H]; E.forEach(e => { if (e.k !== 'assoc' && e.k !== 'dir') return; if (H0.includes(e.b) && e.A.k === 'actor') H.add(e.a); if (H0.includes(e.a) && e.B.k === 'actor') H.add(e.b); }); }
+  const eOn = e => !H.size || (H.has(e.a) && H.has(e.b)), dim = (on, f) => { if (!on) P.add('<g class="g-dim">'); f(); if (!on) P.add('</g>'); };
+  const ring = n => { const b = n.box, c = 'g-ring'; if (n.shape === 'oval') P.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, c); else if (n.shape === 'circle') P.circle(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, c); else if (n.shape === 'rect') P.rect(b.x, b.y, b.w, b.h, c, n.rr); };
+  E.forEach(e => dim(eOn(e), () => { drawEdge(P, e, S); if (e.link) P.line(e.link[0][0], e.link[0][1], e.link[1][0], e.link[1][1], 'g-ln g-da'); }));
+  N.forEach(n => { P.add(`<g data-n="${esc(n.id)}"${H.size ? ` class="${H.has(n.id) ? 'g-hot' : 'g-dim'}"` : ''}>`); n.kd.draw(P, n, n.box, S); if (H.has(n.id)) ring(n); P.add('</g>'); });
+  E.forEach(e => dim(eOn(e), () => {
     if (e.lab && e.lab.box) { const b = e.lab.box, ax = b.a === 'start' ? b.x : b.a === 'end' ? b.x + b.w : b.x + b.w / 2; P.lines(e.lab.ls, ax, b.y, {fs: S.lab, b: 600, a: b.a, role: 'edge'}); }
     e.ends.forEach(t => { if (t.box) P.text(t.box.x, t.box.y + S.lab * .98, t.s, {fs: S.lab, b: t.role ? 500 : 700, role: 'end'}); });
-  });
+  }));
   const outEdges = E.map(e => ({a: e.a, b: e.b, k: e.k, pts: e.pts}));
   E.forEach(e => { if (e.link) outEdges.push({a: e.cls, b: e.a + '~' + e.b, k: 'assoc-class', pts: e.link}); });
-  return {nodes: N.map(n => ({id: n.id, k: n.k, x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, row: n.ri, col: n.ci})), groups: groups.map(g => Object.assign({id: g.id}, g.box)).concat(lanes ? LN.map(l => Object.assign({id: 'lane:' + l.id, lane: true}, l.box)) : []), edges: outEdges, warns};
+  return {nodes: N.map(n => ({id: n.id, k: n.k, x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, row: n.ri, col: n.ci})), groups: groups.map(g => Object.assign({id: g.id}, g.box)).concat(lanes ? LN.map(l => Object.assign({id: 'lane:' + l.id, lane: true}, l.box)) : []), edges: outEdges, hot: [...H], warns};
 }
 
 /* 선 하나 — 꺾은선에 표준 끝 모양(빈 삼각 = 일반화, 마름모 = 집합 · 합성, 열린 화살 = 방향 · 의존 · 전이) */
@@ -884,7 +889,7 @@ function build(spec0, opt) {
   let L;
   if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? `${T.ko} — 아직 그리지 못한다` : `모르는 종류: ${spec.type || '(없음)'}`, {fs: S.name, b: 700}); }
   else if (spec.type === 'sequence') L = sequence(spec, S, P, wide);
-  else L = graph(spec, DEF[spec.type], S, P, wide);
+  else L = graph(spec, DEF[spec.type], S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   L.warns = rs.errs.concat(L.warns);
   // 그림 테두리 — 그린 것 모두를 감싼다
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -909,7 +914,7 @@ function svg(spec, opt) {
 /* 자리만 — 시험 · 점검용. nodes · groups · edges(pts) · texts(글자마다 자리와 든 마디) · warns */
 function layout(spec, opt) {
   const {L, P, box, spec: s} = build(spec, opt);
-  return {type: s.type, w: box.w, h: box.h, box, nodes: L.nodes, groups: L.groups, edges: L.edges, acts: L.acts || [], texts: P.texts, warns: L.warns};
+  return {type: s.type, w: box.w, h: box.h, box, nodes: L.nodes, groups: L.groups, edges: L.edges, hot: L.hot || [], acts: L.acts || [], texts: P.texts, warns: L.warns};
 }
 
 /* ───────── 점검 — 없는 id · 모르는 종류 · 다중도 꼴 · 겹친 자리 · 한도. {errs, warns} ───────── */
