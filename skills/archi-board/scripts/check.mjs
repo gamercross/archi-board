@@ -128,7 +128,10 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
     chk(w, r.img);
-    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia; if (k && B.diagrams && !B.diagrams[k]) err(`${w}: dia ${k}가 diagrams에 없다`); if (d && typeof d === 'object') chk(w, d.img); });
+    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia || d.id; if (k && B.diagrams && !B.diagrams[k]) err(`${w}: dia ${k}가 diagrams에 없다`); if (d && typeof d === 'object') { chk(w, d.img);
+      // hl — 그 그림에서 밝게 둘 마디. 그림에 없는 id면 아무것도 밝아지지 않는다
+      const g = k && B.diagrams && B.diagrams[k], ns = g && Array.isArray(g.nodes) ? new Set(g.nodes.map(n => n.id)) : null;
+      if (d.hl !== undefined && !(Array.isArray(d.hl) && d.hl.every(x => typeof x === 'string'))) err(`${w}: hl은 마디 id의 배열`); else if (ns) arr(d.hl).forEach(x => { if (!ns.has(x)) err(`${w}: hl의 ${x}가 그림 ${k}의 마디에 없다`); }); } });
     of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
     if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
     if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);
