@@ -1,14 +1,15 @@
-/*! archi-board engine v1.6.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
+/*! archi-board engine v1.7.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
  * 1.2: 처음 보는 사람용 한 장 그림(layout 'view')과 '처음 보는 사람 / 만드는 사람' 전환.
  * 1.3: 유저 스토리(story)와 첫 화면 플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크.
  * 1.4: 보드 위에 판단 차트를 직접 그리는 창(layout 'insight') · 값을 만든 순서(기준 → 값 → 근거 → 그림) 표시.
  * 1.5: 시간 창(layout 'time')을 간트로 — 시기는 위 가로축, 일은 그 칸 아래 막대(span으로 여러 시기), who마다 줄. 상태는 '끝 · 하는 중 · 할 일'.
  * 1.6: 요구(requirement) 상자 — 번호 · 기능/비기능 · 인수 기준 · 확인 방법 · 시험. "바뀌면 다시 볼 곳" 비추기(영향)와 바뀐 상자 표시(ch).
+ * 1.7: 상자의 보고서(rep) — 옆 칸에 설명글 → 그림 → 표준 꼴의 표(요구 · 순서도 · 객체 · 데이터에서 저절로) → 원본. 그림은 밝은 판 · 어두운 판을 따로 둘 수 있다.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
 'use strict';
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>'); return; }
 const esc = s => String(s).replace(/ · /g, '\u00A0· ').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // ' · ' 앞을 붙여 가운뎃점이 줄 첫머리에 오지 않게
 /*MODEL-START*/
@@ -61,12 +62,16 @@ const TOUR = arr(B.tour).map(t => Object.assign({f: [], ids: [], p: ''}, t));
 const LN = B.lanes || {};
 const UC = arr(B.usecases).map(u => Object.assign({d: '', s: u.t || u.id, rel: []}, u, {
   steps: arr(u.steps).map(st => Array.isArray(st)
-    ? {a: st[0], b: st[1], t: st[2], c: st[3] || '', r: !!(st[4] && st[4].r), alt: (st[4] && st[4].alt) || ''}
-    : Object.assign({c: '', r: false, alt: ''}, st))
+    ? {a: st[0], b: st[1], t: st[2], c: st[3] || '', r: !!(st[4] && st[4].r), alt: (st[4] && st[4].alt) || '', loop: (st[4] && st[4].loop) || ''}
+    : Object.assign({c: '', r: false, alt: '', loop: ''}, st))
 }));
 const UCI = Object.fromEntries(UC.map(u => [u.id, u]));
 const SCR = arr(B.screens).map(x => Object.assign({url: '', mv: '', fe: [], be: [], els: [], uc: '', k: 0}, x));
 const IMG = B.images || {};
+// 그림 하나 — images 열쇠 · 경로. 값이 {light, dark}면 어두운 화면에서 dark를 쓴다(1.7). 둘 다 넣고 CSS가 고르므로 화면 색이 바뀌면 그림도 바로 바뀐다
+const imgOf = k => { const v = IMG[k] || k; return v && typeof v === 'object' ? {light: v.light || v.dark || '', dark: v.dark || v.light || ''} : {light: v || '', dark: ''}; };
+const imgTag = (k, alt) => { const s = imgOf(k), one = (src, c) => `<img${c} src="${esc(src)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">`; return s.dark && s.dark !== s.light ? one(s.light, ' class="im-l"') + one(s.dark, ' class="im-d"') : one(s.light, ''); };
+const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
 const MXR = arr(B.matrixRows);
 const ROWN = B.rowNames || {};
 function involve(u, el) {
@@ -653,7 +658,7 @@ CARDS.forEach(x => {
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
     x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
-  d.innerHTML = (x.img ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기"><img src="${esc(IMG[x.img] || x.img)}" alt="${esc(cardName(x.id))}" loading="lazy" decoding="async"></button>` : '') +
+  d.innerHTML = (x.img ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${imgTag(x.img, cardName(x.id))}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +
@@ -724,7 +729,7 @@ function cardPanel(f) {
       NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
-function openCardShot(id) { const x = CI[id]; $('#lbImg').src = IMG[x.img] || x.img; $('#lbImg').alt = cardName(id); $('#lbCap').textContent = `${cardName(id)} · 누르면 닫힌다`; lb.hidden = false; }
+function openCardShot(id) { const x = CI[id]; $('#lbImg').src = imgNow(x.img); $('#lbImg').alt = cardName(id); $('#lbCap').textContent = `${cardName(id)} · 누르면 닫힌다`; lb.hidden = false; }
 function openShot(i) { const x = SCR[i]; $('#lbImg').src = (IMG[x.img] || x.img); $('#lbImg').alt = x.t; $('#lbCap').textContent = `${i + 1}. ${x.t} · 누르면 닫힌다`; lb.hidden = false; }
 lb.addEventListener('click', () => { lb.hidden = true; });
 function showScreen(i) {
@@ -1157,6 +1162,7 @@ function clearFocus() {
 const panel = $('#panel');
 const PANEL_BUDGET = +(B.panelBudget || 600); // 패널 한 장에서 먼저 보이는 글자 수 — 넘으면 뒤쪽을 접는다
 function budgetFold(root) {
+  if (root.querySelector('.rp')) return; // 보고서 칸은 차례가 정해져 있다 — 나머지는 '이어진 것'에 이미 접혀 있다
   const kids = [...root.children];
   if (kids.length < 4 || root.textContent.length <= PANEL_BUDGET * 1.25) return; // 조금 넘는 건 접지 않는다
   let used = 0, cut = -1;
@@ -1171,11 +1177,12 @@ function budgetFold(root) {
   foldable.forEach(c => d.appendChild(c));
 }
 function openPanel(k, t, html, wide) {
-  panel.classList.toggle('wide', !!wide);
+  panel.classList.toggle('wide', !!wide); panel.classList.toggle('rep', wide === 'rep');
   $('#pK').textContent = k; $('#pT').textContent = t; $('#pB').innerHTML = html; panel.hidden = false; $('#pB').scrollTop = 0;
-  $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img, b.dataset.cap)));
+  $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(imgNow(b.dataset.img), b.dataset.cap)));
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
+  $('#pB').querySelectorAll('.rptm').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling.tBodies[1]; t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? `모두 보기 · ${b.dataset.rows}줄` : '접기'; }));
   $('#pB').querySelectorAll('[data-uc]').forEach(b => b.addEventListener('click', () => playUC(b.dataset.uc, +b.dataset.k)));
   $('#pB').querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => openApp(b.dataset.app)));
   $('#pB').querySelectorAll('[data-scr]').forEach(b => b.addEventListener('click', () => showScreen(+b.dataset.scr)));
@@ -1228,6 +1235,84 @@ function impactOf(id) {
   R.forEach(([a, b], i) => { if (all.has(a) && all.has(b) && (a === id || b === id || l1.has(a) || l1.has(b))) edges.add(i); });
   return {l1: [...l1], l2: [...l2], all, objs, data, ucs, tests, code, edges};
 }
+/* ───────── 보고서 (엔진 1.7) — 상자의 rep: {k, p, img, cap, of, table, std, cols, rows, src} ───────── */
+// 표는 보드의 다른 칸에서 만든다. of: 이 상자와 같은 것을 적어 둔 곳(순서도 · 객체 · 데이터 · 상자 id). rows에는 저절로 안 나오는 줄만 쓴다 — 저절로 나오는 줄과 이름이 같으면 저절로 나온 쪽을 쓴다.
+const REPT = { // 표 종류: [이름, 따른 표준]
+  req: ['요구사항 명세', 'ISO/IEC/IEEE 29148의 요구 항목(번호 · 까닭 · 확인 방법)을 따른다'],
+  usecase: ['유스케이스 설명', 'UML 유스케이스(ISO/IEC 19505)를 글로 푼 표'],
+  actor: ['액터', 'UML 액터(ISO/IEC 19505): 시스템 밖에서 시스템을 쓰는 역할'],
+  seq: ['순서 표', 'UML 순서 다이어그램(ISO/IEC 19505)의 메시지를 차례대로 적은 표'],
+  state: ['상태 표', 'UML 상태 다이어그램(ISO/IEC 19505)의 전이를 적은 표'],
+  class: ['클래스 표', 'UML 클래스 다이어그램(ISO/IEC 19505)의 클래스와 다중도를 적은 표'],
+  crc: ['CRC 카드', '클래스 하나의 책임(Responsibility)과 협력(Collaborator)을 적는 카드'],
+  layer: ['층과 맡은 일', 'ArchiMate(The Open Group)의 층으로 나눈다'],
+  data: ['테이블 정의', '데이터 사전: 필드 · 뜻 · 쓰는 곳'],
+  screen: ['화면 설명', '보이는 것(가시성)과 누르면 되는 것(피드백)'],
+  check: ['확인 기록', '요구마다 정한 확인 방법으로 본 것']
+};
+// 줄마다 여러 칸인 표의 머리. 상태 표는 전이 하나가 한 줄, 클래스 표는 클래스 하나가 한 줄이다 — 그림과 줄 수 · 낱말 · 다중도가 같아야 한다
+const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
+const RFOLD = 7; // 먼저 보이는 줄 수. 한 줄만 더 있으면 접지 않는다
+const repOf = it => it.rep && typeof it.rep === 'object' ? it.rep : null;
+const tgo = id => `<button class="rlk" type="button" data-go="${esc(id)}">${esc(byId[id].n)}</button>`;
+const tuc = u => `<button class="rlk" type="button" data-uc="${esc(u.id)}" data-k="0">${esc(u.t.replace(/^\d+\.\s*/, ''))}</button>`;
+const tls = (l, f) => l.length ? `<ul>${l.map(x => `<li>${f(x)}</li>`).join('')}</ul>` : '';
+function repRows(it, rep, kind, of) { // [이름, HTML] — 빈 줄은 뺀다
+  const u = of.map(x => UCI[x]).find(Boolean), o = of.map(x => OBJ[x]).find(Boolean) || OBJ[it.id], d = of.map(x => DMI[x]).find(Boolean);
+  const me = new Set([it.id, ...of.filter(x => byId[x])]), near = (f, t) => [...new Set(R.flatMap(([a, b]) => me.has(b) ? [a] : me.has(a) ? [b] : []).filter(x => byId[x] && !me.has(x) && f(byId[x])))];
+  if (kind === 'req') {
+    const by = R.filter(([, b, k]) => b === it.id && k === 'realization').map(([a]) => a), fn = by.filter(a => ['bservice', 'bfunction', 'bprocess', 'aservice'].includes(byId[a].t));
+    return [['번호', esc(it.no || '')], ['종류', RKIND[it.kind] ? RKIND[it.kind] + '적 요구' : ''], ['불편했던 것', ''], ['인수 기준', esc(it.accept || '')],
+      ['확인 방법', [RVER[it.verify], ...arr(it.tests).map(t => `<code>${esc(t)}</code>`)].filter(Boolean).join(' ')], ['나온 기능', tls(fn, tgo)], ['채우는 상자', tls(by.filter(a => !fn.includes(a)), tgo)], ['상태', esc(stName(it) || '')]];
+  }
+  if (kind === 'usecase' && u) {
+    const n = UCX[u.id] || {}, s = u.story || {}, sc = arr(s.scenes).filter(x => x.title).map(x => x.title), who = byId[s.who] ? byId[s.who].n : LN[u.lanes[0]] ? LN[u.lanes[0]][0] : '';
+    const alt = arr(s.branches).length ? s.branches.map(b => `${b.when} → ${b.then}`) : u.steps.filter(x => x.alt).map(x => `${x.alt} → ${x.t}`);
+    return [['이름', esc(it.n)], ['주 액터', esc(who)], ['시작', esc(n.when || '')], ['포함 관계', tls(arr(n.must), esc)], ['기본 흐름', `<ol>${(sc.length ? sc : u.steps.filter(x => !x.alt).map(x => x.t)).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`],
+      ['갈래', tls(alt, esc)], ['끝나면', esc(n.end || '')], ['안 될 때', esc(n.fail || '')]];
+  }
+  if (kind === 'actor') {
+    const sv = near(x => ['bservice', 'bfunction'].includes(x.t)), fn = sv.filter(a => R.some(([x, b, k]) => x === a && k === 'realization' && byId[b] && byId[b].t === 'requirement'));
+    const us = UC.filter(x => x.lanes.some(k => LN[k] && me.has(LN[k][1])));
+    return [['역할', esc(it.sub || (o && o.one) || '')], ['하고 싶은 일', tls(sv.filter(a => !fn.includes(a)), tgo)], ['쓰는 기능', tls(fn, tgo)], ['만나는 화면', tls(near(x => x.t === 'aiface'), tgo)], ['나오는 순서', tls(us, tuc)]];
+  }
+  if (kind === 'crc' && o) { // 칸 차례: 이름 · 설명 · 나오는 유스케이스 · 책임 · 협력 · 속성 · 관계
+    const us = OUC[o.id] || [], co = [...new Set(us.flatMap(({u: x}) => x.steps.flatMap(t => { const a = L2O(t.a), b = L2O(t.b); return a === o.id ? [b] : b === o.id ? [a] : []; })))].filter(x => x !== o.id && OBJ[x]);
+    const rl = R.filter(([a, b]) => (a === o.id || b === o.id) && byId[a] && byId[b]).map(([a, b, k]) => a === o.id ? `${tgo(b)} <small>${RELS[k][0]} →</small>` : `${tgo(a)} <small>→ ${RELS[k][0]}</small>`);
+    return [['이름', esc(ON[o.id])], ['설명', esc(o.one)], ['나오는 유스케이스', tls(us.map(x => x.u), tuc)], ['책임', tls(o.how.length ? o.how : o.api, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))],
+      ['협력', tls(co, x => `<button class="rlk" type="button" data-obj="${esc(x)}">${esc(ON[x])}</button>`)], ['속성', tls(o.holds, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], ['관계', tls(rl, x => x)]];
+  }
+  if (kind === 'data' && d) return [['무엇', esc(d.one)], ['필드', tls(arr(d.shape), x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], ['쓰는 곳', tls(d.w, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['읽는 곳', tls(d.r, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['한도', esc(d.lim === '—' ? '' : d.lim)], ['사라지는 때', esc(d.life)]];
+  return [];
+}
+function repTable(it, rep) {
+  const of = [].concat(rep.of || []), kind = rep.table || (it.t === 'requirement' ? 'req' : ['bactor', 'brole', 'stakeholder'].includes(it.t) ? 'actor' : of.some(x => UCI[x]) ? 'usecase' : of.some(x => DMI[x]) ? 'data' : of.some(x => OBJ[x]) || OBJ[it.id] ? 'crc' : '');
+  const [name, std] = REPT[kind] || ['표', ''], mine = arr(rep.rows), u = of.map(x => UCI[x]).find(Boolean);
+  const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], cell = c => Array.isArray(c) ? tls(c, esc) : esc(c);
+  let rows = [];
+  if (kind === 'seq' && u) {
+    const ln = k => `<span class="nb">${esc(LN[k] ? LN[k][0] : k)}</span>`;
+    rows = u.steps.map((x, i) => {
+      const lp = x.loop ? (i && u.steps[i - 1].loop === x.loop ? '되풀이' : `되풀이: ${x.loop}`) : '';
+      return `<tr data-s="${esc(u.id)}:${i}"><td class="n">${i + 1}</td><td>${ln(x.a)}${x.a === x.b ? '' : ` <span class="nb">→ ${esc(LN[x.b] ? LN[x.b][0] : x.b)}</span>`}</td><td><button class="rlk" type="button" data-uc="${esc(u.id)}" data-k="${i}" title="순서도에서 이 칸 켜기">${esc(x.t)}</button></td><td>${x.a === x.b ? '스스로' : x.r ? '응답' : '요청'}</td><td>${esc([lp, x.alt].filter(Boolean).join(' · '))}</td></tr>`;
+    });
+  } else if (cols) rows = mine.map(r => `<tr>${arr(r).map((c, i) => i ? `<td>${cell(c)}</td>` : `<th scope="row">${cell(c)}</th>`).join('')}</tr>`);
+  else {
+    const auto = repRows(it, rep, kind, of), own = Object.fromEntries(mine.map(([k, v]) => [k, cell(v)])), seen = new Set(auto.map(r => r[0]));
+    rows = auto.map(([k, v]) => [k, v || own[k] || '']).concat(mine.filter(([k]) => !seen.has(k)).map(([k]) => [k, own[k]])).filter(r => r[1]).map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${v}</td></tr>`);
+  }
+  if (!rows.length) return '';
+  const cut = rows.length > RFOLD + 1 ? RFOLD : rows.length;
+  return `<div class="rptw"><table class="rpt${cols ? ' grid' : ''} k-${esc(kind)}"><caption><b>${esc(name)}</b><span>${esc(rep.std || std)}</span></caption>${cols ? `<thead><tr>${cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(0, cut).join('')}</tbody>` +
+    (cut < rows.length ? `<tbody id="rptMore" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
+}
+function repHTML(it, rep) {
+  const ps = [].concat(rep.p || it.d || []).filter(Boolean), src = [].concat(rep.src || []).filter(Boolean);
+  return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.map(p => `<p class="rpp">${esc(p)}</p>`).join('') +
+    (rep.img ? `<figure>${thumb(rep.img, rep.cap || it.n)}${rep.cap ? `<figcaption>${esc(rep.cap)}</figcaption>` : ''}</figure>` : '') + repTable(it, rep) +
+    (src.length ? `<section class="rps"><h3>원본</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">원본 열기</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
+}
+const repMore = (it, rest) => rest ? `<details class="fold rpm"><summary>이어진 것 <small>다시 볼 곳 비추기 · 들어 있는 창 · 연결</small></summary><div>${rest}</div></details>` : '';
 const inMode = x => !HASV || AUD(FR[x.f]) === AUDM; // 지금 보기(처음 보는 사람 / 만드는 사람)에 보이는 상자
 function openImpact(id) {
   const it = byId[id]; if (!it) return;
@@ -1272,12 +1357,14 @@ function select(id, flyTo) {
   });
   focusOn(ids, ei, true);
   it.dom.classList.add('sel');
-  const [ko, en, lk] = TYPES[it.t];
+  const [ko, en, lk] = TYPES[it.t], rep = repOf(it);
   let h = '';
+  if (rep) { /* 설명글 · 바뀜 · 요구는 보고서가 보여 준다 */ } else {
   if (stName(it)) h += `<div><b class="chip ${it.s}${isTime(it) ? ' tl' : ''}">${stName(it)}</b></div>`;
   if (it.d) h += `<p>${esc(it.d)}</p>`;
   if (it.ch) h += `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>`;
   if (it.t === 'requirement') h += reqSec(it);
+  }
   if (out.length || inn.length) h += impBtn(it);
   if (it.t === 'wp') h += `<p><b>언제</b> ${esc(it.when)} · <b>누가</b> ${esc(it.who)}</p>`;
   if (it.c && !(HASV && AUDM === 'view')) h += `<div><h3>코드 · 파일 위치</h3><code>${esc(it.c)}</code></div>`;
@@ -1295,11 +1382,12 @@ function select(id, flyTo) {
   const rel = UC.filter(u => u.rel.includes(id));
   if (rel.length) h += `<div><h3>이 일을 실제로 돌리는 순서</h3><ul>${rel.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${esc(FR[u.f].title)}</small></button></li>`).join('')}</ul></div>`;
   if (inn.length) h += `<div><h3>이것으로 들어오는 연결</h3><ul>${inn.map(([a, t]) => `<li>${goBtn(a)}<span class="verb">→ ${RELS[t][0]}</span></li>`).join('')}</ul></div>`;
-  openPanel(isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : `${ko} · ${en} · ${LK[lk]} 층`, it.n, h);
-  if (flyTo || cam.k < FAR) {
-    const nb = [...ids].map(x => byId[x]);
-    const sameFrame = nb.filter(x => x.f === it.f);
-    fly(camFor(union((nb.length <= 8 ? nb : sameFrame).concat([it]).map(x => ({x: x.x, y: x.y, w: x.w, h: x.h}))), 70));
+  const kick = isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : `${ko} · ${en} · ${LK[lk]} 층`;
+  openPanel(rep && rep.k ? rep.k : kick, it.n, rep ? repHTML(it, rep) + repMore(it, h) : h, rep ? 'rep' : false);
+  const nb = [...ids].map(x => byId[x]), sameFrame = nb.filter(x => x.f === it.f);
+  // 보고서 칸은 넓다 — 누른 상자나 같은 창의 이어진 상자가 그 아래로 들어가면 남은 자리로 옮긴다
+  if (flyTo || cam.k < FAR || (rep && sameFrame.some(x => (x.x + x.w) * cam.k + cam.x > viewBox().w))) {
+    fly(rep && sameFrame.length < 2 ? camFor(fbox(FR[it.f]), 20) : camFor(union((!rep && nb.length <= 8 ? nb : sameFrame).concat([it]).map(x => ({x: x.x, y: x.y, w: x.w, h: x.h}))), 70));
   }
 }
 function openFrame(id) {
@@ -1339,6 +1427,7 @@ function openFrame(id) {
 /* ───────── 흐름 따라가기 ───────── */
 let ti = -1, timer = 0, mode = 'tour', cur = null;
 const tour = $('#tour');
+const rowCur = k => panel.querySelectorAll('tr[data-s]').forEach(t => { const on = t.dataset.s === k; t.classList.toggle('cur', on); if (on && t.parentNode.hidden) panel.querySelector('.rptm').click(); }); // 옆 칸의 순서 표에서 지금 칸
 function endUC() {
   if (!cur) return;
   const u = cur.u;
@@ -1346,6 +1435,7 @@ function endUC() {
   u.arrows.forEach(p => { p.classList.remove('cur', 'past'); p.setAttribute('marker-end', `url(#m-${p.dataset.m})`); });
   u.labels.forEach(l => l.classList.remove('cur', 'past'));
   u.heads.forEach(x => x.classList.remove('cur'));
+  rowCur('');
   cur = null;
 }
 function playUC(id, k) {
@@ -1368,6 +1458,7 @@ function ucStep(k) {
   u.labels.forEach((l, i) => { l.classList.toggle('cur', i === k); l.classList.toggle('past', i < k); });
   u.heads.forEach((hd, i) => hd.classList.toggle('cur', u.lanes[i] === x.a || u.lanes[i] === x.b));
   focusOn(new Set([LN[x.a][1], LN[x.b][1]]), new Set(), false);
+  rowCur(`${u.id}:${k}`);
   $('#tN').textContent = `${u.t} · ${k + 1} / ${n}`;
   $('#tD').innerHTML = u.steps.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = x.a === x.b ? `${LN[x.a][0]} 안에서` : `${LN[x.a][0]} → ${LN[x.b][0]}${x.r ? ' (답)' : ''}`;
@@ -1526,7 +1617,7 @@ function ustHL(u, cs, past, focus) {
 }
 const ustBtn = (id, i, t, cls) => `<button class="${cls || 'btn'}" type="button" data-ustory="${esc(id)}:${i}">${t}</button>`;
 // 패널 안 사진: 비율이 정해진 작은 칸 하나. 늦게 떠도 칸이 안 움직이고, 누르면 큰 그림 창(lightbox)으로 연다
-const thumb = (key, cap) => key ? `<button class="pthumb" type="button" data-img="${esc(IMG[key] || key)}" data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기"><img src="${esc(IMG[key] || key)}" alt="${esc(cap || '')}" loading="lazy" decoding="async"></button>` : '';
+const thumb = (key, cap) => key ? `<button class="pthumb" type="button" data-img="${esc(key)}" data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기">${imgTag(key, cap)}</button>` : '';
 function openImg(src, cap) { $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = `${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
 const ustBlock = (h, body) => `<div class="ustb"><h3>${h}</h3>${body}</div>`;
 function openUStory(id, i) {

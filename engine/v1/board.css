@@ -1,4 +1,4 @@
-/*! archi-board engine v1.4.0 — MIT License */
+/*! archi-board engine v1.7.0 — MIT License */
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap');
 /* 무한 보드 — 작업을 창(프레임)으로 늘어놓고, 창 크기는 중요도, 창 안은 ArchiMate 층별 캔버스. 멀리서는 창 이름만, 가까이 가면 안의 상자와 선. */
 :root{
@@ -725,3 +725,73 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .panel .imp .go.wide{border-color:var(--acc);font-weight:600}
 .panel .imp .go.wide small{display:block;margin:2px 0 0;font-weight:400}
 .panel .imp > .go{margin-top:8px}
+
+/* 밝은 판 · 어두운 판 그림 (엔진 1.7) */
+.im-d{display:none!important}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .im-d{display:block!important} :root:not([data-theme="light"]) .im-l{display:none!important}}
+:root[data-theme="dark"] .im-d{display:block!important} :root[data-theme="dark"] .im-l{display:none!important}
+
+/* 보고서 칸 (엔진 1.7) — 설명글 → 그림 → 표 → 원본 → 이어진 것 */
+.panel.rep{--rp:16px;width:clamp(520px,47vw,920px)}
+.panel.rep header{padding:20px 20px 14px 28px}
+.panel.rep .pk{font-size:14px}
+.panel.rep h2{font-size:28px;line-height:1.25}
+.panel.rep .x{width:40px;height:40px}
+.panel.rep .pb{padding:20px 28px 28px;gap:20px;font-size:var(--rp)}
+.rp{display:grid;gap:20px;min-width:0}
+.rp .rpp{font-size:calc(var(--rp) + 1px);line-height:1.65;text-wrap:pretty;word-break:keep-all}
+.rp figure{margin:0}
+.rp .pthumb{height:auto;margin:0;border:0;border-radius:10px;background:var(--soft)}
+.rp .pthumb img{height:auto}
+.rp figcaption{margin-top:8px;font-size:calc(var(--rp) - 2px);color:var(--mute)}
+.rpt{width:100%;border-collapse:separate;border-spacing:0 3px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}
+.rpt caption{text-align:left;margin-bottom:5px}
+.rpt caption b{display:block;font-size:calc(var(--rp) + 2px)}
+.rpt caption span{display:block;font-size:calc(var(--rp) - 2px);color:var(--mute);font-weight:400}
+.rpt th,.rpt td{padding:9px 14px;text-align:left;vertical-align:top;background:var(--soft)}
+.rpt th{background:var(--acc-soft);font-weight:600}
+.rpt th[scope="row"]{width:8em;white-space:nowrap}
+.rpt ul,.rpt ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.panel .rpt li{display:list-item}
+.panel .rpt ol{padding-left:1.4em;list-style:decimal}
+.rpt .n{width:3.2em;font-variant-numeric:tabular-nums;font-weight:600}
+.rpt thead th{white-space:nowrap}
+.rpt.grid :is(th,td){padding-inline:12px}
+.rpt.grid th[scope="row"]{width:auto;background:var(--soft)}
+.rpt.k-seq td:nth-child(4),.rpt .nb{white-space:nowrap}
+/* 순서 표: 줄 어디를 눌러도 순서도의 그 칸이 켜진다 */
+.rpt tr[data-s]{position:relative}
+.rpt tr[data-s] .rlk::after{content:"";position:absolute;inset:0}
+.rpt tr[data-s]:hover td{background:color-mix(in srgb,var(--acc) 10%,var(--soft))}
+.rpt tr.cur td{background:var(--acc-soft);font-weight:600}
+.rptm{margin-top:6px;font-size:calc(var(--rp) - 2px)}
+.rpt small{font-size:calc(var(--rp) - 3px);color:var(--mute);margin-left:4px}
+.rlk{border:0;padding:0;background:none;font:inherit;text-align:left;color:var(--acc-ink);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent);text-underline-offset:4px}
+.rlk:hover{text-decoration-color:currentColor}
+.rlk:focus-visible{outline:2px solid var(--acc);outline-offset:3px;border-radius:3px}
+.rps{display:grid;gap:8px}
+.panel.rep .rps h3{margin:0;font-size:calc(var(--rp) + 2px);letter-spacing:0;color:var(--ink);font-weight:700}
+.rps blockquote{margin:0;display:grid;gap:10px;padding:14px 16px;background:var(--soft);border-radius:10px;line-height:1.6}
+.rps footer{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:calc(var(--rp) - 2px);color:var(--mute)}
+.rps .btn{flex:none;text-decoration:none}
+.rpm{margin:0;border-top:1px solid var(--line);padding-top:12px}
+.rpm>summary{font-size:var(--rp);font-weight:600}
+.rpm>summary small{margin-left:6px;font-size:calc(var(--rp) - 3px);font-weight:400;color:var(--mute)}
+.rpm>div{display:grid;gap:12px;margin-top:12px;font-size:13.5px}
+/* 발표 모드에서는 뒷자리에서 읽히게 */
+.app[data-pres="1"] .panel.rep{--rp:21px}
+.app[data-pres="1"] .panel.rep .pk{font-size:18px}
+.app[data-pres="1"] .panel.rep h2{font-size:36px}
+.app[data-pres="1"] .rpm>div{font-size:16px}
+/* 아래에 뜨는 띠가 넓은 칸에 가리지 않게 왼쪽 남은 자리의 가운데로 */
+@media (min-width:721px){
+  .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
+  .board:has(>.panel.rep:not([hidden]))>:is(.zoom,.hint){display:none}
+  .board:has(>.panel.rep:not([hidden])):has(>.tour:not([hidden]))>.mini{display:none}
+}
+@media (max-width:720px){
+  .panel.rep{width:auto;height:82%}
+  .panel.rep header{padding:14px 14px 10px 18px} .panel.rep h2{font-size:22px} .panel.rep .pb{padding:14px 18px 22px}
+  .rpt th[scope="row"]{width:6em;white-space:normal}
+  .rptw{overflow-x:auto;overscroll-behavior-x:contain} .rpt.k-seq{min-width:38em} .rpt.k-seq caption{max-width:20em}
+}

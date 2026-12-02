@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 680" width="1680" height="680"><title>화면 그림</title><style>text{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo',sans-serif;fill:#1A2766}.mu,.mu text{fill:#46527F}.gm,.gm text{font-family:'GmarketSansBold','Gmarket Sans Bold','Noto Sans KR',sans-serif}</style><rect width="1680" height="680" fill="#EEF2F8"/><g transform="translate(30.0,70.0) scale(0.9643)">
+      <defs><marker id="uiA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F6FB2"/></marker></defs>
+      <rect x="0" y="0" width="980" height="560" fill="#F5F7FB"/>
+      <!-- 위 띠: 누구를 위한 보기 -->
+      <rect x="0" y="0" width="980" height="132" fill="#E2E8F2"/>
+      <rect x="32" y="26" width="300" height="80" fill="#5BB8E8"/><rect x="332" y="26" width="260" height="80" fill="#EEF2F8"/>
+      <g font-size="33" text-anchor="middle"><text x="182" y="78" font-weight="900">처음 보는 사람</text><text x="462" y="78" font-weight="500" class="mu">만드는 사람</text></g>
+      <!-- 이어진 것: 밝게 -->
+      <g stroke="#1F6FB2" stroke-width="7"><line x1="292" y1="260" x2="348" y2="260" marker-end="url(#uiA)"/><line x1="632" y1="260" x2="688" y2="260" marker-end="url(#uiA)"/></g>
+      <rect x="32" y="200" width="260" height="120" fill="#F4EAD2"/><rect x="346" y="196" width="288" height="128" fill="#1F6FB2"/><rect x="354" y="204" width="272" height="112" fill="#BBDCF3"/><rect x="688" y="200" width="260" height="120" fill="#BBDCF3"/>
+      <g font-size="32" font-weight="800" text-anchor="middle"><text x="162" y="272">쓰는 사람</text><text x="490" y="272">Claude 스킬</text><text x="818" y="272">보드 내용 파일</text></g>
+      <!-- 나머지: 흐리게 -->
+      <g opacity=".32">
+        <g stroke="#46527F" stroke-width="4"><line x1="850" y1="404" x2="850" y2="320"/><path d="M618,404 V378 H744 V320" fill="none"/></g>
+        <rect x="346" y="404" width="288" height="120" fill="#DCF0E7"/><rect x="688" y="404" width="260" height="120" fill="#E6E1F6"/>
+        <g font-size="32" font-weight="700" text-anchor="middle"><text x="490" y="476">공용 엔진</text><text x="818" y="476">점검기</text></g>
+      </g>
+      <polygon points="560,290 560,352 575,338 587,364 600,358 588,332 609,332" fill="#1A2766" stroke="#EEF2F8" stroke-width="4" stroke-linejoin="round"/>
+      <!-- 두 조건 -->
+      <rect x="1030" y="0" width="650" height="264" fill="#DCEBF8"/>
+      <text x="1074" y="88" font-size="54" font-weight="700" class="gm">가시성</text>
+      <text x="1074" y="154" font-size="34" font-weight="700">지금 상태가 보인다</text>
+      <text x="1074" y="210" font-size="30" class="mu">눌린 단추 = 처음 보는 사람 쪽</text>
+      <rect x="1030" y="296" width="650" height="264" fill="#F4EAD2"/>
+      <text x="1074" y="384" font-size="54" font-weight="700" class="gm">피드백</text>
+      <text x="1074" y="450" font-size="34" font-weight="700">누르면 바로 알려 준다</text>
+      <text x="1074" y="506" font-size="30" class="mu">이어진 선과 상자만 밝게 남는다</text>
+    </g></svg>

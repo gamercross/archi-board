@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 680" width="1680" height="680"><title>ER 다이어그램</title><style>text{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo',sans-serif;fill:#1A2766}.mu,.mu text{fill:#46527F}.gm,.gm text{font-family:'GmarketSansBold','Gmarket Sans Bold','Noto Sans KR',sans-serif}</style><rect width="1680" height="680" fill="#EEF2F8"/><g transform="translate(30.0,70.0) scale(0.9643)">
+      <g font-size="32" font-weight="800"><text x="0" y="66">전</text><text x="0" y="238">후</text></g>
+      <line x1="375" y1="55" x2="1395" y2="55" stroke="#B4476A" stroke-width="6" stroke-dasharray="14 10"/>
+      <rect x="90" y="0" width="285" height="110" fill="#BBDCF3"/><rect x="1395" y="0" width="285" height="110" fill="#BBDCF3"/>
+      <g text-anchor="middle" font-size="36" font-weight="800"><text x="232" y="68">상자</text><text x="1537" y="68">상자</text></g>
+      <g font-size="32" font-weight="800"><text x="393" y="40">M</text><text x="1377" y="40" text-anchor="end">N</text></g>
+      <text x="885" y="102" font-size="30" class="mu" text-anchor="middle">양쪽 다 여러 개씩 이어진다</text>
+      <!-- 후 -->
+      <g stroke="#46527F" stroke-width="5">
+        <line x1="375" y1="227" x2="445" y2="227"/><line x1="685" y1="227" x2="755" y2="227"/><line x1="1015" y1="227" x2="1085" y2="227"/><line x1="1325" y1="227" x2="1395" y2="227"/>
+      </g>
+      <rect x="90" y="172" width="285" height="110" fill="#BBDCF3"/><rect x="755" y="172" width="260" height="110" fill="#E7A2B5"/><rect x="1395" y="172" width="285" height="110" fill="#BBDCF3"/>
+      <polygon points="445,227 565,157 685,227 565,297" fill="#E2E8F2"/><polygon points="1085,227 1205,157 1325,227 1205,297" fill="#E2E8F2"/>
+      <g text-anchor="middle" font-size="36" font-weight="800"><text x="232" y="240">상자</text><text x="885" y="240">선</text><text x="1537" y="240">상자</text></g>
+      <g text-anchor="middle" font-size="29" font-weight="700"><text x="565" y="237">보낸다</text><text x="1205" y="237">받는다</text></g>
+      <g font-size="32" font-weight="800"><text x="389" y="212">1</text><text x="741" y="212" text-anchor="end">M</text><text x="1029" y="212">M</text><text x="1381" y="212" text-anchor="end">1</text></g>
+      <!-- 선 테이블 -->
+      <path d="M755,282 H1015 L1425,366 H345z" fill="#F6E4EA"/>
+      <rect x="345" y="366" width="418" height="84" fill="#E7A2B5"/><rect x="767" y="366" width="418" height="84" fill="#E7A2B5"/><rect x="1189" y="366" width="236" height="84" fill="#E7A2B5"/>
+      <rect x="345" y="454" width="418" height="96" fill="#FBF0F3"/><rect x="767" y="454" width="418" height="96" fill="#FBF0F3"/><rect x="1189" y="454" width="236" height="96" fill="#FBF0F3"/>
+      <g font-size="31" font-weight="800" text-anchor="middle"><text x="554" y="419">보내는 상자 id</text><text x="976" y="419">받는 상자 id</text><text x="1307" y="419">관계</text></g>
+      <g font-size="31" font-weight="700" text-anchor="middle"><text x="554" y="496">객체 지도 카드</text><text x="976" y="496">정적 분석 · CRC 카드</text><text x="1307" y="513">실현한다</text></g>
+      <g font-size="28" text-anchor="middle" class="mu"><text x="554" y="534">답하는 칸</text><text x="976" y="534">요구</text></g>
+      <g font-size="28" class="mu"><text x="90" y="419">선 테이블의 필드</text><text x="90" y="513">실제 한 줄</text></g>
+    </g></svg>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 680" width="1680" height="680"><title>클래스 다이어그램</title><style>text{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo',sans-serif;fill:#1A2766}.mu,.mu text{fill:#46527F}.gm,.gm text{font-family:'GmarketSansBold','Gmarket Sans Bold','Noto Sans KR',sans-serif}</style><rect width="1680" height="680" fill="#EEF2F8"/><g transform="translate(30.0,98.9) scale(0.9643)">
+      <g font-size="28" font-weight="700" class="mu">
+        <text x="0" y="50">이름</text><text x="0" y="168">속성</text><text x="0" y="322">오퍼레이션</text>
+      </g>
+      <!-- 관계 · 다중도 -->
+      <g stroke="#46527F" stroke-width="5">
+        <line x1="460" y1="158" x2="577" y2="158"/><line x1="867" y1="158" x2="983" y2="158"/><line x1="1273" y1="158" x2="1390" y2="158"/>
+      </g>
+      <g font-size="29" font-weight="800">
+        <text x="468" y="142">1</text><text x="571" y="142" text-anchor="end">1..*</text>
+        <text x="875" y="142">1</text><text x="977" y="142" text-anchor="end">0..*</text>
+        <text x="1281" y="142">2</text><text x="1384" y="142" text-anchor="end">0..*</text>
+      </g>
+      <g font-size="28" class="mu" text-anchor="middle">
+        <text x="518" y="198">담는다</text><text x="925" y="198">담는다</text><text x="1331" y="198">잇는다</text>
+      </g>
+      <rect x="170" y="0" width="290" height="76" fill="#E8D6A8"/><rect x="170" y="76" width="290" height="172" fill="#F8F2E4"/><rect x="170" y="248" width="290" height="126" fill="#F0E4C8"/>
+      <rect x="577" y="0" width="290" height="76" fill="#E8D6A8"/><rect x="577" y="76" width="290" height="172" fill="#F8F2E4"/><rect x="577" y="248" width="290" height="126" fill="#F0E4C8"/>
+      <rect x="983" y="0" width="290" height="76" fill="#E8D6A8"/><rect x="983" y="76" width="290" height="172" fill="#F8F2E4"/><rect x="983" y="248" width="290" height="126" fill="#F0E4C8"/>
+      <rect x="1390" y="0" width="290" height="76" fill="#E8D6A8"/><rect x="1390" y="76" width="290" height="172" fill="#F8F2E4"/><rect x="1390" y="248" width="290" height="126" fill="#F0E4C8"/>
+      <g font-size="38" font-weight="800" text-anchor="middle">
+        <text x="315" y="52">보드</text><text x="722" y="52">창</text><text x="1128" y="52">상자</text><text x="1535" y="52">선</text>
+      </g>
+      <g font-size="29" font-weight="500">
+        <text x="194" y="126">제목</text><text x="194" y="172">한 줄 설명</text><text x="194" y="218">처음 열 창</text>
+        <text x="601" y="126">제목</text><text x="601" y="172">보는 사람</text><text x="601" y="218">답하는 질문</text>
+        <text x="1007" y="126">이름</text><text x="1007" y="172">종류</text><text x="1007" y="218">상태</text>
+        <text x="1414" y="126">보내는 상자</text><text x="1414" y="172">받는 상자</text><text x="1414" y="218">관계</text>
+        <text x="194" y="298">보는 쪽 바꾸기()</text><text x="194" y="344">전체 보기()</text>
+        <text x="601" y="298">열기()</text>
+        <text x="1007" y="298">이어진 것 비추기()</text><text x="1007" y="344">바뀌면 볼 곳()</text>
+        <text x="1414" y="298">상자 잇기()</text>
+      </g>
+      <text x="170" y="462" font-size="34" font-weight="700">창 하나에 상자는 0개 이상(0..*), 선 하나는 상자 둘(2)을 잇는다</text>
+    </g></svg>
