@@ -514,6 +514,7 @@ window.BOARD = {
     const engineCssText = (document.querySelector('head > style') || {}).textContent || '';
     const bodyScripts = [...document.querySelectorAll('body > script')];
     const engineJsText = (bodyScripts[bodyScripts.length - 1] || {}).textContent || '';
+    const diagramJsText = (document.getElementById('archiDiagram') || {}).textContent || '';   // 다이어그램 그리개 — 보드에 diagrams가 있을 때만 함께 묶는다
 
     // ───────── 상자 · 선 종류 — 사본을 두지 않고 이 쪽에 든 엔진의 MODEL 표를 읽는다(check.mjs와 같은 방법) ─────────
     const modelText = engineJsText.match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//);
@@ -622,7 +623,7 @@ ${engineCssText}
 <script>
 ${guard(dataSrc)}
 <\/script>
-<script>
+${diagramJsText && /\bdiagrams\b/.test(dataSrc) ? `<script>\n${guard(diagramJsText)}\n<\/script>\n` : ''}<script>
 ${guard(engineJsText)}
 <\/script>
 </body>

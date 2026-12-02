@@ -828,6 +828,12 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .app[data-pres="1"] .panel.rep .pb{padding-top:16px;gap:14px} .app[data-pres="1"] :is(.rp,.rpv){gap:14px}
 .app[data-pres="1"] .panel.rep header{padding:14px 20px 10px 28px}
 .app[data-pres="1"] .rp .rpp{line-height:1.5}
+/* 발표 중 그리개 그림이 보이는 걸음(dgw): 옆 칸을 화면의 62%쯤으로 넓히고 그림 자리는 세로 560px까지. 그림을 누르거나 F를 누르면 화면 가득 */
+.app[data-pres="1"] .panel.rep.dgw{width:clamp(520px,63vw,1400px)}
+.app[data-pres="1"] .panel.rep.dgw .pb{padding-inline:18px}
+.app[data-pres="1"] .panel.rep.dgw .dg svg{max-height:560px}
+.app[data-pres="1"] .lightbox{padding:14px 16px}
+.app[data-pres="1"] .lightbox .dg{width:100%;max-height:calc(100% - 40px)} .app[data-pres="1"] .lightbox .dg svg{max-height:calc(100vh - 76px)}
 .app[data-pres="1"] .rp .pthumb :is(img,svg){max-height:42vh} /* 그림과 표의 앞부분이 한 화면에 */
 .app[data-pres="1"] .rp :is(.btn,small),.app[data-pres="1"] .rpm>summary small{font-size:20px}
 .app[data-pres="1"] .rpt :is(th,td){padding-block:7px}
