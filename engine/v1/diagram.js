@@ -447,7 +447,7 @@ function graph(spec, def, S0, P, wide, hl) {
   const rowH = rowTop.map((t, r) => t + rowBot[r]);
   // 같은 칸에서 위아래로 잇는 선의 말은 선 옆에 놓인다 — 칸을 그만큼 넓혀 묶음 테두리나 옆 칸으로 넘치지 않게
   E.forEach(e => { if (e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], def.ports ? Math.max(w + 20 * S.p, 2 * w - 20 * S.p + S.slot) : 2 * (w + 12 * S.p) + S.slot); });   // 객체 안쪽 그림은 줄 사이가 비어 있어 말이 옆 칸 쪽으로 조금 넘어가도 된다
-  const GP = def.ports ? 28 * S.p : 16 * S.p, GT = S.name * 1.5 + 12 * S.p;                       // 묶음 안쪽 여백 · 묶음 이름 높이
+  const GP0 = def.ports ? 28 * S.p : 16 * S.p, GT = S.name * 1.5 + (def.ports ? 26 : 12) * S.p; let GP = GP0;                       // 묶음 안쪽 여백 · 묶음 이름 높이
   const LH = lanes && !flip ? S.name * 1.5 + 12 * S.p : 0, edgeX = Math.max(S.gx * .8, M + 18 * S.p);   // 레인 머리 높이 · 바깥 레인의 옆 여백
   const LW = lanes && flip ? Math.max(...LN.map(l => l.tw)) + 20 * S.p : 0, edgeY = Math.max(S.gy * .5, M + 12 * S.p);   // 눕혔을 때: 레인 이름 칸의 폭 · 바깥 레인의 위아래 여백
   if (lanes && !flip) LN.forEach((l, c) => { l.tw = tw(l.n || l.id, S.name, true); colW[c] = Math.max(colW[c], l.tw + 14 * S.p - (c === 0 || c === nc - 1 ? edgeX : 0), 60 * S.p); });
@@ -455,7 +455,7 @@ function graph(spec, def, S0, P, wide, hl) {
 
   let out = null;
   // 말이 놓일 자리가 모자라면 칸 사이를 벌려 다시 놓는다. 객체 안쪽 그림은 좁게 시작해서 필요한 만큼만 넓힌다
-  for (let attempt = 0, grow = 1; attempt < (def.ports ? 6 : 3); attempt++, grow *= (def.ports ? 1.45 : 1.2)) {
+  for (let attempt = 0, grow = 1; attempt < (def.ports ? 9 : 3); attempt++, grow *= (def.ports ? 1.16 : 1.2)) {
     const now = arrange(grow);
     if (!out || now.bad < out.bad) out = now;
     if (!now.bad) break;
@@ -465,6 +465,7 @@ function graph(spec, def, S0, P, wide, hl) {
 
   function arrange(grow) {
     const lw = [];
+    GP = def.ports ? GP0 * grow : GP0;   // 객체 안쪽 그림은 자리가 모자라면 상자 안쪽 여백도 함께 넓힌다
     // 칸 사이 간격 — 묶음 테두리 · 선에 붙는 말이 들어갈 만큼
     const gx = Array(nc + 1).fill(S.gx * grow), gy = Array(nr + 1).fill(S.gy * grow); gx[0] = gx[nc] = gy[0] = gy[nr] = 0;
     const need = (a, i, v) => { if (i > 0 && i < a.length - 1) a[i] = Math.max(a[i], v); };
@@ -633,7 +634,10 @@ function graph(spec, def, S0, P, wide, hl) {
       });
       if (!e.lab) return;
       const cands = [], L = e.lab, own = e.segs.map((s, k) => ({s, k, len: s.h ? s.x2 - s.x1 : s.y2 - s.y1})).concat(e.linkSegs.map(s => ({s, k: -1, len: (s.h ? s.x2 - s.x1 : s.y2 - s.y1) + 1000})));
-      own.sort((p, q) => (e.near ? p.k - q.k : (q.len - p.len) || (p.k - q.k))).forEach(({s, k}) => {
+      // 다른 선과 한 줄로 겹쳐 가는 토막(한 점에서 갈라지는 선들의 줄기)에는 말을 뒤로 미룬다 — 제 선만 가는 토막에 놓아야 어느 선의 말인지 보인다
+      const lone = t => !E.some(o => o !== e && o.segs.some(u => u.h === t.h && Math.abs((t.h ? u.y1 - t.y1 : u.x1 - t.x1)) < 1 && Math.min(t.h ? t.x2 : t.y2, t.h ? u.x2 : u.y2) - Math.max(t.h ? t.x1 : t.y1, t.h ? u.x1 : u.y1) > 4));
+      own.forEach(x => { x.sh = x.k >= 0 && !lone(x.s) ? 1 : 0; });
+      own.sort((p, q) => (e.near ? p.k - q.k : (p.sh - q.sh) || (q.len - p.len) || (p.k - q.k))).forEach(({s, k}) => {
         const first = k === 0, last = k === e.segs.length - 1, size = s.h ? L.w : L.h;
         const cut0 = first ? (MLEN[e.st.start || ''] || 0) + e.endW('a') + (e.ends.length ? 8 * S.p : 0) : 0, cut1 = last ? (MLEN[e.st.end || ''] || 0) + e.endW('b') + (e.ends.length ? 8 * S.p : 0) + 12 * S.p : 0;
         const p0 = k < 0 ? null : e.pts[k], p1 = k < 0 ? null : e.pts[k + 1], fwd = k < 0 ? true : (s.h ? p1[0] >= p0[0] : p1[1] >= p0[1]), lo = (s.h ? s.x1 : s.y1) + (fwd ? cut0 : cut1), hi = (s.h ? s.x2 : s.y2) - (fwd ? cut1 : cut0);
@@ -657,7 +661,7 @@ function graph(spec, def, S0, P, wide, hl) {
   groups.slice().sort((a, b) => b.lv - a.lv).forEach(g => {
     const b = g.box;
     P.add(`<g data-n="${esc(g.id)}">`).rect(b.x, b.y, b.w, b.h, 'g-pane', g.rad);
-    if (g.title) P.text(g.title.x, g.title.y + S.name * .98, g.n, {fs: S.name, b: 700, role: 'group', own: g.id});
+    if (g.title) P.text(g.title.x, g.title.y + S.name * .98, g.n, {fs: S.name, b: 700, role: 'group', own: g.title.y >= b.y ? g.id : null});   // 이름이 상자 위 바깥에 놓일 때도 있다(위쪽 포트가 많을 때)
     P.add('</g>');
   });
   // 도드라지게(hl) — 적은 마디만 밝게 두고 나머지는 흐리게. 유스케이스는 그 타원에 이어진 액터도 함께 밝힌다. 색만이 아니라 테두리 굵기로도 가른다
@@ -1016,7 +1020,7 @@ function svg(spec, opt) {
   opt = opt || {};
   const {spec: s, S, P, box, type} = build(spec, opt), theme = opt.theme === 'light' || opt.theme === 'dark' ? opt.theme : '';
   const title = s.t || (type && type.ko) || '다이어그램';
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="adg${theme ? ' adg-' + theme : ''}" data-type="${esc(s.type || '')}" viewBox="${R(box.x)} ${R(box.y)} ${R(box.w)} ${R(box.h)}" width="${R(box.w)}" height="${R(box.h)}" style="max-width:100%;height:auto" role="img" aria-label="${esc(title)}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="adg${theme ? ' adg-' + theme : ''}" data-type="${esc(s.type || '')}" viewBox="${R(box.x)} ${R(box.y)} ${R(box.w)} ${R(box.h)}" width="${R(box.w)}" height="${R(box.h)}" style="${DEF[s.type] && DEF[s.type].margin && !opt.big ? `max-width:min(100%,${R(box.w * 1.3)}px);margin-inline:auto` : 'max-width:100%'};height:auto" role="img" aria-label="${esc(title)}">` +
     `<title>${esc(title)}</title><style>${css(theme, S)}</style>` + (opt.bg === false ? '' : `<rect x="${R(box.x)}" y="${R(box.y)}" width="${R(box.w)}" height="${R(box.h)}" class="g-bg"/>`) + P.o.join('') + '</svg>';
 }
 /* 자리만 — 시험 · 점검용. nodes · groups · edges(pts) · texts(글자마다 자리와 든 마디) · warns */
