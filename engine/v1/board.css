@@ -843,6 +843,13 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* 아래에 뜨는 띠가 넓은 칸에 가리지 않게 왼쪽 남은 자리의 가운데로 */
 @media (min-width:721px){
   .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
+  /* 발표 중 넓힌 칸(dgw) — 띠를 왼쪽 남은 폭 안에 넣는다. 좁으니 "끝내기"만 남기고 제목은 두 줄까지 */
+  .board:has(>.panel.rep.dgw:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,63vw,1400px) - 12px)/2);max-width:calc(100% - clamp(520px,63vw,1400px) - 36px)}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres{gap:6px;padding:6px 8px}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .btn{flex:none;padding-inline:9px;white-space:nowrap}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pxl{display:none}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pt{min-width:0;flex:1 1 auto;padding:0 4px}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pt b:not(.line){font-size:15px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
   .board:has(>.panel.rep:not([hidden]))>:is(.zoom,.hint){display:none}
   .board:has(>.panel.rep:not([hidden])):has(>.tour:not([hidden]))>.mini{display:none}
 }

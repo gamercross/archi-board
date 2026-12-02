@@ -124,6 +124,21 @@ for (const [id, spec] of Object.entries(SPECS)) {
   }
 }
 
+/* ───────── 전체 한 장 = 기능별 그림의 클래스를 모은 것 · 도드라지게(hl) ───────── */
+{
+  const R = id => A.resolve(B.diagrams[id], B), all = R('cls_all').nodes.map(n => n.n).sort(), parts = [...new Set(['cls_create', 'cls_follow', 'cls_impact', 'cls_plan'].flatMap(id => R(id).nodes.map(n => n.n)))].sort();
+  if (all.join('|') !== parts.join('|')) bad('cls_all', `전체 한 장의 클래스(${all.length})와 기능별 네 장의 클래스를 모은 것(${parts.length})이 다르다 — ${all.filter(x => !parts.includes(x)).concat(parts.filter(x => !all.includes(x))).join(' · ')}`);
+  // 보드의 칸(표 · 글)이 말하는 수와도 같아야 한다
+  B.elements.filter(e => !Array.isArray(e) && e.rep && e.rep.dia === 'cls_all' && e.rep.table === 'class' && Array.isArray(e.rep.rows)).forEach(e => { const rows = e.rep.rows.map(r => r[0]).sort(); if (rows.join('|') !== all.join('|')) bad('cls_all', `상자 ${e.id}의 표(${rows.length}줄)와 그림의 클래스(${all.length})가 다르다`); });
+  const L0 = A.layout(B.diagrams.uc_all, { board: B }), L1 = A.layout(B.diagrams.uc_all, { board: B, hl: ['follow'] }), s1 = A.svg(B.diagrams.uc_all, { board: B, hl: ['follow'] }), s0 = A.svg(B.diagrams.uc_all, { board: B });
+  if (L1.hot.slice().sort().join() !== 'follow,viewer') bad('hl', `유스케이스를 밝히면 그 액터도 밝아야 한다 — ${L1.hot}`);
+  if (JSON.stringify(L0.nodes) !== JSON.stringify(L1.nodes) || JSON.stringify(L0.edges) !== JSON.stringify(L1.edges)) bad('hl', '밝히기만 했는데 자리가 바뀌었다');
+  if (!s1.includes('data-n="follow" class="g-hot"') || !s1.includes('data-n="make" class="g-dim"') || !s1.includes('class="g-ring"')) bad('hl', '밝은 마디(굵은 테두리)와 흐린 마디가 나뉘지 않았다');
+  if (s0.includes('class="g-dim"') || s0.includes('class="g-ring"')) bad('hl', 'hl을 안 적었는데 흐린 마디가 있다');
+  // 보드가 적은 hl은 그 그림에 있는 마디여야 한다
+  B.elements.filter(e => !Array.isArray(e) && e.rep).forEach(e => [].concat(e.rep.dia || []).forEach(d => { if (d && typeof d === 'object' && d.hl) { const k = d.dia || d.id, ids = A.resolve(B.diagrams[k], B).nodes.map(n => n.id); d.hl.forEach(x => { if (!ids.includes(x)) bad('hl', `상자 ${e.id}: hl의 ${x}가 그림 ${k}에 없다`); }); } }));
+}
+
 /* ───────── 알아서 놓기 · 점검 ───────── */
 {
   { const Lw = A.layout(B.diagrams.act_create, { board: B, big: true }), Lt = A.layout(B.diagrams.act_create, { board: B, big: true, wide: false }), at = (L0, id) => L0.nodes.find(n => n.id === id);

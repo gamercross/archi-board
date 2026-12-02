@@ -190,6 +190,7 @@ elements: [
 - 표 위의 표준 한 줄을 바꾸려면 `std`.
 - 그림 대신 `dia: '<id>'`를 주면 보드의 `diagrams`에 있는 다이어그램을 그려 넣는다(카드도 같다). `img`를 함께 두면 그리개가 없을 때 그 사진을 쓴다.
 - 그림이 여럿이면 목록으로: `dia: ['uc_save', 'act_save']`. 그림 위에 이름 줄이 생기고, 누르면 그림만 바뀐다. 그림마다 표가 다르면 `dia: [{dia: 'seq_save', table: 'seq'}, {dia: 'st_save', n: '상태', img: 'state', cap: '…', table: 'state', rows: […]}]`처럼 적는다 — 표도 함께 바뀐다.
+  한 장을 `{dia: '<id>', hl: ['<마디 id>']}`로 적으면 그 마디만 밝게 두고 나머지는 흐리게 그린다(유스케이스는 이어진 액터도 함께 밝다) — 전체 그림에서 지금 말하는 곳을 짚을 때 쓴다.
 - 클래스 · 상태 다이어그램(`dia`)이 있으면 `class` · `state` 표는 그 내용에서 저절로 나온다. `rows`는 그림이 없을 때 쓰인다.
 - 글(`p`)이 여러 문단이면 발표 중에는 첫 문단만 크게 보이고 나머지는 접힌다.
 - 그림은 `images`에 밝은 판 · 어두운 판을 함께 둘 수 있다: `images: {uc_save: {light: 'models/save.webp', dark: 'models/save.dark.webp'}}`.
