@@ -132,6 +132,25 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
     const n = arr(r.cols).length || NC[r.table] || 2;
     arr(r.rows).forEach((l, i) => { if (!Array.isArray(l) || l.length !== n) err(`${w}: 표 ${i + 1}번째 줄은 칸이 ${n}개여야 한다`); });
   });
+  // 설계 지도(map) — 줄기가 끊기지 않았나: 요구 ← 기능 ← 분석 · 설계 · 확인
+  const rel = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type]), done = (a, b) => rel.some(r => r[0] === a && r[1] === b && r[2] === 'realization');
+  frames.filter(f => f.map).forEach(f => {
+    const its = els.filter(x => x.f === f.id), wide = x => +x.span > 1, at = x => +x.col || 0, w = `설계 지도 ${f.id}`;
+    if (f.layout !== 'view') err(`${w}: map은 layout 'view'에서만 쓴다`);
+    its.filter(x => x.row == null).forEach(x => err(`${w}: 상자 ${x.id}에 row(몇째 줄)가 없다`));
+    const reqs = its.filter(x => x.t === 'requirement'), fns = its.filter(x => !wide(x) && reqs.some(r => done(x.id, r.id)));
+    reqs.filter(r => !fns.some(x => done(x.id, r.id))).forEach(r => warn(`${w}: 요구 「${r.n}」에서 나온 기능이 없다 — 기능에서 이 요구로 realization 선을 잇는다`));
+    if (!reqs.length) warn(`${w}: 요구 상자가 없다 — 지도는 요구에서 시작한다`);
+    fns.forEach(x => {
+      reqs.filter(r => done(x.id, r.id) && at(r) !== at(x)).forEach(r => warn(`${w}: 기능 「${x.n}」과 요구 「${r.n}」의 열(col)이 다르다 — 같은 열에 두어야 줄기로 이어진다`));
+      const cells = its.filter(y => !wide(y) && at(y) === at(x) && +y.row > +x.row);
+      cells.filter(y => !done(y.id, x.id)).forEach(y => warn(`${w}: 칸 「${y.n}」이 기능 「${x.n}」에 이어지지 않았다 — ${y.id}에서 ${x.id}로 realization 선을 잇는다`));
+      Object.entries(f.rows || {}).filter(([r]) => +r > +x.row && !its.some(y => +y.row === +r && (wide(y) || at(y) === at(x)))).forEach(([r, n]) => warn(`${w}: 기능 「${x.n}」의 「${n}」 칸이 비었다 — 모르면 지어내지 말고 상태 todo인 칸을 둔다`));
+    });
+    const lone = its.filter(y => y.t !== 'requirement' && !wide(y) && !fns.some(x => at(x) === at(y)));
+    if (lone.length) warn(`${w}: 요구에 이어진 기능이 없는 열의 칸 ${lone.length}개 — ${lone.slice(0, 4).map(y => y.id).join(' · ')}`);
+    its.filter(x => !x.rep).forEach(x => warn(`${w}: 칸 「${x.n}」에 보고서(rep)가 없다 — 누르면 글 · 그림 · 표 · 원본이 나와야 한다`));
+  });
   // 발표 차례(pres) — 없는 상자 · 창, 열었는데 아직 안 나온 상자
   const seen = new Set();
   arr(B.pres).forEach((x, i) => {
@@ -142,6 +161,10 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
     if (x.obj !== undefined && !ob.has(x.obj)) err(`${w}: 없는 객체 ${x.obj}`);
     if (!x.f && !x.obj && !show.length && !x.open) warn(`${w}: show · open · obj · f가 모두 없다 — 무엇을 보여 줄지 적는다`);
   });
+  const mapIn = new Set(arr(B.pres).flatMap(x => [].concat(x.show || [])).map(k => (els.find(e => e.id === k) || {}).f));
+  const never = els.filter(x => mapIn.has(x.f) && !seen.has(x.id) && !arr(B.pres).some(p => p.open === x.id));
+  if (never.length) warn(`발표 차례: 끝까지 안 나오는 상자 ${never.length}개 — ${never.slice(0, 5).map(x => x.id).join(' · ')}`);
+  arr(B.pres).forEach((x, i) => { if (x.pic && B.diagrams && !B.diagrams[x.pic]) warn(`발표 ${i + 1}번째 걸음: pic ${x.pic}가 diagrams에 없다 — 이 걸음은 건너뛴다`); });
   if (B.panelBudget !== undefined && !(Number.isFinite(B.panelBudget) && B.panelBudget >= 300 && B.panelBudget <= 3000)) err('panelBudget은 300~3000 사이 숫자(패널에서 먼저 보이는 글자 수)');
 }
 // 상자 이름 · 설명도 짧게 — 이름은 카드와 상자에서 잘리고, 설명은 패널을 길게 만든다
@@ -277,5 +300,6 @@ if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
+if (arr(B.pres).length) { const n = [...arr(B.pres).map(x => x.say || '').join('').replace(/\s/g, '')].length; console.log(`발표 ${B.pres.length}걸음 · 할 말 ${n}자 — 약 ${Math.floor(n / 240)}분 ${Math.round(n / 4) % 60}초 (공백 뺀 4자에 1초)`); }
 console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length} — 잘못 ${errs.length} · 경고 ${warns.length}`);
 process.exit(errs.length ? 1 : 0);

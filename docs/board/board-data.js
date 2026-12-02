@@ -481,13 +481,13 @@ window.BOARD = {
     // 1 요구
     {f: 'v_design', id: 'fr1', t: 'requirement', n: '코드를 읽어 구조를 한 장으로 그린다', sub: 'FR-1', s: 'done', row: 1, col: 0,
      no: 'FR-1', kind: 'func', accept: '프로젝트 코드로 만든 보드가 점검에서 잘못 0개이고, 브라우저에서 한 장으로 열린다.', verify: 'demonstration',
-     rep: {k: '요구분석 · 기능적 요구', img: 'req-fr1', cap: '요구 다이어그램: FR-1과 여기서 나온 유스케이스',
+     rep: {dia: 'req_fr1', k: '요구분석 · 기능적 요구', img: 'req-fr1', cap: '요구 다이어그램: FR-1과 여기서 나온 유스케이스',
       p: ['구조를 설명하는 문서를 따로 써야 하는 것이 불편했습니다. 그래서 코드를 읽어 구조를 보드 한 장으로 그리는 것을 첫 요구로 정했습니다.', '"무엇을 하느냐"를 적은 것이라 기능적 요구입니다.', '부품, 오가는 길, 데이터 차례로 코드를 읽고, 코드에 있는 것만 상자와 선으로 옮깁니다.'],
       rows: [['불편했던 것', '구조를 설명하는 문서를 따로 써야 했다']],
       src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
     {f: 'v_design', id: 'nf1', t: 'requirement', n: '엔진이 좋아지면 만든 보드도 좋아진다', sub: 'NFR-1', s: 'done', row: 1, col: 0,
      no: 'NFR-1', kind: 'nonfunc', accept: '보드 파일을 고치지 않고 열어도 새 엔진으로 그려진다.', verify: 'demonstration',
-     rep: {k: '요구분석 · 비기능적 요구',
+     rep: {dia: 'req_nfr1', k: '요구분석 · 비기능적 요구',
       p: ['새 기능이 나올 때마다 이미 만든 보드를 다시 만들고 싶지 않았습니다.', '무엇을 하느냐가 아니라 어떤 특성이어야 하느냐를 적은 것이라 비기능적 요구입니다.', '그래서 보드에는 내용만 두고, 그림을 그리는 엔진은 공용 주소에서 불러오게 했습니다.'],
       rows: [
        ['불편했던 것', '새 기능이 나오면 보드를 다시 만들어야 한다']
@@ -495,7 +495,7 @@ window.BOARD = {
       src: {t: '엔진이 좋아지면 다시 만들지 않아도 보드가 바뀐다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#업데이트가-저절로-되는-두-곳'}}},
     {f: 'v_design', id: 'fr2', t: 'requirement', n: '처음 보는 사람용과 만드는 사람용을 나눈다', sub: 'FR-2', s: 'done', row: 1, col: 1,
      no: 'FR-2', kind: 'func', accept: '전환 단추를 누르면 두 쪽이 바뀌고, 처음 보는 사람 쪽에는 앞면 창만 보인다.', verify: 'demonstration',
-     rep: {k: '요구분석 · 기능적 요구',
+     rep: {dia: 'req_fr2', k: '요구분석 · 기능적 요구',
       p: ['만드는 사람용 지도만 있어서 처음 보는 사람은 첫 화면에서 길을 잃었습니다. 그래서 보드를 앞면과 뒷면으로 나누기로 했습니다.', '창마다 누가 볼지 정해 두고, 위 띠의 단추로 앞면과 뒷면을 바꿉니다.'],
       rows: [
        ['불편했던 것', '처음 보는 사람이 첫 화면에서 길을 잃었다']
@@ -503,7 +503,7 @@ window.BOARD = {
       src: {t: '보드는 앞면과 뒷면이 있다. 위 띠의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'nf2', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'NFR-2', s: 'part', row: 1, col: 1,
      no: 'NFR-2', kind: 'nonfunc', accept: '5초 뒤에 무엇이고 누구를 돕는지, 어떤 차례로 쓰는지를 자기 말로 답한다.', verify: 'demonstration',
-     rep: {k: '요구분석 · 비기능적 요구', img: 'requirement', cap: '요구 둘: 왼쪽은 무엇을 하나, 오른쪽은 어떤 특성인가',
+     rep: {dia: 'req_nfr2', k: '요구분석 · 비기능적 요구', img: 'requirement', cap: '요구 둘: 왼쪽은 무엇을 하나, 오른쪽은 어떤 특성인가',
       p: ['처음 연 사람이 이것이 무엇이고 누구를 돕는지 바로 알아봐야 합니다. 제일 어려웠던 요구입니다. 확인하는 방법은 정했고, 사람에게 해 본 기록은 아직 없습니다.', '쉬워야 한다고만 쓰면 다 됐는지 확인할 수 없습니다. 그래서 5초 뒤에 물어볼 질문까지 정했습니다.'],
       rows: [
        ['불편했던 것', '처음 보는 사람이 못 알아봤다'],
@@ -512,7 +512,7 @@ window.BOARD = {
       src: {t: '처음 보는 사람 한 명에게 보드를 열어 주고 5초 뒤 화면을 가린 다음 묻는다.', at: '앞면 만드는 법 · 5초 시험', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md#5-5초-시험--다-됐는지'}}},
     {f: 'v_design', id: 'fr3', t: 'requirement', n: '요구가 바뀌면 다시 볼 곳을 알려 준다', sub: 'FR-3', s: 'done', row: 1, col: 2,
      no: 'FR-3', kind: 'func', accept: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 곳만 밝게 남는다.', verify: 'test', tests: ['rust/src/impact.rs'],
-     rep: {k: '요구분석 · 기능적 요구',
+     rep: {dia: 'req_fr3', k: '요구분석 · 기능적 요구',
       p: ['요구 하나가 바뀌면 그림을 하나씩 찾아 고쳐야 했습니다. 그래서 다시 볼 곳을 보드가 알려 주기로 했습니다.', '채우는 상자에서 요구로 선을 이어 두면, 그 선을 따라 이어진 상자 · 객체 · 데이터 · 순서도 · 시험을 모읍니다.'],
       rows: [
        ['불편했던 것', '바뀔 때마다 그림을 하나씩 찾아 고쳤다']
@@ -520,7 +520,7 @@ window.BOARD = {
       src: {t: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'fr4', t: 'requirement', n: '보드에서 분석서와 계획서를 만든다', sub: 'FR-4', s: 'done', row: 1, col: 3,
      no: 'FR-4', kind: 'func', accept: '보드 하나로 두 문서의 초안이 나오고, 보드에 없는 칸은 [아직]으로 남는다.', verify: 'test', tests: ['tools/test-plan.mjs'],
-     rep: {k: '요구분석 · 기능적 요구',
+     rep: {dia: 'req_fr4', k: '요구분석 · 기능적 요구',
       p: ['그린 모델이 있으니 그것으로 문서까지 만들고 싶었습니다. 보드를 읽어 계획서와 분석서 초안을 쓰고, 보드에 없는 칸은 지어내지 않기로 했습니다.', '문서 항목마다 어느 칸을 읽을지 정해 두고, 보드 내용 파일 하나만 읽습니다.'],
       rows: [
        ['필요했던 것', '모델과 문서를 따로 쓰지 않는 것']
@@ -544,7 +544,7 @@ window.BOARD = {
       p: ['지금까지 그린 모델로 요구사항 분석서와 프로젝트 관리 계획서의 초안을 뽑는 기능입니다. 보드에 없는 칸은 [아직]으로 남깁니다.', '같은 내용을 그림과 문서에 두 번 쓰지 않으려는 것입니다.', '먼저 점검하고, 창 사진을 찍고, 항목마다 정해 둔 보드 칸을 읽어 옮깁니다.'],
       src: {t: '보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않는다', at: '보드 그리는 절차서 · 계획서 뽑기 4번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 3 정적 다이어그램(클래스) — 그리개가 오면 dia로 그림을 붙인다
-    {f: 'v_design', id: 'st1', t: 'bobject', n: '보드 · 창 · 상자 · 선', sub: '정적 다이어그램 · 클래스 넷', s: 'done', row: 3, col: 0,
+    {f: 'v_design', id: 'st1', t: 'bobject', n: '보드 · 창 · 상자 · 선', sub: '정적 다이어그램(클래스)', s: 'done', row: 3, col: 0,
      rep: {dia: 'cls_create', k: '정적 다이어그램(클래스)', table: 'class', img: 'class', cap: '정적 다이어그램(클래스): 보드가 창을, 창이 상자를 담고 선이 상자 둘을 잇는다',
       p: ['보드 한 장이 무엇으로 짜였는지 클래스 넷으로 나눴습니다. 어느 프로젝트를 그려도 이 넷은 바뀌지 않고 안에 든 내용만 바뀝니다.', '클래스로 먼저 정해 두면 무엇을 적을 수 있는지가 분명해집니다. 이 넷이 그대로 내용 파일의 칸이 됩니다.'],
       rows: [
@@ -554,9 +554,9 @@ window.BOARD = {
        ['상자', ['이름', '종류', '상태'], ['이어진 것 비추기()', '바뀌면 볼 곳()'], ['창이 담는다 (1 대 0..*)', '선이 잇는다 (0..* 대 2)']]
       ],
       src: {t: "['보내는 상자', '받는 상자', '관계']", at: '내용 파일 형식 · relations — 선', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#relations--선'}}},
-    {f: 'v_design', id: 'st2', t: 'bobject', n: '걸음 · 창 · 상자', sub: '정적 다이어그램 · 클래스 넷', s: 'done', row: 3, col: 1,
+    {f: 'v_design', id: 'st2', t: 'bobject', n: '걸음 · 창 · 상자', sub: '정적 다이어그램(클래스)', s: 'done', row: 3, col: 1,
      rep: {dia: 'cls_follow', k: '정적 다이어그램(클래스)', table: 'class',
-      p: ['따라가기가 무엇으로 되어 있는지 클래스 넷으로 정했습니다. 걸음 하나가 비출 창과 켤 상자를 알고 있습니다.', '안내를 글로만 두면 어느 창 이야기인지 알 수 없습니다. 그래서 걸음이 창과 상자를 직접 가리킵니다.', '걸음은 내용 파일의 tour 칸에 차례로 적습니다.'],
+      p: ['따라가기가 무엇으로 되어 있는지 클래스로 정했습니다. 걸음 하나가 비출 창과 켤 상자를 알고 있습니다.', '안내를 글로만 두면 어느 창 이야기인지 알 수 없습니다. 그래서 걸음이 창과 상자를 직접 가리킵니다.', '걸음은 내용 파일의 tour 칸에 차례로 적습니다.'],
       rows: [
        ['보드', ['제목', '처음 열 창'], '흐름 따라가기()', '따라가기 걸음을 차례로 가진다 (1 대 0..*)'],
        ['따라가기 걸음', ['제목', '설명 한두 문장'], ['보이기()', '다음() · 이전()'], ['창을 비춘다 (1..*)', '상자를 켠다 (0..*)']],
@@ -564,7 +564,7 @@ window.BOARD = {
        ['상자', ['이름', '종류', '상태'], '이어진 것 비추기()', ['따라가기 걸음이 켠다 (0..*)', '창이 담는다 (1 대 0..*)']]
       ],
       src: {t: 'tour:  [{t: \'제목\', f: [\'loop\'], ids: [\'bp_write\'], p: \'설명 한두 문장\'}]', at: '내용 파일 형식 · flows · tour', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#flows--tour'}}},
-    {f: 'v_design', id: 'st3', t: 'bobject', n: '요구 · 상자 · 선', sub: '정적 다이어그램 · 클래스 넷', s: 'done', row: 3, col: 2,
+    {f: 'v_design', id: 'st3', t: 'bobject', n: '요구 · 상자 · 선', sub: '정적 다이어그램(클래스)', s: 'done', row: 3, col: 2,
      rep: {dia: 'cls_impact', k: '정적 다이어그램(클래스)', table: 'class',
       p: ['요구는 상자의 한 종류입니다(일반화). 다시 볼 곳은 선을 따라가며 이어진 상자와 객체 · 데이터 · 순서도 · 시험을 모은 것입니다.', '요구를 상자와 따로 만들면 다른 상자와 선으로 이을 수 없습니다.', '요구에는 번호 · 인수 기준 · 확인 방법 · 시험 칸만 더하고, 나머지는 상자와 똑같이 씁니다.'],
       rows: [
@@ -574,7 +574,7 @@ window.BOARD = {
        ['다시 볼 곳', ['이어진 상자', '객체 · 데이터', '순서도', '시험 · 코드'], '비추기()', ['선을 따라간다', '상자를 모은다 (1..*)']]
       ],
       src: {t: '바로 이어진 상자 → 그 상자에서 한 번 더(동기 층으로는 올라가지 않는다) → 같은 id의 객체 → 그 객체가 쓰고 읽는 데이터', at: '내용 파일 형식 · 바뀌면 다시 볼 곳', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#요구--바뀐-상자-엔진-16'}}},
-    {f: 'v_design', id: 'st4', t: 'bobject', n: '보드 · 문서 · 창 사진', sub: '정적 다이어그램 · 클래스 다섯', s: 'done', row: 3, col: 3,
+    {f: 'v_design', id: 'st4', t: 'bobject', n: '보드 · 문서 · 창 사진', sub: '정적 다이어그램(클래스)', s: 'done', row: 3, col: 3,
      rep: {dia: 'cls_plan', k: '정적 다이어그램(클래스)', table: 'class',
       p: ['두 문서는 같은 틀에서 나옵니다. 문서는 보드를 읽기만 하고, 읽을 칸이 없으면 [아직]으로 남깁니다.', '머리와 빈칸 표시가 같아서 한 틀로 묶었습니다.', '틀이 항목 번호와 [아직] 표시를 맡고, 문서마다 읽을 칸만 다르게 적습니다.'],
       rows: [
@@ -616,7 +616,7 @@ window.BOARD = {
       src: {t: '보드의 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 두 문서의 항목 차례대로 마크다운 초안을 쓴다.', at: '보드 그리는 절차서 · 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 5 구조
     {f: 'v_design', id: 'ar1', t: 'acomp', n: '틀 · 엔진 · 내용', sub: '층 셋', s: 'done', row: 5, col: 0, see: 'ac_engine',
-     rep: {k: '아키텍처 설계 · 층', table: 'layer', img: 'layers', cap: '층으로 나눈 그림: 틀이 엔진을 부르고, 엔진이 내용을 읽는다',
+     rep: {dia: 'cmp_create', k: '아키텍처 설계 · 층', table: 'layer', img: 'layers', cap: '층으로 나눈 그림: 틀이 엔진을 부르고, 엔진이 내용을 읽는다',
       p: ['맡은 일에 따라 세 층으로 나눴습니다. 공용 엔진 한 곳만 고치면 모든 보드가 좋아지므로, NFR-1이 여기서 이루어집니다.', '엔진을 보드마다 복사해 두면, 고칠 때마다 모든 보드를 다시 만들어야 합니다.', '틀이 공용 주소의 엔진을 부르고, 엔진이 옆에 있는 내용 파일을 읽습니다.'],
       cols: ['층', '맡은 일', '고칠 때', '파일'],
       rows: [
@@ -626,7 +626,7 @@ window.BOARD = {
       ],
       src: {t: '보드는 두 파일이다. index.html이 엔진(engine/v1/board.js · board.css)과 데이터(board-data.js)를 불러온다.', at: '내용 파일 형식 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md'}}},
     {f: 'v_design', id: 'ar2', t: 'acomp', n: '전환 띠와 따라가기', sub: '맡는 곳 셋', s: 'done', row: 5, col: 1, see: 'ac_shell',
-     rep: {k: '아키텍처 설계 · 맡은 일', table: 'layer',
+     rep: {dia: 'cmp_follow', k: '아키텍처 설계 · 맡은 일', table: 'layer',
       p: ['보는 쪽을 바꾸는 일과 길을 안내하는 일을 나눠 맡겼습니다. 둘 다 공용 엔진 안에 있습니다.', '바꾸는 일과 안내하는 일이 섞이면 한쪽을 고칠 때 다른 쪽이 흔들립니다.', '따라가기가 걸음의 창을 카메라에 넘기면, 카메라가 그 창으로 옮겨 갑니다.'],
       cols: ['맡는 곳', '맡은 일', '엔진의 이름'],
       rows: [
@@ -636,7 +636,7 @@ window.BOARD = {
       ],
       src: {t: 'view 창이 하나라도 있으면 위 띠에 전환이 생기고, 처음 보는 사람 쪽에서는', at: '내용 파일 형식 · frames — 창', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#frames--창'}}},
     {f: 'v_design', id: 'ar3', t: 'acomp', n: '영향 보기', sub: '맡는 곳 셋', s: 'done', row: 5, col: 2, see: 'ac_panel',
-     rep: {k: '아키텍처 설계 · 맡은 일', table: 'layer',
+     rep: {dia: 'cmp_impact', k: '아키텍처 설계 · 맡은 일', table: 'layer',
       p: ['다시 볼 곳을 모으는 규칙은 하나이고, 보드와 터미널 두 곳에서 같은 규칙으로 씁니다.', '보드와 터미널의 답이 다르면 어느 쪽을 믿을지 알 수 없습니다.', '이어진 상자에서 시작해 객체 · 데이터 · 순서도 · 시험 차례로 모읍니다.'],
       cols: ['맡는 곳', '맡은 일', '이름'],
       rows: [
@@ -646,7 +646,7 @@ window.BOARD = {
       ],
       src: {t: 'ab impact <id> — 상자 하나(보통 요구)가 바뀌면 다시 볼 곳을 모은다. 엔진 1.6의 "바뀌면 다시 볼 곳"과 같은 규칙이다.', at: '보조 도구 ab · impact.rs 첫 줄', href: 'https://github.com/gamercross/archi-board/blob/main/rust/src/impact.rs'}}},
     {f: 'v_design', id: 'ar4', t: 'acomp', n: '계획서 뽑기', sub: '도구 셋', s: 'done', row: 5, col: 3, see: 'ac_skill',
-     rep: {k: '아키텍처 설계 · 맡은 일', table: 'layer',
+     rep: {dia: 'cmp_plan', k: '아키텍처 설계 · 맡은 일', table: 'layer',
       p: ['엔진은 건드리지 않고, 보드 내용 파일을 읽는 도구를 따로 두었습니다.', '내용 파일만 있으면 되니 브라우저 없이도 문서를 뽑을 수 있습니다.', '사진은 먼저 따로 찍어 두고, 문서 쓰는 도구는 있는 사진만 그림 자리에 넣습니다.'],
       cols: ['맡는 곳', '맡은 일', '파일'],
       rows: [
@@ -657,7 +657,7 @@ window.BOARD = {
       src: {t: '먼저 점검한다: node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 있는 보드에서는 뽑지 않는다.', at: '보드 그리는 절차서 · 계획서 뽑기 1번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 6 데이터
     {f: 'v_design', id: 'da1', t: 'dobject', n: '선 테이블', sub: '다대다를 풀었다', s: 'done', row: 6, col: 0,
-     rep: {k: '데이터 설계 · ER', table: 'data', img: 'er', cap: 'ER 다이어그램: 상자와 상자의 M:N을 선 테이블로 풀었다',
+     rep: {dia: 'er_create', k: '데이터 설계 · ER', table: 'data', img: 'er', cap: 'ER 다이어그램: 상자와 상자의 M:N을 선 테이블로 풀었다',
       p: ['상자 하나는 여러 상자와 이어지고, 그 반대도 그렇습니다. 이 다대다(M:N)를 가운데 선 테이블 하나로 풀어 일대다 둘로 만들었습니다.', '다대다를 그대로 두면 두 상자가 어떤 사이인지 적을 자리가 없습니다.', '선 한 줄에 보내는 상자, 받는 상자, 관계를 적습니다.'],
       cols: ['선 테이블의 필드', '뜻', '실제 한 줄'],
       rows: [
@@ -667,7 +667,7 @@ window.BOARD = {
       ],
       src: {t: '[\'보내는 상자\', \'받는 상자\', \'관계\']', at: '내용 파일 형식 · relations — 선', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#relations--선'}}},
     {f: 'v_design', id: 'da2', t: 'dobject', n: '마지막에 본 쪽', sub: '이 브라우저에만', s: 'done', row: 6, col: 1,
-     rep: {k: '데이터 설계 · 저장하는 것', table: 'data',
+     rep: {dia: 'obj_follow', k: '데이터 설계 · 저장하는 것', table: 'data',
       p: ['다시 열었을 때 보던 쪽이 먼저 나오게, 마지막에 본 쪽 하나만 이 브라우저에 남깁니다.', '만드는 사람이 열 때마다 다시 바꾸지 않게 하려는 것입니다.', '브라우저의 저장 칸에 보드 이름을 열쇠로 넣고, 보드를 열 때 읽습니다.'],
       rows: [
        ['열쇠', '보드 이름마다 하나'],
@@ -679,7 +679,7 @@ window.BOARD = {
       ],
       src: {t: '앞면 첫 창이 열려 있다. 어느 쪽을 봤는지는 이 브라우저에만 남는다.', at: '보드의 순서도 설명 · 처음 열기', href: 'https://github.com/gamercross/archi-board/blob/main/docs/board/board-data.js'}}},
     {f: 'v_design', id: 'da3', t: 'dobject', n: '선 한 줄', sub: '따라가는 길', s: 'done', row: 6, col: 2,
-     rep: {k: '데이터 설계 · 따라가는 길', table: 'data',
+     rep: {dia: 'obj_impact', k: '데이터 설계 · 따라가는 길', table: 'data',
       p: ['새 데이터를 만들지 않고, 이미 있는 선 한 줄을 거꾸로 따라가서 다시 볼 곳을 찾습니다.', '요구와 상자의 이음을 따로 한 번 더 적으면 두 곳이 어긋날 수 있습니다.', '선의 양쪽 끝을 보고 이어진 상자로 건너갑니다.'],
       cols: ['필드', '이 보드의 예', '무엇에 쓰나'],
       rows: [
@@ -689,7 +689,7 @@ window.BOARD = {
       ],
       src: {t: '채우는 상자 → 요구는 realization 선이다', at: '내용 파일 형식 · 요구', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#요구--바뀐-상자-엔진-16'}}},
     {f: 'v_design', id: 'da4', t: 'dobject', n: '보드 → 문서', sub: '칸마다 읽는 곳', s: 'done', row: 6, col: 3,
-     rep: {k: '데이터 설계 · 옮기는 규칙', table: 'data', std: '항목마다 어느 보드 칸을 읽는지 정해 둔 규칙',
+     rep: {dia: 'dfd_plan', k: '데이터 설계 · 옮기는 규칙', table: 'data', std: '항목마다 어느 보드 칸을 읽는지 정해 둔 규칙',
       p: ['문서 항목마다 어느 보드 칸에서 읽을지 정했습니다. 같은 보드에서는 늘 같은 글이 나옵니다.', '항목마다 사람이 골라 옮기면 뽑을 때마다 글이 달라집니다.', '읽는 규칙을 문서 한 장에 적어 두고 도구가 그대로 따릅니다.'],
       cols: ['보드 칸', '문서 항목'],
       rows: [
@@ -743,17 +743,18 @@ window.BOARD = {
       src: {t: '--html은 PDF로 인쇄할 수 있는 A4 문서를 함께 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#보드에서-계획서-뽑기'}}},
     // 8 확인
     {f: 'v_design', id: 'ok1', t: 'assessment', n: '점검 잘못 0개 → 배포', sub: '자동 점검', s: 'done', row: 8, col: 0,
-     rep: {k: '확인 · 점검과 배포', table: 'check',
+     rep: {dia: 'act_deploy', k: '확인 · 점검과 배포', table: 'check',
       p: ['보드를 만들면 잘못이 0개가 될 때까지 고칩니다. 저장소에 올리면 자동 점검이 돌고, 병합하면 공개 주소에 올라갑니다.', '그림을 눈으로만 보면 없는 상자를 가리키는 선을 놓치기 쉽습니다.', '브라우저 없이 내용 파일을 읽어 찾고, 저장소에서도 같은 점검을 돌립니다.'],
       rows: [
        ['점검', '없는 id · 잘못된 종류 · 빠진 근거를 찾는다'],
        ['자동 점검', '올릴 때마다 보드 둘과 도구를 시험한다'],
-       ['병합한 PR', '32개 (12월 2일 기준)'],
-       ['배포', '30번, 모두 성공 (12월 2일 기준)']
+       ['병합 규칙', '자동 점검이 초록이어야 main에 병합된다 (예외 없음)'],
+       ['병합한 PR', '서른 개 넘게'],
+       ['배포', '모두 성공']
       ],
       src: {t: '잘못이 0개가 될 때까지 고친다.', at: '보드 그리는 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
     {f: 'v_design', id: 'ok2', t: 'assessment', n: '5초 시험', sub: '방법만 정함', s: 'todo', row: 8, col: 1,
-     rep: {k: '확인 · 사람에게 묻기', table: 'check',
+     rep: {dia: 'act_5sec', k: '확인 · 사람에게 묻기', table: 'check',
       p: ['확인하는 방법은 정했지만 사람에게 해 본 기록은 아직 없습니다. 통과는 사람이 정합니다.', '만든 사람은 이미 알고 있어서 스스로 판정할 수 없습니다.', '막힌 질문이 있으면, 그 질문에 답하는 그림부터 고칩니다.'],
       rows: [
        ['하는 법', '5초 보여 주고 화면을 가린 다음 묻는다'],
@@ -764,7 +765,7 @@ window.BOARD = {
       ],
       src: {t: '둘 다 자기 말로 답하면 통과다. 막힌 곳은 그 질문에 답하는 그림이 없거나 말이 어려운 것이다 — 그 상자부터 고친다.', at: '앞면 만드는 법 · 5초 시험', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md#5-5초-시험--다-됐는지'}}},
     {f: 'v_design', id: 'ok3', t: 'assessment', n: '영향 시험', sub: '자동 시험', s: 'done', row: 8, col: 2,
-     rep: {k: '확인 · 자동 시험', table: 'check',
+     rep: {dia: 'act_t_impact', k: '확인 · 자동 시험', table: 'check',
       p: ['다시 볼 곳을 규칙대로 모으는지 작은 보드를 만들어 시험합니다. 올릴 때마다 자동으로 돕니다.', '규칙이 조금만 바뀌어도 다시 볼 곳이 빠질 수 있습니다.', '모아야 할 상자를 미리 적어 두고, 나온 결과와 같은지 봅니다.'],
       rows: [
        ['넣는 것', '상자 일곱과 선 여섯인 작은 보드'],
@@ -774,7 +775,7 @@ window.BOARD = {
       ],
       src: {t: '목표 g에서 g2로는 건너가지 않는다, db는 세 걸음이라 빠진다', at: '보조 도구 ab · impact.rs의 시험', href: 'https://github.com/gamercross/archi-board/blob/main/rust/src/impact.rs'}}},
     {f: 'v_design', id: 'ok4', t: 'assessment', n: '빈칸은 [아직]', sub: '자동 시험', s: 'done', row: 8, col: 3,
-     rep: {k: '확인 · 자동 시험', table: 'check',
+     rep: {dia: 'act_t_plan', k: '확인 · 자동 시험', table: 'check',
       p: ['보드 둘에서 문서를 뽑아 항목 차례와 빈칸 표시를 시험합니다. 저장소에 둔 견본이 지금 보드와 다르면 자동 점검이 멈춥니다.', '빈칸을 그럴듯하게 채우면 틀린 문서가 됩니다.', '보드를 고치면 견본도 다시 뽑아 함께 올립니다.'],
       rows: [
        ['항목 차례', '샘플 문서의 차례와 같은지 본다'],
@@ -784,7 +785,7 @@ window.BOARD = {
       ],
       src: {t: '계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지', at: '자동 점검 설정 · check.yml', href: 'https://github.com/gamercross/archi-board/blob/main/.github/workflows/check.yml'}}},
     // 9 전체 — 기능 넷에서 나온 클래스를 모은 한 장
-    {f: 'v_design', id: 'ca1', t: 'bobject', n: '전체 클래스 다이어그램', sub: '기능 넷에서 나온 클래스 열하나', s: 'done', row: 9, col: 0, span: 4,
+    {f: 'v_design', id: 'ca1', t: 'bobject', n: '전체 클래스 다이어그램', sub: '기능 넷에서 나온 클래스를 모은 한 장', s: 'done', row: 9, col: 0, span: 4,
      rep: {dia: 'cls_all', k: '정적 다이어그램(클래스) · 시스템 전체', table: 'class',
       p: ['기능 넷에서 나온 클래스를 모은 한 장입니다. 보드 · 창 · 상자 · 선이 바탕이고, 따라가기 걸음과 다시 볼 곳과 문서가 그 바탕을 씁니다.', '기능마다 따로 그리면 같은 클래스가 서로 맞는지 보이지 않습니다.', '네 장에 나온 클래스를 이름으로 모으고, 가진 것과 하는 일을 합쳤습니다.'],
       rows: [
@@ -2072,7 +2073,7 @@ window.BOARD = {
     {show: 'ui1', open: 'ui1',
      say: '사람이 만나는 화면입니다. 두 가지를 지켰습니다. 가시성은 지금 상태가 보이는 것입니다. 눌린 단추로 어느 쪽을 보고 있는지 압니다. 피드백은 누르면 바로 알려 주는 것입니다. 상자를 누르면 이어진 것만 밝게 남습니다.'},
     {show: 'ok1', open: 'ok1',
-     say: '마지막은 확인입니다. 점검에서 잘못이 0개가 되면 병합하고, 병합하면 공개 주소에 배포됩니다. 12월 2일까지 PR 32개를 병합했고 배포는 30번 모두 성공했습니다. 첫 기능의 줄기가 끝까지 채워졌습니다.'},
+     say: '마지막은 확인입니다. 점검에서 잘못이 0개가 되면 병합하고, 병합하면 공개 주소에 배포됩니다. 점검이 초록이어야 병합되도록 규칙도 켜 두었습니다. 병합한 PR은 서른 개가 넘고, 배포는 모두 성공했습니다. 첫 기능의 줄기가 끝까지 채워졌습니다.'},
     {show: ['st2', 'dy2', 'ar2', 'da2', 'ui2', 'ok2'], open: 'fn2',
      say: '두 번째 기능도 같은 길로 채웁니다. 처음 보는 사람이 길을 잃지 않게 하는 기능입니다. 링크를 열면 앞면 한 장이 먼저 나오고, 따라가기가 창을 차례로 비춥니다. 이 기능은 누를 때마다 화면이 바뀌어서 상태 다이어그램도 그렸습니다. 확인 칸의 5초 시험은 아직입니다.'},
     {show: ['st3', 'dy3', 'ar3', 'da3', 'ui3', 'ok3'], open: 'fn3',

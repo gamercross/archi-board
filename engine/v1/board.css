@@ -808,6 +808,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rpt tr[data-s] .rlk::after{content:"";position:absolute;inset:0}
 .rpt tr[data-s]:hover td{background:color-mix(in srgb,var(--acc) 10%,var(--soft))}
 .rpt tr.cur td{background:var(--acc-soft);font-weight:600}
+.rpt code{font-size:.93em}
 .rptm{margin-top:6px;font-size:calc(var(--rp) - 2px)}
 .rpt small{font-size:calc(var(--rp) - 3px);color:var(--mute);margin-left:4px}
 .rlk{border:0;padding:0;background:none;font:inherit;text-align:left;color:var(--acc-ink);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent);text-underline-offset:4px}

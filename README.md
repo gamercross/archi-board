@@ -25,6 +25,7 @@
 | **보고서** | 상자를 누르면 옆 칸에 글 → 그림 → 표 → 원본이 나온다. 요구 · 기능 · 사람 · 순서 · CRC 표는 보드 칸에서 저절로 만든다(엔진 1.7) |
 | **판단 · 차트** | 사람이나 AI가 코드를 보고 매긴 값(열지도 · 막대 · 흐름도). 값마다 근거와 기준을 함께 둔다 |
 | **카드 창 · 화면 사진** | 장면 · 단계 카드, 화면 사진, 앱 × 유즈케이스 표 |
+| **설계 지도 · 발표** | 요구 → 기능 → 정적 · 동적 · 구조 · 데이터 · 화면 · 확인을 기능마다 한 줄기로. **발표 모드**를 누르면 빈 지도에서 시작해 한 칸씩 채워지고, N을 누르면 할 말이 나온다(엔진 1.7) |
 | **따라가기** | 큰 그림에서 세부로 안내하는 "흐름 따라가기" 차례 |
 
 처음에는 **앞면 두 장 + 객체 지도 + 데이터 지도 + 유즈케이스 2~3개**로 시작하고, 필요하면 ArchiMate 창과 차트를 더한다. 앞면을 만드는 법은 [audience.md](skills/archi-board/references/audience.md).
@@ -63,6 +64,7 @@ docs/board/
 
 - "아키텍처 보드 만들어줘" · "구조를 한 장으로 그려줘"
 - "객체 지도 · 데이터 지도 그려줘" · "ArchiMate로 그려줘"
+- "설계 지도 그려줘" · "이 보드로 발표하게 해줘"
 - "보드 업데이트해줘" · "board-data.js 고쳐줘"
 - "부품별 위험도를 열지도로 보여줘"
 
@@ -120,7 +122,7 @@ docs/board/                         스킬 자체를 4계층 · BPMN으로 설�
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
 engine/v1/board.js · board.css      그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
 skills/archi-board/SKILL.md         Claude가 따르는 절차
-skills/archi-board/references/      데이터 형식 · 코드 읽는 법
+skills/archi-board/references/      데이터 형식 · 코드 읽는 법 · 설계 지도와 발표(design-map.md)
 skills/archi-board/assets/          보드 틀 (index.html)
 skills/archi-board/scripts/         check.mjs (점검) · inline.mjs (한 파일로 묶기) · unpack.mjs (묶은 파일에서 데이터 꺼내기) · plan.mjs (계획서 뽑기) · shots.mjs (창 사진 찍기)
 docs/board/plan/                    이 저장소 보드에서 뽑은 계획서 · 분석서 견본과 창 사진(shots/) (tools/test-plan.mjs --write가 쓴다)
