@@ -1327,7 +1327,16 @@ const REPT = { // 표 종류: [이름, 따른 표준]
   layer: ['층과 맡은 일', 'ArchiMate(The Open Group)의 층으로 나눈다'],
   data: ['테이블 정의', '데이터 사전: 필드 · 뜻 · 쓰는 곳'],
   screen: ['화면 설명', '보이는 것(가시성)과 누르면 되는 것(피드백)'],
-  check: ['확인 기록', '요구마다 정한 확인 방법으로 본 것']
+  check: ['확인 기록', '요구마다 정한 확인 방법으로 본 것'],
+  // 손으로 쓰는 표(rows) — 저절로 나오는 줄이 없다
+  work: ['하는 일', '받는 것에서 넘기는 것까지 한 칸'],
+  branch: ['갈림길', '답에 따라 가는 곳'],
+  ban: ['하지 말 것', '까닭과 어겼을 때'],
+  why: ['정한 까닭', '불편했던 것에서 정한 것까지'],
+  place: ['놓인 자리', '무엇이 있고 누가 손대나'],
+  ask: ['묻는 것과 답', '밖에서 정한 항목과 답하는 칸'],
+  step: ['만든 단계', '그때 들어간 것과 까닭'],
+  more: ['알아 둘 것', '']
 };
 // 줄마다 여러 칸인 표의 머리. 상태 표는 전이 하나가 한 줄, 클래스 표는 클래스 하나가 한 줄이다 — 그림과 줄 수 · 낱말 · 다중도가 같아야 한다
 const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
@@ -1436,7 +1445,7 @@ function select(id, flyTo) {
   });
   focusOn(ids, ei, true);
   it.dom.classList.add('sel');
-  const [ko, en, lk] = TYPES[it.t], rep0 = repOf(it), via = rep0 ? null : viaOf(it), auto = rep0 || (via && !via.f) ? '' : autoHTML(it, via), rep = rep0 || via || auto ? rep0 || {} : null; // 보여 줄 그림 · 표가 있으면 넓은 칸을 쓴다
+  const [ko, en, lk] = TYPES[it.t], rep0 = repOf(it), via = rep0 ? inVia(it) : viaOf(it), auto = rep0 || (via && !via.f) ? '' : autoHTML(it, via), rep = rep0 || via || auto ? rep0 || {} : null; // 보여 줄 그림 · 표가 있으면 넓은 칸을 쓴다
   let h = '';
   if (rep) { /* 설명글 · 바뀜 · 요구는 보고서가 보여 준다 */ } else {
   if (stName(it)) h += `<div><b class="chip ${it.s}${isTime(it) ? ' tl' : ''}">${stName(it)}</b></div>`;
@@ -1688,6 +1697,7 @@ function viaOf(it) {
   }
   return null;
 }
+const inVia = it => { const v = viaOf(it); return v && v.id ? v : null; }; // 자기 설명(rep)이 있어도, 객체 · 데이터와 이어져 있으면 안쪽을 아래에 붙인다
 const inOf = it => { const v = repOf(it) ? null : viaOf(it); return v && v.id || ''; };
 const inNode = (id, path) => path.reduce((p, k) => inKids(p).find(x => x.id === k), OBJ[id]);
 const inName = id => OBJ[id] ? ON[id] : DMI[id] ? DMI[id].n : byId[id] ? byId[id].n : id;
@@ -1711,13 +1721,15 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
   const by = new Map(); rows.forEach(([w, d, t]) => { const k = w + d; if (!by.has(k)) by.set(k, [w, d, []]); if (t) by.get(k)[2].push(esc(t)); });
   return [...by.values()].map(([w, d, t]) => [w, d, [...new Set(t)].join(' · ')]);
 }
-function srcBox(list) {
+// 설명(rep)을 쓴 상자: 누른 상자 → 같은 id의 상자 → 이것을 of로 적은 상자
+const inRep = (id, from) => [from, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
+function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
-  return `<section class="rps"><h3>원본</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${esc(f)} 원본 열기">원본 열기</a>` : ''}</footer>`).join('')}</blockquote></section>`;
+  return `<section class="rps"><h3>${name || '원본'}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${esc(f)} 원본 열기">원본 열기</a>` : ''}</footer>`).join('')}</blockquote></section>`;
 }
-function inSrc(id, path) {
+function inSrc(id, path, name) {
   const n = inNode(id, path), list = path.length ? (n.file || n.fn ? [[n.file || '', n.fn || '']] : []) : arr(OBJ[id].files).map(f => [f, '']);
-  return list.length ? srcBox(list) : '';
+  return list.length ? srcBox(list, name) : '';
 }
 let dgAsk = !!DGM;
 function inSvg(spec) {
@@ -1782,27 +1794,29 @@ function openIn(id, path, o) {
   o = o || {}; path = path.slice(0, 2);
   while (path.length && !inNode(id, path)) path.pop();
   const ob = OBJ[id], d = DMI[id], it = byId[id] || {id, t: ob ? 'acomp' : 'dobject'}, kept = panel.contains(document.activeElement), refs = (OREF[id] || []).filter(x => ['bactor', 'brole', 'stakeholder'].includes(byId[x].t));
-  let h = '<div class="rp">', n = ob ? inNode(id, path) : d, k;
+  const ri = path.length ? null : inRep(id, o.from), rr = ri && repOf(ri); // 설명을 쓴 쪽이 먼저, 객체에만 있는 안쪽은 그 아래
+  const crc = rr && ob && !rr.table && !['bactor', 'brole', 'stakeholder', 'requirement'].includes(ri.t) && ![].concat(rr.of || []).some(x => UCI[x] || DMI[x]); // 저절로 고르는 CRC 표는 아래 표 셋과 겹친다
+  let h = (rr ? repHTML(ri, crc ? {...rr, table: 'more'} : rr, o.from && o.from !== ri ? o.from : null) : '') + '<div class="rp">', n = ob ? inNode(id, path) : d;
   const fd = o.from && o.from.id !== id ? o.from.d : '';
   const ps = path.length ? [n.d] : ob ? [fd || ob.one, ob.what || (fd && ob.one)] : [fd, d.one];
-  h += ps.filter(Boolean).map(p => `<p class="rpp">${esc(p)}</p>`).join('');
-  if (d && !ob) h += repTable(it, {of: [id], table: 'data'});
+  if (!rr) h += ps.filter(Boolean).map(p => `<p class="rpp">${esc(p)}</p>`).join('');
+  if (d && !ob) h += rr && [].concat(rr.of || []).includes(id) ? '' : repTable(it, {of: [id], table: 'data'});
   else {
     h += inFig(id, path);
-    if (!path.length && ob.table === 'actor') h += repTable({...it, sub: ob.one}, {of: [id, ...refs], table: 'actor'});
+    if (!path.length && ob.table === 'actor') h += rr && ['bactor', 'brole', 'stakeholder'].includes(ri.t) ? '' : repTable({...it, sub: ob.one}, {of: [id, ...refs], table: 'actor'});
     else h += inTable('가진 것', '속성 — 안에 들고 있는 값', ['이름', '무엇'], arr(path.length ? n.has : ob.holds).map(inHasRow)) +
       inTable('하는 일', '오퍼레이션 — 부르면 해 주는 일', ['하는 일', '받는 것', '주는 것', '설명'], arr(path.length ? n.does : ob.api).map(inDoesRow)) +
       inTable('이어진 것', '누구와 무엇을 주고받나', ['상대', '방향', '주고받는 것'], inLinks(id, path));
-    h += inSrc(id, path);
+    h += inSrc(id, path, rr && rr.src ? '코드 위치' : '');
   }
-  h += '</div>';
+  h += '</div>'; h = h.replace('<div class="rp"></div>', '');
   const fold1 = (t, s, body) => body ? `<details class="fold rpm"><summary>${t} <small>${s}</small></summary><div>${body}</div></details>` : '';
   if (!path.length) {
     if (ob) h += fold1('더 알아보기', '왜 따로 있나 · 안에서 도는 순서 · 실패할 때 · 나오는 순서도', objBody(id, true) + (FO ? `<div><button class="go" type="button" data-obj="${esc(id)}">객체 지도에서 보기<small>${esc(ob.pk ? ob.pk.n : '')}</small></button></div>` : ''));
     if (o.more) h += ob ? fold1('이 상자가 이어진 곳', '다시 볼 곳 비추기 · 들어 있는 창 · 연결', o.more) : fold1('더 알아보기', '한도 · 사라지는 때 · 바꿀 때', o.more);
   }
   const nm0 = inName(id), from = o.from && o.from.n !== nm0 ? `${ob ? '객체' : '데이터'} · ${nm0}` : ob ? `객체 · ${ob.pk ? ob.pk.n : OST[id]}` : `데이터 · ${DSI[d.st] ? DSI[d.st].n : ''}`; // 다른 이름의 상자에서 왔으면 제목은 그 상자, 작은 글은 가리키는 것
-  openPanel(from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
+  openPanel(rr && rr.k && !path.length ? rr.k : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
   inAt = {id, path, from: o.from, more: o.more};
   if (path.length) $('#pK').innerHTML = '<nav class="crumb" aria-label="지금 들어온 길">' + [id, ...path].map((x, i, a) => { const nm = i ? inNode(id, path.slice(0, i)).n : ON[id]; return i < a.length - 1 ? inBtn(a.slice(0, i + 1).join('/'), nm) : `<span aria-current="location">${esc(nm)}</span>`; }).join(' › ') + '</nav>';
   $('#pK').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
