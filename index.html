@@ -5394,7 +5394,7 @@ function openIn(id, path, o) {
     if (o.more) h += ob ? fold1('이 상자가 이어진 곳', '다시 볼 곳 비추기 · 들어 있는 창 · 연결', o.more) : fold1('더 알아보기', '한도 · 사라지는 때 · 바꿀 때', o.more);
   }
   const nm0 = inName(id), from = o.from && o.from.n !== nm0 ? `${ob ? '객체' : '데이터'} · ${nm0}` : ob ? `객체 · ${ob.pk ? ob.pk.n : OST[id]}` : `데이터 · ${DSI[d.st] ? DSI[d.st].n : ''}`; // 다른 이름의 상자에서 왔으면 제목은 그 상자, 작은 글은 가리키는 것
-  openPanel(rr && rr.k && !path.length ? rr.k + (o.from && o.from.n !== nm0 ? ` · ${nm0}` : '') : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
+  openPanel(rr && rr.k && !path.length ? rr.k + (o.from && o.from.n !== nm0 && !rr.k.includes(nm0) ? ` · ${nm0}` : '') : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
   inAt = {id, path, from: o.from, more: o.more, r: o.r};
   if (path.length) $('#pK').innerHTML = '<nav class="crumb" aria-label="지금 들어온 길">' + [id, ...path].map((x, i, a) => { const nm = i ? inNode(id, path.slice(0, i)).n : ON[id]; return i < a.length - 1 ? inBtn(a.slice(0, i + 1).join('/'), nm) : `<span aria-current="location">${esc(nm)}</span>`; }).join(' › ') + '</nav>';
   $('#pK').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
