@@ -12,6 +12,7 @@
 const VERSION = '1.7.0';
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>'); return; }
 const esc = s => String(s).replace(/ · /g, '\u00A0· ').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // ' · ' 앞을 붙여 가운뎃점이 줄 첫머리에 오지 않게
+const brk = s => esc(s).replace(/\(?[\w/-]+\.[\w./-]+\)?/g, w => w.length < 19 ? `<span class="nw">${w}</span>` : w.replace(/[./_](?=\S)/g, '$&<wbr>')); // 파일 이름은 통째로 두고, 길면 점 · 빗금 · 밑줄 뒤에서만 줄을 바꾼다
 /*MODEL-START*/
 /* ───────── 모델 ───────── */
 const TYPES = {
@@ -870,7 +871,7 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
   DS.forEach((s, j) => {
     const x0 = L.sx + j * (L.cw + L.cg);
     h += `<section class="dst" data-l="${s.l}" style="left:${x0}px;top:${L.sy}px;width:${L.cw}px;height:${L.sh}px">` +
-      `<h4>${esc(s.n)}</h4><p class="dlife">${esc(s.life)}</p><p class="dsd">${esc(s.d)}</p><i class="dbg">${esc(s.n)}<small>${esc(s.life)}</small></i></section>`;
+      `<div class="dsh"><h4>${brk(s.n)}</h4><p class="dlife">${esc(s.life)}</p><p class="dsd">${esc(s.d)}</p></div><i class="dbg"><span>${brk(s.n)}</span></i></section>`;
     s.ids.forEach((id, k) => {
       const x = DMI[id], ws = uniq(x.w.map(([o]) => o)), rs = uniq(x.r.map(([o]) => o));
       x.lx = x0 + L.pp; x.ly = L.sy + L.hh + k * (L.ch + L.gap); x.w2 = L.cw - 2 * L.pp; x.h2 = L.ch;
@@ -880,7 +881,7 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
         (x.v ? `<div class="dio"><span class="dv v">거친다</span>${uniq(x.v.map(([o]) => o)).map(objChip).join('')}</div>` : '') +
         `<div class="dio"><span class="dv r">← 읽는다</span>${rs.map(objChip).join('')}</div>` +
         `<p class="dlim">${esc(x.lim !== '—' ? x.lim + ' ' : '')}${esc(x.life)}</p>` +
-        `<div class="dbig"><b>${esc(x.n)}</b><p>${esc(x.one)}</p></div></article>`;
+        `<div class="dbig"><b>${brk(x.n)}</b><p>${esc(x.one)}</p></div></article>`;
       x.x = f.x + x.lx; x.y = f.y + x.ly;
     });
   });
