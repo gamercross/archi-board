@@ -228,9 +228,7 @@ function plan(outFile) {
     uniq(usecases.map(u => frame(u.f)).filter(Boolean), f => f.id).forEach(f => D.pic(f, '아래쪽 순서도'));
   } else D.p(D.yet('동적 모델 — 보드에 유즈케이스 순서도가 없다'), '');
   D.h('2.3.3', '데이터가 움직이는 길');
-  // 설계 지도(요구 상자가 둘 이상 나란한 한 장 그림)의 선은 설계한 차례라서 데이터가 움직이는 길로 세지 않는다
-  const dm = new Set(frames.filter(f => f.layout === 'view' && els.filter(e => e.f === f.id && e.t === 'requirement').length > 1).map(f => f.id));
-  const df = frames.find(f => f.layout === 'datamap'), moves = rels.filter(r => (r.k === 'flow' || r.k === 'access') && els.some(e => e.id === r.a && !dm.has(e.f)) && els.some(e => e.id === r.b));
+  const df = frames.find(f => f.layout === 'datamap'), moves = rels.filter(r => (r.k === 'flow' || r.k === 'access') && els.some(e => e.id === r.a) && els.some(e => e.id === r.b));
   if (arr(DM.flow).length) D.p('한 줄 흐름:', '', ...DM.flow.map((s, i) => `${i + 1}. **${nameOf(s.o)}** — ${s.t}${s.d ? `: ${s.d}` : ''}${arr(s.dm).length ? ` (닿는 데이터: ${s.dm.map(nameOf).join(' · ')})` : ''}`), '');
   if (arr(DM.data).length) {
     const who = l => arr(l).map(x => nameOf(x[0])).join(' · ');
