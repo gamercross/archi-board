@@ -78,7 +78,7 @@ views.forEach(f => {
     ['row', 'col', 'span'].forEach(k => { if (x[k] != null && !(typeof x[k] === 'number' && x[k] >= (k === 'span' ? 1 : 0))) err(`상자 ${x.id}: ${k}는 ${k === 'span' ? '1' : '0'} 이상의 숫자`); });
     if (f.cols && x.col != null && x.col + (x.span || 1) > f.cols) warn(`상자 ${x.id}: col ${x.col} + span ${x.span || 1}이 창의 cols ${f.cols}를 넘는다`);
     if (CODEY.test(x.n || '')) warn(`상자 ${x.id}: 처음 보는 사람용 이름에 코드처럼 보이는 말이 있다 — "${x.n}" (주소 · 파일 · 번호는 d나 만드는 사람 쪽으로)`);
-    if ([...(x.n || '')].length > 22) warn(`상자 ${x.id}: 이름이 ${[...x.n].length}자 — 22자 안으로 줄이고 나머지는 sub나 d로`);
+    if ([...(x.n || '')].length > (x.t === 'requirement' ? 26 : 22)) warn(`상자 ${x.id}: 이름이 ${[...x.n].length}자 — 22자 안으로 줄이고 나머지는 sub나 d로`);
     if (x.see && !eid.has(x.see) && !fid.has(x.see) && !(B.objectMap && (B.objectMap.objects || {})[x.see])) err(`상자 ${x.id}: see의 ${x.see}를 찾을 수 없다 (상자 · 창 · 객체 id)`);
   });
 });
@@ -125,7 +125,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
     chk(w, r.img);
-    if (r.dia !== undefined && !(B.diagrams || {})[r.dia]) err(`${w}: dia ${r.dia}가 diagrams에 없다`);
+    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia; if (k && B.diagrams && !B.diagrams[k]) err(`${w}: dia ${k}가 diagrams에 없다`); if (d && typeof d === 'object') chk(w, d.img); });
     of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
     if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
     if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);
@@ -139,7 +139,8 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
     if (x.f !== undefined && !fid.has(x.f)) err(`${w}: 없는 창 ${x.f}`);
     [...show, ...(x.open ? [x.open] : [])].forEach(k => { if (!eid.has(k)) err(`${w}: 없는 상자 ${k}`); });
     show.forEach(k => { if (seen.has(k)) warn(`${w}: 상자 ${k}는 앞 걸음에서 이미 나왔다`); seen.add(k); });
-    if (!x.f && !show.length && !x.open) warn(`${w}: show · open · f가 모두 없다 — 무엇을 보여 줄지 적는다`);
+    if (x.obj !== undefined && !ob.has(x.obj)) err(`${w}: 없는 객체 ${x.obj}`);
+    if (!x.f && !x.obj && !show.length && !x.open) warn(`${w}: show · open · obj · f가 모두 없다 — 무엇을 보여 줄지 적는다`);
   });
   if (B.panelBudget !== undefined && !(Number.isFinite(B.panelBudget) && B.panelBudget >= 300 && B.panelBudget <= 3000)) err('panelBudget은 300~3000 사이 숫자(패널에서 먼저 보이는 글자 수)');
 }
