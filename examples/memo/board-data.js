@@ -184,7 +184,15 @@ window.BOARD = {
       ac_api: {name: 'API 서버', kind: '서버', one: '저장 · 찾기 요청을 받는다', what: '작은 웹 서버.', why: '데이터베이스를 화면에 직접 열지 않으려고.',
         how: ['로그인을 확인한다', '글 길이를 본다(1만 자까지)', '데이터베이스에 쓴다'],
         api: ['POST /api/notes — 메모 하나 저장', 'GET /api/notes?q= — 낱말로 찾기'], fails: ['로그인이 없으면 401', '글이 너무 길면 413'],
-        rules: ['다른 사람의 메모는 404로 숨긴다'], files: ['server/api.js'], },
+        rules: ['다른 사람의 메모는 404로 숨긴다'], files: ['server/api.js'],
+        // 객체 안: 누르면 안쪽 부품이 나오고, 부품을 누르면 한 단계 더 들어간다
+        parts: [
+          {id: 'who', n: '누구인지 보기', d: '로그인한 사람인지 확인한다', does: ['확인하기(로그인 표시): 사람 번호'], file: 'server/api.js'},
+          {id: 'save', n: '메모 받기', d: '글 길이를 보고 저장한다', has: ['길이 한도: 1만 자'], does: ['저장하기(사람 번호, 글): 저장한 메모'], file: 'server/api.js'},
+          {id: 'find', n: '메모 찾기', d: '낱말이 든 메모를 골라 준다', has: ['한 번에 주는 수: 최대 50개'], does: ['찾기(사람 번호, 낱말): 메모 목록'], file: 'server/api.js'}
+        ],
+        ports: [{id: 'web', n: '웹 화면', to: 'ac_web'}, {id: 'db', n: '데이터베이스', to: 'node_db'}],
+        links: [['@web', 'who', '요청'], ['who', 'save', '사람 번호'], ['who', 'find', '사람 번호'], ['save', '@db', '새 메모'], ['@db', 'find', '맞는 메모'], ['find', '@web', '메모 목록']]},
       node_db: {name: '데이터베이스', kind: '저장소', one: '메모를 오래 둔다', what: '표 하나(notes).', why: '서버를 껐다 켜도 남아야 한다.',
         holds: ['notes — id · owner · text · at'], files: ['server/schema.sql']}
     },

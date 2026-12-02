@@ -34,7 +34,7 @@ pub fn run(bd: &Board) -> (Vec<String>, Vec<String>) {
             }
         }
         let see = e.get("see").s();
-        if !see.is_empty() && !eid.contains(see) && !fid.contains(see) && !objs.contains(see) {
+        if !see.is_empty() && !eid.contains(see) && !fid.contains(see) && !objs.contains(see) && !bd.data().iter().any(|d| d.get("id").s() == see) {
             errs.push(format!("상자 {}: see의 {}를 찾을 수 없다", id, see));
         }
     }
