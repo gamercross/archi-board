@@ -432,7 +432,7 @@
 
       presenterWin = window.open('', 'html-ppt-presenter', 'width=1280,height=820,menubar=no,toolbar=no');
       if (!presenterWin) {
-        alert('请允许弹出窗口以使用演讲者视图');
+        alert('발표자 창을 열려면 브라우저에서 팝업을 허용해 주세요');
         return;
       }
       presenterWin.document.open();
@@ -453,7 +453,7 @@
 
       // Build the document as a single template string for clarity
       return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="ko">
 <head>
 <meta charset="utf-8">
 <title>Presenter View</title>
@@ -655,7 +655,7 @@
   <div class="pcard pcard-notes" id="card-notes" style="--dot-color:#f0883e">
     <div class="pcard-head" data-drag>
       <span class="pcard-dot"></span>
-      <span class="pcard-title">SPEAKER SCRIPT · 逐字稿</span>
+      <span class="pcard-title">대본</span>
     </div>
     <div class="pcard-body" id="notes-body"></div>
     <div class="pcard-resize" data-resize></div>
@@ -683,11 +683,11 @@
 </div>
 
 <div class="hint-bar">
-  <span><kbd>← →</kbd> 翻页</span>
-  <span><kbd>R</kbd> 重置计时</span>
-  <span><kbd>Esc</kbd> 关闭</span>
-  <span style="color:#6e7681">拖动卡片头部移动 · 拖动右下角调整大小</span>
-  <button class="reset-layout" id="reset-layout">重置布局</button>
+  <span><kbd>← →</kbd> 넘기기</span>
+  <span><kbd>R</kbd> 시간 다시 재기</span>
+  <span><kbd>Esc</kbd> 닫기</span>
+  <span style="color:#6e7681">머리를 끌어 옮기고, 오른쪽 아래를 끌어 크기를 바꿔요</span>
+  <button class="reset-layout" id="reset-layout">자리 처음으로</button>
 </div>
 
 <script>
@@ -933,7 +933,7 @@
 
     /* Notes */
     var note = slideMeta[n].notes;
-    notesBody.innerHTML = note || '<span class="empty">（这一页还没有逐字稿）</span>';
+    notesBody.innerHTML = note || '<span class="empty">이 장에는 대본이 없어요</span>';
 
     /* Timer count */
     timerCount.textContent = (n + 1) + ' / ' + total;
@@ -975,7 +975,7 @@
   document.getElementById('btn-next').addEventListener('click', function(){ go(idx + 1); });
   document.getElementById('btn-reset').addEventListener('click', resetTimer);
   document.getElementById('reset-layout').addEventListener('click', function(){
-    if (confirm('恢复默认卡片布局？')) {
+    if (confirm('창 자리를 처음으로 되돌릴까요?')) {
       try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
       applyLayout(defaultLayout());
     }
@@ -1008,7 +1008,7 @@
     if (idx + 1 < total) iframeNxt.src = deckUrl + '?preview=' + (idx + 2);
     /* Initialize notes/timer/count without touching iframes */
     var m = slideMeta[idx] || {};
-    notesBody.innerHTML = m.notes || '<span class="empty">（这一页还没有逐字稿）</span>';
+    notesBody.innerHTML = m.notes || '<span class="empty">이 장에는 대본이 없어요</span>';
     curMeta.textContent = (idx + 1) + '/' + total;
     nxtMeta.textContent = (idx + 2) + '/' + total;
     timerCount.textContent = (idx + 1) + ' / ' + total;
