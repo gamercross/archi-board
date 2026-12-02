@@ -90,7 +90,7 @@ window.BOARD = {
       cols: 2,
       insights: ['ins_ux_gap', 'ins_flow', 'ins_status'],
       sub: '기준을 먼저 쓰고 → 값을 매기고 → 칸마다 근거를 달아 → 열지도 · 막대 · 흐름도로 그린다',
-      desc: '코드가 숫자를 주지 않는 값(완성도 · 구현 상태 · 요청 흐름)을 AI나 사람이 판단해 적으면, 보드가 열지도 · 막대 · 흐름도로 그린다. 값마다 기준과 근거가 함께 붙고, 아래 "값을 만든 순서"가 기준 · 값 · 근거가 갖춰졌는지 데이터에서 읽어 보여 준다.',
+      desc: '세 그림의 숫자는 보드를 열 때마다 상자 · 선 · 순서도에서 센다. 걱정되는 정도처럼 셀 수 없는 값은 사람이나 AI가 기준과 근거를 함께 적는다.',
       why: '숫자만 보여 주면 믿어도 되는지 알 수 없다. 기준과 근거를 같은 자리에 두어 누구나 다시 확인할 수 있게 한다.'
     },
 
@@ -1720,65 +1720,45 @@ window.BOARD = {
       id: 'ins_ux_gap',
       f: 'arch_4tier',
       type: 'heatmap',
-      t: '부품별 연결 · 순서도 참여',
-      d: '부품이 몇 개 선에 이어지고 순서도 몇 칸에 나오는지 센 값.',
+      t: '많이 이어진 부품',
+      d: '부품에 이어진 선과, 순서도에 나온 칸을 센 수.',
       rows: ['ac_shell', 'ac_canvas', 'ac_panel', 'ac_skill', 'ac_check', 'ac_bundle', 'ac_engine', 'node_cdn'],
-      cols: ['연결 수', '순서도 칸'],
-      values: [[3, 7], [2, 2], [3, 0], [2, 1], [2, 6], [2, 6], [6, 6], [2, 7]],
-      scale: {min: 0, max: 7, labels: ['없음', '많음'], high: 'good'},
+      cols: ['이어진 선', '순서도 칸'],
+      count: ['links', 'steps'],
       rubric: [
-        '연결 수 — relations에서 그 부품에 닿는 선',
-        '순서도 칸 — 순서도 줄에 그 부품이 나오는 칸'
+        '이어진 선 — 그 부품에 닿는 선의 수',
+        '순서도 칸 — 그 부품이 보내거나 받는 칸의 수'
       ],
       notes: [
-        ['ac_engine', '연결 수', '선 6개 — 가장 많이 이어진다'],
-        ['ac_panel', '순서도 칸', '순서도 줄에 따로 없다 (0)']
+        ['ac_engine', '이어진 선', '가장 많이 이어진다 — 고치면 모든 보드가 바뀐다']
       ],
       basis: [
-        'relations — 부품에 닿는 선을 센 것',
-        'usecases steps — 줄(lanes)이 그 부품인 칸을 센 것'
+        '보드를 열 때마다 선(relations)과 순서도(usecases)에서 센다'
       ]
     },
     {
       id: 'ins_status',
       f: 'roadmap',
       type: 'bar',
-      t: '보드 구성요소 구현 상태',
+      t: '어디까지 만들었나',
       unit: '개',
-      d: '상태를 적은 상자 42개 중 있음 아닌 것이 하나도 없다.',
-      items: [
-        ['done', 42], ['part', 0], ['todo', 0], ['cand', 0], ['gone', 0]
-      ],
+      d: '상태를 적은 상자를 센 수.',
+      count: 'state',
       basis: [
-        'elements의 s 값을 센 것 — 42개 모두 done'
+        '보드를 열 때마다 상자의 상태(s)에서 센다'
       ]
     },
     {
       id: 'ins_flow',
       f: 'objects',
       type: 'sankey',
-      t: '4계층 간 요청 흐름량',
-      unit: '칸',
-      d: '4가지 유즈케이스의 요청 화살표(응답 제외) 수.',
-      links: [
-        ['ba_builder', 'ba_agent', 3],
-        ['ba_builder', 'node_cdn', 1],
-        ['ba_viewer', 'ac_shell', 3],
-        ['ba_agent', 'ac_skill', 1],
-        ['ba_agent', 'ac_check', 1],
-        ['ba_agent', 'ac_bundle', 2],
-        ['ba_agent', 'ac_engine', 1],
-        ['ac_shell', 'node_cdn', 1],
-        ['ac_shell', 'ac_canvas', 2],
-        ['ac_bundle', 'ac_check', 1],
-        ['node_cdn', 'ac_check', 1],
-        ['node_cdn', 'ac_bundle', 1],
-        ['ac_check', 'd_bdata', 2],
-        ['ac_engine', 'd_bdata', 2]
-      ],
+      t: '누가 누구에게 일을 넘기나',
+      unit: '번',
+      d: '순서도의 요청을 센 수. 답과 거슬러 가는 요청은 뺐다.',
+      count: 'calls',
       basis: [
-        'usecases 4개의 steps 중 응답(r)이 아닌 칸을 센 것',
-        '한 방향(비순환): 유저층 → UI · 기능 → 인프라 → 데이터'
+        '보드를 열 때마다 순서도(usecases)에서 답이 아닌 칸을 센다',
+        '객체 지도의 위에서 아래, 왼쪽에서 오른쪽으로 가는 것만'
       ]
     }
   ],
