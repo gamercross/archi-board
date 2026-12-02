@@ -4,7 +4,7 @@
 //
 // 어긋나지 않게 한곳에만 적는다:
 //   클래스  — cls_model 한 곳에 모두 적고, 그림마다 from · pick으로 골라 쓴다(전체 한 장은 개념 수준, 기능별은 타입까지).
-//   시퀀스  — 순서도(usecases)에서 저절로(of). 순서도에 없는 것만 손으로 적는다(seq_plan).
+//   시퀀스  — 순서도(usecases)에서 저절로(of).
 //   액티비티 — 같은 순서도 · 시퀀스에서 저절로(of). loop · alt 칸이 선택 마디와 되돌아가는 흐름이 된다.
 (function (B) {
   B.diagrams = Object.assign(B.diagrams || {}, {
@@ -100,28 +100,8 @@
       wide: {detail: 'concept', max: 2, note: ''},
       note: '기울인 이름은 추상 클래스: 두 문서는 같은 틀에서 나온다. 보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다'
     },
-    // 순서도에 없는 차례라 손으로 적는다 — 스킬 절차서의 "계획서 뽑기" (SKILL.md · scripts/plan.mjs). 이름을 안 적은 줄은 보드의 세로 줄(lanes) 이름을 쓴다
-    seq_plan: {
-      type: 'sequence', t: '분석서를 뽑는다 — 점검하고, 찍고, 뽑는다',
-      lifelines: [
-        {id: 'builder', k: 'actor', l: 'bus'},
-        {id: 'agent', k: 'actor', l: 'bus'},
-        {id: 'checker', l: 'app'},
-        {id: 'shots', n: '창 사진 찍기', l: 'app'},
-        {id: 'plan', n: '계획서 뽑기', l: 'app'}
-      ],
-      msgs: [
-        ['builder', 'agent', '보드로 계획서 만들어 줘'],
-        ['agent', 'checker', '먼저 점검한다'],
-        ['checker', 'agent', '잘못이 0개라고 알린다', {r: true}],
-        ['agent', 'shots', '창마다 사진을 찍는다'],
-        ['agent', 'plan', '두 문서를 뽑는다'],
-        ['plan', 'plan', '보드를 읽어 항목 차례로 쓴다'],
-        ['plan', 'agent', '계획서 · 분석서와 [아직] 줄', {r: true}],
-        ['agent', 'builder', '[아직] 줄을 그대로 알린다', {r: true}]
-      ],
-      frames: [{k: 'opt', from: 3, to: 3, guard: '사진 찍는 도구가 있으면'}]
-    },
+    // 순서도(uc_plan)에서 저절로 — 스킬 절차서의 "계획서 뽑기" 차례
+    seq_plan: {type: 'sequence', of: 'uc_plan'},
     act_plan: {type: 'activity', of: 'seq_plan'},
 
     // ───────── 종류마다 한 장 ─────────

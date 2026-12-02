@@ -104,7 +104,7 @@ for (const [id, spec] of Object.entries(SPECS)) {
 /* ───────── 보드에서 저절로 — 원천과 어긋나지 않는다 ───────── */
 {
   const R = id => A.resolve(B.diagrams[id], B), msg = m => (Array.isArray(m) ? { a: m[0], b: m[1], t: m[2] } : m);
-  for (const [seq, act, uc] of [['seq_create', 'act_create', 'uc_create'], ['seq_follow', 'act_follow', 'uc_first'], ['seq_impact', 'act_impact', 'uc_eval']]) {
+  for (const [seq, act, uc] of [['seq_create', 'act_create', 'uc_create'], ['seq_follow', 'act_follow', 'uc_first'], ['seq_impact', 'act_impact', 'uc_eval'], ['seq_plan', 'act_plan', 'uc_plan']]) {
     const u = B.usecases.find(x => x.id === uc), s = R(seq), a = R(act);
     if (s.msgs.length !== u.steps.length) bad(seq, `메시지 ${s.msgs.length}개가 순서도 ${uc}의 칸 ${u.steps.length}개와 다르다`);
     s.msgs.map(msg).forEach((m, i) => { if (m.a !== u.steps[i][0] || m.b !== u.steps[i][1] || m.t !== u.steps[i][2]) bad(seq, `메시지 ${i + 1}이 순서도의 칸과 다르다`); });
