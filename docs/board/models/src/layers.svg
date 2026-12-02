@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 680" width="1680" height="680"><title>층으로 나눈 그림</title><style>text{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo',sans-serif;fill:#1A2766}.mu,.mu text{fill:#46527F}.gm,.gm text{font-family:'GmarketSansBold','Gmarket Sans Bold','Noto Sans KR',sans-serif}</style><rect width="1680" height="680" fill="#EEF2F8"/><g transform="translate(30.0,50.7) scale(0.9643)">
+      <defs><marker id="lyDep" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="28" markerHeight="28" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#46527F" stroke-width="2"/></marker></defs>
+      <rect x="0" y="0" width="980" height="150" fill="#E2E8F2"/>
+      <rect x="0" y="225" width="980" height="150" fill="#5BB8E8"/>
+      <rect x="0" y="450" width="980" height="150" fill="#DCF0E7"/>
+      <g font-size="44" font-weight="800">
+        <text x="40" y="91">화면 틀</text><text x="40" y="316">공용 엔진</text><text x="40" y="541">보드 내용</text>
+      </g>
+      <g font-size="32" font-weight="700">
+        <text x="380" y="87">브라우저로 여는 빈 틀</text><text x="380" y="312">내용을 읽어 그림을 그린다</text><text x="380" y="537">내 프로젝트의 상자와 선</text>
+      </g>
+      <g stroke="#46527F" stroke-width="5" stroke-dasharray="10 8" fill="none">
+        <line x1="120" y1="158" x2="120" y2="217" marker-end="url(#lyDep)"/><line x1="120" y1="383" x2="120" y2="442" marker-end="url(#lyDep)"/>
+      </g>
+      <g font-size="30" font-weight="700"><text x="148" y="198">부른다</text><text x="148" y="423">읽는다</text></g>
+      <g font-size="50" font-weight="700" class="gm">
+        <text x="1050" y="92">그대로 둔다</text><text x="1050" y="284">한 곳만 고치면</text><text x="1050" y="350">모든 보드가 좋아진다</text><text x="1050" y="542">보드마다 다르다</text>
+      </g>
+    </g></svg>

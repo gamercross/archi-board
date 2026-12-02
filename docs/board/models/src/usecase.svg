@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 680" width="1680" height="680"><title>유스케이스 다이어그램</title><style>text{font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo',sans-serif;fill:#1A2766}.mu,.mu text{fill:#46527F}.gm,.gm text{font-family:'GmarketSansBold','Gmarket Sans Bold','Noto Sans KR',sans-serif}</style><rect width="1680" height="680" fill="#EEF2F8"/><g transform="translate(30.0,41.1) scale(0.9643)">
+      <defs>
+        <marker id="ucOpen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="28" markerHeight="28" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#46527F" stroke-width="2"/></marker>
+      </defs>
+      <!-- 시스템 경계 -->
+      <rect x="360" y="0" width="980" height="620" fill="#E2E8F2"/>
+      <text x="1308" y="58" font-size="34" font-weight="800" text-anchor="end">archi-board</text>
+      <!-- 연관 -->
+      <g stroke="#46527F" stroke-width="5">
+        <line x1="212" y1="92" x2="406" y2="92"/>
+        <line x1="212" y1="294" x2="406" y2="294"/>
+        <line x1="212" y1="496" x2="406" y2="496"/>
+        <line x1="1306" y1="294" x2="1468" y2="294"/>
+      </g>
+      <line x1="1094" y1="352" x2="1094" y2="436" stroke="#46527F" stroke-width="4" stroke-dasharray="12 9" marker-end="url(#ucOpen)"/>
+      <ellipse cx="616" cy="92" rx="210" ry="58" fill="#BBDCF3"/>
+      <ellipse cx="616" cy="294" rx="210" ry="58" fill="#E6E1F6"/>
+      <ellipse cx="616" cy="496" rx="210" ry="58" fill="#DCF0E7"/>
+      <ellipse cx="1094" cy="294" rx="212" ry="58" fill="#F4EAD2"/>
+      <ellipse cx="1094" cy="496" rx="140" ry="58" fill="#F8F2E4"/>
+      <g font-size="31" font-weight="800" text-anchor="middle">
+        <text x="616" y="103">무엇인지 알아본다</text>
+        <text x="616" y="305">요구와 근거를 맞춰 본다</text>
+        <text x="616" y="507">길을 따라가며 익힌다</text>
+        <text x="1094" y="305">말 한마디로 만들고 고친다</text>
+        <text x="1094" y="507">점검한다</text>
+      </g>
+      <text x="1120" y="390" font-size="29" font-weight="800">«include»</text>
+      <text x="1120" y="424" font-size="27" font-weight="500" class="mu">반드시 포함</text>
+      <!-- 액터 넷 -->
+      <g stroke="#1A2766" stroke-width="6" stroke-linecap="round" fill="none">
+        <g><circle cx="150" cy="30" r="20" fill="#EEF2F8"/><path d="M150,50 V106 M112,72 H188 M150,106 L120,146 M150,106 L180,146"/></g>
+        <g transform="translate(0,202)"><circle cx="150" cy="30" r="20" fill="#EEF2F8"/><path d="M150,50 V106 M112,72 H188 M150,106 L120,146 M150,106 L180,146"/></g>
+        <g transform="translate(0,404)"><circle cx="150" cy="30" r="20" fill="#EEF2F8"/><path d="M150,50 V106 M112,72 H188 M150,106 L120,146 M150,106 L180,146"/></g>
+        <g transform="translate(1380,202)"><circle cx="150" cy="30" r="20" fill="#EEF2F8"/><path d="M150,50 V106 M112,72 H188 M150,106 L120,146 M150,106 L180,146"/></g>
+      </g>
+      <g font-size="31" font-weight="800" text-anchor="middle">
+        <text x="150" y="186">처음 보는 사람</text>
+        <text x="150" y="388">평가자</text>
+        <text x="150" y="590">새 팀원</text>
+        <text x="1530" y="388">만드는 사람</text>
+      </g>
+    </g></svg>

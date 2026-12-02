@@ -118,6 +118,19 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   arr(B.usecases).forEach(u => arr(u.story && u.story.scenes).forEach((sc, k) => chk(`유즈케이스 ${u.id}의 장면 ${k + 1}`, sc.img)));
   arr(B.insights).forEach(x => chk(`판단 ${x.id}`, x.img));
   Object.entries((B.objectMap && B.objectMap.objects) || {}).forEach(([id, o]) => chk(`객체 ${id}`, o.img));
+  // 보고서(rep) — 없는 그림 · 없는 id를 가리키면 빈 칸이 된다
+  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check'], NC = {state: 4, class: 4};
+  const dm = new Set(arr(B.dataMap && B.dataMap.data).map(x => x.id)), ob = new Set(Object.keys((B.objectMap && B.objectMap.objects) || {}));
+  els.filter(x => x.rep).forEach(x => {
+    const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
+    chk(w, r.img);
+    if (r.dia !== undefined && !(B.diagrams || {})[r.dia]) err(`${w}: dia ${r.dia}가 diagrams에 없다`);
+    of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
+    if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
+    if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);
+    const n = arr(r.cols).length || NC[r.table] || 2;
+    arr(r.rows).forEach((l, i) => { if (!Array.isArray(l) || l.length !== n) err(`${w}: 표 ${i + 1}번째 줄은 칸이 ${n}개여야 한다`); });
+  });
   if (B.panelBudget !== undefined && !(Number.isFinite(B.panelBudget) && B.panelBudget >= 300 && B.panelBudget <= 3000)) err('panelBudget은 300~3000 사이 숫자(패널에서 먼저 보이는 글자 수)');
 }
 // 상자 이름 · 설명도 짧게 — 이름은 카드와 상자에서 잘리고, 설명은 패널을 길게 만든다
