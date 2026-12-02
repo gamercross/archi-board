@@ -124,7 +124,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
     chk(w, r.img);
-    if (r.dia !== undefined && !(B.diagrams || {})[r.dia]) err(`${w}: dia ${r.dia}가 diagrams에 없다`);
+    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia; if (k && B.diagrams && !B.diagrams[k]) err(`${w}: dia ${k}가 diagrams에 없다`); if (d && typeof d === 'object') chk(w, d.img); });
     of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
     if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
     if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);
@@ -266,5 +266,19 @@ if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
+// 상자를 누르면 나오는 칸이 비었나 — 서로 다른 것 하나에 설명 한 벌. 세기만 하고 막지 않는다
+{
+  const at = Object.fromEntries(els.map(x => [x.id, x])), has = (x, f) => !!x && f(x);
+  const text = x => !!(x.d || (x.rep && [].concat(x.rep.p || []).join(''))), show = x => !!(x.rep && ['img', 'dia', 'of', 'table', 'rows'].some(k => [].concat(x.rep[k] || []).length));
+  const things = new Map();   // 따로 적은 설명이 없으면 see가 가리키는 것과 같은 것으로 본다
+  els.forEach(x => { const to = !x.rep && (at[x.see] || objs[x.see]) ? x.see : x.id; things.set(to, [...(things.get(to) || []), x]); });
+  let noText = 0, noShow = 0;
+  things.forEach((xs, k) => {
+    const o = objs[k];
+    if (!has(at[k], text) && !has(o, y => y.one) && !xs.some(text)) noText++;
+    if (!has(at[k], show) && !has(o, y => arr(y.parts).length || y.table)) noShow++;
+  });
+  console.log(`상자를 누르면 나오는 설명 — 서로 다른 것 ${things.size}개 · 설명이 빈 것 ${noText}개 · 표나 그림이 없는 것 ${noShow}개${noText + noShow ? ' (경고: 상자의 rep에 글 · 표 · 원본을 적는다)' : ''}`);
+}
 console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length} — 잘못 ${errs.length} · 경고 ${warns.length}`);
 process.exit(errs.length ? 1 : 0);
