@@ -968,7 +968,7 @@ function vAround(A, Bx, obs, used) {
   const f = FR[A.f], hostA = A.vin && A.vin !== Bx.vin ? byId[A.vin] : A, hostB = Bx.vin && A.vin !== Bx.vin ? byId[Bx.vin] : Bx;
   const side = (o, host) => [[o.y, host.y, -1], [o.y + o.h, host.y + host.h, 1]].flatMap(([y0, h0, s]) => [0, -10, 10].map(k => ({y0, y: h0 + s * (VW.gy / 2 + k)})));
   const xs = o => [...new Set([.5, .25, .75].map(k => o.x + o.w * k).concat(o.x + 18, o.x + o.w - 18))];
-  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - VW.gx / 2, o.x + o.w + VW.gx / 2]).map(Math.round))].filter(x => x > f.x + PAD + VW.lab - 22 && x < f.x + f.w - 8);
+  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - VW.gx / 2, o.x + o.w + VW.gx / 2]).flatMap(x => [x, x - 9, x + 9]).map(Math.round))].filter(x => x > f.x + PAD + VW.lab - 22 && x < f.x + f.w - 8);
   let best = null, bs = Infinity;
   const tryP = raw => {
     const p = raw.filter((q, i) => !i || Math.abs(q[0] - raw[i - 1][0]) + Math.abs(q[1] - raw[i - 1][1]) > .5).filter((q, i, a) => !i || i === a.length - 1 || !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])));
@@ -988,7 +988,7 @@ function vAround(A, Bx, obs, used) {
   };
   side(A, hostA).forEach(a => side(Bx, hostB).forEach(b => xs(A).forEach(xa => xs(Bx).forEach(xb => {
     if (Math.abs(a.y - b.y) < 24) tryP([[xa, a.y0], [xa, a.y], [xb, a.y], [xb, b.y0]]);
-    else lanes.concat(xa, xb).forEach(x => tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
+    else lanes.concat(xa, xb).forEach(x => Math.abs(xa - x) + Math.abs(x - xb) + Math.abs(a.y0 - a.y) + Math.abs(a.y - b.y) + Math.abs(b.y - b.y0) + 90 < bs && tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
   }))));
   return best && best.map(([x, y], i, p) => !i ? `M${+x.toFixed(1)} ${+y.toFixed(1)}` : x === p[i - 1][0] ? `V${+y.toFixed(1)}` : `H${+x.toFixed(1)}`).join('');
 }
