@@ -513,7 +513,7 @@ window.BOARD = {
       src: {t: '보드는 앞면과 뒷면이 있다. 위 띠의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'nf2', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'NFR-2', s: 'part', row: 1, col: 1,
      no: 'NFR-2', kind: 'nonfunc', accept: '5초 뒤에 무엇이고 누구를 돕는지, 어떤 차례로 쓰는지를 자기 말로 답한다.', verify: 'demonstration',
-     rep: {dia: 'req_nfr2', k: '요구분석 · 비기능적 요구', img: 'requirement', cap: '요구 둘: 왼쪽은 무엇을 하나, 오른쪽은 어떤 특성인가',
+     rep: {dia: 'req_nfr2', k: '요구분석 · 비기능적 요구', img: 'requirement', cap: '요구 다이어그램: NFR-2와 여기서 나온 유스케이스',
       p: ['처음 연 사람이 이것이 무엇이고 누구를 돕는지 바로 알아봐야 합니다. 제일 어려웠던 요구입니다. 확인하는 방법은 정했고, 사람에게 해 본 기록은 아직 없습니다.', '쉬워야 한다고만 쓰면 다 됐는지 확인할 수 없습니다. 그래서 5초 뒤에 물어볼 질문까지 정했습니다.'],
       rows: [
        ['불편했던 것', '처음 보는 사람이 못 알아봤다'],
