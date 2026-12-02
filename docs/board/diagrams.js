@@ -151,6 +151,208 @@
       ],
       note: 'H(히스토리)는 닫으면 보던 쪽으로 돌아간다는 표시',
       wide: {note: ''}
+    },
+
+    // ───────── 발표 칸에 들어가는 그림 — 설계 지도의 그 칸에 적힌 글 · 표와 같은 말로 ─────────
+    // 요구 여섯: 요구 상자의 칸(번호 · 글 · 종류 · 인수 기준 · 확인 방법)과 그 요구에서 나온 기능에서 저절로
+    req_fr1: {type: 'requirement', of: 'fr1'},
+    req_nfr1: {type: 'requirement', of: 'nf1'},
+    req_fr2: {type: 'requirement', of: 'fr2'},
+    req_nfr2: {type: 'requirement', of: 'nf2'},
+    req_fr3: {type: 'requirement', of: 'fr3'},
+    req_fr4: {type: 'requirement', of: 'fr4'},
+
+    // 구조 넷 — 컴포넌트 다이어그램. 작은 글은 그 칸 표의 파일 · 이름
+    // 층 셋: 틀이 엔진을 부르고, 엔진이 내용을 읽는다
+    cmp_create: {
+      type: 'component', t: '보드를 만든다 — 틀 · 엔진 · 내용',
+      nodes: [
+        {id: 'frame', n: '화면 틀', l: 'pla', sub: ['index.html', '그대로 둔다'], row: 0, col: 0},
+        {id: 'engine', n: '그림을 그려 주는 엔진', l: 'app', sub: ['engine/v1/', '한 곳만 고치면 모든 보드가 좋아진다'], row: 1, col: 0},
+        {id: 'data', n: '보드 내용', l: 'tec', sub: ['board-data.js', '보드마다 다르다'], row: 2, col: 0}
+      ],
+      edges: [['frame', 'engine', 'dep', '부른다'], ['engine', 'data', 'dep', '읽는다']],
+      wide: {at: {frame: [0, 0], engine: [0, 1], data: [0, 2]}}
+    },
+    // 맡는 곳 셋: 전환 띠와 따라가기가 모두 카메라에 비출 창을 넘긴다
+    cmp_follow: {
+      type: 'component', t: '따라가며 이해한다 — 전환 띠 · 따라가기 · 카메라',
+      nodes: [
+        {id: 'mode', n: '전환 띠', sub: 'setMode', row: 0, col: 0},
+        {id: 'tour', n: '따라가기', sub: 'showStep', row: 1, col: 0},
+        {id: 'win', k: 'iface', n: '비출 창', row: 0, col: 1},
+        {id: 'cam', n: '카메라', sub: 'fly · camFor', row: 0, col: 2}
+      ],
+      groups: [{id: 'engine', n: '그림을 그려 주는 엔진', ids: ['mode', 'tour', 'win', 'cam']}],
+      edges: [['cam', 'win', 'provide'], ['mode', 'win', 'require'], ['tour', 'win', 'require']],
+      note: '공은 내놓는 일, 반원은 쓰는 일: 전환 띠와 따라가기가 비출 창을 넘기면 카메라가 그 창으로 옮겨 간다',
+      wide: {note: ''}
+    },
+    // 맡는 곳 셋: 모으는 규칙은 하나, 보드와 터미널이 같은 규칙을 쓴다
+    cmp_impact: {
+      type: 'component', t: '다시 볼 곳을 찾는다 — 모으기 · 비추기 · 터미널 도구',
+      nodes: [
+        {id: 'show', n: '비추기', sub: 'openImpact', row: 0, col: 0},
+        {id: 'list', k: 'iface', n: '다시 볼 곳', row: 0, col: 1},
+        {id: 'collect', n: '모으기', sub: 'impactOf', row: 0, col: 2},
+        {id: 'cli', n: '터미널 도구', l: 'tec', sub: 'ab impact', row: 0, col: 3}
+      ],
+      groups: [{id: 'engine', n: '그림을 그려 주는 엔진', ids: ['show', 'list', 'collect']}],
+      edges: [['collect', 'list', 'provide'], ['show', 'list', 'require'], ['cli', 'collect', 'dep', '같은 규칙']],
+      note: '모으는 규칙은 하나다. 보드(비추기)와 터미널 도구가 같은 규칙으로 답한다',
+      wide: {note: ''}
+    },
+    // 도구 셋: 사진은 먼저 따로 찍어 두고, 문서 쓰기는 있는 사진만 넣는다. 점검이 먼저다
+    cmp_plan: {
+      type: 'component', t: '분석서를 뽑는다 — 점검 · 사진 찍기 · 문서 쓰기',
+      nodes: [
+        {id: 'check', n: '점검', sub: 'check.mjs', row: 0, col: 0},
+        {id: 'write', n: '문서 쓰기', sub: 'plan.mjs', row: 0, col: 1},
+        {id: 'pic', k: 'iface', n: '창 사진', row: 0, col: 2},
+        {id: 'shot', n: '사진 찍기', sub: 'shots.mjs', row: 0, col: 3}
+      ],
+      edges: [['shot', 'pic', 'provide'], ['write', 'pic', 'require'], ['write', 'check', 'dep', '먼저 점검']],
+      note: '셋 다 보드 내용 파일만 읽는다. 엔진은 건드리지 않는다',
+      wide: {note: ''}
+    },
+
+    // 데이터 넷
+    // ER: 상자와 상자의 M:N을 선 테이블로 풀어 1:M 둘로
+    er_create: {
+      type: 'er', t: '보드를 만든다 — 선 테이블',
+      nodes: [
+        {id: 'from', n: '상자', attrs: ['PK id'], row: 0, col: 0},
+        {id: 'send', k: 'rel', n: '보낸다', row: 0, col: 1},
+        {id: 'line', n: '선', l: 'imp', attrs: ['FK 보내는 상자 id', 'FK 받는 상자 id', '관계'], row: 0, col: 2},
+        {id: 'recv', k: 'rel', n: '받는다', row: 1, col: 2},
+        {id: 'to', n: '상자', attrs: ['PK id'], row: 1, col: 0}
+      ],
+      edges: [['from', 'send', 'rel', '', {a: '1'}], ['send', 'line', 'rel', '', {b: 'M'}], ['line', 'recv', 'rel', '', {a: 'M'}], ['recv', 'to', 'rel', '', {b: '1'}]],
+      note: '상자와 상자의 다대다(M:N)를 선 테이블 하나로 풀어 일대다(1:M) 둘로 만들었다. FK는 외부 키, PK는 기본 키',
+      wide: {note: '', at: {from: [0, 0], send: [0, 1], line: [0, 2], recv: [0, 3], to: [0, 4]}}
+    },
+    // 객체: 마지막에 본 쪽 하나만 이 브라우저에 남긴다
+    obj_follow: {
+      type: 'object', t: '따라가며 이해한다 — 마지막에 본 쪽',
+      nodes: [
+        {id: 'btn', n: '전환 단추 : 위쪽 띠', l: 'app', row: 0, col: 0},
+        {id: 'last', n: '마지막에 본 쪽 : 저장 칸', l: 'tec', slots: ['열쇠 = 보드 이름', '값 = 만드는 사람'], row: 0, col: 1},
+        {id: 'eng', n: '엔진 : 그림을 그려 주는 엔진', l: 'app', row: 1, col: 0},
+        {id: 'br', n: '브라우저 : 보는 사람의 브라우저', l: 'tec', row: 1, col: 1}
+      ],
+      edges: [['btn', 'last', 'link', '누를 때 쓴다'], ['eng', 'last', 'link', '보드를 열 때 읽는다'], ['last', 'br', 'link', '놓이는 곳']],
+      note: '열쇠는 보드 이름마다 하나, 값은 처음 보는 사람 · 만드는 사람 가운데 하나. 누가 봤는지는 남기지 않는다',
+      wide: {note: '', at: {btn: [0, 0], last: [0, 1], br: [0, 2], eng: [1, 0]}}
+    },
+    // 객체: 이미 있는 선 한 줄을 거꾸로 따라간다
+    obj_impact: {
+      type: 'object', t: '다시 볼 곳을 찾는다 — 선 한 줄',
+      nodes: [
+        {id: 'fn', n: '다시 볼 곳을 찾는다 : 상자', row: 0, col: 0},
+        {id: 'line', n: '선 한 줄 : 선', l: 'imp', slots: ['보내는 상자 = 다시 볼 곳을 찾는다', '받는 상자 = 요구가 바뀌면 다시 볼 곳을 알려 준다', '관계 = 실현한다'], row: 1, col: 0},
+        {id: 'rq', n: '요구가 바뀌면 다시 볼 곳을 알려 준다 : 요구', l: 'mot', row: 2, col: 0}
+      ],
+      edges: [['line', 'fn', 'link', '보내는 상자'], ['line', 'rq', 'link', '받는 상자']],
+      note: '바뀐 요구에서 선을 거꾸로 따라가면 그 요구를 채우는 쪽이 나온다',
+      wide: {note: '', at: {fn: [0, 0], line: [0, 1], rq: [0, 2]}}
+    },
+    // 자료 흐름도: 문서 항목마다 읽는 보드 칸이 정해져 있다
+    dfd_plan: {
+      type: 'dfd', t: '분석서를 뽑는다 — 보드 칸에서 문서 항목으로',
+      nodes: [
+        {id: 'board', k: 'store', n: '보드 내용', row: 0, col: 0},
+        {id: 'write', k: 'process', n: '문서 쓰기', row: 1, col: 0},
+        {id: 'req', k: 'store', n: '요구사항 분석서', row: 1, col: 1},
+        {id: 'plan', k: 'store', n: '프로젝트 관리 계획서', row: 2, col: 1},
+        {id: 'user', k: 'ext', n: '만드는 사람', row: 2, col: 0}
+      ],
+      edges: [
+        ['board', 'write', 'dflow', '요구 상자 · 순서도 · 객체 카드 · 데이터 · 판단 열지도'],
+        ['write', 'req', 'dflow', '6 요구사항 추적표 · 3.3 동적 분석 · 3.2 CRC 카드'],
+        ['write', 'plan', 'dflow', '6.1 산출물 정의 · 7.1 리스크 관리'],
+        ['write', 'user', 'dflow', '없는 칸은 [아직]']
+      ],
+      note: '동그라미는 처리, 위아래 줄만 있는 네모는 저장소, 네모는 바깥. 같은 보드에서는 늘 같은 글이 나온다',
+      wide: {note: '', at: {board: [0, 0], write: [0, 1], req: [0, 2], plan: [1, 2], user: [1, 1]}}
+    },
+
+    // 확인 넷 — 액티비티 다이어그램
+    // 점검에서 잘못이 0개가 되면 올리고, 자동 점검이 초록이면 병합하고, 병합하면 배포된다
+    act_deploy: {
+      type: 'activity', t: '보드를 만든다 — 점검에서 배포까지',
+      lanes: [{id: 'me', n: '만드는 사람', l: 'bus'}, {id: 'ci', n: '공개하고 점검하는 곳', l: 'tec'}],
+      nodes: [
+        {id: 's', k: 'start', lane: 'me', row: 0},
+        {id: 'm', k: 'merge', lane: 'me', row: 1},
+        {id: 'check', n: '점검한다', lane: 'me', l: 'bus', row: 2},
+        {id: 'd1', k: 'decision', lane: 'me', row: 3},
+        {id: 'fix', n: '고친다', lane: 'me', l: 'bus', row: 4},
+        {id: 'auto', n: '올리면 자동 점검이 돈다', lane: 'ci', l: 'tec', row: 4},
+        {id: 'd2', k: 'decision', lane: 'ci', row: 5},
+        {id: 'merge', n: 'main에 병합한다', lane: 'me', l: 'bus', row: 6},
+        {id: 'deploy', n: '공개 주소에 배포된다', lane: 'ci', l: 'tec', row: 7},
+        {id: 'e', k: 'end', lane: 'ci', row: 8}
+      ],
+      edges: [['s', 'm'], ['m', 'check'], ['check', 'd1'], ['d1', 'fix', 'flow', '[잘못이 있으면]'], ['fix', 'm'], ['d1', 'auto', 'flow', '[잘못이 0개면]'],
+        ['auto', 'd2'], ['d2', 'merge', 'flow', '[초록이면]'], ['d2', 'fix', 'flow', '[아니면]'], ['merge', 'deploy'], ['deploy', 'e']],
+      note: '자동 점검이 초록이어야 main에 병합된다(예외 없음). 병합한 PR은 서른 개가 넘고, 배포가 실패한 적은 없다',
+      wide: {note: ''}
+    },
+    // 아직 해 보지 않은 시험 — 정해 둔 차례만 점선으로
+    act_5sec: {
+      type: 'activity', t: '따라가며 이해한다 — 5초 시험(정해 둔 차례)', todo: true,
+      nodes: [
+        {id: 's', k: 'start', row: 0, col: 0},
+        {id: 'm', k: 'merge', row: 1, col: 0},
+        {id: 'show', n: '5초 보여 준다', row: 2, col: 0},
+        {id: 'hide', n: '화면을 가린다', row: 3, col: 0},
+        {id: 'q1', n: '묻는다: 이게 무엇이고, 누구를 돕나요?', row: 4, col: 0},
+        {id: 'q2', n: '묻는다: 쓰는 사람은 어떤 차례로 쓰나요?', row: 5, col: 0},
+        {id: 'd', k: 'decision', row: 6, col: 0},
+        {id: 'fix', n: '막힌 질문에 답하는 그림부터 고친다', row: 6, col: 1},
+        {id: 'e', k: 'end', row: 7, col: 0}
+      ],
+      edges: [['s', 'm'], ['m', 'show'], ['show', 'hide'], ['hide', 'q1'], ['q1', 'q2'], ['q2', 'd'], ['d', 'e', 'flow', '[둘 다 자기 말로 답하면 통과]'], ['d', 'fix', 'flow', '[막힌 질문이 있으면]'], ['fix', 'm']],
+      note: '점선은 아직 해 보지 않았다는 표시: 방법만 정했고, 사람에게 해 본 기록은 없다'
+    },
+    // 자동 시험: 작은 보드에서 다시 볼 곳을 규칙대로 모으는지
+    act_t_impact: {
+      type: 'activity', t: '다시 볼 곳을 찾는다 — 영향 시험',
+      nodes: [
+        {id: 's', k: 'start', row: 0, col: 0},
+        {id: 'in', k: 'object', n: '작은 보드: 상자 일곱 · 선 여섯', row: 1, col: 0},
+        {id: 'run', n: '다시 볼 곳을 모은다', row: 2, col: 0},
+        {id: 'c1', n: '이어진 상자를 두 걸음까지 따라가는지 본다', row: 3, col: 0},
+        {id: 'c2', n: '목표에서 멈추고 더 번지지 않는지 본다', row: 4, col: 0},
+        {id: 'c3', n: '객체 · 데이터 · 순서도 · 시험이 함께 나오는지 본다', row: 5, col: 0},
+        {id: 'd', k: 'decision', row: 6, col: 0},
+        {id: 'stop', n: '자동 점검이 멈춘다', l: 'imp', row: 6, col: 1},
+        {id: 'e', k: 'end', row: 7, col: 0},
+        {id: 'x', k: 'flowend', row: 7, col: 1}
+      ],
+      edges: [['s', 'in', 'oflow'], ['in', 'run', 'oflow'], ['run', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'd'], ['d', 'e', 'flow', '[맞으면]'], ['d', 'stop', 'flow', '[다르면]'], ['stop', 'x']],
+      note: '올릴 때마다 자동으로 돈다',
+      wide: {note: ''}
+    },
+    // 자동 시험: 보드 둘에서 문서를 뽑아 차례 · 빈칸 · 그림 · 견본을 본다
+    act_t_plan: {
+      type: 'activity', t: '분석서를 뽑는다 — 빈칸은 [아직]',
+      nodes: [
+        {id: 's', k: 'start', row: 0, col: 0},
+        {id: 'in', k: 'object', n: '보드 둘', row: 1, col: 0},
+        {id: 'run', n: '문서를 뽑는다', row: 2, col: 0},
+        {id: 'c1', n: '항목 차례를 본다', row: 3, col: 0},
+        {id: 'c2', n: '빈칸이 [아직]으로 남는지 본다', row: 4, col: 0},
+        {id: 'c3', n: '그림 자리를 본다', row: 5, col: 0},
+        {id: 'c4', n: '견본과 같은지 본다', row: 6, col: 0},
+        {id: 'd', k: 'decision', row: 7, col: 0},
+        {id: 'stop', n: '자동 점검이 멈춘다', l: 'imp', row: 7, col: 1},
+        {id: 'e', k: 'end', row: 8, col: 0},
+        {id: 'x', k: 'flowend', row: 8, col: 1}
+      ],
+      edges: [['s', 'in', 'oflow'], ['in', 'run', 'oflow'], ['run', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'c4'], ['c4', 'd'], ['d', 'e', 'flow', '[맞으면]'], ['d', 'stop', 'flow', '[다르면]'], ['stop', 'x']],
+      note: '보드를 고치면 견본도 다시 뽑아 함께 올린다',
+      wide: {note: ''}
     }
   });
 })(window.BOARD = window.BOARD || {});
