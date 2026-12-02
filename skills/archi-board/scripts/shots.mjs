@@ -69,6 +69,7 @@ const inPage = async page => {
     await page.waitForTimeout(200);
     await page.evaluate(() => document.getElementById('board').classList.remove('far', 'oz', 'vfar'));
     // 한글 웹 글꼴은 글자가 보일 때마다 조각으로 내려온다 — 다 올 때까지(길어도 40초) 기다린 뒤 찍는다
+    await page.waitForFunction(() => { const l = document.getElementById('abFont'); return !l || l.dataset.done; }, null, { timeout: 40000 }).catch(() => {});
     await page.evaluate(() => Promise.race([document.fonts.ready, new Promise(ok => setTimeout(ok, 40000))]));
     await page.waitForTimeout(150);
     await page.screenshot({ path: dir + '/' + w.id + '.png', clip: { x: 0, y: 0, width: W, height: H }, timeout: 90000 });
