@@ -120,7 +120,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   arr(B.insights).forEach(x => chk(`판단 ${x.id}`, x.img));
   Object.entries((B.objectMap && B.objectMap.objects) || {}).forEach(([id, o]) => chk(`객체 ${id}`, o.img));
   // 보고서(rep) — 없는 그림 · 없는 id를 가리키면 빈 칸이 된다
-  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check'], NC = {state: 4, class: 4};
+  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check', 'work', 'branch', 'ban', 'why', 'place', 'ask', 'step'], NC = {state: 4, class: 4};
   const dm = new Set(arr(B.dataMap && B.dataMap.data).map(x => x.id)), ob = new Set(Object.keys((B.objectMap && B.objectMap.objects) || {}));
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
@@ -277,5 +277,19 @@ if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
+// 상자를 누르면 나오는 칸이 비었나 — 서로 다른 것 하나에 설명 한 벌. 세기만 하고 막지 않는다
+{
+  const at = Object.fromEntries(els.map(x => [x.id, x])), has = (x, f) => !!x && f(x);
+  const text = x => !!(x.d || (x.rep && [].concat(x.rep.p || []).join(''))), show = x => !!(x.rep && ['img', 'dia', 'of', 'table', 'rows'].some(k => [].concat(x.rep[k] || []).length));
+  const things = new Map();   // 따로 적은 설명이 없으면 see가 가리키는 것과 같은 것으로 본다
+  els.forEach(x => { const to = !x.rep && (at[x.see] || objs[x.see]) ? x.see : x.id; things.set(to, [...(things.get(to) || []), x]); });
+  let noText = 0, noShow = 0;
+  things.forEach((xs, k) => {
+    const o = objs[k];
+    if (!has(at[k], text) && !has(o, y => y.one) && !xs.some(text)) noText++;
+    if (!has(at[k], show) && !has(o, y => arr(y.parts).length || y.table)) noShow++;
+  });
+  console.log(`상자를 누르면 나오는 설명 — 서로 다른 것 ${things.size}개 · 설명이 빈 것 ${noText}개 · 표나 그림이 없는 것 ${noShow}개${noText + noShow ? ' (경고: 상자의 rep에 글 · 표 · 원본을 적는다)' : ''}`);
+}
 console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length} — 잘못 ${errs.length} · 경고 ${warns.length}`);
 process.exit(errs.length ? 1 : 0);
