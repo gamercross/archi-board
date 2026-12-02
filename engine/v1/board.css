@@ -689,6 +689,19 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* 발표 모드 — 지금 보는 창만 또렷하게, 옆 창과 창 사이 선은 흐리게 */
 /* 발표 중에는 지금 창에 속한 것만 보인다. 글은 화면에서 이름 24px · 설명 18px보다 작아지지 않는다(--pn · --ps는 엔진이 확대에 맞춰 넣는다) */
 .app[data-pres="1"] [data-fid]:not(.pf),.app[data-pres="1"] :is(.flows,.sum,.runner,.ringp:not(.pf)){visibility:hidden!important}
+.app[data-pres="1"] .vf.mapf .vband span{font-size:max(19px,var(--pn))}
+.app[data-pres="1"] .el.vw.rq .vn{-webkit-line-clamp:6}
+/* 발표 차례(pres): 아직 안 나온 칸은 빈 자리 */
+.app[data-seq="1"] .el.vw{transition:background-color .4s var(--pd,0s),box-shadow .2s}
+.app[data-seq="1"] .el.vw>*{transition:opacity .3s var(--pd,0s)}
+.app[data-seq="1"] .el.nv{background:color-mix(in srgb,var(--soft) 55%,var(--sheet))!important;border:1.5px dashed var(--line)!important;box-shadow:none!important;pointer-events:none}
+.app[data-seq="1"] .el.nv>*{opacity:0}
+.app[data-seq="1"] .e.nv{visibility:hidden}
+.app[data-seq="1"] .pres .pt{max-width:420px} .app[data-seq="1"] .pres .pt small{font-size:14px} .app[data-seq="1"] .pres .pt b{font-size:18px}
+.pnote{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 66px);z-index:4;width:min(1180px,calc(100% - 48px));display:grid;gap:8px;justify-items:center;text-align:center;pointer-events:none}
+.pnote b{font-size:32px;line-height:1.3;color:var(--acc-ink);text-wrap:balance}
+.pnote p{margin:0;background:var(--sheet);border:1px solid var(--line2);border-radius:12px;padding:12px 20px;font-size:22px;line-height:1.5;text-align:left;text-wrap:pretty;word-break:keep-all}
+@media (prefers-reduced-motion: reduce){.app[data-seq="1"] .el.vw,.app[data-seq="1"] .el.vw>*{transition:none}}
 .app[data-pres="1"] .vf .fh :is(.fk,.fm){display:none}
 .app[data-pres="1"] .vf .fh .ft{font-size:max(30px,calc(var(--pn)*1.25))}
 .app[data-pres="1"] .vband span{font-size:clamp(19px,var(--pn),26px);line-height:1.2;left:12px;width:138px}
@@ -795,13 +808,17 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rpm>summary small{margin-left:6px;font-size:calc(var(--rp) - 3px);font-weight:400;color:var(--mute)}
 .rpm>div{display:grid;gap:12px;margin-top:12px;font-size:13.5px}
 /* 발표 모드에서는 뒷자리에서 읽히게 */
-.app[data-pres="1"] .panel.rep{--rp:21px}
-.app[data-pres="1"] .panel.rep .pk{font-size:18px}
+.app[data-pres="1"] .panel.rep{--rp:22px}
+.app[data-pres="1"] .panel.rep .pb{padding-top:16px;gap:14px} .app[data-pres="1"] .rp{gap:14px}
+.app[data-pres="1"] .panel.rep header{padding:14px 20px 10px 28px}
+.app[data-pres="1"] .rp .rpp{line-height:1.5}
+.app[data-pres="1"] .rpt small{font-size:20px}
+.app[data-pres="1"] .panel.rep .pk{font-size:20px}
 .app[data-pres="1"] .panel.rep h2{font-size:36px}
 .app[data-pres="1"] .rpm>div{font-size:16px}
 /* 아래에 뜨는 띠가 넓은 칸에 가리지 않게 왼쪽 남은 자리의 가운데로 */
 @media (min-width:721px){
-  .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
+  .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
   .board:has(>.panel.rep:not([hidden]))>:is(.zoom,.hint){display:none}
   .board:has(>.panel.rep:not([hidden])):has(>.tour:not([hidden]))>.mini{display:none}
 }

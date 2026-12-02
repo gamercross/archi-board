@@ -63,7 +63,8 @@ if (!views.length && !frames.some(f => f.aud === 'view')) warn(`처음 보는 �
 const CODEY = /\/api\/|#\d+|\b[A-Z]{1,3}-\d+\b|\.(js|mjs|ts|tsx|py|go|rs|java|json|md|ya?ml)\b|\b[a-z]+_[a-z_]+\b|\w+\(\)|=>|[{}<>]/;
 views.forEach(f => {
   const its = els.filter(x => x.f === f.id), kidOf = {};
-  if (its.length > 30) warn(`창 ${f.id}: 한 장 그림에 상자 ${its.length}개 — 30개를 넘으면 처음 보는 사람이 길을 잃는다. 그림을 둘로 나눈다`);
+  if (f.map && its.length > 48) warn(`창 ${f.id}: 설계 지도에 상자 ${its.length}개 — 48개를 넘으면 한 칸의 글이 너무 작아진다. 기능을 줄이거나 지도를 나눈다`);
+  if (!f.map && its.length > 30) warn(`창 ${f.id}: 한 장 그림에 상자 ${its.length}개 — 30개를 넘으면 처음 보는 사람이 길을 잃는다. 그림을 둘로 나눈다`);
   if (!f.desc) warn(`창 ${f.id}: desc(이 그림을 어떻게 읽나)가 비었다`);
   its.forEach(x => {
     if (arr(x.kids).length > 6) warn(`상자 ${x.id}: 틀 안 단계가 ${arr(x.kids).length}개 — 6개를 넘으면 이름이 잘린다. 묶어서 이름을 붙이고 자세한 차례는 다른 그림으로`);
@@ -131,10 +132,19 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
     const n = arr(r.cols).length || NC[r.table] || 2;
     arr(r.rows).forEach((l, i) => { if (!Array.isArray(l) || l.length !== n) err(`${w}: 표 ${i + 1}번째 줄은 칸이 ${n}개여야 한다`); });
   });
+  // 발표 차례(pres) — 없는 상자 · 창, 열었는데 아직 안 나온 상자
+  const seen = new Set();
+  arr(B.pres).forEach((x, i) => {
+    const w = `발표 ${i + 1}번째 걸음`, show = [].concat(x.show || []);
+    if (x.f !== undefined && !fid.has(x.f)) err(`${w}: 없는 창 ${x.f}`);
+    [...show, ...(x.open ? [x.open] : [])].forEach(k => { if (!eid.has(k)) err(`${w}: 없는 상자 ${k}`); });
+    show.forEach(k => { if (seen.has(k)) warn(`${w}: 상자 ${k}는 앞 걸음에서 이미 나왔다`); seen.add(k); });
+    if (!x.f && !show.length && !x.open) warn(`${w}: show · open · f가 모두 없다 — 무엇을 보여 줄지 적는다`);
+  });
   if (B.panelBudget !== undefined && !(Number.isFinite(B.panelBudget) && B.panelBudget >= 300 && B.panelBudget <= 3000)) err('panelBudget은 300~3000 사이 숫자(패널에서 먼저 보이는 글자 수)');
 }
 // 상자 이름 · 설명도 짧게 — 이름은 카드와 상자에서 잘리고, 설명은 패널을 길게 만든다
-els.forEach(x => { LONG(`상자 ${x.id}`, '이름(n)', x.n, 22); LONG(`상자 ${x.id}`, '설명(d)', x.d, 60); });
+els.forEach(x => { LONG(`상자 ${x.id}`, '이름(n)', x.n, x.t === 'requirement' ? 26 : 22); LONG(`상자 ${x.id}`, '설명(d)', x.d, 60); });
 // 유저 스토리 — usecase.story의 칸 번호 · 상자 id · 장면 순서
 arr(B.usecases).forEach(u => {
   const st = u.story;
