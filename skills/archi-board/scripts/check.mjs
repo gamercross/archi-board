@@ -89,6 +89,30 @@ arr(B.relations).forEach(r => {
   if (!eid.has(b)) err(`관계 ${a} → ${b}: ${b}가 상자에 없다`);
   if (!model.RELS[t]) err(`관계 ${a} → ${b}: 모르는 관계 ${t}`);
 });
+// 설계 지도 (references/design-map.md) — 맨 윗줄에 요구 상자만 나란히(둘 이상) 있고 줄이 넷 이상인 한 장 그림. 다른 창은 보지 않는다
+views.forEach(f => {
+  const its = els.filter(x => x.f === f.id && typeof x.row === 'number' && typeof x.col === 'number');
+  const rows = [...new Set(its.map(x => x.row))].sort((a, b) => a - b), rq = its.filter(x => x.t === 'requirement');
+  if (rows.length < 4 || rq.length < 2 || rq.some(x => x.row !== rows[0]) || its.some(x => x.row === rows[0] && x.t !== 'requirement')) return;
+  const rowName = r => (f.rows && f.rows[r]) || `${r}째 줄`, at = (x, c) => x.col <= c && c < x.col + (x.span || 1);
+  for (let c = 0; c < (f.cols || 0); c++) if (!its.some(x => at(x, c))) warn(`설계 지도 ${f.id}: ${c + 1}째 열이 비었다 — cols를 줄이거나 케이스를 넣는다`);
+  [...new Set(its.map(x => x.col))].filter(c => !rq.some(q => at(q, c))).forEach(c => warn(`설계 지도 ${f.id}: ${c + 1}째 열에 요구 상자가 없다 — 케이스는 요구에서 시작한다`));
+  rq.forEach(q => {
+    const mine = its.filter(x => at(x, q.col)), ids = new Set(mine.map(x => x.id)), far = { [q.id]: 0 }, todo = [q.id];
+    const gap = rows.filter(r => !mine.some(x => x.row === r));
+    if (gap.length) warn(`설계 지도 ${f.id}: 케이스 "${q.n}"의 ${gap.map(rowName).join(' · ')} 칸이 비었다 — 모르면 상태를 todo(아직)로 둔다`);
+    while (todo.length) {
+      const a = todo.shift();
+      arr(B.relations).forEach(r => {
+        const [x, y] = Array.isArray(r) ? r : [r.from, r.to], b = x === a ? y : y === a ? x : null;
+        if (b && ids.has(b) && far[b] === undefined) { far[b] = far[a] + 1; todo.push(b); }
+      });
+    }
+    const cut = mine.filter(x => far[x.id] === undefined), dim = mine.filter(x => far[x.id] > 2);
+    if (cut.length) warn(`설계 지도 ${f.id}: 케이스 "${q.n}"의 줄이 끊겼다 — ${cut.map(x => rowName(x.row)).join(' · ')} 칸에서 위 칸으로 선을 잇는다`);
+    if (dim.length) warn(`설계 지도 ${f.id}: 케이스 "${q.n}"에서 "이 요구가 바뀌면"을 눌러도 ${dim.map(x => rowName(x.row)).join(' · ')} 칸이 켜지지 않는다 — 구조 · 화면 칸에서 요구로 realization 선을 하나씩 더 잇는다`);
+  });
+});
 // 요구가 있음 · 일부인데 채우는 상자(realization 선)가 없으면 알린다
 els.filter(x => x.t === 'requirement' && (x.s === 'done' || x.s === 'part')).forEach(x => { if (!arr(B.relations).some(r => (Array.isArray(r) ? r[1] === x.id && r[2] === 'realization' : r.to === x.id && r.type === 'realization'))) warn(`요구 ${x.id}: 상태가 ${x.s}인데 이 요구를 채우는 상자가 없다 — 채우는 상자에서 realization 선을 잇는다`); });
 arr(B.flows).forEach(x => { const [a, b] = Array.isArray(x) ? x : [x.from, x.to]; [a, b].forEach(id => { if (!fid.has(id)) err(`흐름 ${a} → ${b}: 없는 창 ${id}`); }); });

@@ -110,6 +110,35 @@ window.BOARD = {
       why: '새 팀원이 보드를 처음 만들 때와 고칠 때 어디서 멈추고 무엇을 하지 않는지 알게 하려고 둔다.'
     },
     {
+      id: 'v_design',
+      kicker: '설계 지도 · 요구에서 화면까지',
+      title: '케이스마다 이렇게 설계했다',
+      button: '설계 지도',
+      weight: 5,
+      w: 1840,
+      layout: 'view',
+      cols: 4,
+      rows: {1: '요구', 2: '기능', 3: '정적', 4: '동적', 5: '구조', 6: '데이터', 7: '화면'},
+      sub: '세로 한 줄이 케이스 하나. 위에서 아래로 읽는다',
+      desc: '열은 쓰는 사람 넷의 케이스, 줄은 설계한 차례 일곱이다. 요구 상자를 누르고 "이 요구가 바뀌면"을 누르면 그 케이스의 줄만 밝게 남는다. 칸을 누르면 자세한 창으로 갈 수 있다.',
+      why: '요구 하나가 어떤 모델과 부품을 거쳐 화면이 되었는지 한 장에서 이어 보려고 둔다.'
+    },
+    {
+      id: 'v_models',
+      kicker: '설계 지도 · 같은 내용을 표준 표기로',
+      title: '표준 표기로 본 모델',
+      weight: 4,
+      w: 2400,
+      layout: 'cards',
+      aud: 'view',
+      cols: 4,
+      imgRatio: 0.405,
+      ch: 424,
+      sub: '설계 지도의 줄마다 강의에서 쓰는 표기로 그린 그림 한 장',
+      desc: '왼쪽 위부터 설계 지도의 줄 차례다. 그림을 누르면 화면에 꽉 차게 커지고, 카드 아래 단추로 다음 그림이나 설계 지도의 칸으로 간다.',
+      why: '엔진이 아직 그리지 못하는 표기(유스케이스 타원 · 다중도 · 상태)를 그림으로 보태려고 둔다.'
+    },
+    {
       id: 'v_usecase',
       kicker: '동적 그림 3 · 유즈케이스',
       title: '누가 와서 무엇을 하나',
@@ -283,6 +312,15 @@ window.BOARD = {
 
   // ───────── [모범사례 · 방법론 카드 (layout: 'cards')] ─────────
   cards: [
+    // 표준 표기로 본 모델: v_models — 그림은 docs/board/models/, 상태 다이어그램은 engine/v1/board.js를 눌러 보고 그렸다
+    {f: 'v_models', id: 'md_requirement', no: '1', k: '요구 줄', n: '요구 둘과 확인 방법', img: 'models/requirement.webp', lead: '기능적 요구와 비기능적 요구로 나누고, 확인하는 방법을 한 줄씩 붙였다.', els: ['ds1_req', 'ds4_req'], to: ['md_usecase']},
+    {f: 'v_models', id: 'md_usecase', no: '2', k: '기능 줄', n: '유스케이스 다이어그램', img: 'models/usecase.webp', lead: '사람 넷과 하고 싶은 일. 만들고 고칠 때는 점검을 반드시 포함한다.', els: ['ds1_use', 'ds2_use', 'ds3_use', 'ds4_use'], to: ['md_class']},
+    {f: 'v_models', id: 'md_class', no: '3', k: '정적 줄', n: '클래스 다이어그램', img: 'models/class.webp', lead: '보드 · 창 · 상자 · 선. 선 하나는 상자 둘을 잇는다.', els: ['ds4_st', 'ds1_st'], to: ['md_sequence']},
+    {f: 'v_models', id: 'md_sequence', no: '4', k: '동적 줄', n: '순서 다이어그램', img: 'models/sequence.webp', lead: '말 한마디 뒤에 오가는 차례. 잘못이 남은 동안 점검을 되풀이한다.', els: ['ds4_dy'], to: ['md_state']},
+    {f: 'v_models', id: 'md_state', no: '5', k: '동적 줄', n: '상태 다이어그램', img: 'models/state.webp', lead: '보드 화면의 상태. 상자를 누르면 이어진 것만 밝고, 빈 곳을 누르면 보던 쪽으로 돌아온다.', els: ['ds1_dy', 'ds3_dy'], to: ['md_layers']},
+    {f: 'v_models', id: 'md_layers', no: '6', k: '구조 줄', n: '층으로 나눈 그림', img: 'models/layers.webp', lead: '화면 틀이 공용 엔진을 부르고, 엔진이 보드 내용을 읽는다.', els: ['ds4_arc'], to: ['md_er']},
+    {f: 'v_models', id: 'md_er', no: '7', k: '데이터 줄', n: 'ER 다이어그램', img: 'models/er.webp', lead: '상자와 상자의 다대다를 선 한 줄로 푼다.', els: ['ds2_dat', 'ds4_dat'], to: ['md_screen']},
+    {f: 'v_models', id: 'md_screen', no: '8', k: '화면 줄', n: '화면 그림', img: 'models/screen.webp', lead: '눌린 단추로 지금 쪽이 보이고, 누른 결과가 바로 밝게 남는다.', els: ['ds1_ui', 'ds1_arc'], to: ['md_requirement']},
     {
       f: 'practices',
       id: 'c_dual',
@@ -420,6 +458,35 @@ window.BOARD = {
 
   // ───────── [ArchiMate 상자 (elements)] ─────────
   elements: [
+    // 설계 지도: v_design — 열 = 케이스(쓰는 사람), 줄 = 설계 차례 일곱. 만드는 법은 skills/archi-board/references/design-map.md
+    {f: 'v_design', id: 'ds1_req', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'R1 · 처음 보는 사람', d: '방법은 정했고, 사람에게 해 본 기록은 아직 없다.', no: 'R1', kind: 'nonfunc', accept: '처음 보는 사람에게 5초 보여 주면, 무엇이고 누구를 돕는지 자기 말로 답한다.', verify: 'demonstration', s: 'part', row: 1, col: 0, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds1_use', t: 'bservice', n: '무엇인지 알아본다', sub: '무엇이고 누구를 돕나', d: '코드를 몰라도 첫 화면에서 무엇이고 누구를 돕는지 알아본다.', s: 'done', row: 2, col: 0, see: 'vu_w1'},
+    {f: 'v_design', id: 'ds1_st', t: 'bobject', n: "창의 '보는 사람' 칸", sub: '창마다 누가 볼지 적는다', d: '창마다 처음 보는 사람용인지 만드는 사람용인지 적는 칸.', s: 'done', row: 3, col: 0, see: 'do_bdata'},
+    {f: 'v_design', id: 'ds1_dy', t: 'bprocess', n: '처음 여는 순서', sub: '링크를 열면 앞면부터', d: '링크를 열면 엔진이 앞면 첫 창을 열고, 따라가기로 이어진다.', s: 'done', row: 4, col: 0, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds1_arc', t: 'acomp', n: '보는 쪽 전환 띠', sub: '처음 보는 사람 · 만드는 사람', d: '위 띠에서 앞면과 뒷면을 바꾼다. 그 쪽 창만 남긴다.', s: 'done', row: 5, col: 0, see: 'ac_shell'},
+    {f: 'v_design', id: 'ds1_dat', t: 'dobject', n: '마지막에 본 쪽 기억', sub: '이 브라우저에만 남는다', d: '고른 쪽을 브라우저에 적어 두고, 다음에 열 때 그쪽으로 연다.', s: 'done', row: 6, col: 0, see: 'df_pref'},
+    {f: 'v_design', id: 'ds1_ui', t: 'aiface', n: '앞면 한 장 그림', sub: '쉬운 말 · 25상자 안쪽', d: '열면 가장 먼저 보이는 그림. 코드 이름 없이 쉬운 말로 그린다.', s: 'done', row: 7, col: 0, see: 'v_arch'},
+    {f: 'v_design', id: 'ds2_req', t: 'requirement', n: '요구마다 답하는 칸을 찾는다', sub: 'R2 · 평가자', d: '요구한 것이 보드 어디에 답해져 있는지 맞춰 본다.', no: 'R2', kind: 'func', accept: '요구 상자를 누르면 채우는 칸이 나오고, 없으면 "아직"으로 남는다.', verify: 'demonstration', s: 'done', row: 1, col: 1, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds2_use', t: 'bservice', n: '요구와 근거를 맞춰 본다', sub: '요구 → 답하는 칸', d: '요구 하나를 골라 답하는 칸과 근거를 나란히 본다.', s: 'done', row: 2, col: 1, see: 'vu_w2'},
+    {f: 'v_design', id: 'ds2_st', t: 'bobject', n: '요구 상자와 채우는 선', sub: '번호 · 인수 기준 · 확인 방법', d: '요구를 상자로 두고, 답하는 칸에서 채우는 선을 잇는다.', s: 'done', row: 3, col: 1, see: 'v_course_req'},
+    {f: 'v_design', id: 'ds2_dy', t: 'bprocess', n: '맞춰 보는 순서', sub: '단추 → 요구 → 다시 볼 곳', d: '과목 요구 단추에서 시작해 요구를 누르고 다시 볼 곳을 본다.', s: 'done', row: 4, col: 1, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds2_arc', t: 'acomp', n: '바뀌면 다시 볼 곳', sub: '이어진 칸을 모아 비춘다', d: '요구나 상자가 바뀌면 다시 볼 칸을 선을 따라 모아 비춘다.', s: 'done', row: 5, col: 1, see: 'ac_panel'},
+    {f: 'v_design', id: 'ds2_dat', t: 'dobject', n: '선 한 줄', sub: '보내는 상자 · 받는 상자 · 관계', d: '상자 둘의 id와 관계를 한 줄에 적는다. 다대다를 이렇게 푼다.', s: 'done', row: 6, col: 1, see: 'do_bdata'},
+    {f: 'v_design', id: 'ds2_ui', t: 'aiface', n: '과목 요구 대응표', sub: '요구 왼쪽 · 답하는 칸 오른쪽', d: '계획서와 분석서의 항목마다 답하는 칸을 나란히 놓은 창.', s: 'done', row: 7, col: 1, see: 'v_course_plan'},
+    {f: 'v_design', id: 'ds3_req', t: 'requirement', n: '길을 따라가며 익힌다', sub: 'R3 · 새 팀원', d: '이어받을 사람이 어디서부터 읽을지 알고 싶다.', no: 'R3', kind: 'func', accept: '따라가기를 누르면 창을 차례로 비추고, 걸음마다 설명이 나온다.', verify: 'demonstration', s: 'done', row: 1, col: 2, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds3_use', t: 'bservice', n: '흐름을 따라간다', sub: '다음 단추만 누른다', d: '정해진 차례를 다음 단추로 따라가며 익힌다.', s: 'done', row: 2, col: 2, see: 'vu_w3'},
+    {f: 'v_design', id: 'ds3_st', t: 'bobject', n: '순서도와 부품 카드', sub: '누가 무엇을 맡나', d: '부품마다 카드 하나, 오가는 차례마다 순서도 하나.', s: 'done', row: 3, col: 2, see: 'objects'},
+    {f: 'v_design', id: 'ds3_dy', t: 'bprocess', n: '앞뒷면을 오가는 순서', sub: '큰 그림 → 자세히', d: '앞면을 따라간 뒤 만드는 사람 쪽에서 자세히 파고든다.', s: 'done', row: 4, col: 2, see: 'arch_4tier'},
+    {f: 'v_design', id: 'ds3_arc', t: 'acomp', n: '따라가기', sub: '창과 상자를 비추는 부품', d: '걸음에 적힌 창으로 옮겨 가고, 그 걸음의 상자를 켠다.', s: 'done', row: 5, col: 2, see: 'ac_panel'},
+    {f: 'v_design', id: 'ds3_dat', t: 'dobject', n: '따라가기의 걸음', sub: '비출 창 · 켤 상자 · 설명', d: '걸음마다 비출 창과 켤 상자, 설명 한두 문장을 적는다.', s: 'done', row: 6, col: 2, see: 'do_bdata'},
+    {f: 'v_design', id: 'ds3_ui', t: 'aiface', n: '걸음마다 켜지는 화면', sub: '설명은 아래 띠에', d: '그 걸음의 상자만 밝게 남고, 설명은 화면 아래에 뜬다.', s: 'done', row: 7, col: 2, see: 'v_proc'},
+    {f: 'v_design', id: 'ds4_req', t: 'requirement', n: '말 한마디로 만들고 고친다', sub: 'R4 · 만드는 사람', d: '보드를 손으로 그리지 않고, 바뀐 칸만 고치고 싶다.', no: 'R4', kind: 'func', accept: '한마디로 보드가 생기고, 점검에서 잘못이 0개다.', verify: 'test', tests: ['.github/workflows/check.yml', 'tools/test-export.mjs'], s: 'done', row: 1, col: 3, see: 'v_usecase'},
+    {f: 'v_design', id: 'ds4_use', t: 'bservice', n: '만들고 고친다', sub: '점검을 반드시 포함', d: '만들 때도 고칠 때도 점검을 다시 돌린다.', s: 'done', row: 2, col: 3, see: 'vu_w4'},
+    {f: 'v_design', id: 'ds4_st', t: 'bobject', n: '보드 · 창 · 상자 · 선', sub: '보드를 이루는 넷', d: '보드는 창을 담고, 창은 상자를 담고, 선은 상자 둘을 잇는다.', s: 'done', row: 3, col: 3, see: 'do_bdata'},
+    {f: 'v_design', id: 'ds4_dy', t: 'bprocess', n: '새로 만드는 순서', sub: '쓰고 → 점검하고 → 고친다', d: '절차서를 읽고 내용을 쓴 뒤, 잘못이 없을 때까지 점검한다.', s: 'done', row: 4, col: 3, see: 'arch_4tier'},
+    {f: 'v_design', id: 'ds4_arc', t: 'acomp', n: '스킬과 점검기', sub: '절차서 · 점검 명령', d: '스킬이 차례를 정하고, 점검기가 빠진 칸과 틀린 이름을 찾는다.', s: 'done', row: 5, col: 3, see: 'ac_skill'},
+    {f: 'v_design', id: 'ds4_dat', t: 'dobject', n: '보드 내용 파일', sub: '쓰는 곳은 여기 하나', d: '보드의 모든 칸이 이 파일 하나에 있다.', s: 'done', row: 6, col: 3, see: 'do_bdata'},
+    {f: 'v_design', id: 'ds4_ui', t: 'aiface', n: '완성된 보드', sub: '브라우저로 연다', d: '내용을 공용 엔진이 그려 브라우저에 띄운 보드.', s: 'done', row: 7, col: 3, see: 'ac_canvas'},
     // =========================================================================
     // 12/1 더함 · 동적 그림 1: v_flow (흐름 — 번호 차례)
     // =========================================================================
@@ -719,6 +786,15 @@ window.BOARD = {
 
   // ───────── [상자 사이 관계 (relations)] ─────────
   relations: [
+    // 설계 지도 — 케이스마다 한 줄. 구조 · 화면에서 요구로 채우는 선을 하나씩 더 두어, "이 요구가 바뀌면"에 그 줄이 다 켜진다
+    ['ds1_use', 'ds1_req', 'realization'], ['ds1_st', 'ds1_use', 'association'], ['ds1_dy', 'ds1_st', 'access'], ['ds1_arc', 'ds1_dy', 'serving'],
+    ['ds1_arc', 'ds1_dat', 'access'], ['ds1_ui', 'ds1_dat', 'access'], ['ds1_arc', 'ds1_req', 'realization'], ['ds1_ui', 'ds1_req', 'realization'],
+    ['ds2_use', 'ds2_req', 'realization'], ['ds2_st', 'ds2_use', 'association'], ['ds2_dy', 'ds2_st', 'access'], ['ds2_arc', 'ds2_dy', 'serving'],
+    ['ds2_arc', 'ds2_dat', 'access'], ['ds2_ui', 'ds2_dat', 'access'], ['ds2_arc', 'ds2_req', 'realization'], ['ds2_ui', 'ds2_req', 'realization'],
+    ['ds3_use', 'ds3_req', 'realization'], ['ds3_st', 'ds3_use', 'association'], ['ds3_dy', 'ds3_st', 'access'], ['ds3_arc', 'ds3_dy', 'serving'],
+    ['ds3_arc', 'ds3_dat', 'access'], ['ds3_ui', 'ds3_dat', 'access'], ['ds3_arc', 'ds3_req', 'realization'], ['ds3_ui', 'ds3_req', 'realization'],
+    ['ds4_use', 'ds4_req', 'realization'], ['ds4_st', 'ds4_use', 'association'], ['ds4_dy', 'ds4_st', 'access'], ['ds4_arc', 'ds4_dy', 'serving'],
+    ['ds4_arc', 'ds4_dat', 'access'], ['ds4_ui', 'ds4_dat', 'access'], ['ds4_arc', 'ds4_req', 'realization'], ['ds4_ui', 'ds4_req', 'realization'],
     // 12/1 · v_flow — 실선 = 다음 차례, 점선 = 파일을 쓰고 읽음
     ['fl_user', 'fl_skill', 'triggering'],
     ['fl_skill', 'fl_data', 'access'],
@@ -881,7 +957,17 @@ window.BOARD = {
 
   // ───────── [흐름 따라가기 (tour)] ─────────
   tour: [
-    // 앞면 전용 투어 (처음 보는 사람 모드에서는 view 창만 비추는 이 4단계가 돈다)
+    // 설계 따라가기 — 처음 보는 사람 케이스를 요구에서 화면까지. ids는 바로 앞 칸과 지금 칸
+    {t: '설계 1. 케이스 넷, 설계한 차례 일곱', f: ['v_design'], ids: ['ds1_req', 'ds2_req', 'ds3_req', 'ds4_req'], p: '세로 한 줄이 쓰는 사람 한 명의 이야기입니다. 맨 위 요구에서 시작해 맨 아래 화면까지 내려갑니다. 맨 왼쪽, 처음 보는 사람부터 따라가 보겠습니다.'},
+    {t: '설계 2. 요구: 무엇이 필요했나', f: ['v_design'], ids: ['ds1_req'], p: '처음 보는 사람은 이게 무엇인지부터 알고 싶습니다. 그래서 "5초 안에 무엇인지 안다"를 요구로 정했습니다.'},
+    {t: '설계 3. 기능: 그래서 무엇을 하게 하나', f: ['v_design'], ids: ['ds1_req', 'ds1_use'], p: '그 요구를 사람이 하는 일로 바꾸면 "무엇인지 알아본다"입니다. 코드를 몰라도 할 수 있어야 합니다.'},
+    {t: '설계 4. 정적: 무엇이 있어야 하나', f: ['v_design'], ids: ['ds1_use', 'ds1_st'], p: '처음 보는 사람에게 보일 창을 가려내야 합니다. 그래서 창마다 누가 보는지 적는 칸을 두었습니다.'},
+    {t: '설계 5. 동적: 어떤 차례로 움직이나', f: ['v_design'], ids: ['ds1_st', 'ds1_dy'], p: '링크를 열면 그 칸을 보고 앞면의 첫 창부터 엽니다. 그다음 따라가기로 이어집니다.'},
+    {t: '설계 6. 구조: 어느 부품이 맡나', f: ['v_design'], ids: ['ds1_dy', 'ds1_arc'], p: '이 일은 위 띠의 전환 단추가 맡습니다. 처음 보는 사람과 만드는 사람, 두 쪽을 바꿉니다.'},
+    {t: '설계 7. 데이터: 무엇이 남나', f: ['v_design'], ids: ['ds1_arc', 'ds1_dat'], p: '마지막에 어느 쪽을 봤는지 이 브라우저에만 적어 둡니다. 다음에 열면 그쪽으로 열립니다.'},
+    {t: '설계 8. 화면: 눈에 보이는 것', f: ['v_design'], ids: ['ds1_dat', 'ds1_ui'], p: '그 결과가 앞면 한 장 그림입니다. 맨 위에 적은 요구가 여기서 눈에 보이는 화면이 됩니다.'},
+    {t: '설계 끝. 나머지 셋도 같은 길', f: ['v_design'], ids: ['ds1_req', 'ds1_use', 'ds1_st', 'ds1_dy', 'ds1_arc', 'ds1_dat', 'ds1_ui', 'ds2_req', 'ds2_use', 'ds2_st', 'ds2_dy', 'ds2_arc', 'ds2_dat', 'ds2_ui', 'ds3_req', 'ds3_use', 'ds3_st', 'ds3_dy', 'ds3_arc', 'ds3_dat', 'ds3_ui', 'ds4_req', 'ds4_use', 'ds4_st', 'ds4_dy', 'ds4_arc', 'ds4_dat', 'ds4_ui'], p: '평가자, 새 팀원, 만드는 사람도 요구에서 화면까지 같은 차례로 내려갑니다. 요구를 누르고 "이 요구가 바뀌면"을 누르면 그 줄만 남습니다.'},
+    // 앞면 전용 투어 (처음 보는 사람 모드에서는 앞면 창만 비추는 걸음이 돈다)
     {
       t: '1. 4계층으로 본 archi-board 한 장 그림',
       f: ['v_arch'],
@@ -1001,7 +1087,20 @@ window.BOARD = {
         ['u_first', 'showcase', '흐름 따라가기를 누른다', '따라가기 단추'],
         ['showcase', 'canvas', '앞면 창을 차례로 비춘다', 'tour'],
         ['canvas', 'u_first', '창마다 한두 문장 설명이 붙는다', '', {r: true}]
-      ]
+      ],
+      rel: ['ds1_req', 'ds1_use', 'ds1_dy'],
+      story: {
+        who: 'vu_first', want: '이게 무엇이고 누구를 돕는지 안다', why: '코드를 모르고, 처음 열어 봤으니까',
+        summary: '링크를 열면 앞면 첫 창이 먼저 보이고, 따라가기가 나머지 창을 차례로 비춘다.',
+        scenes: [
+          {steps: [0], title: '공유받은 링크를 연다', sees: '보드가 열리기 시작한다', basis: ['index.html']},
+          {steps: [1], title: '공용 엔진을 불러온다'},
+          {steps: [2, 3], title: '앞면 첫 창이 열린다', sees: '쉬운 말로 그린 한 장 그림', basis: ["docs/board/board-data.js — start: 'v_arch'", 'engine/v1/board.js — startFrame']},
+          {steps: [4], title: '흐름 따라가기를 누른다', sees: '화면 아래에 설명 띠가 뜬다', basis: ['engine/v1/board.js — showStep']},
+          {steps: [5, 6], title: '창을 차례로 비춘다', sees: '켜진 상자와 설명 한두 문장', basis: ['engine/v1/board.js — showStep · focusOn']}
+        ],
+        branches: [{at: 2, when: '지난번에 만드는 사람 쪽을 봤으면', then: '그쪽으로 열린다', end: '위 띠에서 다시 바꿀 수 있다'}]
+      }
     },
     {
       id: 'uc_eval',
@@ -1018,7 +1117,18 @@ window.BOARD = {
         ['u_eval', 'canvas', '"이 요구가 바뀌면"을 누른다', '영향 보기'],
         ['canvas', 'u_eval', '다시 볼 칸만 밝게 남긴다', '', {r: true}],
         ['canvas', 'u_eval', '답하는 칸이 없으면 "아직"으로 남는다', '', {r: true, alt: '칸이 없으면'}]
-      ]
+      ],
+      rel: ['ds2_req', 'ds2_use', 'ds2_dy'],
+      story: {
+        who: 'vu_eval', want: '요구마다 어디에 답했는지 찾는다', why: '빠진 항목이 없는지 봐야 하니까',
+        summary: '대응표에서 요구를 누르면 채운 칸이 나오고, 바뀌면 다시 볼 칸까지 한 번에 켜진다.',
+        scenes: [
+          {steps: [0, 1], title: '과목 요구 단추를 누른다', sees: '요구와 답하는 칸이 나란한 창', basis: ['docs/board/board-data.js — v_course_plan']},
+          {steps: [2, 3], title: '요구 상자를 누른다', sees: '옆 칸에 인수 기준과 채우는 상자', basis: ['engine/v1/board.js — reqSec']},
+          {steps: [4, 5], title: '"이 요구가 바뀌면"을 누른다', sees: '다시 볼 칸만 밝게 남는다', basis: ['engine/v1/board.js — openImpact']},
+          {steps: [6], title: '답이 없는 요구를 본다', sees: '"아직" 표가 붙은 칸', basis: ['docs/board/board-data.js — 답하는 칸 없음']}
+        ]
+      }
     },
     {
       id: 'uc_create',
@@ -1026,6 +1136,7 @@ window.BOARD = {
       s: '보드 생성 BPMN',
       t: '1. 코드에서 아키텍처 보드를 새로 만든다 (BPMN 생성·검증 루프)',
       d: '앞면 설계부터 코드 역공학, 정적 검증 루프, 5초 시험까지의 표준 생성 시퀀스.',
+      rel: ['ds4_req', 'ds4_use', 'ds4_dy'],
       lanes: ['builder', 'agent', 'skill', 'checker', 'engine'],
       steps: [
         ['builder', 'agent', '"이 프로젝트 아키텍처 보드 만들어줘" 요청', 'Prompt Trigger'],
@@ -1057,6 +1168,7 @@ window.BOARD = {
       s: '온보딩 · 탐색 UX',
       t: '2. 외부 사용자가 보드를 처음 열고 앞뒷면을 탐색한다',
       d: '쇼케이스 온보딩, 따라가기 투어, 앞뒷면 전환, 상세 패널 및 차트 탐색 시퀀스.',
+      rel: ['ds3_req', 'ds3_use', 'ds3_dy'],
       lanes: ['viewer', 'showcase', 'canvas', 'engine', 'cdn'],
       steps: [
         ['viewer', 'showcase', '공유받은 보드 링크나 데모 페이지를 연다', 'GET index.html'],
@@ -1233,6 +1345,7 @@ window.BOARD = {
         holds: ["localStorage 'archi-board:aud:<title>' — 마지막 선택한 청중 모드"],
         api: ['setAudMode(m) — 앞면/뒷면 전환', 'openFrame(id) — 특정 창으로 카메라 이동'],
         change: ['상단 버튼 추가 시 SHELL 템플릿과 data-aud 노출 규칙을 함께 맞춘다'],
+        calls: ['무한 보드 — openFrame(id)로 창을 연다', '상세 패널 — showStep(0)으로 따라가기를 시작한다'],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       ac_canvas: {
@@ -1250,6 +1363,7 @@ window.BOARD = {
         holds: ['카메라 상태 (panX, panY, scale)', '선택·포커스된 상자 및 간선 집합'],
         api: ['드래그 이동 · Ctrl/⌘+휠 확대/축소', '전체 보기(#bFit) · 미니맵 클릭 이동'],
         fails: ['prefers-reduced-motion 환경에서는 카메라 이동과 점선 애니메이션을 즉시 전환으로 대체한다'],
+        calls: ['상세 패널 — 상자를 누르면 select(id)가 연다'],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       ac_panel: {
@@ -1266,6 +1380,8 @@ window.BOARD = {
         ],
         api: ['openUStory(id, scene) — 유저 스토리 및 순서도 연동', 'openInsights(id) — 열지도/막대/흐름도 렌더링', 'startPres() — 발표(슬라이드) 모드'],
         rules: ['판단 차트와 유저 스토리(sees)에 근거(basis)가 없으면 check.mjs가 경고하고 화면에 표시한다'],
+        holds: ['지금 걸음 번호 (ti) · 자동 넘기기 시계 (timer)', '따라가는 순서도와 칸 (cur)'],
+        calls: ['무한 보드 — fly(camFor(…))로 옮기고 focusOn으로 비춘다'],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       ac_skill: {
@@ -1281,6 +1397,7 @@ window.BOARD = {
         ],
         api: ['새로 만들 때 7단계 절차', '고칠 때 증분 업데이트 절차', '단일 파일 묶기/꺼내기 절차', '계획서 뽑기 절차 — 보드에서 계획서 · 분석서 초안(창 사진 포함)'],
         rules: ['앞면 없이 뒷면만 있는 보드를 고칠 때는 앞면 두 장을 먼저 더하자고 제안한다', '계획서를 뽑을 때 보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다'],
+        calls: ['정적 점검기 — check.mjs', '단일 파일 묶기 — inline.mjs · unpack.mjs', '내보내기 · 계획서 — export.mjs · plan.mjs · shots.mjs'],
         files: [
           'skills/archi-board/SKILL.md',
           'skills/archi-board/references/audience.md',
@@ -1307,6 +1424,8 @@ window.BOARD = {
         api: ['node skills/archi-board/scripts/check.mjs <board-data.js> [board.js]'],
         fails: ['잘못(err)이 1개라도 있으면 목록을 출력하고 종료 코드 1(process.exit(1))로 실패 처리한다'],
         rules: ['엔진의 MODEL 표를 동적으로 파싱하므로 엔진에 새 종류가 추가되어도 점검기를 따로 고칠 필요가 없다'],
+        holds: ['잘못 목록 (errs) · 경고 목록 (warns)'],
+        calls: ['공용 엔진 — board.js의 종류 표(MODEL)를 읽는다'],
         files: ['skills/archi-board/scripts/check.mjs']
       },
       ac_bundle: {
@@ -1325,6 +1444,7 @@ window.BOARD = {
           'node skills/archi-board/scripts/unpack.mjs <묶은 html> <나갈 폴더>'
         ],
         rules: ['묶은 파일은 자동 업데이트되지 않으므로 엔진이 새로 나오면 다시 묶어야 함을 사용자에게 알린다'],
+        calls: ['공용 엔진 — board.js · board.css를 넣는다', '사진 넣기 — lib-inline-images.mjs'],
         files: ['skills/archi-board/scripts/inline.mjs', 'skills/archi-board/scripts/unpack.mjs']
       },
       ac_engine: {
@@ -1341,6 +1461,7 @@ window.BOARD = {
         holds: ['MODEL 메타모델 (TYPES, RELS, LAYERS, INSIGHTS)', '전역 레이아웃 좌표계 (FRAMES, E, UC, OBJ, DM)'],
         api: ['window.BOARD 전역 객체 입력', 'https://gamercross.github.io/archi-board/engine/v1/board.js · board.css'],
         rules: ['format: 1 하위 호환성을 절대 유지하며 외부 라이브러리 없이 순수 브라우저 API만 사용한다'],
+        calls: ['브라우저 저장소 — 마지막에 본 쪽을 적는다', 'claude.ai db — 카드 메모를 쓸 때만'],
         files: ['engine/v1/board.js', 'engine/v1/board.css']
       },
       node_cdn: {
@@ -1360,6 +1481,8 @@ window.BOARD = {
           '/plugin install archi-board@archi-board'
         ],
         fails: ['왕복 번들링 결과(cmp)가 1바이트라도 다르면 CI 빌드를 즉시 실패시킨다'],
+        holds: ['엔진 · 스킬 · 보드의 원본과 배포본'],
+        calls: ['정적 점검기 — check.mjs로 보드 둘을 점검한다', '왕복 · 계획서 시험 — test-export.mjs · test-plan.mjs'],
         files: ['.github/workflows/check.yml', '.claude-plugin/plugin.json', '.claude-plugin/marketplace.json']
       }
     },
@@ -1368,8 +1491,19 @@ window.BOARD = {
       ['ac_check', 'ac_engine', '/*MODEL-START*/ 메타모델 동적 파싱']
     ],
     usecaseNotes: {
+      uc_first: {
+        when: '공유받은 보드 주소를 브라우저로 열었을 때.',
+        end: '앞면 첫 창이 열려 있다. 어느 쪽을 봤는지는 이 브라우저에만 남는다.',
+        fail: '인터넷이 없어 엔진을 못 받으면, 엔진까지 넣어 묶은 한 파일로 연다.'
+      },
+      uc_eval: {
+        when: '요구한 항목이 보드 어디에 답해졌는지 맞춰 볼 때.',
+        end: '답한 칸과 "일부 · 아직"인 칸을 안다. 보드 내용은 바뀌지 않는다.',
+        fail: '답하는 칸이 없는 요구는 "아직"으로 남는다.'
+      },
       uc_create: {
         when: '사용자가 프로젝트 폴더에서 "아키텍처 보드 만들어줘"라고 말할 때.',
+        must: ['점검 — 잘못이 0개가 될 때까지 되풀이한다'],
         end: 'docs/board/index.html과 검증 통과된 board-data.js가 생성된다.',
         fail: 'check.mjs에서 오류가 나면 에이전트가 오류 0개가 될 때까지 고친 뒤 안내한다.'
       },
@@ -1385,6 +1519,7 @@ window.BOARD = {
       },
       uc_evolve: {
         when: '엔진 관리자가 engine/v1/ 또는 스크립트를 고쳐 저장소에 푸시할 때.',
+        must: ['자동 점검 — 올릴 때마다 보드 둘과 도구를 시험한다'],
         end: 'CI 검증을 거쳐 공용 엔진이 업데이트되고 기존 보드들이 자동으로 새 엔진을 쓴다.',
         fail: '문법 오류나 왕복(pack/unpack) 불일치가 발생하면 GitHub Actions가 배포를 차단한다.'
       }
@@ -1677,6 +1812,8 @@ window.BOARD = {
   // ───────── [창 배치 (arrange) — 열 → 줄 → 창] ─────────
   arrange: [
     [['v_arch'], ['v_bpmn'], ['v_method'], ['v_insight']],
+    [['v_design']],
+    [['v_models']],
     [['v_flow'], ['v_proc'], ['v_usecase']],
     [['v_place'], ['v_dataflow'], ['objects'], ['data']],
     [['v_course_plan'], ['v_course_req']],

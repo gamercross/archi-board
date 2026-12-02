@@ -18,8 +18,14 @@ window.BOARD = {
      sub: '생각이 떠오른 순간부터 저장될 때까지 한 번의 차례',
      desc: '시작 사건(떠오른 생각)에서 단계 넷을 왼쪽에서 오른쪽으로 지나간다. 아래 줄은 그 단계를 돕는 프로그램의 일이다.',
      why: '사람이 실제로 겪는 순서를 한 줄로 보여 주는 그림이다.'},
+    // 설계 지도 — 줄 = 설계한 차례 일곱, 열 = 케이스(유즈케이스) 셋. 요구 상자는 여기에 한 번만 둔다. 만드는 법은 skills/archi-board/references/design-map.md
+    {id: 'design', kicker: '설계 지도 · 요구에서 화면까지', title: '케이스마다 이렇게 설계했다', weight: 5, w: 1420, layout: 'view', cols: 3, button: '설계 지도',
+     rows: {1: '요구', 2: '기능', 3: '정적', 4: '동적', 5: '구조', 6: '데이터', 7: '화면'},
+     sub: '세로 한 줄이 케이스 하나. 위에서 아래로 읽는다',
+     desc: '왼쪽부터 빨리 남기기 · 끊겨도 잃지 않기 · 다시 찾기. 요구 상자를 누르고 "이 요구가 바뀌면"을 누르면 그 케이스의 줄과 다시 볼 곳이 밝게 남는다. "아직"은 만들지 않은 칸이다.',
+     why: '요구 하나가 어떤 모델과 부품을 거쳐 화면이 되었는지 이어 보려고 둔다.'},
     {id: 'why', kicker: '동기', title: '왜 만드는가', weight: 2, w: 1040,
-     sub: '누가 무엇 때문에 곤란한가 · 지켜야 할 요구', desc: '떠오른 생각을 잃어버리는 사람이 3초 안에 메모를 남기게 한다. 요구 상자를 누르면 그 요구가 바뀔 때 다시 볼 곳이 나온다.', why: '모든 창이 이 목표와 요구를 향한다.'},
+     sub: '누가 무엇 때문에 곤란한가', desc: '떠오른 생각을 잃어버리는 사람이 3초 안에 메모를 남기게 한다. 지켜야 할 요구는 설계 지도의 맨 윗줄에 있다.', why: '모든 창이 이 목표를 향한다.'},
     {id: 'loop', kicker: '메인 흐름', title: '메모 한 바퀴', weight: 5, w: 1040, layout: 'ring', main: true,
      ring: ['bp_write', 'bp_save', 'bp_sync', 'bp_find'], center: ['ba_user'],
      sub: '쓰기 → 저장 → 동기화 → 찾기', desc: '메모 하나가 도는 네 칸이다.', why: '제품의 중심이라 가장 크게 둔다.',
@@ -72,10 +78,30 @@ window.BOARD = {
     {f: 'why', id: 'st_user', t: 'stakeholder', n: '바쁜 사람', d: '생각이 떠올라도 적을 곳을 찾다가 잊는다.'},
     {f: 'why', id: 'g_fast', t: 'goal', n: '3초 안에 남긴다', d: '앱을 열고 저장까지 3초.'},
     {f: 'why', id: 'pr_off', t: 'principle', n: '끊겨도 쓴다', d: '네트워크가 없어도 쓰고, 다시 이어지면 올린다.'},
-    {f: 'why', id: 'rq_keep', t: 'requirement', n: '끊겨도 쓴 글이 남는다', d: '네트워크가 없을 때 쓴 메모도 사라지지 않고, 다시 이어지면 서버에 올라간다.', s: 'done',
+    {f: 'design', id: 'rq_keep', row: 1, col: 1, sub: '끊겨도 잃지 않기', see: 'why', t: 'requirement', n: '끊겨도 쓴 글이 남는다', d: '네트워크가 없을 때 쓴 메모도 사라지지 않고, 다시 이어지면 서버에 올라간다.', s: 'done',
      no: 'FR-1', kind: 'func', accept: '비행기 모드에서 쓴 메모가 다시 연결되면 서버에 올라가 있다.', verify: 'test', tests: ['tests/draft.test.js']},
-    {f: 'why', id: 'rq_3s', t: 'requirement', n: '저장까지 3초', d: '앱을 열고 저장이 끝날 때까지 3초 안.', s: 'part',
+    {f: 'design', id: 'rq_3s', row: 1, col: 0, sub: '빨리 남기기', see: 'why', t: 'requirement', n: '저장까지 3초', d: '앱을 열고 저장이 끝날 때까지 3초 안.', s: 'part',
      no: 'NFR-1', kind: 'nonfunc', accept: '보통 휴대폰에서 열기부터 저장 끝까지 3초 안.', verify: 'analysis', ch: '10/23 · 2초에서 3초로 바뀜 — 저장 차례를 다시 본다'},
+    {f: 'design', id: 'rq_find', row: 1, col: 2, sub: '다시 찾기', see: 'why', t: 'requirement', n: '낱말로 지난 메모를 찾는다', d: '적어 둔 메모를 낱말 하나로 다시 꺼낸다.', s: 'todo',
+     no: 'FR-2', kind: 'func', accept: '낱말을 적으면 그 낱말이 든 메모가 최대 50개 나온다.', verify: 'demonstration'},
+    {f: 'design', id: 'ds_a_use', t: 'bservice', n: '글을 적고 저장한다', sub: '누르는 것은 저장 하나', s: 'done', row: 2, col: 0, see: 'v_s'},
+    {f: 'design', id: 'ds_a_st', t: 'bobject', n: '메모 하나', sub: '번호 · 글 · 쓴 때', s: 'done', row: 3, col: 0, see: 'do_note'},
+    {f: 'design', id: 'ds_a_dy', t: 'bprocess', n: '저장하는 순서', sub: '초안 → 서버 → 목록', s: 'done', row: 4, col: 0, see: 'parts'},
+    {f: 'design', id: 'ds_a_arc', t: 'acomp', n: '메모 서버', sub: '저장 요청을 받는다', s: 'done', row: 5, col: 0, see: 'ac_api'},
+    {f: 'design', id: 'ds_a_dat', t: 'dobject', n: '데이터베이스의 한 줄', sub: '메모를 오래 둔다', s: 'done', row: 6, col: 0, see: 'node_db'},
+    {f: 'design', id: 'ds_a_ui', t: 'aiface', n: '저장 단추와 목록', sub: '맨 위에 새 메모', s: 'done', row: 7, col: 0, see: 'ac_web'},
+    {f: 'design', id: 'ds_b_use', t: 'bservice', n: '끊긴 채로 적는다', sub: '적는 동안 바로 남는다', s: 'done', row: 2, col: 1, see: 'v_w'},
+    {f: 'design', id: 'ds_b_st', t: 'bobject', n: '초안', sub: '아직 안 올라간 글', s: 'done', row: 3, col: 1, see: 'data'},
+    {f: 'design', id: 'ds_b_dy', t: 'bprocess', n: '다시 올리는 순서', sub: '이어지면 저절로', s: 'part', row: 4, col: 1, see: 'loop'},
+    {f: 'design', id: 'ds_b_arc', t: 'acomp', n: '메모 화면', sub: '초안을 맡는다', s: 'done', row: 5, col: 1, see: 'ac_web'},
+    {f: 'design', id: 'ds_b_dat', t: 'dobject', n: '이 브라우저의 초안', sub: '서버에 남기 전까지', s: 'done', row: 6, col: 1, see: 'data'},
+    {f: 'design', id: 'ds_b_ui', t: 'aiface', n: '다시 보내기 단추', sub: '서버가 안 받으면 보인다', s: 'done', row: 7, col: 1, see: 'ac_web'},
+    {f: 'design', id: 'ds_c_use', t: 'bservice', n: '낱말로 찾는다', sub: '낱말 하나면 된다', s: 'todo', row: 2, col: 2, see: 'v_f'},
+    {f: 'design', id: 'ds_c_st', t: 'bobject', n: '메모의 글', sub: '찾을 곳은 글 하나', s: 'done', row: 3, col: 2, see: 'do_note'},
+    {f: 'design', id: 'ds_c_dy', t: 'bprocess', n: '찾는 순서', sub: '낱말 → 서버 → 목록', s: 'todo', row: 4, col: 2, see: 'parts'},
+    {f: 'design', id: 'ds_c_arc', t: 'acomp', n: '찾기를 받는 서버', sub: '최대 50개를 돌려준다', s: 'todo', row: 5, col: 2, see: 'ac_api'},
+    {f: 'design', id: 'ds_c_dat', t: 'dobject', n: '찾은 메모 목록', sub: '남기지 않고 보여만 준다', s: 'todo', row: 6, col: 2, see: 'data'},
+    {f: 'design', id: 'ds_c_ui', t: 'aiface', n: '찾기 칸', sub: '낱말을 적는 곳', s: 'todo', row: 7, col: 2, see: 'ac_web'},
     {f: 'loop', id: 'ba_user', t: 'bactor', n: '사용자', s: 'done'},
     {f: 'loop', id: 'bp_write', t: 'bprocess', n: '쓰기', d: '글을 적으면 바로 초안에 남는다.', s: 'done'},
     {f: 'loop', id: 'bp_save', t: 'bprocess', n: '저장', d: '저장을 누르면 서버로 보낸다.', s: 'done'},
@@ -93,6 +119,13 @@ window.BOARD = {
 
   // [보내는 쪽, 받는 쪽, 관계(RELS)]
   relations: [
+    // 설계 지도 — 케이스마다 위아래로 잇고, 구조 · 화면에서 요구로 채우는 선을 하나씩 더 둔다
+    ['ds_a_use', 'rq_3s', 'realization'], ['ds_a_st', 'ds_a_use', 'association'], ['ds_a_dy', 'ds_a_st', 'access'], ['ds_a_arc', 'ds_a_dy', 'serving'],
+    ['ds_a_arc', 'ds_a_dat', 'access'], ['ds_a_ui', 'ds_a_dat', 'access'], ['ds_a_arc', 'rq_3s', 'realization'], ['ds_a_ui', 'rq_3s', 'realization'],
+    ['ds_b_use', 'rq_keep', 'realization'], ['ds_b_st', 'ds_b_use', 'association'], ['ds_b_dy', 'ds_b_st', 'access'], ['ds_b_arc', 'ds_b_dy', 'serving'],
+    ['ds_b_arc', 'ds_b_dat', 'access'], ['ds_b_ui', 'ds_b_dat', 'access'], ['ds_b_arc', 'rq_keep', 'realization'], ['ds_b_ui', 'rq_keep', 'realization'],
+    ['ds_c_use', 'rq_find', 'realization'], ['ds_c_st', 'ds_c_use', 'association'], ['ds_c_dy', 'ds_c_st', 'access'], ['ds_c_arc', 'ds_c_dy', 'serving'],
+    ['ds_c_arc', 'ds_c_dat', 'access'], ['ds_c_ui', 'ds_c_dat', 'access'], ['ds_c_arc', 'rq_find', 'realization'], ['ds_c_ui', 'rq_find', 'realization'],
     ['v_user', 'v_flow', 'assignment'], ['v_keep', 'v_user', 'serving'], ['v_find', 'v_user', 'serving'],
     ['v_s', 'v_keep', 'realization'], ['v_f', 'v_find', 'realization'], ['v_idea', 'v_flow', 'triggering'],
     ['v_web', 'v_w', 'serving'], ['v_api', 'v_s', 'serving'], ['v_web', 'v_api', 'flow'], ['v_api', 'v_note', 'access'], ['v_db', 'v_api', 'serving'],
@@ -110,11 +143,21 @@ window.BOARD = {
   flows: [['loop', 'parts', '부품이 일을 한다'], ['loop', 'why', '목표를 이룬다'], ['road', 'parts', '이 순서로 만든다'], ['objects', 'data', '부품이 쓰고 읽는 데이터']],
 
   tour: [
+    // 설계 따라가기 — 케이스 하나를 요구에서 화면까지. ids는 바로 앞 칸과 지금 칸
+    {t: '설계 1. 케이스 셋, 설계한 차례 일곱', f: ['design'], ids: ['rq_3s', 'rq_keep', 'rq_find'], p: '세로 한 줄이 케이스 하나입니다. 맨 위 요구에서 맨 아래 화면까지 내려갑니다. 맨 왼쪽, 빨리 남기기부터 봅니다.'},
+    {t: '설계 2. 요구: 무엇이 필요했나', f: ['design'], ids: ['rq_3s'], p: '바쁜 사람은 떠오른 생각을 금방 잊습니다. 그래서 저장까지 3초를 요구로 정했습니다.'},
+    {t: '설계 3. 기능: 무엇을 하게 하나', f: ['design'], ids: ['rq_3s', 'ds_a_use'], p: '3초 안에 끝나려면 할 일이 적어야 합니다. 글을 적고 저장 하나만 누릅니다.'},
+    {t: '설계 4. 정적: 무엇이 있어야 하나', f: ['design'], ids: ['ds_a_use', 'ds_a_st'], p: '남길 것은 메모 하나입니다. 번호와 글, 쓴 때만 담습니다.'},
+    {t: '설계 5. 동적: 어떤 차례로 움직이나', f: ['design'], ids: ['ds_a_st', 'ds_a_dy'], p: '초안을 먼저 남기고, 서버로 보내고, 답이 오면 목록에 보입니다.'},
+    {t: '설계 6. 구조: 어느 부품이 맡나', f: ['design'], ids: ['ds_a_dy', 'ds_a_arc'], p: '저장은 메모 서버가 맡습니다. 화면이 데이터베이스를 직접 만지지 않습니다.'},
+    {t: '설계 7. 데이터: 무엇이 남나', f: ['design'], ids: ['ds_a_arc', 'ds_a_dat'], p: '데이터베이스에 한 줄이 남습니다.'},
+    {t: '설계 8. 화면: 눈에 보이는 것', f: ['design'], ids: ['ds_a_dat', 'ds_a_ui'], p: '저장을 누르면 새 메모가 목록 맨 위에 보입니다. 요구가 여기서 화면이 됩니다.'},
+    {t: '설계 끝. 나머지 둘도 같은 길', f: ['design'], ids: ['rq_3s', 'rq_keep', 'rq_find', 'ds_a_use', 'ds_a_st', 'ds_a_dy', 'ds_a_arc', 'ds_a_dat', 'ds_a_ui', 'ds_b_use', 'ds_b_st', 'ds_b_dy', 'ds_b_arc', 'ds_b_dat', 'ds_b_ui', 'ds_c_use', 'ds_c_st', 'ds_c_dy', 'ds_c_arc', 'ds_c_dat', 'ds_c_ui'], p: '끊겨도 잃지 않기와 다시 찾기도 같은 차례로 내려갑니다. "아직"이 붙은 칸은 만들 것이 남은 곳입니다.'},
     {t: '메모 앱 한 장', f: ['big'], ids: ['v_user', 'v_keep', 'v_find'], p: '맨 위의 바쁜 사람이 받는 도움은 둘 — 바로 적어 두기와 다시 찾기. 가운데 차례(쓴다 → 저장한다 → 찾는다)가 그 도움을 만든다.'},
     {t: '3초 안에 남기는 차례', f: ['trip'], ids: ['t_go', 't_1', 't_2', 't_3', 't_4'], p: '생각이 떠오른 순간부터 서버에 남을 때까지 네 단계. 끊겨도 초안이 남는다.'},
     {t: '한 바퀴', f: ['loop'], ids: ['ba_user', 'bp_write', 'bp_save', 'bp_sync', 'bp_find'], p: '메모 하나는 쓰기 → 저장 → 동기화 → 찾기를 돈다.'},
     {t: '부품', f: ['parts'], ids: ['ac_web', 'ac_api', 'node_db'], p: '화면이 서버에 부탁하고, 서버가 데이터베이스에 쓴다.'},
-    {t: '요구가 바뀌면', f: ['why'], ids: ['rq_keep', 'rq_3s'], p: '요구 상자를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 시험이 함께 밝게 남는다.'},
+    {t: '요구가 바뀌면', f: ['design'], ids: ['rq_keep', 'rq_3s'], p: '요구 상자를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 시험이 함께 밝게 남는다.'},
     {t: '객체 지도', f: ['objects'], ids: [], p: '부품마다 카드 하나. 카드를 누르면 자세히 나온다.'}
   ],
 
@@ -123,7 +166,7 @@ window.BOARD = {
 
   // 칸: [보내는 줄, 받는 줄, 하는 일, 코드, {r: 답이면 true, alt: 갈래 이름}]
   usecases: [
-    {id: 'save', f: 'parts', s: '저장', t: '메모를 저장한다', d: '쓴 글이 데이터베이스에 남기까지.', lanes: ['user', 'web', 'api', 'db'], steps: [
+    {id: 'save', f: 'parts', rel: ['rq_3s', 'ds_a_use', 'ds_a_dy'], s: '저장', t: '메모를 저장한다', d: '쓴 글이 데이터베이스에 남기까지.', lanes: ['user', 'web', 'api', 'db'], steps: [
       ['user', 'web', '글을 적고 저장을 누른다'],
       ['web', 'web', '초안을 이 브라우저에 먼저 남긴다', 'localStorage memo:draft'],
       ['web', 'api', '메모를 보낸다', 'POST /api/notes'],
@@ -150,7 +193,7 @@ window.BOARD = {
         {at: 2, when: '글이 너무 길면', then: '413', end: '서버가 안 받아서 초안이 남는다'}
       ]
     }},
-    {id: 'find', f: 'parts', s: '찾기', t: '지난 메모를 찾는다', d: '낱말 하나로.', lanes: ['user', 'web', 'api', 'db'], steps: [
+    {id: 'find', f: 'parts', rel: ['rq_find', 'ds_c_use', 'ds_c_dy'], s: '찾기', t: '지난 메모를 찾는다', d: '낱말 하나로.', lanes: ['user', 'web', 'api', 'db'], steps: [
       ['user', 'web', '낱말을 적는다'],
       ['web', 'api', '찾아 달라고 한다', 'GET /api/notes?q='],
       ['api', 'db', '글에 낱말이 든 메모', 'SELECT … LIKE'],
