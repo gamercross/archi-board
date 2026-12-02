@@ -2,8 +2,8 @@
 // 4계층(유저층 · 사용자 인터페이스 · 기능 · 인프라) × BPMN 프로세스 × 모범사례 · 방법론
 window.BOARD = {
   format: 1,
-  title: 'archi-board 스킬 아키텍처 & 방법론 지도',
-  sub: '유저층 · 사용자 인터페이스 · 기능(BPMN) · 인프라 4계층으로 본 스킬 구조와 UI/UX 모범사례',
+  title: '아키보드',
+  sub: '코드를 읽어 한 장으로 그리는 도구를, 그 도구로 그린 보드',
   start: 'v_arch',
 
   // 그림 — 밝은 화면용 · 어두운 화면용. 원본은 models/src/*.svg (색만 바꿔 두 벌로 뽑는다)
@@ -28,44 +28,44 @@ window.BOARD = {
     // ───────── [앞면: 처음 보는 사람용 (layout: 'view')] ─────────
     {
       id: 'v_arch',
-      kicker: '처음 보는 사람에게 · 4계층 한 장 그림',
-      title: '유저층 · UI · 기능 · 인프라 한눈에 보기',
+      kicker: '처음 보는 사람에게 · 한 장 그림',
+      title: '아키보드 한눈에 보기',
       weight: 5,
       w: 1840,
       layout: 'view',
       cols: 4,
       rows: {
-        0: '목표 · 원칙',
-        1: '1계층 · 유저층',
-        2: '2계층 · 사용자 인터페이스',
-        3: '3계층 · 기능 (BPMN)',
-        5: '4계층 · 인프라 · 엔진'
+        0: '지키는 것',
+        1: '누가 쓰나',
+        2: '무엇을 보나',
+        3: '어떤 차례로 만드나',
+        5: '무엇이 받쳐 주나'
       },
-      sub: '누가 쓰고 · 어떤 화면으로 보며 · 어떤 차례로 만들고 · 무엇이 받쳐 주나',
-      desc: '위에서 아래로 4계층(유저층 → 사용자 인터페이스 → 기능 BPMN → 인프라)을 따라 읽는다. 쇼케이스 헤더, 플로팅 투어 배너, 발표 모드까지 모두 반영된 최신 구조다.',
-      why: '스킬을 처음 접하는 사람과 팀원이 5초 안에 전체 4계층 구조와 작동 원리를 이해하도록 맨 앞에 둔다.'
+      sub: '누가 쓰고 · 무엇을 보고 · 어떤 차례로 만들고 · 무엇이 받쳐 주나',
+      desc: '위에서 아래로 읽는다. 지키는 것, 쓰는 사람, 보는 화면, 만드는 차례, 받쳐 주는 도구 순서다. 상자를 누르면 이어진 것만 밝게 남는다.',
+      why: '처음 보는 사람이 5초 안에 무엇인지 알게 하려고 맨 앞에 둔다.'
     },
     {
       id: 'v_bpmn',
-      kicker: '처음 보는 사람에게 · BPMN 차례 사슬',
-      title: '말 한마디에서 보드 완성 · 온보딩까지',
+      kicker: '처음 보는 사람에게 · 만드는 차례',
+      title: '말 한마디에서 보드가 열리기까지',
       weight: 4,
       w: 1840,
       layout: 'view',
       cols: 5,
       rows: {
-        1: '참여하는 주체 (유저층)',
-        3: 'BPMN 핵심 차례 (기능)',
-        4: '사용자 인터페이스 경험',
-        5: '받쳐 주는 인프라'
+        1: '함께하는 사람',
+        3: '다섯 걸음',
+        4: '화면이 돕는 것',
+        5: '받쳐 주는 것'
       },
-      sub: '요청 사건 하나에서 시작해 5단계를 거쳐 검증된 보드로 그려지는 BPMN 흐름',
-      desc: '왼쪽 시작 사건(갈매기 모양)에서 오른쪽으로 5단계를 차례대로 따라간다. 아래 두 띠는 각 단계에서 작동하는 UI 경험과 인프라 도구다.',
-      why: '에이전트와 사람이 어떤 순서로 협업해 보드를 만들고 검증하는지 한 줄의 BPMN 사슬로 보여 준다.'
+      sub: '한마디에서 시작해 다섯 걸음으로 보드가 된다',
+      desc: '왼쪽 화살 모양에서 시작해 오른쪽으로 다섯 걸음을 따라간다. 아래 두 줄은 그 걸음을 돕는 화면과 도구다.',
+      why: '사람과 AI가 어떤 순서로 보드를 만드는지 한 줄로 보여 준다.'
     },
     {
       id: 'v_method',
-      kicker: '처음 보는 사람에게 · 모범사례와 방법론',
+      kicker: '처음 보는 사람에게 · 까닭',
       title: '왜 이 보드는 누구나 읽기 쉬운가',
       weight: 4,
       w: 1840,
@@ -73,28 +73,28 @@ window.BOARD = {
       cols: 4,
       rows: {
         0: '풀려는 문제',
-        0.5: '적용한 표준과 방법론',
-        2: 'UI · UX 모범사례',
-        3: '품질 보증 차례'
+        0.5: '그리는 방법',
+        2: '보는 방법',
+        3: '내보내기 전'
       },
-      sub: 'ArchiMate · BPMN · 5초 시험 · 코드 사실주의 · 외부 온보딩 UX의 결합',
-      desc: '맨 위의 문제를 해결하기 위해 어떤 방법론과 UI/UX 모범사례를 결합했는지, 그리고 어떤 품질 게이트를 거치는지 보여 준다.',
-      why: '단순한 그림 도구가 아니라 검증된 아키텍처 방법론과 UX 원칙 위에 설계된 스킬임을 설명한다.'
+      sub: '어떤 문제를 · 어떻게 그려서 · 무엇을 확인하고 내보내나',
+      desc: '맨 위가 풀려는 문제다. 그 아래로 그리는 방법, 보는 방법, 내보내기 전에 확인하는 것을 차례로 읽는다.',
+      why: '왜 이렇게 그리는지 까닭을 한 장에 모아 두려고 둔다.'
     },
 
     // 판단 차트를 보드 위에 직접 그린다 (layout: 'insight') — 기준 · 칸마다 근거 · 근거 위치 · 값을 만든 순서까지 한 번에
     {
       id: 'v_insight',
-      kicker: '처음 보는 사람에게 · 판단 값',
-      title: '판단은 이렇게 만든다',
+      kicker: '처음 보는 사람에게 · 센 값',
+      title: '숫자로 본 보드',
       weight: 4,
       w: 1840,
       layout: 'insight',
       aud: 'view',
       cols: 2,
       insights: ['ins_ux_gap', 'ins_flow', 'ins_status'],
-      sub: '기준을 먼저 쓰고 → 값을 매기고 → 칸마다 근거를 달아 → 열지도 · 막대 · 흐름도로 그린다',
-      desc: '코드가 숫자를 주지 않는 값(완성도 · 구현 상태 · 요청 흐름)을 AI나 사람이 판단해 적으면, 보드가 열지도 · 막대 · 흐름도로 그린다. 값마다 기준과 근거가 함께 붙고, 아래 "값을 만든 순서"가 기준 · 값 · 근거가 갖춰졌는지 데이터에서 읽어 보여 준다.',
+      sub: '많이 이어진 부품 · 누가 누구에게 일을 넘기나 · 어디까지 만들었나',
+      desc: '세 그림의 숫자는 보드를 열 때마다 상자 · 선 · 순서도에서 센다. 걱정되는 정도처럼 셀 수 없는 값은 사람이나 AI가 기준과 근거를 함께 적는다.',
       why: '숫자만 보여 주면 믿어도 되는지 알 수 없다. 기준과 근거를 같은 자리에 두어 누구나 다시 확인할 수 있게 한다.'
     },
 
@@ -530,7 +530,7 @@ window.BOARD = {
     {f: 'v_design', id: 'fn1', t: 'bservice', n: '보드를 만든다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 0,
      rep: {dia: ['uc_all', 'act_create'], k: '기능적 모델 · 유스케이스', of: 'uc_create', img: 'usecase-create', cap: '유스케이스 다이어그램: 만드는 사람이 보드를 만든다',
       p: '만드는 사람이 한마디 하면 보드가 생기는 기능입니다. 만들 때는 점검이 반드시 들어가고, 잘못이 남아 있으면 고쳐서 다시 점검합니다.',
-      src: {t: '점검한다. node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 0개가 될 때까지 고친다. 경고는 사용자에게 알린다', at: '스킬 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
+      src: {t: '점검한다. node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 0개가 될 때까지 고친다. 경고는 사용자에게 알린다', at: '보드 그리는 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
     {f: 'v_design', id: 'fn2', t: 'bservice', n: '따라가며 이해한다', sub: '유스케이스 · 처음 보는 사람', s: 'done', row: 2, col: 1,
      rep: {dia: ['uc_all', 'act_follow'], k: '기능적 모델 · 유스케이스', of: 'uc_first', img: 'scr-front', cap: '실제 화면: 링크를 열면 처음 보이는 앞면 한 장 그림',
       p: '처음 보는 사람이 링크를 열고 길을 잃지 않게 하는 기능입니다. 앞면 첫 창이 먼저 열리고, 흐름 따라가기가 창을 차례로 비춥니다.',
@@ -542,7 +542,7 @@ window.BOARD = {
     {f: 'v_design', id: 'fn4', t: 'bservice', n: '분석서를 뽑는다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 3,
      rep: {dia: ['uc_all', 'act_plan'], k: '기능적 모델 · 유스케이스', of: 'uc_plan', img: 'scr-doc', cap: '실제 화면: 이 보드에서 뽑은 요구사항 분석서',
       p: '지금까지 그린 모델로 요구사항 분석서와 프로젝트 관리 계획서의 초안을 뽑는 기능입니다. 보드에 없는 칸은 [아직]으로 남깁니다.',
-      src: {t: '보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않는다', at: '스킬 절차서 · 계획서 뽑기 4번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
+      src: {t: '보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않는다', at: '보드 그리는 절차서 · 계획서 뽑기 4번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 3 정적 다이어그램(클래스) — 그리개가 오면 dia로 그림을 붙인다
     {f: 'v_design', id: 'st1', t: 'bobject', n: '보드 · 창 · 상자 · 선', sub: '정적 다이어그램 · 클래스 넷', s: 'done', row: 3, col: 0,
      rep: {dia: 'cls_create', k: '정적 다이어그램(클래스)', table: 'class', img: 'class', cap: '정적 다이어그램(클래스): 보드가 창을, 창이 상자를 담고 선이 상자 둘을 잇는다',
@@ -613,7 +613,7 @@ window.BOARD = {
     {f: 'v_design', id: 'dy4', t: 'bprocess', n: '뽑기 차례', sub: '시퀀스 다이어그램', s: 'done', row: 4, col: 3,
      rep: {dia: 'seq_plan', k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_plan', table: 'seq',
       p: '잘못이 있는 보드에서는 뽑지 않게 먼저 점검합니다. 그다음 창 사진을 찍고 두 문서를 뽑은 뒤, [아직]으로 남은 줄을 그대로 알립니다.',
-      src: {t: '보드의 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 두 문서의 항목 차례대로 마크다운 초안을 쓴다.', at: '스킬 절차서 · 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
+      src: {t: '보드의 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 두 문서의 항목 차례대로 마크다운 초안을 쓴다.', at: '보드 그리는 절차서 · 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 5 구조
     {f: 'v_design', id: 'ar1', t: 'acomp', n: '틀 · 엔진 · 내용', sub: '층 셋', s: 'done', row: 5, col: 0, see: 'ac_engine',
      rep: {k: '아키텍처 설계 · 층', table: 'layer', img: 'layers', cap: '층으로 나눈 그림: 틀이 엔진을 부르고, 엔진이 내용을 읽는다',
@@ -654,7 +654,7 @@ window.BOARD = {
        ['사진 찍기', '창마다 사진 한 장을 남긴다', 'shots.mjs'],
        ['문서 쓰기', '보드 칸을 문서 항목에 옮긴다', 'plan.mjs']
       ],
-      src: {t: '먼저 점검한다: node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 있는 보드에서는 뽑지 않는다.', at: '스킬 절차서 · 계획서 뽑기 1번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
+      src: {t: '먼저 점검한다: node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 있는 보드에서는 뽑지 않는다.', at: '보드 그리는 절차서 · 계획서 뽑기 1번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 6 데이터
     {f: 'v_design', id: 'da1', t: 'dobject', n: '선 테이블', sub: '다대다를 풀었다', s: 'done', row: 6, col: 0,
      rep: {k: '데이터 설계 · ER', table: 'data', img: 'er', cap: 'ER 다이어그램: 상자와 상자의 M:N을 선 테이블로 풀었다',
@@ -710,7 +710,7 @@ window.BOARD = {
        ['가시성', '지금 상태가 보인다', '눌린 단추 = 처음 보는 사람 쪽'],
        ['피드백', '누르면 바로 알려 준다', '이어진 선과 상자만 밝게 남는다']
       ],
-      src: {t: '위 띠의 처음 보는 사람 / 만드는 사람 전환이 둘을 나눈다(엔진 1.2).', at: '스킬 절차서 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md'}}},
+      src: {t: '위 띠의 처음 보는 사람 / 만드는 사람 전환이 둘을 나눈다(엔진 1.2).', at: '보드 그리는 절차서 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md'}}},
     {f: 'v_design', id: 'ui2', t: 'aiface', n: '앞면 한 장 그림', sub: '처음 열리는 화면', s: 'done', row: 7, col: 1,
      rep: {k: 'UI 설계 · 화면', table: 'screen', img: 'scr-front', cap: '실제 화면: 앞면 한 장 그림',
       p: '링크를 열면 이 화면부터 나옵니다. 왼쪽 줄 이름을 위에서 아래로 읽으면 누가 쓰고 무엇이 받쳐 주는지 보입니다.',
@@ -751,7 +751,7 @@ window.BOARD = {
        ['병합한 PR', '32개 (12월 2일 기준)'],
        ['배포', '30번, 모두 성공 (12월 2일 기준)']
       ],
-      src: {t: '잘못이 0개가 될 때까지 고친다.', at: '스킬 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
+      src: {t: '잘못이 0개가 될 때까지 고친다.', at: '보드 그리는 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
     {f: 'v_design', id: 'ok2', t: 'assessment', n: '5초 시험', sub: '방법만 정함', s: 'todo', row: 8, col: 1,
      rep: {k: '확인 · 사람에게 묻기', table: 'check',
       p: '확인하는 방법은 정했지만 사람에게 해 본 기록은 아직 없습니다. 통과는 사람이 정합니다.',
@@ -816,7 +816,7 @@ window.BOARD = {
     // =========================================================================
     {f: 'v_proc', id: 'pm_start', t: 'bevent', n: '"보드 만들어 줘"', sub: '만들기 · 시작', s: 'done', row: 1, col: 0},
     {f: 'v_proc', id: 'pe_start', t: 'bevent', n: '코드나 요구가 바뀜', sub: '고치기 · 훅 메모', s: 'done', row: 1, col: 2},
-    {f: 'v_proc', id: 'pu_start', t: 'bevent', n: '묶은 한 파일만 있다', sub: '꺼내기 · 아티팩트', s: 'done', row: 1, col: 4},
+    {f: 'v_proc', id: 'pu_start', t: 'bevent', n: '묶은 한 파일만 있다', sub: '꺼내기', s: 'done', row: 1, col: 4},
 
     {f: 'v_proc', id: 'pm_q1', t: 'assessment', n: '내용 파일이 이미 있나?', sub: '판단', row: 2, col: 0},
     {f: 'v_proc', id: 'pm_y1', t: 'bprocess', n: '고치기로 간다', sub: '예 →', s: 'done', row: 2, col: 1},
@@ -880,7 +880,7 @@ window.BOARD = {
     {f: 'v_place', id: 'ps_engineurl', t: 'tservice', n: '엔진 공용 주소', sub: 'engine/v1/ · 모든 보드가 불러간다', s: 'done', see: 'node_cdn'},
     {f: 'v_place', id: 'ps_v2', t: 'tservice', n: '엔진 v2', sub: '형식이 바뀔 때만 따로 낸다', s: 'todo'},
     {f: 'v_place', id: 'ps_claude', t: 'node', n: 'claude.ai', d: '올리면 생기는 곳', s: 'done', row: 7, col: 2, span: 2, kids: ['ps_art'], chain: false},
-    {f: 'v_place', id: 'ps_art', t: 'aiface', n: '아티팩트 보드', sub: '묶은 한 파일 · 메모는 여기 db에', s: 'done', see: 'art_single'},
+    {f: 'v_place', id: 'ps_art', t: 'aiface', n: 'claude.ai에 올린 보드', sub: '묶은 한 파일 · 메모는 여기 db에', s: 'done', see: 'art_single'},
     {f: 'v_place', id: 'ps_legend', t: 'resource', n: '읽는 법', d: '범례', row: 8, col: 0, span: 4, kids: ['lg_user', 'lg_admin', 'lg_todo'], chain: false},
     {f: 'v_place', id: 'lg_user', t: 'aiface', n: '쓰는 사람이 보는 것', sub: '파랑', s: 'done'},
     {f: 'v_place', id: 'lg_admin', t: 'artifact', n: '관리자 전용', sub: '초록 · 쓰는 사람은 읽기만', s: 'done'},
@@ -891,7 +891,7 @@ window.BOARD = {
     // =========================================================================
     {f: 'v_dataflow', id: 'df_src', t: 'bobject', n: '프로젝트 코드 · 문서', sub: '읽기만 · 고치지 않는다', s: 'done', row: 1, col: 0},
     {f: 'v_dataflow', id: 'df_req', t: 'bobject', n: '요구 문서', sub: 'PRD · README의 요구 번호', s: 'done', row: 1, col: 1},
-    {f: 'v_dataflow', id: 'df_xml', t: 'bobject', n: '다른 도구의 그림', sub: 'ArchiMate 교환 파일', s: 'done', row: 1, col: 4},
+    {f: 'v_dataflow', id: 'df_xml', t: 'bobject', n: '다른 도구의 그림', sub: '그림 도구끼리 주고받는 파일', s: 'done', row: 1, col: 4},
     {f: 'v_dataflow', id: 'df_skill', t: 'acomp', n: 'Claude 스킬', sub: '읽고 칸을 채운다', s: 'done', row: 4, col: 0, span: 2, see: 'ac_skill'},
     {f: 'v_dataflow', id: 'df_check', t: 'acomp', n: '점검기', sub: '읽기만 · 잘못과 경고를 알린다', s: 'done', row: 4, col: 2, see: 'ac_check'},
     {f: 'v_dataflow', id: 'df_engine', t: 'syssw', n: '공용 엔진', sub: '읽어서 그린다', s: 'done', row: 4, col: 3, see: 'ac_engine'},
@@ -900,7 +900,7 @@ window.BOARD = {
     {f: 'v_dataflow', id: 'df_single', t: 'dobject', n: '묶은 한 파일', sub: '엔진까지 넣은 html', s: 'done', row: 6, col: 2, see: 'art_single'},
     {f: 'v_dataflow', id: 'df_pref', t: 'dobject', n: '보기 기억', sub: '고른 쪽을 이 브라우저에만 남긴다', s: 'done', row: 7, col: 4},
     {f: 'v_dataflow', id: 'df_out', t: 'dobject', n: '내보낸 파일', sub: '그림 · 교환 파일 · 계획서 초안', d: '계획서 초안에는 창 사진이 들어가고, 보드에 없는 칸은 "아직"으로 남는다.', s: 'done', row: 6, col: 4, ch: '12/1 · 계획서 · 분석서 초안과 창 사진이 더해짐'},
-    {f: 'v_dataflow', id: 'df_art', t: 'aiface', n: '아티팩트 보드', sub: '메모는 거기 db에만 남는다', s: 'done', row: 7, col: 2, see: 'art_single'},
+    {f: 'v_dataflow', id: 'df_art', t: 'aiface', n: 'claude.ai에 올린 보드', sub: '메모는 거기 db에만 남는다', s: 'done', row: 7, col: 2, see: 'art_single'},
     {f: 'v_dataflow', id: 'df_screen', t: 'aiface', n: '보드 화면', sub: '앞면 · 뒷면', s: 'done', row: 7, col: 3, see: 'ac_canvas'},
 
     // =========================================================================
@@ -920,8 +920,8 @@ window.BOARD = {
     {f: 'v_course_plan', id: 'cp_a6', t: 'aiface', n: '무엇이 어디에 있나', sub: '소프트웨어 자리는 있음 · 하드웨어 사양은 없음', s: 'part', row: 6, col: 1, span: 2, see: 'v_place'},
     {f: 'v_course_plan', id: 'cp_r7', t: 'requirement', n: '산출물 · 작성일 · 담당자', sub: '계획서 6.1 · 6.2', no: '계획서 6.1 · 6.2', accept: '산출물마다 날짜와 담당이 보인다.', verify: 'inspection', s: 'part', row: 7, col: 0},
     {f: 'v_course_plan', id: 'cp_a7', t: 'aiface', n: '구성과 위치 · 데이터 흐름', sub: '무엇 · 어디는 있음 · 날짜와 담당은 없음', s: 'part', row: 7, col: 1, span: 2, see: 'v_dataflow'},
-    {f: 'v_course_plan', id: 'cp_r8', t: 'requirement', n: '리스크 관리', sub: '계획서 7.1', no: '계획서 7.1', accept: '걱정되는 곳과 대응이 보인다.', verify: 'analysis', s: 'part', row: 8, col: 0},
-    {f: 'v_course_plan', id: 'cp_a8', t: 'aiface', n: '판단 차트 열지도', sub: '걱정되는 정도와 근거 · 대응 칸은 없음', s: 'part', row: 8, col: 1, span: 2, see: 'v_insight'},
+    {f: 'v_course_plan', id: 'cp_r8', t: 'requirement', n: '리스크 관리', sub: '계획서 7.1', no: '계획서 7.1', accept: '걱정되는 곳과 대응이 보인다.', verify: 'analysis', s: 'todo', row: 8, col: 0},
+    {f: 'v_course_plan', id: 'cp_a8', t: 'aiface', n: '걱정되는 곳 차트', sub: '걱정되는 정도를 매긴 차트가 아직 없다', s: 'todo', row: 8, col: 1, span: 2, see: 'v_insight'},
     {f: 'v_course_plan', id: 'cp_r9', t: 'requirement', n: '팀 미팅 계획', sub: '계획서 4.1', no: '계획서 4.1', accept: '언제 누가 모여 무엇을 정하는지 보인다.', verify: 'inspection', s: 'todo', row: 9, col: 0},
     {f: 'v_course_plan', id: 'cp_a9', t: 'aiface', n: '답하는 칸 없음', sub: '회의 계획은 계획서에 따로 쓴다', s: 'todo', row: 9, col: 1, span: 2},
 
@@ -947,102 +947,102 @@ window.BOARD = {
     // 1. 앞면 창 1: v_arch (유저층 · UI · 기능 · 인프라 4계층 한 장 그림) — 20개 상자, 쉬운 말
     // =========================================================================
     // 띠 0: 목표 · 원칙 (row: 0)
-    {f: 'v_arch', id: 'va_goal', t: 'goal', n: '말 한마디로 구조 지도 완성', sub: '문서 작성 부담 없이 즉시 시각화', d: '코드를 읽어 누구나 탐색할 수 있는 아키텍처 보드 한 장을 만든다.', row: 0, col: 0, see: 'g_oneword'},
-    {f: 'v_arch', id: 'va_pr1', t: 'principle', n: '앞뒷면 분리와 5초 인지', sub: '청중 맞춤 뷰포인트와 쉬운 말', d: '처음 보는 사람용 앞면과 개발자용 뒷면을 나누고 5초 안에 이해되게 그린다.', row: 0, col: 1, see: 'pr_dual'},
-    {f: 'v_arch', id: 'va_pr2', t: 'principle', n: '코드 사실주의와 정량 근거', sub: '추측 금지 · 루브릭과 파일 근거', d: '코드에서 확인된 것만 적고 판단 값에는 기준과 근거를 명시한다.', row: 0, col: 2, see: 'pr_fact'},
-    {f: 'v_arch', id: 'va_cap', t: 'capability', n: '엔진 분리 무중단 자동 갱신', sub: '데이터만 고치면 엔진은 자동 최신화', d: '렌더링 엔진을 공용 주소에서 불러와 보드를 다시 만들지 않아도 기능이 향상된다.', row: 0, col: 3, see: 'ac_engine'},
+    {f: 'v_arch', id: 'va_goal', t: 'goal', n: '말 한마디로 그림 한 장', sub: '구조를 설명하는 문서를 따로 쓰지 않는다', d: '코드를 읽어 누구나 둘러볼 수 있는 보드 한 장을 만든다.', row: 0, col: 0, see: 'g_oneword'},
+    {f: 'v_arch', id: 'va_pr1', t: 'principle', n: '5초 안에 알아본다', sub: '처음 보는 사람에게는 쉬운 말로', d: '처음 보는 사람이 보는 앞면과 만드는 사람이 보는 뒷면을 나눈다.', row: 0, col: 1, see: 'pr_dual'},
+    {f: 'v_arch', id: 'va_pr2', t: 'principle', n: '코드에 있는 것만 그린다', sub: '짐작하지 않고 근거를 적는다', d: '코드에서 확인한 것만 적고, 매긴 값에는 기준과 근거를 함께 적는다.', row: 0, col: 2, see: 'pr_fact'},
+    {f: 'v_arch', id: 'va_cap', t: 'capability', n: '다시 만들지 않아도 좋아진다', sub: '그려 주는 엔진은 한 곳에서 고친다', d: '보드가 엔진을 공용 주소에서 받아 오므로, 엔진을 고치면 이미 만든 보드도 함께 좋아진다.', row: 0, col: 3, see: 'ac_engine'},
 
     // 띠 1: 1계층 · 유저층 (row: 1)
-    {f: 'v_arch', id: 'va_u_view', t: 'bactor', n: '처음 보는 사람', sub: '기획자 · 평가자 · 새 팀원', d: '코드를 모르지만 서비스의 목적과 흐름을 빠르게 파악하려는 사용자층.', row: 1, col: 0, see: 'ba_viewer'},
-    {f: 'v_arch', id: 'va_u_build', t: 'bactor', n: '만드는 사람', sub: '개발자 · 시스템 아키텍트', d: '부품 구조, 데이터 저장소, 코드 위치와 위험도를 점검하며 개발하는 사용자층.', row: 1, col: 1, see: 'ba_builder',
+    {f: 'v_arch', id: 'va_u_view', t: 'bactor', n: '처음 보는 사람', sub: '기획자 · 평가자 · 새 팀원', d: '코드는 모르지만 무엇이고 어떻게 도는지 빨리 알고 싶은 사람.', row: 1, col: 0, see: 'ba_viewer'},
+    {f: 'v_arch', id: 'va_u_build', t: 'bactor', n: '만드는 사람', sub: '코드를 쓰고 고치는 사람', d: '부품이 어디 있고 무엇과 이어졌는지 보며 개발하는 사람.', row: 1, col: 1, see: 'ba_builder',
      rep: {k: '기능적 모델 · 액터', of: ['ba_builder', 'vu_maker'], img: 'usecase-maker', cap: '유스케이스 다이어그램: 만드는 사람이 주 액터인 기능 둘',
       p: '보드를 만들고 고치는 사람입니다. 손으로 그리는 대신 말 한마디로 보드를 받고, 코드가 바뀌면 바뀐 칸만 고치고 싶어 합니다.',
       src: {t: '보드는 두 사람이 본다. 처음 보는 사람(사용자 · 평가자 · 새 팀원)과 만드는 사람(개발자)이다.', at: '앞면 만드는 법 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md'}}},
-    {f: 'v_arch', id: 'va_u_agent', t: 'bactor', n: '코딩 에이전트', sub: '절차에 따라 보드를 그리는 AI', d: '스킬 절차서를 읽고 코드 역공학부터 데이터 작성·점검까지 수행하는 에이전트.', row: 1, col: 2, see: 'ba_agent'},
-    {f: 'v_arch', id: 'va_u_maint', t: 'brole', n: '엔진 · 스킬 관리자', sub: '공용 뷰어와 점검 규칙 유지보수', d: '하위 호환성을 지키며 뷰어 엔진과 정적 점검 스크립트를 개선하는 역할.', row: 1, col: 3, see: 'node_cdn'},
+    {f: 'v_arch', id: 'va_u_agent', t: 'bactor', n: '그리는 AI', sub: '절차를 따라 보드를 그린다', d: '코드를 읽고, 보드 내용을 적고, 틀린 곳이 없을 때까지 고치는 Claude.', row: 1, col: 2, see: 'ba_agent'},
+    {f: 'v_arch', id: 'va_u_maint', t: 'brole', n: '엔진을 돌보는 사람', sub: '엔진과 점검 규칙을 고친다', d: '이미 만든 보드가 깨지지 않게 엔진과 점검기를 고치는 사람.', row: 1, col: 3, see: 'node_cdn'},
 
     // 띠 2: 2계층 · 사용자 인터페이스 (row: 2)
-    {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '앞면 · 뒷면 전환 상단 띠', sub: '처음 보는 사람 / 만드는 사람 토글', d: '청중에 따라 필요한 창과 도구 단추만 골라 보여 주는 상단 인터페이스.', row: 2, col: 0, see: 'ac_shell'},
-    {f: 'v_arch', id: 'va_ui_cv', t: 'aiface', n: '무한 보드 캔버스와 미니맵', sub: '줌 · 드래그 · 다크모드 · 원거리 요약', d: '멀리서는 창 제목과 진행률을, 가까이서는 상자와 화살표를 선명하게 그리는 캔버스.', row: 2, col: 1, see: 'ac_canvas'},
-    {f: 'v_arch', id: 'va_ui_pn', t: 'aiface', n: '상세 패널 · 따라가기 투어', sub: '순서도 점 애니메이션 · 판단 차트', d: '상자·객체·데이터 상세 설명과 열지도·막대·흐름도 차트를 띄우는 패널.', row: 2, col: 2, see: 'ac_panel'},
-    {f: 'v_arch', id: 'va_ui_new', t: 'aiface', n: '쇼케이스 · 발표 모드', sub: '온보딩 배너 · 코치마크 · 슬라이드', d: '외부 사용자가 처음 들어왔을 때 안내 배너와 발표 모드로 쉽게 탐색하게 돕는 UI.', s: 'done', row: 2, col: 3, see: 'ui_showcase'},
+    {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '보는 사람 고르기', sub: '처음 보는 사람 · 만드는 사람', d: '누가 보느냐에 따라 필요한 창과 단추만 보여 주는 위쪽 띠.', row: 2, col: 0, see: 'ac_shell'},
+    {f: 'v_arch', id: 'va_ui_cv', t: 'aiface', n: '끝없이 넓은 보드', sub: '끌어서 옮기고 키워서 본다', d: '멀리서는 창 제목이, 가까이서는 상자와 선이 보인다. 왼쪽 아래 작은 지도로 자리를 안다.', row: 2, col: 1, see: 'ac_canvas'},
+    {f: 'v_arch', id: 'va_ui_pn', t: 'aiface', n: '눌러서 자세히 보기', sub: '설명 · 순서 · 차트가 옆 칸에 나온다', d: '상자를 누르면 설명과 이어진 것이 나오고, 순서도를 한 칸씩 따라간다.', row: 2, col: 2, see: 'ac_panel'},
+    {f: 'v_arch', id: 'va_ui_new', t: 'aiface', n: '발표하며 보여 주기', sub: '창을 한 장씩 넘긴다', d: '처음 온 사람을 차례로 안내하고, 발표할 때는 지금 창만 크게 보인다.', s: 'done', row: 2, col: 3, see: 'ui_showcase'},
 
     // 띠 3: 3계층 · 기능 (BPMN 프로세스 사슬, row: 3)
-    {f: 'v_arch', id: 'va_ev', t: 'bevent', n: '보드 제작 · 갱신 요청', sub: '자연어 한마디 트리거', d: '사용자가 아키텍처 보드 생성이나 업데이트를 요청하는 시작 사건.', row: 3, col: 0, see: 'be_req'},
-    {f: 'v_arch', id: 'va_proc', t: 'bprocess', n: '보드 제작 BPMN 흐름', row: 3, col: 1, span: 3, kids: ['va_p1', 'va_p2', 'va_p3', 'va_p4'], see: 'bpmn_loop'},
-    {f: 'v_arch', id: 'va_p1', t: 'bprocess', n: '앞면 쉬운 그림 설계', d: '누가 쓰는지 정의하고 네 질문에 답하는 앞면 두 장을 먼저 구성한다.', see: 'bp_front'},
-    {f: 'v_arch', id: 'va_p2', t: 'bprocess', n: '코드 역공학 수집', d: '부품 → 오가는 길 → 데이터 → 판단 값 순서로 코드 사실만 모은다.', see: 'bp_read'},
-    {f: 'v_arch', id: 'va_p3', t: 'bprocess', n: '데이터 작성 · 정적 점검', d: '데이터 파일을 쓰고 점검기로 오류 0개가 될 때까지 자동 검증한다.', see: 'bp_check'},
-    {f: 'v_arch', id: 'va_p4', t: 'bprocess', n: '렌더링 · 5초 시험', d: '브라우저나 단일 파일로 열고 5초 인지 시험으로 가독성을 확인한다.', see: 'bp_serve'},
+    {f: 'v_arch', id: 'va_ev', t: 'bevent', n: '"보드 만들어 줘"', sub: '말 한마디로 시작', d: '새로 만들거나 고쳐 달라고 말하면 시작된다.', row: 3, col: 0, see: 'be_req'},
+    {f: 'v_arch', id: 'va_proc', t: 'bprocess', n: '보드가 만들어지는 차례', row: 3, col: 1, span: 3, kids: ['va_p1', 'va_p2', 'va_p3', 'va_p4'], see: 'bpmn_loop'},
+    {f: 'v_arch', id: 'va_p1', t: 'bprocess', n: '쉬운 그림부터', d: '누가 쓰는지 정하고, 네 질문에 답하는 앞면 그림을 먼저 그린다.', see: 'bp_front'},
+    {f: 'v_arch', id: 'va_p2', t: 'bprocess', n: '코드 읽기', d: '부품 → 오가는 길 → 데이터 → 매길 값 차례로, 코드에 있는 것만 모은다.', see: 'bp_read'},
+    {f: 'v_arch', id: 'va_p3', t: 'bprocess', n: '적고 틀린 곳 찾기', d: '내용 파일을 쓰고, 점검기가 틀린 곳을 0개라고 할 때까지 고친다.', see: 'bp_check'},
+    {f: 'v_arch', id: 'va_p4', t: 'bprocess', n: '열어서 확인', d: '브라우저로 열어, 처음 보는 사람이 5초 안에 알아보는지 본다.', see: 'bp_serve'},
 
     // 띠 5: 4계층 · 인프라 · 엔진 (row: 5)
-    {f: 'v_arch', id: 'va_in_sk', t: 'acomp', n: '스킬 절차서와 참조 규칙', sub: '청중 · 코드 읽기 · 데이터 규격 문서', d: '에이전트가 보드를 만들 때 따르는 표준 절차와 레퍼런스 가이드.', row: 5, col: 0, see: 'ac_skill'},
-    {f: 'v_arch', id: 'va_in_ck', t: 'acomp', n: '무브라우저 정적 점검기', sub: '참조 무결성 · 쉬운 말 · 순환 검사', d: '브라우저를 열지 않고도 데이터 오류와 가독성 경고를 잡아내는 검증 엔진.', row: 5, col: 1, see: 'ac_check'},
-    {f: 'v_arch', id: 'va_in_en', t: 'acomp', n: '공용 보드 렌더링 엔진', sub: '레이아웃 계산 · SVG 화살표 · 차트', d: '데이터 객체를 읽어 무한 보드와 인터랙티브 뷰를 그리는 프론트엔드 엔진.', row: 5, col: 2, see: 'ac_engine'},
-    {f: 'v_arch', id: 'va_in_cd', t: 'node', n: '단일 번들러 · 배포 인프라', sub: '오프라인 묶기 · 자동 검증 · 배포망', d: '단일 HTML 묶기/풀기 도구와 정적 호스팅 및 자동 검증 파이프라인.', row: 5, col: 3, see: 'node_cdn'},
+    {f: 'v_arch', id: 'va_in_sk', t: 'acomp', n: '보드 그리는 절차서', sub: '누구에게 · 무엇을 · 어떻게 적나', d: 'AI가 보드를 만들 때 따르는 차례와 규칙을 적은 글(SKILL.md).', row: 5, col: 0, see: 'ac_skill'},
+    {f: 'v_arch', id: 'va_in_ck', t: 'acomp', n: '틀린 곳 찾는 도구', sub: '빠진 칸 · 끊긴 선 · 어려운 말', d: '보드를 열지 않고도 잘못 적은 곳을 찾아 알려 준다(check.mjs).', row: 5, col: 1, see: 'ac_check'},
+    {f: 'v_arch', id: 'va_in_en', t: 'acomp', n: '그림을 그려 주는 엔진', sub: '상자 · 선 · 차트를 그린다', d: '내용 파일을 읽어 보드를 그린다. 모든 보드가 같은 엔진을 받아 쓴다.', row: 5, col: 2, see: 'ac_engine'},
+    {f: 'v_arch', id: 'va_in_cd', t: 'node', n: '한 파일로 묶어 올리기', sub: '인터넷 없이도 열린다', d: '한 파일로 묶는 도구와, 올릴 때마다 저절로 점검하고 공개하는 자리.', row: 5, col: 3, see: 'node_cdn'},
 
     // =========================================================================
     // 2. 앞면 창 2: v_bpmn (BPMN 종단간 실행 사슬) — 16개 상자, 쉬운 말
     // =========================================================================
     // 띠 1: 참여 주체 (row: 1)
-    {f: 'v_bpmn', id: 'vb_u1', t: 'bactor', n: '요청자 · 팀원', sub: '자연어로 보드 요청 · 탐색', d: '보드를 만들어 달라고 요청하고 완성된 보드를 탐색·발표하는 사람.', row: 1, col: 0, see: 'ba_viewer'},
-    {f: 'v_bpmn', id: 'vb_u2', t: 'bactor', n: 'AI 코딩 에이전트', sub: '코드 분석 · 데이터 작성 · 검증 실행', d: '절차서에 따라 코드를 분석하고 보드 데이터를 생성·교정하는 주체.', row: 1, col: 2, see: 'ba_agent'},
-    {f: 'v_bpmn', id: 'vb_u3', t: 'bactor', n: '평가자 · 외부 사용자', sub: '5초 시험 · 쇼케이스 체험', d: '보드를 처음 열어 보고 5초 안에 이해되는지 확인하는 외부 청중.', row: 1, col: 4, see: 'ba_viewer'},
+    {f: 'v_bpmn', id: 'vb_u1', t: 'bactor', n: '부탁하는 사람', sub: '말로 시키고 완성된 보드를 본다', d: '보드를 만들어 달라고 말하고, 다 되면 둘러보고 발표하는 사람.', row: 1, col: 0, see: 'ba_viewer'},
+    {f: 'v_bpmn', id: 'vb_u2', t: 'bactor', n: '그리는 AI', sub: '코드를 읽고 적고 확인한다', d: '절차서를 따라 코드를 읽고 보드 내용을 쓰고 고치는 Claude.', row: 1, col: 2, see: 'ba_agent'},
+    {f: 'v_bpmn', id: 'vb_u3', t: 'bactor', n: '처음 보는 사람', sub: '5초 안에 알아보는지 본다', d: '보드를 처음 열어 무엇인지 알아보는 평가자 · 새 팀원.', row: 1, col: 4, see: 'ba_viewer'},
 
     // 띠 3: BPMN 핵심 차례 (row: 3)
-    {f: 'v_bpmn', id: 'vb_start', t: 'bevent', n: '설치 및 제작 요청', sub: '두 줄 설치 후 한마디', d: '플러그인을 설치하고 프로젝트 보드 생성을 요청하는 시작 사건.', row: 3, col: 0, see: 'be_req'},
-    {f: 'v_bpmn', id: 'vb_chain', t: 'bprocess', n: '종단간 BPMN 실행 사슬', row: 3, col: 1, span: 4, kids: ['vb_s1', 'vb_s2', 'vb_s3', 'vb_s4', 'vb_s5'], see: 'bpmn_loop'},
-    {f: 'v_bpmn', id: 'vb_s1', t: 'bprocess', n: '청중 정의 · 앞면 구성', d: '보는 사람을 한 줄로 정하고 한 장 그림과 차례 그림을 쉬운 말로 먼저 설계한다.', see: 'bp_front'},
-    {f: 'v_bpmn', id: 'vb_s2', t: 'bprocess', n: '부품 · 길 · 데이터 추출', d: '진입점부터 부품, 유즈케이스 순서도, 데이터 저장소를 역공학으로 추출한다.', see: 'bp_read'},
-    {f: 'v_bpmn', id: 'vb_s3', t: 'bprocess', n: '데이터 합성 · 정적 점검', d: '데이터 파일을 작성하고 점검 스크립트로 오류 0개가 될 때까지 교정한다.', see: 'bp_check'},
-    {f: 'v_bpmn', id: 'vb_s4', t: 'bprocess', n: '웹 · 단일 파일 배포', d: '공용 엔진 연결 보드 또는 오프라인용 단일 묶음 파일로 내보낸다.', see: 'bp_serve'},
-    {f: 'v_bpmn', id: 'vb_s5', t: 'bprocess', n: '5초 시험 · 증분 갱신', d: '처음 보는 사람에게 5초 시험을 거치고, 코드 변경 시 바뀐 칸만 갱신한다.', see: 'bp_sync'},
+    {f: 'v_bpmn', id: 'vb_start', t: 'bevent', n: '설치하고 말한다', sub: '두 줄 설치 · 말 한마디', d: '플러그인을 설치하고 "보드 만들어 줘"라고 말하면 시작된다.', row: 3, col: 0, see: 'be_req'},
+    {f: 'v_bpmn', id: 'vb_chain', t: 'bprocess', n: '처음부터 끝까지 다섯 걸음', row: 3, col: 1, span: 4, kids: ['vb_s1', 'vb_s2', 'vb_s3', 'vb_s4', 'vb_s5'], see: 'bpmn_loop'},
+    {f: 'v_bpmn', id: 'vb_s1', t: 'bprocess', n: '볼 사람 정하고 앞면부터', d: '누가 볼지 한 줄로 정하고, 한 장 그림과 차례 그림을 쉬운 말로 먼저 그린다.', see: 'bp_front'},
+    {f: 'v_bpmn', id: 'vb_s2', t: 'bprocess', n: '부품 · 길 · 데이터 모으기', d: '시작점부터 부품, 오가는 순서, 데이터가 놓이는 곳을 코드에서 찾는다.', see: 'bp_read'},
+    {f: 'v_bpmn', id: 'vb_s3', t: 'bprocess', n: '적고 틀린 곳 찾기', d: '내용 파일을 쓰고, 점검기가 틀린 곳을 0개라고 할 때까지 고친다.', see: 'bp_check'},
+    {f: 'v_bpmn', id: 'vb_s4', t: 'bprocess', n: '웹이나 한 파일로 열기', d: '공용 엔진을 받아 열거나, 인터넷 없이 여는 한 파일로 묶는다.', see: 'bp_serve'},
+    {f: 'v_bpmn', id: 'vb_s5', t: 'bprocess', n: '5초 시험 · 바뀐 칸만 고치기', d: '처음 보는 사람에게 5초 보여 보고, 코드가 바뀌면 그 칸만 고친다.', see: 'bp_sync'},
 
     // 띠 4: 사용자 인터페이스 경험 (row: 4)
-    {f: 'v_bpmn', id: 'vb_ui1', t: 'aservice', n: '쇼케이스 웰컴 안내', sub: '첫 진입 가치 요약 · 설치 복사', d: '스킬 데모에 처음 들어온 사람에게 무엇인지 안내하고 설치 명령을 복사해 준다.', s: 'done', row: 4, col: 0, see: 'ui_showcase'},
-    {f: 'v_bpmn', id: 'vb_ui2', t: 'aservice', n: '플로팅 투어 가이드', sub: '30초 핵심 흐름 자동 안내', d: '처음 보는 사람이 길을 잃지 않도록 하단 배너로 따라가기 투어를 바로 제안한다.', s: 'done', row: 4, col: 2, see: 'ui_tour_cta'},
-    {f: 'v_bpmn', id: 'vb_ui3', t: 'aservice', n: '양면 전환 · 발표 뷰', sub: '청중 토글 · 슬라이드 모드 · 차트', d: '앞뒷면을 전환하거나 발표 모드로 프레임 간을 깔끔하게 이동하며 설명한다.', s: 'done', row: 4, col: 4, see: 'ui_pres'},
+    {f: 'v_bpmn', id: 'vb_ui1', t: 'aservice', n: '처음 온 사람 안내', sub: '무엇인지 알리고 설치 명령을 준다', d: '공개된 보드에 처음 들어온 사람에게 쓰는 법을 알려 준다.', s: 'done', row: 4, col: 0, see: 'ui_showcase'},
+    {f: 'v_bpmn', id: 'vb_ui2', t: 'aservice', n: '차례로 따라가기', sub: '창을 하나씩 짚어 준다', d: '길을 잃지 않게 아래 단추로 창을 차례대로 보여 준다.', s: 'done', row: 4, col: 2, see: 'ui_tour_cta'},
+    {f: 'v_bpmn', id: 'vb_ui3', t: 'aservice', n: '앞면 · 뒷면 바꾸기와 발표', sub: '볼 사람에 맞춰 바꾼다', d: '앞면과 뒷면을 바꾸거나, 발표할 때 창을 한 장씩 넘긴다.', s: 'done', row: 4, col: 4, see: 'ui_pres'},
 
     // 띠 5: 받쳐 주는 인프라 (row: 5)
-    {f: 'v_bpmn', id: 'vb_in1', t: 'tservice', n: '플러그인 마켓 자동 갱신', sub: '두 줄 설치 · 자동 업데이트', d: '마켓플레이스 등록으로 스킬 자체를 최신 상태로 유지한다.', row: 5, col: 1, see: 'node_cdn'},
-    {f: 'v_bpmn', id: 'vb_in2', t: 'tservice', n: '정적 검증 · 왕복 테스트', sub: '브라우저 없이 데이터 무결성 보증', d: '점검 스크립트와 묶기/꺼내기 왕복 비교로 깨진 보드를 사전에 차단한다.', row: 5, col: 2, see: 'ac_check'},
-    {f: 'v_bpmn', id: 'vb_in3', t: 'tservice', n: '공용 엔진 CDN · 번들러', sub: '온라인 자동 최신화 · 오프라인 한 파일', d: '정적 웹 호스팅 엔진과 단일 파일 번들러로 어디서나 동일하게 그린다.', row: 5, col: 3, see: 'ac_engine'},
+    {f: 'v_bpmn', id: 'vb_in1', t: 'tservice', n: '스킬이 저절로 새로워진다', sub: '두 줄 설치 · 자동 업데이트', d: '플러그인 마켓에 올려 두어 새 판이 나오면 저절로 받는다.', row: 5, col: 1, see: 'node_cdn'},
+    {f: 'v_bpmn', id: 'vb_in2', t: 'tservice', n: '틀린 곳 찾기 · 다시 꺼내 보기', sub: '열지 않고도 잘못을 찾는다', d: '점검기로 틀린 곳을 찾고, 묶었다 꺼낸 내용이 처음과 같은지 맞춰 본다.', row: 5, col: 2, see: 'ac_check'},
+    {f: 'v_bpmn', id: 'vb_in3', t: 'tservice', n: '엔진을 나눠 주는 곳 · 묶기', sub: '온라인은 늘 새것 · 오프라인은 한 파일', d: '공용 주소에서 엔진을 받아 그리고, 인터넷이 없으면 한 파일로 연다.', row: 5, col: 3, see: 'ac_engine'},
 
     // =========================================================================
     // 3. 앞면 창 3: v_method (모범사례와 방법론 한 장 그림) — 15개 상자, 쉬운 말
     // =========================================================================
     // 띠 0: 풀려는 문제 (row: 0)
-    {f: 'v_method', id: 'vm_d1', t: 'driver', n: '코드와 문서의 빠른 괴리', sub: '수동 아키텍처 문서는 금방 낡는다', d: '코드는 매일 바뀌는데 사람이 손으로 그리는 구조도는 따라가지 못한다.', row: 0, col: 0, see: 'dr_drift'},
-    {f: 'v_method', id: 'vm_d2', t: 'driver', n: '비전공자와 개발자의 시선 차이', sub: '상자 나열만으로는 맥락 전달 실패', d: '엔지니어용 클래스·부품 다이어그램은 기획자나 평가자에게 암호처럼 보인다.', row: 0, col: 1, see: 'dr_gap'},
-    {f: 'v_method', id: 'vm_d3', t: 'driver', n: 'AI 환각과 자의적 점수 산정', sub: '근거 없는 다이어그램과 불명확한 평가', d: 'AI가 코드에 없는 부품을 지어내거나 기준 없이 위험도를 매기는 문제.', row: 0, col: 2, see: 'pr_fact'},
-    {f: 'v_method', id: 'vm_g1', t: 'goal', n: '누구나 신뢰하고 읽는 산출물', sub: '정확성 · 가독성 · 유지보수성 달성', d: '사실에 기반하면서도 처음 보는 사람과 개발자 모두에게 유용한 보드 완성.', row: 0, col: 3, see: 'g_oneword'},
+    {f: 'v_method', id: 'vm_d1', t: 'driver', n: '문서는 금방 낡는다', sub: '코드는 날마다 바뀐다', d: '사람이 손으로 그린 그림은 바뀌는 코드를 따라가지 못한다.', row: 0, col: 0, see: 'dr_drift'},
+    {f: 'v_method', id: 'vm_d2', t: 'driver', n: '보는 사람마다 아는 것이 다르다', sub: '상자만 늘어놓으면 못 알아본다', d: '개발자가 보는 그림은 기획자나 평가자에게 암호처럼 보인다.', row: 0, col: 1, see: 'dr_gap'},
+    {f: 'v_method', id: 'vm_d3', t: 'driver', n: 'AI가 지어낸 그림과 점수', sub: '근거가 없으면 믿을 수 없다', d: 'AI가 코드에 없는 부품을 지어내거나 기준 없이 점수를 매길 수 있다.', row: 0, col: 2, see: 'pr_fact'},
+    {f: 'v_method', id: 'vm_g1', t: 'goal', n: '누구나 믿고 읽는 보드', sub: '맞고 · 읽기 쉽고 · 고치기 쉽다', d: '코드에 있는 것만 담으면서, 처음 보는 사람과 개발자 모두에게 쓸모 있게.', row: 0, col: 3, see: 'g_oneword'},
 
     // 띠 0.5: 적용한 표준과 방법론 (row: 0.5)
-    {f: 'v_method', id: 'vm_m1', t: 'capability', n: 'ArchiMate 다계층 모델링', sub: '동기 · 업무 · 프로그램 · 기술 · 이행', d: '왜 만드는지부터 누가 쓰는지, 어떤 프로그램과 인프라가 받쳐 주는지 층별로 정렬한다.', row: 0.5, col: 0, see: 'arch_4tier'},
-    {f: 'v_method', id: 'vm_m2', t: 'capability', n: 'BPMN 프로세스 · 스윔레인', sub: '사건 · 단계 사슬 · 주체별 순서도', d: '정적 구조만으로는 안 보이는 시간 순서와 예외 갈래를 BPMN 사슬과 순서도로 표현한다.', row: 0.5, col: 1, see: 'bpmn_loop'},
-    {f: 'v_method', id: 'vm_m3', t: 'capability', n: '코드 사실주의 역공학', sub: '진입점 → 오가는 길 → 저장소 추적', d: '코드에 실제로 존재하는 부품과 데이터만 추출하고 미구현은 점선으로 구분한다.', row: 0.5, col: 2, see: 'ac_skill'},
-    {f: 'v_method', id: 'vm_m4', t: 'capability', n: '루브릭 · 근거 기반 정량 평가', sub: '열지도 · 막대 · 흐름도와 채점 기준', d: '판단 값마다 1~3점 기준표와 실제 파일 근거를 함께 남겨 재검증 가능하게 한다.', row: 0.5, col: 3, see: 'ac_panel'},
+    {f: 'v_method', id: 'vm_m1', t: 'capability', n: '층으로 나눠 그린다', sub: '왜 · 누가 · 프로그램 · 바탕 기술', d: '왜 만드는지부터 무엇이 받쳐 주는지까지 층마다 나눈다. 표준 이름은 ArchiMate다.', row: 0.5, col: 0, see: 'arch_4tier'},
+    {f: 'v_method', id: 'vm_m2', t: 'capability', n: '차례로 이어 그린다', sub: '시작 · 걸음 · 누가 하나', d: '가만히 있는 그림으로는 안 보이는 순서와 갈래를 그린다. 표준 이름은 BPMN과 순서도다.', row: 0.5, col: 1, see: 'bpmn_loop'},
+    {f: 'v_method', id: 'vm_m3', t: 'capability', n: '코드에서 찾아 그린다', sub: '시작점 → 오가는 길 → 데이터', d: '코드에 정말 있는 것만 그리고, 아직 없는 것은 점선으로 나눈다.', row: 0.5, col: 2, see: 'ac_skill'},
+    {f: 'v_method', id: 'vm_m4', t: 'capability', n: '기준과 근거를 함께 적는다', sub: '셀 수 있는 것은 저절로 센다', d: '매긴 값마다 기준표와 파일 근거를 남겨 누구나 다시 확인하게 한다.', row: 0.5, col: 3, see: 'ac_panel'},
 
     // 띠 2: UI · UX 모범사례 (row: 2)
-    {f: 'v_method', id: 'vm_u1', t: 'bservice', n: '양면 뷰포인트 분리', sub: '앞면(쉬운 말) ↔ 뒷면(상세 코드)', d: '상단 토글 하나로 청중에 맞는 정보 밀도와 인터페이스를 즉시 전환한다.', row: 2, col: 0, see: 'ac_shell'},
-    {f: 'v_method', id: 'vm_u2', t: 'bservice', n: '시맨틱 줌과 포커스 하이라이트', sub: '멀리선 요약 · 누르면 연결망 점등', d: '축소하면 큰 제목과 상태 바만 보이고, 상자를 누르면 연결된 경로만 밝게 빛난다.', row: 2, col: 1, see: 'ac_canvas'},
-    {f: 'v_method', id: 'vm_u3', t: 'bservice', n: '쇼케이스 · 원클릭 온보딩', sub: '첫 화면 안내 · 명령어 복사 · 예시 탭', d: '외부 사용자가 링크를 열자마자 스킬 사용법과 가치를 직관적으로 경험한다.', s: 'done', row: 2, col: 2, see: 'ui_showcase'},
-    {f: 'v_method', id: 'vm_u4', t: 'bservice', n: '발표 모드 · 코치마크', sub: '슬라이드 탐색 · 플로팅 투어 배너', d: '복잡한 도구를 숨기고 발표와 가이드 투어에 집중할 수 있는 프레젠테이션 UX.', s: 'done', row: 2, col: 3, see: 'ui_pres'},
+    {f: 'v_method', id: 'vm_u1', t: 'bservice', n: '앞면과 뒷면', sub: '쉬운 말 ↔ 자세한 코드', d: '위쪽 단추 하나로 볼 사람에 맞는 쪽으로 바꾼다.', row: 2, col: 0, see: 'ac_shell'},
+    {f: 'v_method', id: 'vm_u2', t: 'bservice', n: '멀리선 제목만, 누르면 이어진 것만', sub: '한 번에 볼 만큼만 보인다', d: '멀리서는 큰 제목이 보이고, 상자를 누르면 이어진 것만 밝게 남는다.', row: 2, col: 1, see: 'ac_canvas'},
+    {f: 'v_method', id: 'vm_u3', t: 'bservice', n: '처음 온 사람도 바로 쓴다', sub: '쓰는 법 · 설치 명령 · 작은 예시', d: '링크를 열면 무엇인지 알고 바로 해 볼 수 있다.', s: 'done', row: 2, col: 2, see: 'ui_showcase'},
+    {f: 'v_method', id: 'vm_u4', t: 'bservice', n: '발표할 때는 한 장씩', sub: '다른 단추는 숨긴다', d: '복잡한 도구를 숨기고 지금 창만 크게 보여 준다.', s: 'done', row: 2, col: 3, see: 'ui_pres'},
 
     // 띠 3: 품질 보증 차례 (row: 3)
-    {f: 'v_method', id: 'vm_q', t: 'bprocess', n: '3단계 품질 보증 게이트', row: 3, col: 0, span: 4, kids: ['vm_q1', 'vm_q2', 'vm_q3'], see: 'ac_check'},
-    {f: 'v_method', id: 'vm_q1', t: 'bprocess', n: '정적 스키마 · 쉬운 말 점검', d: '없는 ID, 잘못된 관계, 앞면의 코드 용어와 글자 수 초과를 스크립트로 자동 검출한다.', see: 'ac_check'},
-    {f: 'v_method', id: 'vm_q2', t: 'bprocess', n: '묶기 · 꺼내기 왕복 무결성', d: '단일 HTML로 묶었다가 다시 꺼낸 데이터가 원본과 100% 일치하는지 검증한다.', see: 'ac_bundle'},
-    {f: 'v_method', id: 'vm_q3', t: 'bprocess', n: '사람이 판정하는 5초 시험', d: '실제 처음 보는 사람에게 5초간 보여 준 뒤 서비스 목적과 차례를 말할 수 있는지 확인한다.', see: 'ba_viewer'},
+    {f: 'v_method', id: 'vm_q', t: 'bprocess', n: '내보내기 전 세 번 확인', row: 3, col: 0, span: 4, kids: ['vm_q1', 'vm_q2', 'vm_q3'], see: 'ac_check'},
+    {f: 'v_method', id: 'vm_q1', t: 'bprocess', n: '틀린 칸 · 어려운 말 찾기', d: '없는 이름, 잘못 이은 선, 앞면에 들어간 코드 말과 긴 글을 저절로 찾는다.', see: 'ac_check'},
+    {f: 'v_method', id: 'vm_q2', t: 'bprocess', n: '묶었다 꺼내도 그대로인지', d: '한 파일로 묶었다 다시 꺼낸 내용이 처음과 똑같은지 맞춰 본다.', see: 'ac_bundle'},
+    {f: 'v_method', id: 'vm_q3', t: 'bprocess', n: '사람이 하는 5초 시험', d: '처음 보는 사람에게 5초 보여 주고 무엇인지 말할 수 있는지 본다.', see: 'ba_viewer'},
 
     // =========================================================================
     // 4. 뒷면 창: bpmn_loop (메인 흐름 · BPMN 순환 고리, layout: 'ring')
     // =========================================================================
-    {f: 'bpmn_loop', id: 'ba_agent', t: 'bactor', n: 'Claude 에이전트 · 사용자', d: 'SKILL.md 절차에 따라 코드를 분석하고 보드를 생성·검증·탐색하는 협업 주체.', s: 'done', c: 'skills/archi-board/SKILL.md'},
+    {f: 'bpmn_loop', id: 'ba_agent', t: 'bactor', n: 'Claude와 쓰는 사람', d: 'SKILL.md 절차에 따라 코드를 분석하고 보드를 생성·검증·탐색하는 협업 주체.', s: 'done', c: 'skills/archi-board/SKILL.md'},
     {f: 'bpmn_loop', id: 'bp_front', t: 'bprocess', n: '1. 청중 정의 · 앞면 설계', d: '누가 보는지 정의하고 네 질문에 답하는 앞면(한 장 그림 · 차례 그림)을 쉬운 말로 먼저 구성한다.', s: 'done', c: 'skills/archi-board/references/audience.md'},
     {f: 'bpmn_loop', id: 'bp_read', t: 'bprocess', n: '2. 코드 역공학 · 사실 수집', d: '진입점부터 부품 목록 → 유즈케이스 순서도 → 데이터 저장소 순서로 코드에 있는 사실만 수집한다.', s: 'done', c: 'skills/archi-board/references/reading-code.md'},
     {f: 'bpmn_loop', id: 'bp_write', t: 'bprocess', n: '3. 데이터 합성 · 채점', d: 'board-data.js를 쓴다 — 상자 · 지도 · 판단 차트.', s: 'done', c: 'skills/archi-board/references/data-format.md'},
-    {f: 'bpmn_loop', id: 'bp_check', t: 'bprocess', n: '4. 무브라우저 정적 점검', d: 'check.mjs를 실행해 ID 누락, 스키마 오류, 순환 그래프, 앞면 코드 용어 경고를 교정한다.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
+    {f: 'bpmn_loop', id: 'bp_check', t: 'bprocess', n: '4. 적은 내용 점검', d: 'check.mjs를 실행해 ID 누락, 스키마 오류, 순환 그래프, 앞면 코드 용어 경고를 교정한다.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
     {f: 'bpmn_loop', id: 'bp_serve', t: 'bprocess', n: '5. 엔진 렌더링 · 5초 시험', d: '공용 엔진이나 단일 파일로 그리고 5초 시험을 본다.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'bpmn_loop', id: 'bp_sync', t: 'bprocess', n: '6. 코드 변경 시 증분 갱신', d: '코드가 바뀌면 전체를 다시 쓰지 않고 변경된 부품·데이터·앞면 칸만 찾아 근거와 함께 고친다.', s: 'done', c: 'skills/archi-board/SKILL.md'},
 
@@ -1076,14 +1076,14 @@ window.BOARD = {
     {f: 'arch_4tier', id: 'ui_showcase', t: 'aiface', n: '쇼케이스 웰컴 헤더', d: '외부 방문자에게 스킬 가치 요약, 원클릭 설치 명령어 복사, 도메인별 예시 전환 탭을 제공.', s: 'done', c: 'index.html'},
     {f: 'arch_4tier', id: 'ui_tour_cta', t: 'aiface', n: '투어 배너 · 안내', d: '첫 화면 아래 배너와 조작 안내.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ui_pres', t: 'aiface', n: '발표 모드', d: '상단 칩과 미니맵을 숨기고 키보드 화살표로 프레임 간을 프레젠테이션처럼 이동하는 뷰 모드(#presBar).', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'ac_skill', t: 'acomp', n: '스킬 절차 오케스트레이터', d: '7단계 신규 생성 절차와 증분 수정 절차를 정의한 SKILL.md 및 3종 레퍼런스 가이드.', s: 'done', c: 'skills/archi-board/SKILL.md'},
-    {f: 'arch_4tier', id: 'ac_check', t: 'acomp', n: '무브라우저 정적 점검기', d: 'Node VM에서 엔진 MODEL과 board-data.js를 대조해 참조·범위·순환·쉬운 말 규칙을 검증.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
+    {f: 'arch_4tier', id: 'ac_skill', t: 'acomp', n: '스킬 절차서', d: '7단계 신규 생성 절차와 증분 수정 절차를 정의한 SKILL.md 및 3종 레퍼런스 가이드.', s: 'done', c: 'skills/archi-board/SKILL.md'},
+    {f: 'arch_4tier', id: 'ac_check', t: 'acomp', n: '점검기', d: 'Node VM에서 엔진 MODEL과 board-data.js를 대조해 참조·범위·순환·쉬운 말 규칙을 검증.', s: 'done', c: 'skills/archi-board/scripts/check.mjs'},
     {f: 'arch_4tier', id: 'ac_bundle', t: 'acomp', n: '단일 파일 묶기', d: '한 파일로 묶고(inline) 데이터를 꺼낸다(unpack).', s: 'done', c: 'skills/archi-board/scripts/inline.mjs'},
     {f: 'arch_4tier', id: 'do_bdata', t: 'dobject', n: 'board-data.js', d: '보드의 모든 것을 담는 유일한 데이터 파일.', s: 'done', c: 'examples/memo/board-data.js'},
 
     // [기술 층 - tec : 4계층 인프라(Infrastructure)]
-    {f: 'arch_4tier', id: 'ac_engine', t: 'syssw', n: '공용 엔진 v1.4', d: '레이아웃 · 선 긋기 · 앞뒷면 · 발표 모드. 의존성 없음.', s: 'done', c: 'engine/v1/board.js'},
-    {f: 'arch_4tier', id: 'node_cdn', t: 'node', n: 'Pages · CI · 마켓', d: '엔진 호스팅, 점검 CI, 플러그인 마켓.', s: 'done', c: '.github/workflows/check.yml'},
+    {f: 'arch_4tier', id: 'ac_engine', t: 'syssw', n: '공용 엔진', d: '레이아웃 · 선 긋기 · 앞뒷면 · 발표 모드. 의존성 없음.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'node_cdn', t: 'node', n: '공개하는 곳 · 자동 점검', d: '엔진 호스팅, 점검 CI, 플러그인 마켓.', s: 'done', c: '.github/workflows/check.yml'},
     {f: 'arch_4tier', id: 'art_single', t: 'artifact', n: 'board.single.html', d: '인터넷 없이 열리는 한 파일 사본.', s: 'done', c: 'skills/archi-board/scripts/inline.mjs'},
 
     // =========================================================================
@@ -1257,8 +1257,8 @@ window.BOARD = {
   // ───────── [창 사이의 굵은 흐름 (flows)] ─────────
   flows: [
     // 앞면 창끼리의 흐름
-    ['v_arch', 'v_bpmn', '4계층이 BPMN 사슬로 작동한다'],
-    ['v_bpmn', 'v_method', '모범사례와 품질 게이트로 검증한다'],
+    ['v_arch', 'v_bpmn', '만드는 차례를 자세히'],
+    ['v_bpmn', 'v_method', '왜 이렇게 하나'],
     // 뒷면 창끼리의 흐름
     ['bpmn_loop', 'arch_4tier', '6단계 고리가 4계층 부품을 움직인다'],
     ['arch_4tier', 'practices', '8대 방법론과 UI/UX 원칙을 따른다'],
@@ -1366,11 +1366,11 @@ window.BOARD = {
     viewer: ['처음 보는 사람', 'ba_viewer'],
     builder: ['만드는 사람', 'ba_builder'],
     agent: ['코딩 에이전트', 'ba_agent'],
-    showcase: ['쇼케이스 · 전환 UI', 'ac_shell'],
-    canvas: ['무한 보드 · 패널 UI', 'ac_canvas'],
+    showcase: ['위쪽 띠', 'ac_shell'],
+    canvas: ['보드 화면', 'ac_canvas'],
     skill: ['스킬 절차서', 'ac_skill'],
-    checker: ['정적 점검기', 'ac_check'],
-    bundler: ['번들러', 'ac_bundle'],
+    checker: ['점검기', 'ac_check'],
+    bundler: ['한 파일 묶기', 'ac_bundle'],
     engine: ['공용 엔진', 'ac_engine'],
     cdn: ['GitHub Pages · CI', 'node_cdn'],
     u_first: ['처음 보는 사람', 'vu_first'],
@@ -2091,65 +2091,45 @@ window.BOARD = {
       id: 'ins_ux_gap',
       f: 'arch_4tier',
       type: 'heatmap',
-      t: '부품별 연결 · 순서도 참여',
-      d: '부품이 몇 개 선에 이어지고 순서도 몇 칸에 나오는지 센 값.',
+      t: '많이 이어진 부품',
+      d: '부품에 이어진 선과, 순서도에 나온 칸을 센 수.',
       rows: ['ac_shell', 'ac_canvas', 'ac_panel', 'ac_skill', 'ac_check', 'ac_bundle', 'ac_engine', 'node_cdn'],
-      cols: ['연결 수', '순서도 칸'],
-      values: [[3, 7], [2, 2], [3, 0], [2, 1], [2, 6], [2, 6], [6, 6], [2, 7]],
-      scale: {min: 0, max: 7, labels: ['없음', '많음'], high: 'good'},
+      cols: ['이어진 선', '순서도 칸'],
+      count: ['links', 'steps'],
       rubric: [
-        '연결 수 — relations에서 그 부품에 닿는 선',
-        '순서도 칸 — 순서도 줄에 그 부품이 나오는 칸'
+        '이어진 선 — 그 부품에 닿는 선의 수',
+        '순서도 칸 — 그 부품이 보내거나 받는 칸의 수'
       ],
       notes: [
-        ['ac_engine', '연결 수', '선 6개 — 가장 많이 이어진다'],
-        ['ac_panel', '순서도 칸', '순서도 줄에 따로 없다 (0)']
+        ['ac_engine', '이어진 선', '가장 많이 이어진다 — 고치면 모든 보드가 바뀐다']
       ],
       basis: [
-        'relations — 부품에 닿는 선을 센 것',
-        'usecases steps — 줄(lanes)이 그 부품인 칸을 센 것'
+        '보드를 열 때마다 선(relations)과 순서도(usecases)에서 센다'
       ]
     },
     {
       id: 'ins_status',
       f: 'roadmap',
       type: 'bar',
-      t: '보드 구성요소 구현 상태',
+      t: '어디까지 만들었나',
       unit: '개',
-      d: '상태를 적은 상자 42개 중 있음 아닌 것이 하나도 없다.',
-      items: [
-        ['done', 42], ['part', 0], ['todo', 0], ['cand', 0], ['gone', 0]
-      ],
+      d: '상태를 적은 상자를 센 수.',
+      count: 'state',
       basis: [
-        'elements의 s 값을 센 것 — 42개 모두 done'
+        '보드를 열 때마다 상자의 상태(s)에서 센다'
       ]
     },
     {
       id: 'ins_flow',
       f: 'objects',
       type: 'sankey',
-      t: '4계층 간 요청 흐름량',
-      unit: '칸',
-      d: '4가지 유즈케이스의 요청 화살표(응답 제외) 수.',
-      links: [
-        ['ba_builder', 'ba_agent', 3],
-        ['ba_builder', 'node_cdn', 1],
-        ['ba_viewer', 'ac_shell', 3],
-        ['ba_agent', 'ac_skill', 1],
-        ['ba_agent', 'ac_check', 1],
-        ['ba_agent', 'ac_bundle', 2],
-        ['ba_agent', 'ac_engine', 1],
-        ['ac_shell', 'node_cdn', 1],
-        ['ac_shell', 'ac_canvas', 2],
-        ['ac_bundle', 'ac_check', 1],
-        ['node_cdn', 'ac_check', 1],
-        ['node_cdn', 'ac_bundle', 1],
-        ['ac_check', 'd_bdata', 2],
-        ['ac_engine', 'd_bdata', 2]
-      ],
+      t: '누가 누구에게 일을 넘기나',
+      unit: '번',
+      d: '순서도의 요청을 센 수. 답과 거슬러 가는 요청은 뺐다.',
+      count: 'calls',
       basis: [
-        'usecases 4개의 steps 중 응답(r)이 아닌 칸을 센 것',
-        '한 방향(비순환): 유저층 → UI · 기능 → 인프라 → 데이터'
+        '보드를 열 때마다 순서도(usecases)에서 답이 아닌 칸을 센다',
+        '객체 지도의 위에서 아래, 왼쪽에서 오른쪽으로 가는 것만'
       ]
     }
   ],

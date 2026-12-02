@@ -308,7 +308,7 @@ function plan(outFile) {
   D.h(7, '기타 사항');
   D.h('7.1', '리스크 관리');
   const risk = [];
-  arr(B.insights).filter(i => i.type === 'heatmap').forEach(i => {
+  arr(B.insights).filter(i => i.type === 'heatmap' && !i.count && (i.scale || {}).high !== 'count').forEach(i => {   // 센 값은 걱정되는 정도가 아니다
     const good = i.scale && i.scale.high === 'good', cells = [];
     arr(i.values).forEach((r, y) => arr(r).forEach((v, x) => { if (typeof v === 'number') cells.push({ v, row: arr(i.rows)[y], col: arr(i.cols)[x] }); }));
     const vs = cells.map(c => c.v), lo = Math.min(...vs), hi = Math.max(...vs);
