@@ -1385,6 +1385,7 @@ const REPT = { // 표 종류: [이름, 따른 표준]
 const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
 const RFOLD = 7; // 먼저 보이는 줄 수. 한 줄만 더 있으면 접지 않는다
 // 다이어그램(diagrams)이 있으면 클래스 표 · 상태 표를 그 내용에서 만든다 — 그림과 표가 어긋날 수 없다
+const diaSpec = id => { const g = DGM && DGM[id]; if (!g || !window.ArchiDiagram || !window.ArchiDiagram.resolve) return g; try { return window.ArchiDiagram.resolve(g, B) || g; } catch (e) { return g; } }; // 다른 것에서 골라 쓴 그림(from · of)은 펼친다
 const josa = (w, a, b) => { const c = [...String(w)].pop().charCodeAt(0) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 function diaRows(g) {
   const nd = arr(g.nodes), es = arr(g.edges), nm = id => (nd.find(x => x.id === id) || arr(g.groups).find(x => x.id === id) || {}).n || id, mul = o => o && (o.a || o.b) ? ` (${o.a ? o.a + ' 대 ' : ''}${o.b || ''})` : '';
@@ -1430,7 +1431,7 @@ function repRows(it, rep, kind, of) { // [이름, HTML] — 빈 줄은 뺀다
 }
 function repTable(it, rep, no) {
   const of = [].concat(rep.of || []), kind = rep.table || (it.t === 'requirement' ? 'req' : ['bactor', 'brole', 'stakeholder'].includes(it.t) ? 'actor' : of.some(x => UCI[x]) ? 'usecase' : of.some(x => DMI[x]) ? 'data' : of.some(x => OBJ[x]) || OBJ[it.id] ? 'crc' : '');
-  const g = DGM && DGM[rep.dia], mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
+  const g = diaSpec(rep.dia), mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
   const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], e1 = t => esc(t).replace(/\(\)/g, '\u2060()'), cell = c => Array.isArray(c) ? tls(c, e1) : e1(c); // 하는 일()의 괄호가 다음 줄로 떨어지지 않게
   let rows = [];
   if (kind === 'seq' && u) {
@@ -1450,13 +1451,13 @@ function repTable(it, rep, no) {
     (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
 }
 // 그림은 여럿일 수 있다 — dia: '<id>' 또는 목록 ['<id>', {dia, img, n, cap, table, rows …}]. 이름 줄을 누르면 그림이(자기 표가 있으면 표도) 바뀐다
-const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', requirement: '요구', component: '컴포넌트', deployment: '배포', package: '패키지', object: '객체'};
+const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', deployment: '배치', package: '패키지', object: '객체'};
 let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
 function repPics(rep) {
   const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], n, table, …}
   const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : '그림', cap: has(x) ? DGM[x.dia].t : ''}, x));
   if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || '그림', cap: rep.cap || ''});
-  if (ps.length === 1 && l.length < 2 && rep.cap) ps[0].cap = rep.cap;
+  if (ps.length === 1 && l.length < 2 && rep.cap && !(rep.img && ps[0].dia && ps[0].cap)) ps[0].cap = rep.cap; // img의 설명을 다른 그림에 붙이지 않는다
   return ps;
 }
 function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자 — 그 상자의 말이 먼저다

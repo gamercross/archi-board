@@ -4,7 +4,7 @@
       <rect x="0" y="225" width="980" height="150" fill="#5BB8E8"/>
       <rect x="0" y="450" width="980" height="150" fill="#DCF0E7"/>
       <g font-size="44" font-weight="800">
-        <text x="40" y="91">화면 틀</text><text x="40" y="316">공용 엔진</text><text x="40" y="541">보드 내용</text>
+        <text x="40" y="91">화면 틀</text><text x="40" y="290">그림을 그려</text><text x="40" y="344">주는 엔진</text><text x="40" y="541">보드 내용</text>
       </g>
       <g font-size="32" font-weight="700">
         <text x="380" y="87">브라우저로 여는 빈 틀</text><text x="380" y="312">내용을 읽어 그림을 그린다</text><text x="380" y="537">내 프로젝트의 상자와 선</text>
