@@ -535,7 +535,7 @@ FRAMES.forEach(f => {
   s.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;--z:${Math.min(1.4, Math.max(1, Math.min(f.w / 1000, f.h / 1100))).toFixed(2)}`;
   s.innerHTML = `<span class="sk">${esc(f.kicker)}</span><span class="st">${esc(f.title)}</span>` + (f.h > 420 ? `<span class="ss">${esc(f.sub)}</span>` : '') + (vm ? meter(f.c, f.layout === 'time') + `<span class="sc">${countText(f.c, f.stl)}</span>` : '');
   s.addEventListener('click', () => { if (!moved) openFrame(f.id); });
-  $('#sums').append(s);
+  $('#sums').append(s); f.sum = s;
 
   const ch = document.createElement('button');
   ch.type = 'button'; ch.className = 'chipf' + (f.main ? ' main' : ''); ch.dataset.aud = AUD(f);
@@ -1083,6 +1083,19 @@ function camFor(r, pad) {
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k};
 }
+// 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
+let openF = null, openK = 0;
+function setOpen(f, k) {
+  if (openF !== f) [[openF, false], [f, true]].forEach(([x, on]) => { if (!x) return; [x.dom, x.sum].forEach(d => d.classList.toggle('op', on)); EDGE.forEach(p => { if (p.dataset.fid === x.id) p.classList.toggle('op', on); }); });
+  openF = f; openK = k || 0;
+}
+function flyOpen(f, pad) {
+  let t = camFor(fbox(f), pad);
+  const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
+  if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad - f.y * k};
+  if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  setOpen(f, t.k); fly(t);
+}
 function fly(t) {
   cancelAnimationFrame(anim);
   if (reduce) { cam = t; apply(); return; }
@@ -1100,9 +1113,10 @@ function union(rs) {
 }
 function zoomAt(px, py, f) {
   const k = clamp(cam.k * f, KMIN, KMAX), wx = (px - cam.x) / cam.k, wy = (py - cam.y) / cam.k;
+  if (openF && k < openK * .8) setOpen(null); // 멀리 물러나면 다시 제목 표지로
   cam = {k, x: px - wx * k, y: py - wy * k}; apply();
 }
-const fitAll = () => { const u = union(shown().map(fbox)); fly(camFor({x: u.x - 40, y: u.y - 200, w: u.w + 80, h: u.h + 240}, 16)); };
+const fitAll = () => { setOpen(null); const u = union(shown().map(fbox)); fly(camFor({x: u.x - 40, y: u.y - 200, w: u.w + 80, h: u.h + 240}, 16)); };
 
 /* ───────── 끌기 · 확대 ───────── */
 const pts = new Map();
@@ -1469,7 +1483,7 @@ function openFrame(id) {
   if (f.layout === 'cards') h += cardPanel(f);
   openPanel(f.kicker, f.title, h);
   const tl = $('#toList'); if (tl) tl.addEventListener('click', openList);
-  fly(camFor(fbox(f), 28));
+  flyOpen(f, 28);
 }
 
 /* ───────── 흐름 따라가기 ───────── */
@@ -1783,7 +1797,7 @@ function openDataMap() {
     h += `<div><h3>${esc(s.n)} · ${s.ids.length}</h3><p class="note">${esc(s.life)}</p><ul>${s.ids.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DMI[k].k)}</small></button></li>`).join('')}</ul></div>`;
   });
   openPanel(f.kicker, f.title, h, true);
-  fly(camFor(fbox(f), 24));
+  flyOpen(f, 24);
 }
 /* ───────── 판단 · 차트 — 사람이나 AI가 코드를 보고 매긴 값을 그린다 (insights) ───────── */
 const insSec = list => list.length ? `<div><h3>판단 · 차트 ${list.length}</h3><ul>${list.map(x => `<li><button class="go wide" type="button" data-ins="${esc(x.id)}">${esc(x.t)}<small>${INSIGHTS[x.type]}</small></button></li>`).join('')}</ul></div>` : '';
@@ -1886,7 +1900,7 @@ function openObjects() {
   h += `<div><h3>여정 순서 · 유즈케이스 ${UC.length}</h3>${fold([...JOURNEY.map(id => UCI[id]), ...UC.filter(u => !u.prop && !JOURNEY.includes(u.id))].map(u => `<li><button class="go wide" type="button" data-ucx="${u.id}">${JOURNEY.includes(u.id) ? `<span class="verb">${JOURNEY.indexOf(u.id) + 1}</span>` : '<span class="verb">따로</span>'}${esc(u.t)}<small>${u.steps.length}칸 · 객체 ${new Set(u.lanes.map(L2O)).size}</small></button></li>`), 6)}</div>`;
   PKG.forEach(p => { h += `<div><h3>${esc(p.n)} · ${p.ids.length}</h3><p class="note">${esc(p.d)}</p>${fold(p.ids.map(id => `<li>${objBtn(id)}<small class="eln">${esc(OBJ[id].one)}</small></li>`), 6)}</div>`; });
   openPanel(f.kicker, f.title, h, true);
-  fly(camFor(fbox(f), 24));
+  flyOpen(f, 24);
 }
 let oc = null;
 function endObj() {
@@ -1964,7 +1978,8 @@ function showStep(i) {
   $('#tT').textContent = s.t; $('#tP').textContent = s.p;
   $('#tNext').textContent = ti === TOUR.length - 1 ? '처음부터' : '다음';
   focusOn(ids, ei, true);
-  fly(camFor(union(s.f.map(id => fbox(FR[id]))), 30));
+  const cm = camFor(union(s.f.map(id => fbox(FR[id]))), 30);
+  setOpen(s.f.length === 1 ? FR[s.f[0]] : null, cm.k); fly(cm);
 }
 function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { tour.hidden = true; clearFocus(); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
 // 발표 중에 지금 창에 속한 것만 남기고, 글 크기의 바닥을 그 창의 확대에 맞춘다. 자리가 모자라면 설명을 먼저 감춘다(누르면 옆 칸에 나온다)

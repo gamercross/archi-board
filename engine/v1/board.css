@@ -811,3 +811,9 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .rpt th[scope="row"]{width:6em;white-space:normal}
   .rptw{overflow-x:auto;overscroll-behavior-x:contain} .rpt.k-seq{min-width:38em} .rpt.k-seq caption{max-width:20em}
 }
+
+/* 눌러서 연 창 · 발표하는 창은 작게 보여도 안쪽을 보인다 — 제목 표지로 덮지 않는다 */
+.board.far .sum.op,.board.vfar .sum.objs.op{opacity:0;pointer-events:none}
+.board.far .fr.op .ifx,.app[data-pres="1"] .fr.pf .ifx{opacity:1;pointer-events:auto}
+.board.far .e.in.op{opacity:.75}
+.board.far.focus .e.in.op:not(.on){opacity:.08}
