@@ -1949,7 +1949,7 @@ if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
 if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
-const edgeFade = el => { const f = () => el.classList.toggle('scr', el.scrollWidth - el.clientWidth - el.scrollLeft > 4); el.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); f(); setTimeout(f, 400); };
+const edgeFade = el => { const f = () => el.classList.toggle('fade', el.scrollWidth - el.clientWidth - el.scrollLeft > 4); el.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); f(); setTimeout(f, 400); };
 document.querySelectorAll('.acts,.chips').forEach(edgeFade);
 const mainF = FRAMES.find(f => f.main);
 if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
