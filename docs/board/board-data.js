@@ -550,7 +550,7 @@ window.BOARD = {
       p: ['요구를 누르면 그 요구를 채운 칸이 나오고, 요구가 바뀌면 다시 봐야 할 칸만 밝게 남는 기능입니다.', '요구 하나가 여러 칸에 걸쳐 있어서, 사람이 하나씩 찾으면 빠뜨리기 쉽습니다.', '누른 요구에서 이어진 선을 두 걸음까지 따라가 모읍니다.'],
       src: {t: '요구가 바뀌었으면 요구 상자부터 고치고 "이 요구가 바뀌면"(터미널은 ab impact)으로 다시 볼 곳을 모은다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
     {f: 'v_design', id: 'fn4', t: 'bservice', n: '분석서를 뽑는다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 3,
-     rep: {dia: [{dia: 'uc_all', hl: ['plan']}, 'act_plan'], k: '기능적 모델 · 유스케이스', of: 'uc_plan', img: 'scr-doc', cap: '실제 화면: 이 보드에서 뽑은 요구사항 분석서',
+     rep: {dia: [{dia: 'uc_all', hl: ['plan', 'shot', 'check']}, 'act_plan'], k: '기능적 모델 · 유스케이스', of: 'uc_plan', img: 'scr-doc', cap: '실제 화면: 이 보드에서 뽑은 요구사항 분석서',
       p: ['지금까지 그린 모델로 요구사항 분석서와 프로젝트 관리 계획서의 초안을 뽑는 기능입니다. 보드에 없는 칸은 [아직]으로 남깁니다.', '같은 내용을 그림과 문서에 두 번 쓰지 않으려는 것입니다.', '먼저 점검하고, 창 사진을 찍고, 항목마다 정해 둔 보드 칸을 읽어 옮깁니다.'],
       src: {t: '보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않는다', at: '보드 그리는 절차서 · 계획서 뽑기 4번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 3 정적 다이어그램(클래스) — 그리개가 오면 dia로 그림을 붙인다

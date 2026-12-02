@@ -11,6 +11,11 @@
 (() => {
 'use strict';
 const VERSION = '1.7.0';
+{ // 글꼴은 나중에 와도 된다 — 스크립트로 붙인 <link>는 화면 그리기를 막지 않는다. 오기 전에는 시스템 글꼴로 보인다
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'abFont';
+  l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap';
+  l.onload = l.onerror = () => { l.dataset.done = '1'; }; document.head.append(l);
+}
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>'); return; }
 const esc = s => String(s).replace(/ · /g, '\u00A0· ').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // ' · ' 앞을 붙여 가운뎃점이 줄 첫머리에 오지 않게
 const brk = s => esc(s).replace(/\(?[\w/-]+\.[\w./-]+\)?/g, w => w.length < 19 ? `<span class="nw">${w}</span>` : w.replace(/[./_](?=\S)/g, '$&<wbr>')); // 파일 이름은 통째로 두고, 길면 점 · 빗금 · 밑줄 뒤에서만 줄을 바꾼다
