@@ -943,12 +943,50 @@ function vPath(A, Bx) {
   const x1 = clamp(Bx.x + Bx.w / 2, A.x + 18, A.x + A.w - 18), x2 = clamp(A.x + A.w / 2, Bx.x + 18, Bx.x + Bx.w - 18), my = (y1 + y2) / 2;
   return `M${x1} ${y1}V${my}H${x2}V${y2}`;
 }
+// 곧은 길이 남의 상자를 지나면 상자 사이 빈 줄로 돌아간다(상자 자리는 그대로). 아무것도 안 지나면 위의 길을 그대로 쓴다
+const vpts = d => { let x = 0, y = 0; return d.match(/[MHV][^MHV]+/g).map(t => { const n = t.slice(1).trim().split(/\s+/).map(Number); if (t[0] === 'M') [x, y] = n; else if (t[0] === 'H') x = n[0]; else y = n[0]; return [x, y]; }); };
+const vhit = (p, obs) => p.some(([x1, y1], i) => { if (!i) return false; const [x0, y0] = p[i - 1], l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1); return obs.some(o => r > o.x + 3 && l < o.x + o.w - 3 && b > o.y + 3 && t < o.y + o.h - 3); });
+function vAround(A, Bx, obs, used) {
+  const f = FR[A.f], hostA = A.vin && A.vin !== Bx.vin ? byId[A.vin] : A, hostB = Bx.vin && A.vin !== Bx.vin ? byId[Bx.vin] : Bx;
+  const side = (o, host) => [[o.y, host.y, -1], [o.y + o.h, host.y + host.h, 1]].flatMap(([y0, h0, s]) => [0, -10, 10].map(k => ({y0, y: h0 + s * (VW.gy / 2 + k)})));
+  const xs = o => [...new Set([.5, .25, .75].map(k => o.x + o.w * k).concat(o.x + 18, o.x + o.w - 18))];
+  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - VW.gx / 2, o.x + o.w + VW.gx / 2]).map(Math.round))].filter(x => x > f.x + PAD + VW.lab - 22 && x < f.x + f.w - 8);
+  let best = null, bs = Infinity;
+  const tryP = raw => {
+    const p = raw.filter((q, i) => !i || Math.abs(q[0] - raw[i - 1][0]) + Math.abs(q[1] - raw[i - 1][1]) > .5).filter((q, i, a) => !i || i === a.length - 1 || !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])));
+    let c = p.length * 45;
+    for (let i = 1; i < p.length; i++) c += Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]);
+    if (c >= bs) return;
+    if (vhit(p, obs)) return;
+    for (let i = 1; i < p.length && c < bs; i++) { // 이미 그은 선과 한 줄로 겹치면 어느 선인지 모른다
+      const [x0, y0] = p[i - 1], [x1, y1] = p[i], v = x0 === x1;
+      used.forEach(([a0, b0, a1, b1]) => {
+        if (v !== (a0 === a1)) return;
+        const off = v ? Math.abs(a0 - x0) : Math.abs(b0 - y0), ov = v ? Math.min(Math.max(y0, y1), Math.max(b0, b1)) - Math.max(Math.min(y0, y1), Math.min(b0, b1)) : Math.min(Math.max(x0, x1), Math.max(a0, a1)) - Math.max(Math.min(x0, x1), Math.min(a0, a1));
+        if (off < 7 && ov > 6) c += 160 + ov;
+      });
+    }
+    if (c < bs) { bs = c; best = p; }
+  };
+  side(A, hostA).forEach(a => side(Bx, hostB).forEach(b => xs(A).forEach(xa => xs(Bx).forEach(xb => {
+    if (Math.abs(a.y - b.y) < 24) tryP([[xa, a.y0], [xa, a.y], [xb, a.y], [xb, b.y0]]);
+    else lanes.concat(xa, xb).forEach(x => tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
+  }))));
+  return best && best.map(([x, y], i, p) => !i ? `M${+x.toFixed(1)} ${+y.toFixed(1)}` : x === p[i - 1][0] ? `V${+y.toFixed(1)}` : `H${+x.toFixed(1)}`).join('');
+}
+const VP = {};
+FRAMES.filter(f => f.layout === 'view').forEach(f => {
+  const mine = R.map(([a, b], i) => ({i, A: byId[a], Bx: byId[b]})).filter(e => e.A !== e.Bx && e.A.f === f.id && e.Bx.f === f.id && e.A.vin !== e.Bx.id && e.Bx.vin !== e.A.id), used = [], segs = p => p.slice(1).forEach((q, k) => used.push([...p[k], ...q]));
+  const obsOf = e => f.items.filter(o => o !== e.A && o !== e.Bx && o.id !== e.A.vin && o.id !== e.Bx.vin && o.vin !== e.A.id && o.vin !== e.Bx.id);
+  const turn = mine.filter(e => { const d = VP[e.i] = vPath(e.A, e.Bx), p = vpts(d); if (vhit(p, obsOf(e))) return true; segs(p); return false; });
+  turn.forEach(e => { const d = vAround(e.A, e.Bx, obsOf(e), used); if (d) VP[e.i] = d; segs(vpts(VP[e.i])); });
+});
 const audE = (A, Bx) => AUD(FR[A.f]) === 'build' || AUD(FR[Bx.f]) === 'build' ? 'build' : 'view';
 R.forEach(([a, b, t], i) => {
   const A = byId[a], B = byId[b], cross = A.f !== B.f, st = ES[t];
   if (!cross && isView(A) && (A.vin === b || B.vin === a)) { svg += `<path class="e x" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" d="M0 0"/>`; return; }
   if (!cross && isView(A)) {
-    svg += `<path class="e vw" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${vPath(A, B)}"` +
+    svg += `<path class="e vw" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${VP[i] || vPath(A, B)}"` +
       (st.d ? ` stroke-dasharray="${st.d}"` : '') + (st.s ? ` marker-start="url(#m-${st.s})"` : '') + (st.e ? ` marker-end="url(#m-${st.e})"` : '') + '/>';
     return;
   }
