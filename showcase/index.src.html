@@ -3,457 +3,320 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>archi-board.io · 아키텍처 & 방법론 무한 보드 스튜디오</title>
+<title>아키보드 · 코드를 읽어 한 장으로 그린 지도</title>
+<meta name="description" content="프로젝트 코드를 읽어 무한 보드 한 장으로 그려 주는 Claude Code 스킬입니다. 처음 보는 사람이 알아보는 그림과 만드는 사람이 쓰는 지도를 함께 만듭니다.">
+<link rel="canonical" href="https://gamercross.github.io/archi-board/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:site_name" content="아키보드">
+<meta property="og:title" content="아키보드 · 코드를 읽어 한 장으로 그린 지도">
+<meta property="og:description" content="말 한마디로 프로젝트를 한 장의 보드로 그립니다. 처음 보는 사람도 알아봅니다.">
+<meta property="og:url" content="https://gamercross.github.io/archi-board/">
+<meta property="og:image" content="https://gamercross.github.io/archi-board/showcase/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="말 한마디가 보드가 되는 길을 그린 아키보드 화면">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#E3E9F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C0F14" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E3E9F2'/%3E%3Cg fill='none' stroke='%234A6FD6' stroke-width='1.6'%3E%3Cpath d='M9.8 13C9.8 17 16 15.4 16 19M22.2 13C22.2 17 16 15.4 16 19'/%3E%3C/g%3E%3Cg stroke='%232A4AA8' stroke-width='1.5'%3E%3Crect x='4.5' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23CDF3F6'/%3E%3Crect x='17' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23FFF3A6'/%3E%3Crect x='10.7' y='19' width='10.5' height='7.5' rx='1.5' fill='%23CBEBB8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="https://gamercross.github.io/archi-board/.claude-plugin/icon.png">
 <!--@CSS-->
 <style>
-  body { display: flex; flex-direction: column; margin: 0; height: 100vh; overflow: hidden; }
+  body { display: flex; flex-direction: column; margin: 0; height: 100vh; height: 100dvh; overflow: hidden; }
   .app { flex: 1; min-height: 0; height: auto; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  /* ───────── archi-board.io 글로벌 상단 바 ───────── */
+  /* 채운 단추는 화면마다 하나 — 파스텔 바탕에 짙은 글. 밝은 화면 · 어두운 화면 모두 글자 대비 4.5:1을 넘는다 */
+  :root { --fill: color-mix(in srgb, var(--acc) 26%, var(--sheet)); --fill-hover: color-mix(in srgb, var(--acc) 36%, var(--sheet)); }
+
+  /* ───────── 위 띠 — 이름 · 보드 · 스튜디오 · 가이드 · 더 보기, 늘 한 줄 ───────── */
   .sc-bar {
-    order: -1; flex: none; z-index: 30;
-    background: var(--sheet); border-bottom: 1px solid var(--line2);
-    padding: 7px max(16px, env(safe-area-inset-left, 0px));
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    font-size: 12.5px; color: var(--ink);
-    box-shadow: 0 1px 0 var(--shade);
+    order: -1; flex: none; position: relative; z-index: 30; box-sizing: border-box; min-height: 44px;
+    padding: 4px max(12px, env(safe-area-inset-right, 0px)) 4px max(16px, env(safe-area-inset-left, 0px));
+    display: flex; align-items: center; gap: 4px 20px; background: var(--board); color: var(--ink); font-size: 14px;
   }
-  .sc-left, .sc-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .sc-badge {
-    background: var(--acc); color: #fff; font-weight: 700; font-size: 12px;
-    padding: 2px 8px; border-radius: 999px; letter-spacing: .02em;
+  /* 엔진이 발표 모드를 켜면(#app에 data-pres) 이 띠도 숨는다 — CSS라서 엔진이 그림 크기를 잴 때 이미 빠져 있다 */
+  body:has(.app[data-pres="1"]) .sc-bar { display: none; }
+  .io-logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .io-logo svg { display: block; width: 24px; height: 24px; }
+  .io-nav { display: flex; gap: 4px; }
+  .io-nav-btn, .more > summary {
+    border: 0; background: none; border-radius: 8px; padding: 6px 12px; font: inherit; font-weight: 500; line-height: 24px;
+    color: var(--ink2); cursor: pointer; white-space: nowrap;
   }
-  .sc-left, .sc-center, .sc-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .io-logo {
-    display: inline-flex; align-items: center; gap: 7px;
-    font-weight: 700; font-size: 14px; color: var(--ink); text-decoration: none;
-    letter-spacing: -0.02em;
+  .io-nav-btn:hover, .more > summary:hover { background: color-mix(in srgb, var(--sheet) 60%, transparent); color: var(--ink); }
+  .io-nav-btn.on { background: var(--sheet); color: var(--ink); font-weight: 700; }
+  .more { margin-left: auto; position: relative; }
+  .more > summary { list-style: none; display: flex; align-items: center; gap: 6px; }
+  .more > summary::-webkit-details-marker { display: none; }
+  .more > summary svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .more[open] > summary { background: var(--sheet); color: var(--ink); }
+  .more-pop {
+    position: absolute; right: 0; top: calc(100% + 6px); width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+    max-height: calc(100dvh - 64px); overflow: auto; padding: 8px; border-radius: 14px;
+    background: var(--sheet); box-shadow: 0 0 0 1px var(--line), 0 18px 40px -16px var(--shade);
   }
-  .io-logo-mark {
-    width: 22px; height: 22px; border-radius: 6px;
-    background: var(--acc); color: #fff;
-    display: inline-flex; align-items: center; justify-content: center;
-    font-family: var(--f-mono); font-size: 12px; font-weight: 700;
+  .more-h { margin: 12px 12px 4px; font-size: 13px; font-weight: 600; color: var(--mute); }
+  .more-h:first-child { margin-top: 4px; }
+  .more-i {
+    display: block; width: 100%; box-sizing: border-box; padding: 8px 12px; border: 0; border-radius: 8px; background: none;
+    font: inherit; font-weight: 600; line-height: 1.4; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer;
   }
-  .io-ver {
-    font-family: var(--f-mono); font-size: 11px; font-weight: 600;
-    background: var(--acc-soft); color: var(--acc-ink);
-    border: 1px solid color-mix(in srgb, var(--acc) 35%, transparent);
-    padding: 1px 7px; border-radius: 999px;
-  }
-  .io-nav {
-    display: inline-flex; gap: 2px; background: var(--soft);
-    padding: 3px; border-radius: 9px; border: 1px solid var(--line);
-  }
-  .io-nav-btn {
-    border: 0; background: none; padding: 5px 11px; border-radius: 6px;
-    font-size: 12.5px; font-weight: 600; cursor: pointer; color: var(--ink2);
-    display: inline-flex; align-items: center; gap: 5px;
-  }
-  .io-nav-btn:hover { color: var(--ink); }
-  .io-nav-btn.on { background: var(--sheet); color: var(--acc-ink); box-shadow: 0 1px 3px var(--shade); }
+  .more-i small { display: block; font-size: 13px; font-weight: 400; color: var(--mute); }
+  .more-i:hover { background: var(--soft); }
+  .more-i.on { background: var(--acc-soft); color: var(--acc-ink); }
+  .more-foot { margin: 8px 12px 4px; font-size: 13px; color: var(--mute); }
 
-  .sc-tabs {
-    display: inline-flex; gap: 2px; background: var(--soft);
-    padding: 2px; border-radius: 8px; border: 1px solid var(--line);
-  }
-  .sc-tab {
-    border: 0; background: none; padding: 4px 10px; border-radius: 6px;
-    font-size: 13px; font-weight: 600; cursor: pointer; color: var(--ink2); text-decoration: none;
-  }
-  .sc-tab:hover { color: var(--ink); }
-  .sc-tab.on { background: var(--acc); color: #fff; }
+  .io-logo:focus-visible, .io-nav-btn:focus-visible, .more > summary:focus-visible, .more-i:focus-visible,
+  .st-btn:focus-visible, .st-check-bar:focus-visible, .doc-say button:focus-visible, .type-pill:focus-visible,
+  .io-docs a:focus-visible, .io-docs summary:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 
-  .sc-copy {
-    border: 1px solid var(--acc); background: var(--sheet); color: var(--acc-ink);
-    border-radius: 7px; padding: 4px 10px; font-size: 13px; font-weight: 600; cursor: pointer;
-    font-family: var(--f-ui); /* 한글이 고정폭 글꼴에서 벌어지지 않게 */
-  }
-  .sc-copy:hover { filter: brightness(0.97); }
-  .sc-btn-ghost {
-    border: 1px solid var(--line2); background: var(--sheet); color: var(--ink2);
-    border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
-    text-decoration: none;
-  }
-  .sc-btn-ghost:hover { border-color: var(--acc); color: var(--ink); }
-
-  /* ───────── 웹 스튜디오 (Studio View) ───────── */
-  .io-studio {
-    flex: 1; min-height: 0;
-    display: grid; grid-template-columns: minmax(420px, 46%) 1fr;
-    background: var(--board); overflow: hidden;
-  }
-  .st-left {
-    display: flex; flex-direction: column; min-height: 0;
-    background: var(--sheet); border-right: 1px solid var(--line2);
-  }
-  .st-toolbar {
-    padding: 10px 14px; border-bottom: 1px solid var(--line);
-    display: flex; flex-direction: column; gap: 8px; background: var(--soft);
-  }
-  .st-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
-  }
-  .st-group { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .st-label { font-size: 11.5px; font-weight: 700; color: var(--mute); margin-right: 2px; }
+  /* ───────── 단추 ───────── */
   .st-btn {
-    border: 1px solid var(--line2); background: var(--sheet); color: var(--ink);
-    border-radius: 6px; padding: 4px 9px; font-size: 12px; font-weight: 500; cursor: pointer;
-    display: inline-flex; align-items: center; gap: 4px;
+    border: 0; background: none; color: var(--ink2); border-radius: 8px; padding: 6px 10px; font: inherit; font-size: 14px; font-weight: 500;
+    line-height: 20px; cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-block;
   }
-  .st-btn:hover { border-color: var(--acc); color: var(--acc-ink); }
-  .st-btn.pri { background: var(--acc); border-color: var(--acc); color: #fff; font-weight: 600; }
-  .st-btn.pri:hover { filter: brightness(1.06); color: #fff; }
-  .st-btn.soft { background: var(--acc-soft); border-color: var(--acc); color: var(--acc-ink); font-weight: 600; }
+  .st-btn:hover { background: var(--soft); color: var(--ink); }
+  .st-btn.pri { background: var(--fill); color: var(--acc-ink); font-weight: 700; padding-inline: 14px; }
+  .st-btn.pri:hover { background: var(--fill-hover); color: var(--acc-ink); }
 
-  .st-editor-wrap {
-    flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column;
-  }
+  /* ───────── 스튜디오 ───────── */
+  .io-studio { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(420px, 46%) 1fr; background: var(--board); overflow: hidden; }
+  .st-left { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--sheet); }
+  .st-toolbar { padding: 8px 10px 6px; display: grid; gap: 2px; }
+  .st-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
+  .st-label { width: 72px; padding-left: 6px; box-sizing: border-box; font-size: 13px; color: var(--mute); }
+  .st-row .st-end { margin-left: auto; display: flex; gap: 4px; }
   .st-code {
-    flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none;
-    padding: 14px 16px; background: var(--sheet); color: var(--ink);
-    font-family: var(--f-mono); font-size: 12.5px; line-height: 1.6;
-    tab-size: 2; box-sizing: border-box;
+    flex: 1; width: 100%; min-height: 0; resize: none; border: 0; outline: none; box-sizing: border-box;
+    padding: 14px 16px; background: var(--soft); color: var(--ink); font-family: var(--f-mono); font-size: 13px; line-height: 1.6; tab-size: 2;
   }
-
-  /* 브라우저 내장 check.mjs 진단 바 & 드로어 */
+  .st-code:focus-visible { box-shadow: inset 0 0 0 2px var(--acc); }
   .st-check-bar {
-    padding: 8px 14px; border-top: 1px solid var(--line);
-    background: var(--soft); display: flex; align-items: center; justify-content: space-between;
-    gap: 10px; font-size: 12px; cursor: pointer; user-select: none;
+    border: 0; background: var(--sheet); color: var(--mute); padding: 10px 16px; font: inherit; font-size: 13px; text-align: left; cursor: pointer;
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px;
   }
-  .st-check-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-weight: 700; padding: 3px 9px; border-radius: 999px; font-size: 11.5px;
-  }
-  .st-check-badge.ok { background: var(--okbg); color: var(--ok); }
-  .st-check-badge.warn { background: var(--warnbg); color: var(--warn); }
-  .st-check-badge.bad { background: var(--badbg); color: var(--bad); }
-  .st-check-stats { font-family: var(--f-mono); font-size: 11.5px; color: var(--mute); }
-
-  .st-diag-drawer {
-    max-height: 190px; overflow-y: auto; border-top: 1px solid var(--line);
-    background: var(--sheet); padding: 10px 14px; font-size: 12px;
-    display: flex; flex-direction: column; gap: 5px;
-  }
-  .st-diag-item {
-    font-family: var(--f-mono); font-size: 11.5px; padding: 5px 8px; border-radius: 6px;
-    line-height: 1.45;
-  }
-  .st-diag-item.err { background: var(--badbg); color: var(--bad); font-weight: 600; }
+  .st-check-bar:hover { background: var(--soft); }
+  .st-check-badge { font-weight: 700; }
+  .st-check-badge.ok { color: var(--ok); } .st-check-badge.warn { color: var(--warn); } .st-check-badge.bad { color: var(--bad); }
+  .st-check-stats { font-variant-numeric: tabular-nums; }
+  .st-diag-drawer { max-height: 190px; overflow-y: auto; background: var(--sheet); padding: 0 16px 12px; display: grid; gap: 4px; font-size: 13px; line-height: 1.5; }
+  .st-diag-item { padding: 6px 10px; border-radius: 8px; overflow-wrap: anywhere; }
+  .st-diag-item.err { background: var(--badbg); color: var(--bad); }
   .st-diag-item.warn { background: var(--warnbg); color: var(--warn); }
   .st-diag-item.ok { background: var(--okbg); color: var(--ok); }
+  .st-right { display: flex; flex-direction: column; min-width: 0; min-height: 0; position: relative; }
+  .st-preview-bar { padding: 8px 10px 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mute); }
+  .st-iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--board); }
+  .st-empty { position: absolute; inset: 44px 0 0; display: grid; place-content: center; padding: 24px; text-align: center; font-size: 16px; line-height: 1.6; color: var(--ink2); background: var(--board); }
 
-  .st-right {
-    display: flex; flex-direction: column; min-height: 0; position: relative;
-    background: var(--board);
-  }
-  .st-preview-bar {
-    padding: 7px 14px; background: var(--sheet); border-bottom: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    font-size: 12px; color: var(--mute);
-  }
-  .st-iframe {
-    flex: 1; width: 100%; height: 100%; border: 0; background: var(--board);
-  }
-
-  /* ───────── 공식 소개 · 문서 허브 (Docs View) ───────── */
-
-  .io-docs {
-    flex: 1; min-height: 0; overflow-y: auto;
-    background: var(--board);
-    background-image: radial-gradient(var(--dot) 1.1px, transparent 1.3px);
-    background-size: 22px 22px;
-    padding: 32px max(20px, 5vw) 64px;
-  }
-  .doc-container {
-    max-width: 1160px; margin: 0 auto;
-    display: flex; flex-direction: column; gap: 26px;
-  }
-  .doc-hero {
-    background: var(--sheet); border: 1px solid var(--line2); border-radius: 18px;
-    padding: 32px; box-shadow: 0 12px 32px -18px var(--shade);
-    display: grid; grid-template-columns: 1.25fr 1fr; gap: 28px; align-items: center;
-  }
-  .doc-kicker {
-    display: inline-block; font-family: var(--f-mono); font-size: 12px; font-weight: 700;
-    color: var(--acc-ink); background: var(--acc-soft); padding: 4px 10px; border-radius: 999px;
-    margin-bottom: 10px;
-  }
-  .doc-hero h1 {
-    margin: 0 0 12px; font-size: clamp(24px, 2.6vw, 34px); line-height: 1.28; letter-spacing: -0.02em;
-  }
-  .doc-hero p {
-    margin: 0 0 20px; font-size: 15px; line-height: 1.65; color: var(--ink2);
-  }
-  .doc-install-box {
-    background: var(--soft); border: 1px solid var(--acc); border-radius: 14px;
-    padding: 18px 20px; display: flex; flex-direction: column; gap: 12px;
-  }
-  .doc-install-head {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    font-size: 12.5px; font-weight: 700; color: var(--acc-ink);
-  }
-  .doc-pre {
-    margin: 0; padding: 12px 14px; background: var(--sheet); border: 1px solid var(--line);
-    border-radius: 9px; font-family: var(--f-mono); font-size: 12.5px; line-height: 1.65;
-    color: var(--ink); overflow-x: auto;
-  }
-  .doc-prompt-chips {
-    display: flex; gap: 6px; flex-wrap: wrap;
-  }
-  .doc-prompt-chip {
-    border: 1px solid var(--line2); background: var(--sheet); color: var(--ink2);
-    border-radius: 999px; padding: 5px 11px; font-size: 12px; cursor: pointer;
-  }
-  .doc-prompt-chip:hover { border-color: var(--acc); color: var(--acc-ink); }
-
-  .doc-grid-2 {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
-  }
-  .doc-card {
-    background: var(--sheet); border: 1px solid var(--line2); border-radius: 16px;
-    padding: 24px; display: flex; flex-direction: column; gap: 14px;
-    box-shadow: 0 8px 24px -18px var(--shade);
-  }
-  .doc-card h2 { margin: 0; font-size: 19px; letter-spacing: -0.01em; }
-  .doc-card p { margin: 0; font-size: 13.5px; color: var(--ink2); line-height: 1.6; }
-
-  .type-grid {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px;
-  }
-  .type-pill {
-    border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
-    border-radius: 8px; padding: 8px 10px; cursor: pointer; text-align: left;
-    display: flex; flex-direction: column; gap: 2px; transition: transform 0.12s;
-  }
-  .type-pill:hover { transform: translateY(-1px); border-color: var(--acc); }
-  .type-pill[data-l="mot"] { background: var(--l-mot); }
-  .type-pill[data-l="str"] { background: var(--l-str); }
-  .type-pill[data-l="bus"] { background: var(--l-bus); }
-  .type-pill[data-l="app"] { background: var(--l-app); }
-  .type-pill[data-l="tec"] { background: var(--l-tec); }
-  .type-pill[data-l="imp"] { background: var(--l-imp); }
-  .type-pill code { font-family: var(--f-mono); font-size: 12px; font-weight: 700; color: var(--ink); }
-  .type-pill span { font-size: 12px; color: var(--ink2); }
-
-  .rel-table {
-    width: 100%; border-collapse: collapse; font-size: 13px;
-  }
-  .rel-table th, .rel-table td {
-    padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left;
-  }
-  .rel-table th { font-size: 12px; color: var(--mute); font-weight: 600; }
-  .rel-table code { font-family: var(--f-mono); font-weight: 600; color: var(--acc-ink); }
+  /* ───────── 가이드 ───────── */
+  .io-docs { flex: 1; min-height: 0; overflow-y: auto; background: var(--board); padding: clamp(32px, 6vw, 72px) max(20px, env(safe-area-inset-left, 0px)) 96px; font-size: 17px; line-height: 1.65; color: var(--ink2); }
+  .doc { max-width: 880px; margin: 0 auto; }
+  .doc h1 { margin: 0 0 16px; font-size: clamp(30px, 5vw, 46px); line-height: 1.2; letter-spacing: -.02em; color: var(--ink); text-wrap: balance; }
+  .doc h2 { margin: clamp(56px, 8vw, 88px) 0 24px; font-size: 26px; line-height: 1.3; letter-spacing: -.01em; color: var(--ink); text-wrap: balance; }
+  .doc h3 { margin: 0 0 4px; font-size: 20px; line-height: 1.4; color: var(--ink); }
+  .doc p { margin: 0; text-wrap: pretty; max-width: 62ch; }
+  .doc a:not(.st-btn) { color: var(--acc-ink); text-underline-offset: 3px; }
+  .doc-steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 40px; }
+  .doc-steps > li { counter-increment: s; display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; }
+  .doc-steps > li::before { content: counter(s); font-size: 40px; font-weight: 700; line-height: 1; color: var(--acc); font-variant-numeric: tabular-nums; }
+  .doc-pre { margin: 14px 0 12px; padding: 14px 18px; border-radius: 12px; background: var(--sheet); color: var(--ink); font-family: var(--f-mono); font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .doc code { font-family: var(--f-mono); font-size: .9em; color: var(--ink); }
+  .doc-pre code { font-size: 1em; }
+  .doc-say { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 4px; }
+  .doc-say button { border: 0; border-radius: 12px; background: var(--sheet); color: var(--ink); padding: 10px 18px; font: inherit; text-align: left; cursor: pointer; width: 100%; }
+  .doc-say button:hover { background: var(--acc-soft); }
+  .doc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 56px; }
+  .doc-two > * { min-width: 0; }
+  .doc-two ul { margin: 12px 0 0; padding-left: 20px; }
+  .doc details { margin-top: 12px; border-radius: 14px; background: var(--sheet); }
+  .doc summary { padding: 14px 20px; border-radius: 14px; cursor: pointer; font-weight: 600; color: var(--ink); }
+  .doc summary small { font-size: 15px; font-weight: 400; color: var(--mute); margin-left: 6px; }
+  .doc-in { padding: 4px 20px 22px; font-size: 15px; }
+  .doc-in .doc-pre { background: var(--soft); margin: 0; }
+  .doc .type-l { margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+  .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+  .type-pill { border: 0; border-radius: 4px; padding: 8px 12px; font: inherit; font-size: 15px; line-height: 1.4; color: var(--ink); text-align: left; cursor: pointer; }
+  .type-pill:hover { box-shadow: 0 0 0 2px var(--acc); }
+  .type-pill code { display: block; font-size: 13px; color: var(--ink2); }
+  .type-pill[data-l="mot"] { background: var(--l-mot); } .type-pill[data-l="str"] { background: var(--l-str); } .type-pill[data-l="bus"] { background: var(--l-bus); }
+  .type-pill[data-l="app"] { background: var(--l-app); } .type-pill[data-l="tec"] { background: var(--l-tec); } .type-pill[data-l="imp"] { background: var(--l-imp); }
+  .rel-table { width: 100%; border-collapse: collapse; }
+  .rel-table th, .rel-table td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
+  .rel-table th { font-size: 14px; font-weight: 500; color: var(--mute); }
 
   @media (max-width: 960px) {
-    .io-studio { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
-    .doc-hero, .doc-grid-2 { grid-template-columns: 1fr; }
+    .io-studio { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr 1fr; }
   }
-  .sc-x:hover { background: var(--sheet); color: var(--ink); }
-  /* 글자 대비 4.5:1 — 밝은 파랑 바탕(어두운 테마)에는 어두운 글자를 쓴다 */
-  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sc-badge, :root:not([data-theme="light"]) .sc-tab.on { color: #0C0F14; } }
-  :root[data-theme="dark"] .sc-badge, :root[data-theme="dark"] .sc-tab.on { color: #0C0F14; }
-  @media (max-width: 720px) { .sc-steps { display: none; } }
+  @media (max-width: 720px) {
+    .doc-two { grid-template-columns: minmax(0, 1fr); }
+    .doc-steps > li { grid-template-columns: 40px minmax(0, 1fr); }
+    .doc-steps > li::before { font-size: 30px; }
+    .io-docs { font-size: 16px; }
+    .st-label { display: none; }
+  }
+  @media (max-width: 520px) {
+    .sc-bar { gap: 8px; padding-left: max(12px, env(safe-area-inset-left, 0px)); }
+    .io-nav { gap: 0; }
+    .io-nav-btn, .more > summary { padding-inline: 9px; }
+    .more > summary svg { display: none; }
+  }
+  @media (max-width: 360px) { .io-logo span { display: none; } }
+  /* 손가락으로 누를 때는 44px */
+  @media (pointer: coarse) { .io-nav-btn, .more > summary { padding-block: 10px; } .more-i, .st-btn { padding-block: 12px; } .sc-bar { padding-block: 0; } }
 </style>
 </head>
 <body>
-<aside class="sc-bar" id="scBar" aria-label="archi-board.io 글로벌 탐색 바">
-  <div class="sc-left">
-    <a class="io-logo" href="?view=board">
-      <span class="io-logo-mark">A</span>
-      <span>archi-board.io</span>
-    </a>
-    <span class="io-ver">Engine v1.6 · MIT</span>
-    <nav class="io-nav" aria-label="모드 전환">
-      <button class="io-nav-btn on" type="button" data-view="board" id="navBoard">🗺 라이브 보드</button>
-      <button class="io-nav-btn" type="button" data-view="studio" id="navStudio">🛠 웹 스튜디오 (편집·점검)</button>
-      <button class="io-nav-btn" type="button" data-view="docs" id="navDocs">📖 가이드 · 스키마</button>
-    </nav>
-  </div>
-
-  <div class="sc-center" id="boardSwitcherWrap">
-    <nav class="sc-tabs" aria-label="예시 보드 선택">
-      <a class="sc-tab" id="tabSelf" href="?board=self">스킬 아키텍처 · 4계층 BPMN</a>
-      <a class="sc-tab" id="tabMemo" href="?board=memo">작은 메모 앱 예시</a>
-      <a class="sc-tab" id="tabCustom" href="?board=custom">내 스튜디오 보드</a>
-    </nav>
-    <button class="sc-btn-ghost" type="button" id="btnEditCurrent" title="지금 보고 있는 보드를 웹 스튜디오에서 편집합니다">✏️ 이 보드 편집</button>
-  </div>
-
-  <div class="sc-right">
-    <button class="sc-copy" type="button" id="scCopy" title="/plugin marketplace add gamercross/archi-board&#10;/plugin install archi-board@archi-board">📋 Claude Code 2줄 설치 복사</button>
-    <a class="sc-btn-ghost" href="https://github.com/gamercross/archi-board" target="_blank" rel="noopener">GitHub ↗</a>
-  </div>
+<aside class="sc-bar" id="scBar" aria-label="아키보드 사이트">
+  <a class="io-logo" href="?board=self">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#E3E9F2"/><path d="M9.8 13C9.8 17 16 15.4 16 19M22.2 13C22.2 17 16 15.4 16 19" fill="none" stroke="#4A6FD6" stroke-width="1.6"/><g stroke="#2A4AA8" stroke-width="1.5"><rect x="4.5" y="5.5" width="10.5" height="7.5" rx="1.5" fill="#CDF3F6"/><rect x="17" y="5.5" width="10.5" height="7.5" rx="1.5" fill="#FFF3A6"/><rect x="10.7" y="19" width="10.5" height="7.5" rx="1.5" fill="#CBEBB8"/></g></svg>
+    <span>아키보드</span>
+  </a>
+  <nav class="io-nav" aria-label="화면 고르기">
+    <button class="io-nav-btn on" type="button" data-view="board" id="navBoard">보드</button>
+    <button class="io-nav-btn" type="button" data-view="studio" id="navStudio">스튜디오</button>
+    <button class="io-nav-btn" type="button" data-view="docs" id="navDocs">가이드</button>
+  </nav>
+  <details class="more" id="more">
+    <summary>더 보기 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5"/></svg></summary>
+    <div class="more-pop">
+      <p class="more-h">다른 보드</p>
+      <a class="more-i" id="tabSelf" href="?board=self">아키보드<small>이 도구를 스스로 그린 보드</small></a>
+      <a class="more-i" id="tabMemo" href="?board=memo">메모 앱<small>작은 예시</small></a>
+      <a class="more-i" id="tabCustom" href="?board=custom">내 보드<small>스튜디오에서 고친 것</small></a>
+      <button class="more-i" type="button" id="btnEditCurrent">이 보드를 스튜디오에서 고치기</button>
+      <p class="more-h">내 프로젝트에 쓰기</p>
+      <button class="more-i" type="button" id="scCopy">설치 명령 복사<small>Claude Code에 붙여 넣는 두 줄</small></button>
+      <a class="more-i" href="https://github.com/gamercross/archi-board" target="_blank" rel="noopener">GitHub에서 보기<small>새 창으로 엽니다</small></a>
+      <p class="more-foot" id="engVer">MIT License</p>
+    </div>
+  </details>
+  <span class="sr" role="status" id="say"></span>
 </aside>
 
-<!-- ───────── 2. 웹 스튜디오 (Studio View) ───────── -->
-<section class="io-studio" id="studioView" hidden aria-label="archi-board.io 웹 스튜디오">
+<!-- ───────── 스튜디오 ───────── -->
+<main class="io-studio" id="studioView" hidden>
+  <h1 class="sr">스튜디오 · 보드 내용을 고치고 바로 보기</h1>
   <div class="st-left">
     <div class="st-toolbar">
       <div class="st-row">
-        <div class="st-group">
-          <span class="st-label">템플릿</span>
-          <button class="st-btn" type="button" data-preset="starter">✨ 새 보드 (Starter)</button>
-          <button class="st-btn" type="button" data-preset="memo">📝 메모 앱</button>
-          <button class="st-btn" type="button" data-preset="self">🏛 스킬 아키텍처</button>
-        </div>
-        <div class="st-group">
-          <label class="st-btn" for="stFileInput" title="board-data.js 또는 묶은 board.single.html 파일을 불러와 데이터를 추출합니다 (unpack 내장)">📂 파일 열기 (.js / .html)</label>
-          <input type="file" id="stFileInput" accept=".js,.html,.htm" hidden>
-        </div>
+        <span class="st-label">불러오기</span>
+        <button class="st-btn" type="button" data-preset="starter">빈 보드</button>
+        <button class="st-btn" type="button" data-preset="memo">메모 앱</button>
+        <button class="st-btn" type="button" data-preset="self">아키보드</button>
+        <button class="st-btn" type="button" id="stOpenFile" title="내용 파일(.js)이나 한 파일로 묶은 보드(.html)를 엽니다">내 파일</button>
+        <input type="file" id="stFileInput" accept=".js,.html,.htm" aria-label="보드 파일 고르기" hidden>
+        <span class="st-end">
+          <button class="st-btn" type="button" id="stExportJs" title="내용 파일(board-data.js)만 저장합니다">내용만 저장</button>
+          <button class="st-btn pri" type="button" id="stExportSingle" title="인터넷 없이 열리는 한 파일로 저장합니다">한 파일로 저장</button>
+        </span>
       </div>
       <div class="st-row">
-        <div class="st-group">
-          <span class="st-label">빠른 추가</span>
-          <button class="st-btn" type="button" data-snip="frame">+ 창(Frame)</button>
-          <button class="st-btn" type="button" data-snip="element">+ 상자(Element)</button>
-          <button class="st-btn" type="button" data-snip="relation">+ 관계(Relation)</button>
-          <button class="st-btn" type="button" data-snip="usecase">+ 유즈케이스</button>
-          <button class="st-btn" type="button" data-snip="insight">+ 판단 차트</button>
-        </div>
-        <div class="st-group">
-          <button class="st-btn pri" type="button" id="stRunBtn" title="단축키: Ctrl/⌘ + Enter">▶ 보드 갱신</button>
-          <button class="st-btn soft" type="button" id="stExportSingle" title="엔진과 데이터를 한 파일로 묶어 다운로드합니다 (inline.mjs 동일)">📦 단일 HTML 저장</button>
-          <button class="st-btn" type="button" id="stExportJs" title="board-data.js 파일만 저장합니다">📄 .js 저장</button>
-        </div>
+        <span class="st-label">넣기</span>
+        <button class="st-btn" type="button" data-snip="frame">창</button>
+        <button class="st-btn" type="button" data-snip="element">상자</button>
+        <button class="st-btn" type="button" data-snip="relation">선</button>
+        <button class="st-btn" type="button" data-snip="usecase">순서도</button>
+        <button class="st-btn" type="button" data-snip="insight">차트</button>
+        <span class="st-end"><button class="st-btn" type="button" id="stRunBtn" title="Ctrl 또는 ⌘ + Enter">다시 그리기</button></span>
       </div>
     </div>
-
-    <div class="st-editor-wrap">
-      <textarea class="st-code" id="studioCode" spellcheck="false" aria-label="board-data.js 코드 편집기"></textarea>
-    </div>
-
-    <div class="st-check-bar" id="stCheckBar" title="클릭하여 상세 점검 결과 열기/닫기">
-      <span class="st-check-badge ok" id="stCheckBadge">✓ 점검 통과 · 잘못 0 · 경고 0</span>
-      <span class="st-check-stats" id="stCheckStats">창 0 · 상자 0 · 관계 0</span>
-    </div>
+    <textarea class="st-code" id="studioCode" spellcheck="false" aria-label="보드 내용 (board-data.js)"></textarea>
+    <button class="st-check-bar" type="button" id="stCheckBar" aria-expanded="false" aria-controls="stDiagDrawer">
+      <span class="st-check-badge ok" id="stCheckBadge">틀린 곳 없음</span>
+      <span class="st-check-stats" id="stCheckStats"></span>
+    </button>
     <div class="st-diag-drawer" id="stDiagDrawer" hidden></div>
   </div>
 
   <div class="st-right">
     <div class="st-preview-bar">
-      <span>실시간 보드 미리보기 (처음 보는 사람 / 만드는 사람 전환 · 투어 · 차트 모두 동작)</span>
-      <div class="st-group">
-        <button class="st-btn" type="button" id="stOpenFull">🖥 전체 화면 보드로 열기</button>
-      </div>
+      <span>고치면 바로 바뀝니다</span>
+      <button class="st-btn" type="button" id="stOpenFull">크게 보기</button>
     </div>
-    <iframe class="st-iframe" id="studioPreview" title="archi-board 실시간 미리보기"></iframe>
+    <iframe class="st-iframe" id="studioPreview" title="고치는 보드 미리보기"></iframe>
+    <p class="st-empty" id="stEmpty" hidden>틀린 곳을 고치면 여기에 보드가 나옵니다.</p>
   </div>
-</section>
+</main>
 
-<!-- ───────── 3. 공식 가이드 · 스키마 레퍼런스 (Docs View) ───────── -->
-<section class="io-docs" id="docsView" hidden aria-label="archi-board.io 소개 및 스키마 문서">
-  <div class="doc-container">
-    <div class="doc-hero">
-      <div>
-        <span class="doc-kicker">archi-board.io · Architecture & Methodology Infinite Board</span>
-        <h1>코드를 읽어 한 장의 무한 보드로.<br>처음 보는 사람과 만드는 사람 모두를 위해.</h1>
-        <p>
-          아키텍처 문서를 따로 그리지 마세요. 프로젝트 폴더에서 <b>"아키텍처 보드 만들어줘"</b> 한마디면
-          처음 보는 사람용 <b>앞면(한 장 그림 · 차례 사슬 · 판단 차트)</b>과 엔지니어용 <b>뒷면(ArchiMate 6계층 · 객체 지도 · 데이터 지도 · 유저 스토리)</b>이 연결된 무한 보드가 완성됩니다.
-        </p>
-        <div class="doc-prompt-chips">
-          <button class="doc-prompt-chip" type="button" data-copy="이 프로젝트 아키텍처 보드 만들어줘">💬 "이 프로젝트 아키텍처 보드 만들어줘"</button>
-          <button class="doc-prompt-chip" type="button" data-copy="처음 보는 사람도 5초 안에 이해하게 앞면 한 장 그림부터 그려줘">💬 "5초 안에 이해하게 앞면부터 그려줘"</button>
-          <button class="doc-prompt-chip" type="button" data-copy="부품별 위험도와 데이터 흐름을 판단 차트(insights)로 보여줘">💬 "부품별 위험도를 열지도로 보여줘"</button>
-          <button class="doc-prompt-chip" type="button" data-copy="인터넷 없이 열 수 있게 보드 한 파일로 묶어줘">💬 "보드 한 파일로 묶어줘"</button>
-        </div>
-      </div>
+<!-- ───────── 가이드 ───────── -->
+<main class="io-docs" id="docsView" hidden>
+  <div class="doc">
+    <h1>프로젝트를 한 장의 지도로 그려 줍니다</h1>
+    <p>코드를 읽어, 처음 보는 사람도 알아보는 그림과 만드는 사람이 쓰는 지도를 함께 만듭니다. Claude Code에서 말 한마디로 시작합니다.</p>
 
-      <div class="doc-install-box">
-        <div class="doc-install-head">
-          <span>⚡ Claude Code 2줄 설치</span>
-          <button class="st-btn pri" type="button" id="docCopyInstall">명령어 복사</button>
-        </div>
+    <h2>쓰는 법</h2>
+    <ol class="doc-steps">
+      <li><div>
+        <h3>설치합니다</h3>
+        <p>Claude Code를 열고 두 줄을 차례로 붙여 넣습니다.</p>
         <pre class="doc-pre"><code>/plugin marketplace add gamercross/archi-board
 /plugin install archi-board@archi-board</code></pre>
-        <p style="margin:0;font-size:12px;color:var(--mute);">
-          • 설치 없이 지금 바로 브라우저에서 만들어 보려면 상단의 <b>🛠 웹 스튜디오</b> 탭을 여세요.<br>
-          • 이미 묶은 <code>board.single.html</code> 파일을 스튜디오에 끌어다 놓으면 원본 <code>board-data.js</code>가 자동 추출됩니다.
-        </p>
+        <button class="st-btn pri" type="button" id="docCopyInstall">설치 명령 복사</button>
+      </div></li>
+      <li><div>
+        <h3>말합니다</h3>
+        <p>내 프로젝트 폴더에서 이렇게 말합니다. 누르면 복사됩니다.</p>
+        <ul class="doc-say">
+          <li><button type="button" data-copy="이 프로젝트 아키텍처 보드 만들어줘">이 프로젝트 아키텍처 보드 만들어줘</button></li>
+          <li><button type="button" data-copy="처음 보는 사람도 5초 안에 알아보게 앞면 그림부터 그려줘">처음 보는 사람도 5초 안에 알아보게 앞면 그림부터 그려줘</button></li>
+          <li><button type="button" data-copy="코드가 바뀌었으니 보드 업데이트해줘">코드가 바뀌었으니 보드 업데이트해줘</button></li>
+        </ul>
+      </div></li>
+      <li><div>
+        <h3>열어 봅니다</h3>
+        <p><code>docs/board</code> 폴더에 생긴 <code>index.html</code>을 브라우저로 엽니다. 설치하기 전에 <a href="?view=studio">스튜디오</a>에서 먼저 해 봐도 됩니다.</p>
+      </div></li>
+    </ol>
+
+    <h2>보드에는 두 면이 있습니다</h2>
+    <div class="doc-two">
+      <div>
+        <h3>앞면은 처음 보는 사람에게</h3>
+        <p>쉬운 말로 네 가지에 답합니다.</p>
+        <ul><li>누가 쓰나</li><li>무엇을 받나</li><li>어떤 차례로 도나</li><li>무엇이 받쳐 주나</li></ul>
+      </div>
+      <div>
+        <h3>뒷면은 만드는 사람에게</h3>
+        <p>코드에서 확인한 것만 적습니다.</p>
+        <ul><li>부품마다 맡은 일과 파일 자리</li><li>데이터가 놓이는 곳과 쓰는 부품</li><li>일이 오가는 순서</li><li>바뀌면 다시 볼 곳</li></ul>
       </div>
     </div>
 
-    <div class="doc-grid-2">
-      <div class="doc-card">
-        <h2>앞면 — 처음 보는 사람 (5초 시험)</h2>
-        <p>
-          사용자 · 평가자 · 새 팀원이 보드를 열자마자 부품 이름과 코드 경로를 보면 길을 잃습니다.
-          앞면(<code>layout: 'view'</code> · <code>layout: 'insight'</code>)은 코드 식별자 없이 쉬운 말로
-          <b>① 누가 쓰나 ② 무엇을 받나 ③ 어떤 차례로 도나 ④ 무엇이 받쳐 주나</b>를 25개 안쪽의 상자로 보여 줍니다.
-        </p>
-        <div class="st-group">
-          <span class="io-ver">layout: 'view' (한 장 그림 · 차례 그림)</span>
-          <span class="io-ver">layout: 'insight' (기준 · 값 · 근거 차트)</span>
-        </div>
-      </div>
-
-      <div class="doc-card">
-        <h2>뒷면 — 만드는 사람 (코드 사실주의)</h2>
-        <p>
-          앞면 상자의 <code>see</code>를 누르면 만드는 사람 쪽으로 즉시 이어집니다.
-          코드에서 실제로 확인한 부품(<code>objectMap</code>), 저장소와 데이터 생명주기(<code>dataMap</code>),
-          장면마다 순서도 점이 함께 움직이는 유저 스토리(<code>usecases[].story</code>)가 한 장에서 맞물립니다.
-        </p>
-        <div class="st-group">
-          <span class="io-ver">layout: 'objects' · 'datamap'</span>
-          <span class="io-ver">layout: 'ring' · 'rows' · 'cards' · 'time'</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="doc-card">
-      <div class="st-row">
-        <div>
-          <h2>ArchiMate 6계층 상자 종류 (27 TYPES) — 클릭하면 스튜디오 코드 복사</h2>
-          <p>모든 상자(<code>elements</code>)는 아래 27가지 표준 종류(<code>t</code>) 중 하나를 쓰며, 종류에 따라 층(색깔)과 귀퉁이 모양이 자동으로 정해집니다.</p>
-        </div>
-      </div>
-      <div class="type-grid" id="docTypeGrid"></div>
-    </div>
-
-    <div class="doc-grid-2">
-      <div class="doc-card">
-        <h2>표준 관계 10종 (RELS)</h2>
-        <table class="rel-table">
-          <thead><tr><th>코드 (type)</th><th>보드 표시 뜻</th><th>ArchiMate 표준</th></tr></thead>
-          <tbody id="docRelBody"></tbody>
-        </table>
-      </div>
-
-      <div class="doc-card">
-        <h2>CLI & 커스텀 도메인 (archi-board.io) 안내</h2>
-        <pre class="doc-pre"><code># 1. 데이터 무결성 점검 (브라우저 없이 실행)
+    <h2>직접 고치는 사람을 위한 표</h2>
+    <details>
+      <summary>상자 종류 <small id="docTypeN"></small></summary>
+      <div class="doc-in"><p>ArchiMate 표준 이름을 씁니다. 누르면 상자 한 줄이 복사되고, 스튜디오에 붙여 넣으면 됩니다.</p><div id="docTypeGrid"></div></div>
+    </details>
+    <details>
+      <summary>선 종류 <small id="docRelN"></small></summary>
+      <div class="doc-in"><table class="rel-table"><thead><tr><th scope="col">보드에 나오는 말</th><th scope="col">적는 이름</th></tr></thead><tbody id="docRelBody"></tbody></table></div>
+    </details>
+    <details>
+      <summary>터미널 명령</summary>
+      <div class="doc-in"><pre class="doc-pre"><code># 틀린 곳 찾기
 node skills/archi-board/scripts/check.mjs docs/board/board-data.js
 
-# 2. 오프라인·아티팩트용 단일 HTML 묶기
+# 인터넷 없이 열리는 한 파일로 묶기
 node skills/archi-board/scripts/inline.mjs docs/board
 
-# 3. 묶은 HTML에서 board-data.js 다시 꺼내기
-node skills/archi-board/scripts/unpack.mjs board.single.html ./out
-
-# 4. 루트 index.html (archi-board.io) 빌드 및 점검
-node tools/build-showcase.mjs
-node tools/build-showcase.mjs --check</code></pre>
-        <p>
-          <b>GitHub Pages 도메인 연결:</b> 도메인 등록 후 저장소 Settings → Pages → Custom domain에
-          <code>archi-board.io</code>를 입력하면 이 스튜디오와 엔진(<code>/engine/v1/</code>)이 그대로 호스팅됩니다.
-        </p>
-      </div>
-    </div>
+# 묶은 파일에서 내용 다시 꺼내기
+node skills/archi-board/scripts/unpack.mjs board.single.html ./out</code></pre></div>
+    </details>
   </div>
-</section>
+</main>
 
 <!--@BOARDS-->
 <script>
 (() => {
   const B = window.__B || {};
   const B_SRC = window.__B_SRC || {};
-  const LS_KEY = 'archi-board.io:custom-src:v1';
+  const LS_KEY = 'archi-board.io:custom-src:v1'; // 이미 저장해 둔 보드를 잃지 않게 이름은 그대로 둔다
 
   // 새 보드 시작 템플릿 (잘못 0 · 경고 0 통과 보장)
-  const STARTER_SRC = `// archi-board.io 새 보드 템플릿 — 왼쪽에서 고치면 오른쪽 보드가 바로 바뀝니다.
+  const STARTER_SRC = `// 새 보드 — 왼쪽에서 고치면 오른쪽 보드가 바로 바뀝니다.
 window.BOARD = {
   format: 1,
   title: '내 프로젝트 아키텍처 보드',
@@ -611,93 +474,69 @@ window.BOARD = {
   const params = new URLSearchParams(location.search);
   const qBoard = params.get('board') || 'self';
   const boardKey = B[qBoard] ? qBoard : 'self';
+  const HOME_TITLE = document.title; // 엔진이 보드 제목으로 바꾸기 전의 이름
   window.BOARD = B[boardKey]; // 엔진이 읽는 자리
 
   const tabMap = { self: 'tabSelf', memo: 'tabMemo', custom: 'tabCustom' };
   const activeTabEl = document.getElementById(tabMap[boardKey] || 'tabSelf');
-  if (activeTabEl) activeTabEl.classList.add('on');
+  if (activeTabEl) { activeTabEl.classList.add('on'); activeTabEl.setAttribute('aria-current', 'page'); }
 
-  // 클립보드 복사 유틸
-  async function copyText(text, btn, doneLabel) {
-    const orig = btn.textContent;
-    try { await navigator.clipboard.writeText(text); btn.textContent = doneLabel || '✓ 복사됨!'; }
-    catch (_) { prompt('아래 내용을 복사하세요:', text); }
-    setTimeout(() => { btn.textContent = orig; }, 2000);
+  // 복사 — 단추 글이 잠깐 바뀌고, 화면 읽는 도구에도 알린다
+  const sayEl = document.getElementById('say');
+  async function copyText(text, btn) {
+    if (btn.dataset.busy) return;
+    const orig = btn.innerHTML;
+    try { await navigator.clipboard.writeText(text); }
+    catch (_) { prompt('아래 내용을 복사하세요', text); return; }
+    btn.dataset.busy = '1'; btn.textContent = '복사했습니다'; sayEl.textContent = '복사했습니다';
+    setTimeout(() => { btn.innerHTML = orig; delete btn.dataset.busy; sayEl.textContent = ''; }, 1800);
   }
 
   const INSTALL_CMD = '/plugin marketplace add gamercross/archi-board\n/plugin install archi-board@archi-board';
-  document.getElementById('scCopy').addEventListener('click', function () {
-    copyText(INSTALL_CMD, this, '✓ 설치 명령어 복사됨!');
-  });
-  document.getElementById('docCopyInstall').addEventListener('click', function () {
-    copyText(INSTALL_CMD, this, '✓ 복사 완료!');
-  });
-  document.querySelectorAll('.doc-prompt-chip').forEach(chip => {
-    chip.addEventListener('click', function () {
-      copyText(this.dataset.copy, this, '✓ 프롬프트 복사됨!');
-    });
-  });
+  ['scCopy', 'docCopyInstall'].forEach(id => document.getElementById(id).addEventListener('click', function () { copyText(INSTALL_CMD, this); }));
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', function () { copyText(this.dataset.copy, this); }));
+
+  // 더 보기 — 바깥을 누르거나 Esc를 누르면 닫힌다
+  const moreEl = document.getElementById('more');
+  document.addEventListener('pointerdown', e => { if (moreEl.open && !moreEl.contains(e.target)) moreEl.open = false; }, true);
+  moreEl.addEventListener('keydown', e => { if (e.key === 'Escape' && moreEl.open) { e.stopPropagation(); moreEl.open = false; moreEl.querySelector('summary').focus(); } });
+  moreEl.addEventListener('focusout', e => { if (e.relatedTarget && !moreEl.contains(e.relatedTarget)) moreEl.open = false; });
 
   // 엔진이 렌더링된 뒤 Studio / Docs 뷰 제어 초기화
   window.addEventListener('DOMContentLoaded', () => {
+    document.body.prepend(document.getElementById('scBar')); // 엔진이 보드를 맨 앞에 넣으므로, Tab 차례도 보이는 차례와 같게
     const appEl = document.getElementById('app');
     const studioEl = document.getElementById('studioView');
     const docsEl = document.getElementById('docsView');
-    const switcherWrap = document.getElementById('boardSwitcherWrap');
+    const editBtn = document.getElementById('btnEditCurrent');
     const navBtns = [...document.querySelectorAll('.io-nav-btn[data-view]')];
 
     const engineCssText = (document.querySelector('head > style') || {}).textContent || '';
     const bodyScripts = [...document.querySelectorAll('body > script')];
     const engineJsText = (bodyScripts[bodyScripts.length - 1] || {}).textContent || '';
 
-    // ───────── 표준 모델 & 브라우저 내장 check.mjs ─────────
-    const TYPES = {
-      stakeholder:['이해관계자','Stakeholder','mot','cut'], driver:['동인','Driver','mot','cut'], assessment:['평가','Assessment','mot','cut'],
-      goal:['목표','Goal','mot','cut'], outcome:['결과','Outcome','mot','cut'], principle:['원칙','Principle','mot','cut'], constraint:['제약','Constraint','mot','cut'],
-      capability:['능력','Capability','str','round'], resource:['자원','Resource','str','square'], course:['행동 방침','Course of Action','str','round'],
-      bactor:['업무 행위자','Business Actor','bus','square'], brole:['업무 역할','Business Role','bus','square'], bprocess:['업무 프로세스','Business Process','bus','round'],
-      bservice:['업무 서비스','Business Service','bus','pill'], bevent:['업무 사건','Business Event','bus','event'], bobject:['업무 객체','Business Object','bus','square'], product:['상품','Product','bus','square'],
-      acomp:['프로그램 구성요소','Application Component','app','square'], aiface:['프로그램 접점','Application Interface','app','square'],
-      aservice:['프로그램 서비스','Application Service','app','pill'], dobject:['데이터 객체','Data Object','app','square'],
-      node:['노드','Node','tec','square'], syssw:['시스템 소프트웨어','System Software','tec','square'], tservice:['기술 서비스','Technology Service','tec','pill'],
-      artifact:['산출물','Artifact','tec','square'], plateau:['단계(고원)','Plateau','imp','square'], wp:['작업 묶음','Work Package','imp','round']
-    };
-    const RELS = {
-      realization:['실현한다','Realization'], serving:['지원한다','Serving'], assignment:['맡는다','Assignment'], access:['읽고 쓴다','Access'],
-      flow:['넘겨준다','Flow'], triggering:['다음으로 이어진다','Triggering'], influence:['영향을 준다','Influence'],
-      composition:['으로 이루어진다','Composition'], aggregation:['을 묶는다','Aggregation'], association:['와 관련된다','Association']
-    };
-    const INSIGHTS = {heatmap:'열지도', bar:'막대', sankey:'흐름도'};
+    // ───────── 상자 · 선 종류 — 사본을 두지 않고 이 쪽에 든 엔진의 MODEL 표를 읽는다(check.mjs와 같은 방법) ─────────
+    const modelText = engineJsText.match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//);
+    const { TYPES, LAYERS, RELS } = new Function(modelText[1] + '\nreturn { TYPES, LAYERS, RELS };')();
+    if (window.ArchiBoard) document.getElementById('engVer').textContent = `엔진 ${ArchiBoard.version} · MIT License`;
 
-    // Docs 레퍼런스 표 채우기
+    // 가이드의 표
+    document.getElementById('docTypeN').textContent = `${Object.keys(TYPES).length}가지`;
+    document.getElementById('docRelN').textContent = `${Object.keys(RELS).length}가지`;
     const typeGrid = document.getElementById('docTypeGrid');
-    if (typeGrid) {
-      typeGrid.innerHTML = Object.entries(TYPES).map(([k, [ko, en, layer]]) =>
-        `<button class="type-pill" type="button" data-l="${layer}" data-type="${k}" title="클릭하여 상자 코드 복사">
-          <code>${k}</code>
-          <span>${ko} · ${en}</span>
-        </button>`
-      ).join('');
-      typeGrid.querySelectorAll('.type-pill').forEach(btn => {
-        btn.addEventListener('click', function () {
-          const t = this.dataset.type;
-          const snip = `{f: 'big', id: '${t}_1', t: '${t}', n: '${TYPES[t][0]} 이름', d: '설명을 적는다.'}`;
-          copyText(snip, this.querySelector('code'), '✓ 복사됨');
-        });
-      });
-    }
-    const relBody = document.getElementById('docRelBody');
-    if (relBody) {
-      relBody.innerHTML = Object.entries(RELS).map(([k, [ko, en]]) =>
-        `<tr><td><code>${k}</code></td><td>${ko}</td><td>${en}</td></tr>`
-      ).join('');
-    }
+    typeGrid.innerHTML = LAYERS.map(([l, ko]) => `<p class="type-l">${ko}</p><div class="type-grid">` +
+      Object.entries(TYPES).filter(([, t]) => t[2] === l).map(([k, t]) => `<button class="type-pill" type="button" data-l="${l}" data-type="${k}">${t[0]}<code>${k}</code></button>`).join('') + '</div>').join('');
+    typeGrid.querySelectorAll('.type-pill').forEach(btn => btn.addEventListener('click', function () {
+      const t = this.dataset.type;
+      copyText(`{f: 'big', id: '${t}_1', t: '${t}', n: '${TYPES[t][0]} 이름', d: '설명을 적는다.'}`, this);
+    }));
+    document.getElementById('docRelBody').innerHTML = Object.entries(RELS).map(([k, [ko]]) => `<tr><td>${ko}</td><td><code>${k}</code></td></tr>`).join('');
 
     function runCheckInBrowser(srcText) {
       let BD;
       try { BD = evalBoardSrc(srcText); }
-      catch (e) { return { ok: false, errs: [`문법 오류: ${e.message}`], warns: [], stats: '실행 실패', board: null }; }
-      if (!BD || typeof BD !== 'object') return { ok: false, errs: ['window.BOARD 객체를 찾지 못했습니다.'], warns: [], stats: '데이터 없음', board: null };
+      catch (e) { return { ok: false, errs: [`문법 오류: ${e.message}`], warns: [], stats: '', board: null }; }
+      if (!BD || typeof BD !== 'object') return { ok: false, errs: ['window.BOARD = {…} 를 찾지 못했습니다.'], warns: [], stats: '', board: null };
 
       const errs = [], warns = [];
       const err = t => errs.push(t), warn = t => warns.push(t);
@@ -705,7 +544,7 @@ window.BOARD = {
       const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) err(`${what} id가 겹친다: ${id}`); s.add(id); }); return s; };
 
       if (BD.format && Math.floor(BD.format) !== 1) err(`format ${BD.format} — 형식 1용이다`);
-      const LAYOUTS = ['rows', 'ring', 'time', 'objects', 'datamap', 'matrix', 'screens', 'cards', 'view', 'insight'];
+      const LAYOUTS = /*@LAYOUTS*/; // 묶을 때 check.mjs의 목록이 들어간다
       const frames = arr(BD.frames), fid = dup(frames.map(f => f.id), '창');
       frames.forEach(f => {
         if (f.layout && !LAYOUTS.includes(f.layout)) err(`창 ${f.id}: 모르는 layout ${f.layout}`);
@@ -759,6 +598,8 @@ window.BOARD = {
     const badgeEl = document.getElementById('stCheckBadge');
     const statsEl = document.getElementById('stCheckStats');
     const drawerEl = document.getElementById('stDiagDrawer');
+    const emptyEl = document.getElementById('stEmpty');
+    const escText = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
     const initialSrc = localStorage.getItem(LS_KEY) || B_SRC[boardKey] || STARTER_SRC;
     codeEl.value = initialSrc;
@@ -795,22 +636,11 @@ ${guard(engineJsText)}
       const res = runCheckInBrowser(src);
       statsEl.textContent = res.stats;
 
-      if (res.errs.length > 0) {
-        badgeEl.className = 'st-check-badge bad';
-        badgeEl.textContent = `✕ 잘못 ${res.errs.length} · 경고 ${res.warns.length}`;
-      } else if (res.warns.length > 0) {
-        badgeEl.className = 'st-check-badge warn';
-        badgeEl.textContent = `⚠ 잘못 0 · 경고 ${res.warns.length}`;
-      } else {
-        badgeEl.className = 'st-check-badge ok';
-        badgeEl.textContent = `✓ 점검 통과 · 잘못 0 · 경고 0`;
-      }
-
-      const items = [
-        ...res.errs.map(e => `<div class="st-diag-item err">잘못 · ${e}</div>`),
-        ...res.warns.map(w => `<div class="st-diag-item warn">경고 · ${w}</div>`)
-      ];
-      drawerEl.innerHTML = items.length ? items.join('') : `<div class="st-diag-item ok">모든 참조 무결성 · 레이아웃 · 5초 시험 규칙을 통과했습니다.</div>`;
+      const bad = res.errs.length, warn = res.warns.length;
+      badgeEl.className = 'st-check-badge ' + (bad ? 'bad' : warn ? 'warn' : 'ok');
+      badgeEl.textContent = bad ? `틀린 곳 ${bad}` + (warn ? ` · 살펴볼 곳 ${warn}` : '') : warn ? `살펴볼 곳 ${warn}` : '틀린 곳 없음';
+      drawerEl.innerHTML = [...res.errs.map(e => ['err', e]), ...res.warns.map(w => ['warn', w])].map(([c, t]) => `<div class="st-diag-item ${c}">${escText(t)}</div>`).join('') ||
+        '<div class="st-diag-item ok">빠진 칸도 잘못 이은 선도 없습니다.</div>';
 
       if (res.ok && res.board) {
         try { localStorage.setItem(LS_KEY, src); } catch (_) {}
@@ -820,10 +650,12 @@ ${guard(engineJsText)}
           studioLoadedOnce = true;
         }
       }
+      emptyEl.hidden = studioLoadedOnce; // 한 번도 못 그렸을 때만 — 그 뒤에는 마지막으로 그린 보드를 둔다
     }
 
     document.getElementById('stCheckBar').addEventListener('click', () => {
       drawerEl.hidden = !drawerEl.hidden;
+      document.getElementById('stCheckBar').setAttribute('aria-expanded', String(!drawerEl.hidden));
     });
     document.getElementById('stRunBtn').addEventListener('click', () => updateStudio(true));
 
@@ -871,6 +703,7 @@ ${guard(engineJsText)}
       });
     });
 
+    document.getElementById('stOpenFile').addEventListener('click', () => document.getElementById('stFileInput').click());
     // 파일 열기 (.js 또는 묶은 .single.html 에서 window.BOARD 추출 — unpack.mjs 동일 로직)
     document.getElementById('stFileInput').addEventListener('change', async (e) => {
       const file = e.target.files && e.target.files[0];
@@ -879,7 +712,7 @@ ${guard(engineJsText)}
       if (/\.html?$/i.test(file.name)) {
         const scripts = [...text.matchAll(/<script>\n?([\s\S]*?)<\/script>/g)].map(m => m[1]);
         const data = scripts.find(s => /window\.BOARD\s*=/.test(s));
-        if (!data) { alert('window.BOARD가 든 <script>를 찾지 못했습니다.'); return; }
+        if (!data) { alert('이 파일에서 보드 내용을 찾지 못했습니다.'); return; }
         codeEl.value = data.replace(/<\\\/script/gi, '</script').trimEnd() + '\n';
       } else {
         codeEl.value = text;
@@ -909,11 +742,13 @@ ${guard(engineJsText)}
 
     // ───────── 뷰 전환 (Board / Studio / Docs) ─────────
     function setView(v) {
-      navBtns.forEach(b => b.classList.toggle('on', b.dataset.view === v));
+      navBtns.forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       if (appEl) appEl.hidden = (v !== 'board');
       studioEl.hidden = (v !== 'studio');
       docsEl.hidden = (v !== 'docs');
-      switcherWrap.hidden = (v !== 'board');
+      editBtn.hidden = (v !== 'board');
+      moreEl.open = false;
+      document.title = v === 'studio' ? '스튜디오 · 아키보드' : v === 'docs' ? '가이드 · 아키보드' : boardKey === 'self' ? HOME_TITLE : `${window.BOARD.title} · 아키보드`;
       if (v === 'studio' && !studioLoadedOnce) updateStudio(true);
       if (v === 'board') dispatchEvent(new Event('resize'));
     }
@@ -931,7 +766,7 @@ ${guard(engineJsText)}
     });
 
     const initView = params.get('view') || 'board';
-    if (['board', 'studio', 'docs'].includes(initView)) setView(initView);
+    setView(['board', 'studio', 'docs'].includes(initView) ? initView : 'board');
   });
 })();
 </script>
