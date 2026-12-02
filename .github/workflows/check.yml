@@ -9,7 +9,9 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: 엔진 문법
-        run: node --check engine/v1/board.js
+        run: |
+          node --check engine/v1/board.js
+          node --check engine/v1/diagram.js
       - name: 예시 및 스킬 아키텍처 데이터 점검
         run: |
           node skills/archi-board/scripts/check.mjs examples/memo/board-data.js
@@ -26,6 +28,8 @@ jobs:
           cmp /tmp/memo.single.html /tmp/rt.single.html
       - name: 내보내기 → 가져오기 왕복(ArchiMate · Mermaid)
         run: node tools/test-export.mjs
+      - name: 다이어그램 그리개 — 글자가 마디 안에 드는지 · 선이 마디와 글자를 지나지 않는지 · 같은 입력이면 같은 그림인지
+        run: node tools/test-diagram.mjs
       - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지
         run: node tools/test-plan.mjs
       - name: ab (Rust) 시험 · 두 보드 읽기 · 근거 파일 확인

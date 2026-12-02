@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// 다이어그램 그리개 시험 — engine/v1/diagram.js가 그린 그림을 자리(layout)로 받아 본다. 브라우저 없이 돈다.
+//   · 글자가 제 마디 안에 드는지 · 글자끼리 겹치지 않는지 · 선이 남의 마디를 뚫거나 글자 위를 지나지 않는지
+//   · 같은 입력이면 같은 그림인지 · 표준 표기(빈 삼각 · 마름모 · 점선)가 그려지는지 · 점검이 잘못을 잡는지
+//   · 보드에서 저절로 나오는 그림(of · from)이 원천과 어긋나지 않는지
+// 견본: docs/board/diagrams.js(아키보드 자기 자신) + 아래 작은 견본. 보통 글자 · 발표용 큰 글자 둘 다 본다.
+// 쓰는 법: node tools/test-diagram.mjs
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const load = () => { const w = {}, ctx = { window: w }; ['docs/board/board-data.js', 'docs/board/diagrams.js', 'engine/v1/diagram.js'].forEach(f => vm.runInNewContext(read(f), ctx, { filename: f })); return w; };
+const W = load(), A = W.ArchiDiagram, B = W.BOARD;
+const fails = [], bad = (w, t) => fails.push(`${w}: ${t}`);
+let count = 0;
+
+// 작은 견본 — 견본 보드에 없는 표기까지 한 번씩 그려 본다
+const EXTRA = {
+  x_class_all_marks: { type: 'class', nodes: [
+    { id: 'a', n: '도형', st: 'interface', row: 0, col: 1, ops: ['넓이(): Integer'] }, { id: 'b', n: '네모', row: 1, col: 0, attrs: ['가로: Integer = 1', '/ 넓이: Integer'] }, { id: 'c', n: '동그라미', row: 1, col: 2, attrs: [{ n: '반지름', t: 'Integer', d: 1 }], ops: [{ n: '키우기', params: ['배: Integer'], ret: 'Boolean' }] },
+    { id: 'd', n: '그림판', row: 0, col: 0 }, { id: 'e', n: '붓', row: 0, col: 2 }, { id: 'f', n: '놓임', row: 2, col: 1, attrs: ['자리: Integer'] } ],
+    edges: [['b', 'a', 'real'], ['c', 'a', 'gen'], ['d', 'b', 'agg', '모은다', { a: '1', b: '0..*' }], ['e', 'c', 'dep', '그린다'], ['d', 'a', 'dir', '쓴다'], ['b', 'c', 'assoc', '겹친다', { a: '0..*', ra: '아래', b: '0..*', rb: '위', cls: 'f' }], ['c', 'c', 'assoc', '품는다', { a: '0..1', ra: '밖', b: '0..*', rb: '안' }]] },
+  x_class_auto: { type: 'class', nodes: [{ id: 'p', n: '부모' }, { id: 'q', n: '자식 하나' }, { id: 'r', n: '자식 둘' }, { id: 's', n: '따로' }], edges: [['q', 'p', 'gen'], ['r', 'p', 'gen'], ['p', 's', 'assoc']] },
+  x_state: { type: 'state', nodes: [{ id: 'i', k: 'start' }, { id: 'a', n: '꺼짐' }, { id: 'c', k: 'choice' }, { id: 'b', n: '켜짐', acts: ['entry / 불을 켠다', 'do / 시간을 잰다', 'exit / 불을 끈다'] }, { id: 'z', k: 'end' }],
+    edges: [['i', 'a'], ['a', 'c', 'tr', '누름'], ['c', 'b', 'tr', { guard: '전기가 있으면' }], ['c', 'a', 'tr', { guard: '없으면' }], ['b', 'a', 'tr', { ev: '시간이 다 됨', act: '소리를 낸다' }], ['b', 'z', 'tr', '뽑음']] },
+  x_usecase: { type: 'usecase', system: '가게', nodes: [{ id: 'u', k: 'actor', n: '손님', sub: '주 액터' }, { id: 'v', k: 'actor', n: '단골' }, { id: 'o', n: '주문한다' }, { id: 'p', n: '결제한다' }, { id: 'q', n: '쿠폰을 쓴다' }, { id: 'w', k: 'actor', n: '카드사' }],
+    edges: [['u', 'o'], ['v', 'u', 'gen'], ['o', 'p', 'include'], ['q', 'p', 'extend'], ['p', 'w']] },
+  x_sequence: { type: 'sequence', lifelines: [{ id: 'u', n: '손님', k: 'actor' }, { id: 'a', n: '가게' }, { id: 'b', n: '창고', l: 'tec' }],
+    msgs: [['u', 'a', '주문한다'], ['a', 'b', '재고를 묻는다'], ['b', 'a', '있다', { r: true }], ['a', 'a', '값을 셈한다'], ['a', 'b', '꺼내 달라고 한다', { async: true }], ['a', 'u', '영수증', { r: true }]],
+    frames: [{ k: 'alt', from: 2, to: 4, guard: '재고가 있으면', else: [{ at: 4, guard: '없으면' }] }, { k: 'loop', from: 1, to: 2, guard: '물건마다' }] },
+  x_activity: { type: 'activity', lanes: [{ id: 'l1', n: '브라우저' }, { id: 'l2', n: '엔진' }],
+    nodes: [{ id: 's', k: 'start', lane: 'l1' }, { id: 'a', n: '쪽을 연다', lane: 'l1' }, { id: 'f', k: 'fork', lane: 'l2' }, { id: 'b', n: '보드를 그린다', lane: 'l2', row: 3 }, { id: 'c', n: '그리개를 불러온다', lane: 'l1', row: 3 }, { id: 'o', k: 'object', n: '내용 파일', lane: 'l1', row: 4 },
+      { id: 'j', k: 'join', lane: 'l2', row: 5 }, { id: 'd', k: 'decision', lane: 'l2', row: 6 }, { id: 'e', n: '그림 자리를 채운다', lane: 'l2', row: 7 }, { id: 'x', k: 'flowend', lane: 'l1', row: 7 }, { id: 'z', k: 'end', lane: 'l2', row: 8 }],
+    edges: [['s', 'a'], ['a', 'f'], ['f', 'b'], ['f', 'c'], ['c', 'o', 'oflow'], ['o', 'j', 'oflow'], ['b', 'j'], ['j', 'd'], ['d', 'e', 'flow', '[그림이 있으면]'], ['d', 'x', 'flow', '[아니면]'], ['e', 'z']] }
+};
+const SPECS = Object.assign({}, B.diagrams, EXTRA);
+
+const inside = (t, b, pad) => t.x >= b.x - pad && t.y >= b.y - pad && t.x + t.w <= b.x + b.w + pad && t.y + t.h <= b.y + b.h + pad;
+const cross = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;   // 1px 넘게 겹치면 겹침
+const segs = e => e.pts.slice(1).map((p, i) => ({ x: Math.min(p[0], e.pts[i][0]), y: Math.min(p[1], e.pts[i][1]), w: Math.abs(p[0] - e.pts[i][0]), h: Math.abs(p[1] - e.pts[i][1]) }));
+const segHit = (s, b, pad) => s.x + s.w > b.x + pad && s.x < b.x + b.w - pad && s.y + s.h > b.y + pad && s.y < b.y + b.h - pad;
+
+for (const [id, spec] of Object.entries(SPECS)) {
+  const c = A.check(Object.assign({ id }, spec), B);
+  c.errs.forEach(e => bad(id, `점검 잘못 — ${e}`));
+  if (spec.model) continue;                       // 원본은 그리지 않는다
+  for (const big of [false, true]) {
+    count++;
+    const w = `${id}${big ? '(큰 글자)' : ''}`, L = A.layout(spec, { board: B, big }), byId = Object.fromEntries(L.nodes.concat(L.groups).map(n => [n.id, n]));
+    L.warns.filter(t => !/그림 폭이/.test(t)).forEach(t => bad(w, `자리 경고 — ${t}`));
+    if (!L.nodes.length) bad(w, '마디가 하나도 안 그려졌다');
+    // 1) 글자가 제 마디(묶음 · 레인) 안에 든다
+    L.texts.filter(t => t.own).forEach(t => { const b = byId[t.own]; if (!b) bad(w, `글 "${t.s}"의 마디 ${t.own}가 없다`); else if (!inside(t, b, 1.5)) bad(w, `글 "${t.s}"가 마디 ${t.own} 밖으로 나간다`); });
+    // 2) 글자끼리 겹치지 않는다
+    L.texts.forEach((t, i) => L.texts.slice(i + 1).forEach(u => { if (cross(t, u)) bad(w, `글 "${t.s}"와 "${u.s}"가 겹친다`); }));
+    // 3) 마디 밖의 글(선의 말 · 다중도)은 마디를 덮지 않는다
+    L.texts.filter(t => !t.own).forEach(t => L.nodes.forEach(n => { if (cross(t, n)) bad(w, `글 "${t.s}"가 마디 ${n.id}를 덮는다`); }));
+    // 4) 마디끼리 겹치지 않는다
+    L.nodes.forEach((n, i) => L.nodes.slice(i + 1).forEach(m => { if (cross(n, m)) bad(w, `마디 ${n.id}와 ${m.id}가 겹친다`); }));
+    // 5) 선은 꺾은선(가로 · 세로)이고, 남의 마디를 뚫지 않고, 글자 위를 지나지 않는다
+    L.edges.forEach(e => {
+      const tag = `선 ${e.a} → ${e.b}`;
+      e.pts.slice(1).forEach((p, i) => { if (Math.abs(p[0] - e.pts[i][0]) > .05 && Math.abs(p[1] - e.pts[i][1]) > .05) bad(w, `${tag}: 비스듬한 토막이 있다`); });
+      segs(e).forEach(s => {
+        L.nodes.forEach(n => { if (n.id !== e.a && n.id !== e.b && segHit(s, n, 1)) bad(w, `${tag}가 마디 ${n.id}를 뚫는다`); });
+        L.texts.forEach(t => { if (t.role !== 'num' && !(t.own && (t.own === e.a || t.own === e.b)) && segHit(s, t, 1.5)) bad(w, `${tag}가 글 "${t.s}" 위를 지난다`); });
+      });
+    });
+    // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
+    const s1 = A.svg(spec, { board: B, big });
+    if (s1 !== A.svg(spec, { board: B, big })) bad(w, '두 번 그리면 그림이 다르다');
+    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg(W2.BOARD.diagrams[id] || spec, { board: W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
+    // 7) 마디마다 <g data-n> — 보드가 누르기를 붙이는 자리
+    L.nodes.forEach(n => { if (!s1.includes(`data-n="${n.id}"`)) bad(w, `마디 ${n.id}에 data-n이 없다`); });
+    if (/NaN|undefined|Infinity/.test(s1)) bad(w, 'SVG에 깨진 숫자(NaN · undefined)가 있다');
+  }
+}
+
+/* ───────── 표준 표기 ───────── */
+{
+  const s = A.svg(EXTRA.x_class_all_marks), n = k => s.split(`class="${k}"`).length - 1;
+  if (n('g-mh') < 3) bad('표기', '빈 삼각(일반화 · 실현) · 빈 마름모(집합)가 모자란다');
+  if (n('g-ln g-da') < 3) bad('표기', '점선(실현 · 의존 · 연관 클래스)이 모자란다');
+  if (!s.includes('«interface»') || !s.includes('/ 넓이: Integer') || !s.includes('키우기(배: Integer): Boolean') || !s.includes('반지름: Integer = 1')) bad('표기', '클래스의 스테레오타입 · 파생 속성 · 오퍼레이션 꼴이 안 나온다');
+  const L = A.layout(EXTRA.x_class_all_marks);
+  if (!L.edges.some(e => e.k === 'assoc-class')) bad('표기', '연관 클래스의 점선이 없다');
+  ['아래', '위', '밖 0..1', '안 0..*'].forEach(t => { if (!L.texts.some(x => x.s === t)) bad('표기', `역할 이름 "${t}"가 안 나온다`); });
+  const c = A.svg(Object.assign({}, EXTRA.x_class_all_marks, { detail: 'concept' }));
+  if (c.includes(': Integer') || !c.includes('가로')) bad('표기', '개념 수준(detail: concept)에서는 타입을 떼고 이름만 남아야 한다');
+  const st = A.svg(EXTRA.x_state);
+  ['entry / 불을 켠다', '[전기가 있으면]', '소리를 낸다'].forEach(t => { if (!st.includes(t)) bad('표기', `상태 다이어그램에 "${t}"가 없다`); });
+  const sq = A.svg(EXTRA.x_sequence), u = A.svg(EXTRA.x_usecase);
+  if (!sq.includes('>alt<') || !sq.includes('[없으면]') || !sq.includes('>loop<')) bad('표기', '시퀀스의 틀(alt · else · loop)이 안 나온다');
+  if (!u.includes('«include»') || !u.includes('«extend»')) bad('표기', '유스케이스의 «include» · «extend»가 안 나온다');
+  const dark = A.svg(EXTRA.x_state, { theme: 'dark' }), auto = A.svg(EXTRA.x_state);
+  if (!dark.includes('#0B5B62') || dark.includes('var(--soft')) bad('색', '어두운 화면(theme: dark)의 색이 아니다');
+  if (!auto.includes('var(--l-app,') || !auto.includes('prefers-color-scheme:dark')) bad('색', '엔진의 CSS 변수를 따르지 않는다');
+}
+
+/* ───────── 보드에서 저절로 — 원천과 어긋나지 않는다 ───────── */
+{
+  const R = id => A.resolve(B.diagrams[id], B), msg = m => (Array.isArray(m) ? { a: m[0], b: m[1], t: m[2] } : m);
+  for (const [seq, act, uc] of [['seq_create', 'act_create', 'uc_create'], ['seq_follow', 'act_follow', 'uc_first'], ['seq_impact', 'act_impact', 'uc_eval']]) {
+    const u = B.usecases.find(x => x.id === uc), s = R(seq), a = R(act);
+    if (s.msgs.length !== u.steps.length) bad(seq, `메시지 ${s.msgs.length}개가 순서도 ${uc}의 칸 ${u.steps.length}개와 다르다`);
+    s.msgs.map(msg).forEach((m, i) => { if (m.a !== u.steps[i][0] || m.b !== u.steps[i][1] || m.t !== u.steps[i][2]) bad(seq, `메시지 ${i + 1}이 순서도의 칸과 다르다`); });
+    const actions = a.nodes.filter(n => !n.k);
+    if (actions.length !== u.steps.length) bad(act, `액션 ${actions.length}개가 순서도 ${uc}의 칸 ${u.steps.length}개와 다르다`);
+    actions.forEach((n, i) => { if (n.n !== u.steps[i][2] || n.lane !== u.steps[i][0]) bad(act, `액션 ${i + 1}의 말 · 레인이 순서도의 칸과 다르다`); });
+    const fr = s.frames || [];
+    if (fr.some(f => f.k !== 'loop') && !a.nodes.some(n => n.k === 'decision')) bad(act, '조건 틀이 있는데 선택 마디가 없다');
+    if (fr.some(f => f.k === 'loop') && !a.edges.some(e => a.nodes.findIndex(n => n.id === e[1]) < a.nodes.findIndex(n => n.id === e[0]))) bad(act, 'loop 틀이 있는데 되돌아가는 흐름이 없다');
+  }
+  // 전체 한 장과 기능별 그림 — 같은 원본에서 골라 쓰므로 이름 · 관계 · 다중도가 같다
+  const model = B.diagrams.cls_model, key = e => JSON.stringify(e);
+  for (const id of ['cls_all', 'cls_create', 'cls_follow', 'cls_impact', 'cls_plan']) {
+    const r = R(id);
+    r.nodes.forEach(n => { const m = model.nodes.find(x => x.id === n.id); if (!m || m.n !== n.n || key(m.attrs) !== key(n.attrs) || key(m.ops) !== key(n.ops)) bad(id, `클래스 ${n.id}가 원본(cls_model)과 다르다`); });
+    r.edges.forEach(e => { if (!model.edges.some(m => m[0] === e[0] && m[1] === e[1] && m[2] === e[2] && m[3] === e[3] && (m[4] || {}).a === (e[4] || {}).a && (m[4] || {}).b === (e[4] || {}).b)) bad(id, `선 ${e[0]} → ${e[1]}이 원본(cls_model)과 다르다`); });
+  }
+}
+
+/* ───────── 알아서 놓기 · 점검 ───────── */
+{
+  const L = A.layout(EXTRA.x_class_auto), p = L.nodes.find(n => n.id === 'p'), q = L.nodes.find(n => n.id === 'q');
+  if (!(p.y + p.h <= q.y)) bad('알아서 놓기', '일반화의 부모가 자식 위에 놓이지 않았다');
+  const errs = s => A.check(s, B).errs.join(' | '), warns = s => A.check(s, B).warns.join(' | ');
+  const want = (w, text, re) => { if (!re.test(text)) bad('점검', `${w}를 잡지 못했다 — "${text}"`); };
+  want('모르는 종류', errs({ type: 'nope' }), /모르는 종류/);
+  want('아직 못 그리는 종류', errs({ type: 'timing' }), /아직/);
+  want('없는 id', errs({ type: 'class', nodes: [{ id: 'a', n: '가' }], edges: [['a', 'zz', 'assoc']] }), /zz가 마디에 없다/);
+  want('다중도 꼴', errs({ type: 'class', nodes: [{ id: 'a', n: '가' }, { id: 'b', n: '나' }], edges: [['a', 'b', 'assoc', '', { a: '1.*' }]] }), /다중도/);
+  want('겹친 자리', errs({ type: 'class', nodes: [{ id: 'a', n: '가', row: 0, col: 0 }, { id: 'b', n: '나', row: 0, col: 0 }] }), /겹친다/);
+  want('이 종류에 없는 선', errs({ type: 'usecase', nodes: [{ id: 'a', n: '가' }, { id: 'b', n: '나' }], edges: [['a', 'b', 'comp']] }), /쓸 수 없는 선/);
+  want('없는 순서도', errs({ type: 'sequence', of: 'uc_nope' }), /찾을 수 없다/);
+  want('없는 라이프라인', errs({ type: 'sequence', lifelines: [{ id: 'a', n: '가' }], msgs: [['a', 'b', '말']] }), /없는 라이프라인/);
+  want('한도', warns({ type: 'class', nodes: Array.from({ length: 13 }, (x, i) => ({ id: 'n' + i, n: '마디 ' + i })) }), /13개/);
+  want('한도(메시지)', warns({ type: 'sequence', lifelines: [{ id: 'a', n: '가' }, { id: 'b', n: '나' }], msgs: Array.from({ length: 13 }, () => ['a', 'b', '말']) }), /13개/);
+  if (A.check({ type: 'class', nodes: [{ id: 'a', n: '가' }] }, B).errs.length) bad('점검', '멀쩡한 그림을 잘못이라고 한다');
+}
+
+if (fails.length) { fails.forEach(f => console.error('  ✗ ' + f)); console.error(`다이어그램 시험: 잘못 ${fails.length}개`); process.exit(1); }
+console.log(`다이어그램 시험: 그림 ${count}장(보통 · 큰 글자) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다`);
