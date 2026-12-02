@@ -40,6 +40,23 @@ const INSIGHTS = {heatmap:'열지도', bar:'막대', sankey:'흐름도'};
 // 요구(requirement)의 칸 — kind: 기능 · 비기능, verify: 확인 방법(SysML · Mermaid requirementDiagram의 verifymethod와 같은 넷)
 const RKIND = {func:'기능', nonfunc:'비기능'};
 const RVER = {test:'시험', inspection:'검사', analysis:'분석', demonstration:'시연'};
+// 저절로 세는 판단 값(엔진 1.7) — insights에 count를 쓰면 values · items · links를 적지 않고 보드에서 센다. 점검 · 계획서 뽑기도 이 함수를 쓴다
+const COUNTS = {heatmap: 'links · steps를 cols 수만큼', bar: "'state'", sankey: "'calls'"};
+function countIns(B, x) {
+  const A = v => Array.isArray(v) ? v : [], O = (B.objectMap || {}).objects || {}, LM = (B.objectMap || {}).laneMap || {}, LN = B.lanes || {};
+  const els = A(B.elements).map(e => Array.isArray(e) ? {id: e[1], s: e[5]} : e), see = Object.fromEntries(els.map(e => [e.id, e.see]));
+  const who = k => { const e = LM[k] || (LN[k] ? LN[k][1] : k); return !O[e] && O[see[e]] ? see[e] : e; };   // 앞면 상자의 줄이면 이어진(see) 객체로 본다
+  const steps = A(B.usecases).filter(u => !u.prop).flatMap(u => A(u.steps)).map(s => Array.isArray(s) ? {a: s[0], b: s[1], r: !!(s[4] && s[4].r)} : s).map(s => ({a: who(s.a), b: who(s.b), r: s.r}));
+  if (x.type === 'heatmap') {
+    const links = A(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to]), by = {links: k => links.filter(([a, b]) => a === k || b === k).length, steps: k => steps.filter(s => s.a === k || s.b === k).length};
+    const values = A(x.rows).map(k => A(x.count).map(c => by[c] ? by[c](k) : null));
+    return {...x, values, scale: {...x.scale, min: 0, max: Math.max(1, ...values.flat()), labels: [], high: 'count'}};
+  }
+  if (x.type === 'bar') return {...x, items: ['done', 'part', 'todo', 'cand', 'gone'].map(k => [k, els.filter(e => e.s === k).length]).filter(i => i[1])};
+  const at = {}; [...A((B.objectMap || {}).packages)].sort((a, b) => (a.row || 0) - (b.row || 0)).flatMap(p => A(p.ids)).forEach((id, i) => { at[id] = i; });
+  const n = {}; steps.forEach(s => { if (!s.r && at[s.a] < at[s.b]) { const k = s.a + '\u0000' + s.b; n[k] = (n[k] || 0) + 1; } });   // 객체 지도의 위 → 아래, 왼쪽 → 오른쪽으로 가는 요청만
+  return {...x, links: Object.entries(n).map(([k, v]) => [...k.split('\u0000'), v])};
+}
 /*MODEL-END*/
 
 /* ───────── 데이터 읽기 — board-data.js가 window.BOARD에 둔 것을 엔진이 쓰는 모양으로 ───────── */
@@ -133,7 +150,7 @@ const DM = arr(DMAP.data).map(x => Object.assign({k: '', one: '', shape: [], w: 
 const DFLOW = arr(DMAP.flow).map(s => Object.assign({d: '', dm: []}, s));
 const DMI = {}; DM.forEach(x => { DMI[x.id] = x; x.s = x.s || 'done'; });
 const DSI = {}; DS.forEach(s => { DSI[s.id] = s; s.ids = DM.filter(x => x.st === s.id).map(x => x.id); });
-const INS = arr(B.insights).filter(x => x && INSIGHTS[x.type]).map(x => Object.assign({t: x.id, f: '', d: '', rubric: []}, x, {of: [].concat(x.of || []), basis: [].concat(x.basis || [])}));
+const INS = arr(B.insights).filter(x => x && INSIGHTS[x.type]).map(x => x.count ? countIns(B, x) : x).map(x => Object.assign({t: x.id, f: '', d: '', rubric: []}, x, {of: [].concat(x.of || []), basis: [].concat(x.basis || [])}));
 const INSI = Object.fromEntries(INS.map(x => [x.id, x]));
 INS.forEach(x => { // 이 판단이 가리키는 모든 id — 상자 · 객체 · 데이터 카드에서 거꾸로 찾을 때 쓴다
   const k = [...x.of];
@@ -1806,12 +1823,13 @@ function insHeat(x, bare) {
   const bad = v => { const t = clamp((v - sc.min) / span, 0, 1); return sc.high === 'good' ? 1 - t : t; };
   const note = {}; arr(x.notes).forEach(([r, c, t]) => { note[r + '\u0000' + c] = t; });
   const vals = arr(x.values);
-  let h = `<div><div class="insw"><table class="hm"><thead><tr><th></th>${arr(x.cols).map(c => `<th scope="col">${esc(insName(c))}</th>`).join('')}</tr></thead><tbody>`;
+  const ends = sc.labels.length === 2 && span > 1, cnt = sc.high === 'count';   // 이름표가 둘이면 양 끝에만. count(센 값)는 좋고 나쁨이 아니라 많고 적음이라 붉게 칠하지 않는다
+  let h = `<div><div class="insw"><table class="hm${cnt ? ' hmc' : ''}"><thead><tr><th></th>${arr(x.cols).map(c => `<th scope="col">${esc(insName(c))}</th>`).join('')}</tr></thead><tbody>`;
   arr(x.rows).forEach((r, i) => {
     h += `<tr><th scope="row">${insBtn(r)}</th>` + arr(x.cols).map((c, j) => {
       const v = (vals[i] || [])[j];
       if (v === null || v === undefined || !Number.isFinite(+v)) return '<td class="na">—</td>';
-      const lb = sc.labels[Math.round(v - sc.min)] || '', nt = note[r + '\u0000' + c];
+      const lb = (ends ? (+v === sc.min ? sc.labels[0] : +v === sc.max ? sc.labels[1] : '') : sc.labels[Math.round(v - sc.min)]) || '', nt = note[r + '\u0000' + c];
       return `<td style="--t:${(bad(+v) * 100).toFixed(0)}%" title="${esc([insName(r), insName(c), v + (lb ? ' ' + lb : ''), nt].filter(Boolean).join(' · '))}"><b>${esc(v)}</b>${lb ? `<small>${esc(lb)}</small>` : ''}</td>`;
     }).join('') + '</tr>';
   });

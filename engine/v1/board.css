@@ -472,6 +472,7 @@ a.btn{color:var(--ink);text-decoration:none;display:inline-block}
 .hm th{font-weight:600;color:var(--ink2);text-align:left;padding:2px 4px;vertical-align:middle}
 .hm thead th{text-align:center;font-size:12px;color:var(--mute)}
 .hm td{background:var(--soft);background:color-mix(in srgb,var(--bad) calc(var(--t,0%)*.5),var(--soft));border-radius:6px;text-align:center;padding:6px 4px;min-width:54px;color:var(--ink)}
+.hm.hmc td{background:color-mix(in srgb,var(--acc) calc(var(--t,0%)*.45),var(--soft))}
 .hm td b{display:block;font-size:15px;line-height:1.2}
 .hm td small{display:block;font-size:12px;color:var(--ink2)}
 .hm td.na{color:var(--mute)}

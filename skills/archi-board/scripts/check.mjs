@@ -16,7 +16,7 @@ if (!dataFile) { console.error('쓰는 법: node check.mjs <board-data.js> [boar
 const eng = fs.readFileSync(engineFile, 'utf8');
 const m = eng.match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//);
 if (!m) { console.error('엔진에서 MODEL 표를 찾지 못했다:', engineFile); process.exit(2); }
-const model = vm.runInNewContext(m[1] + "\n;({TYPES, RELS, LAYERS, INSIGHTS: typeof INSIGHTS === 'undefined' ? {} : INSIGHTS, RKIND: typeof RKIND === 'undefined' ? {} : RKIND, RVER: typeof RVER === 'undefined' ? {} : RVER})");
+const model = vm.runInNewContext(m[1] + "\n;({TYPES, RELS, LAYERS, INSIGHTS: typeof INSIGHTS === 'undefined' ? {} : INSIGHTS, countIns: typeof countIns === 'undefined' ? null : countIns, RKIND: typeof RKIND === 'undefined' ? {} : RKIND, RVER: typeof RVER === 'undefined' ? {} : RVER})");
 
 const win = {};
 try { vm.runInNewContext(fs.readFileSync(dataFile, 'utf8'), { window: win }, { filename: dataFile }); }
@@ -192,7 +192,8 @@ if (arr(B.insights).length && !INS_TYPES.length) err(`insights가 있는데 이 
 const insId = dup(arr(B.insights).map(x => x.id), '판단');
 const known = k => eid.has(k) || !!objs[k] || (DMAP && arr(DMAP.data).some(d => d.id === k)) || ['done', 'part', 'todo', 'cand', 'gone'].includes(k);
 const isNum = v => typeof v === 'number' && Number.isFinite(v);
-arr(B.insights).forEach(x => {
+arr(B.insights).forEach(x0 => {
+  let x = x0;
   const w = `판단 ${x.id}`;
   if (!x.id) err('판단: id가 없다');
   if (!INS_TYPES.includes(x.type)) { err(`${w}: 모르는 type ${x.type} (${INS_TYPES.join(' · ')})`); return; }
@@ -204,6 +205,13 @@ arr(B.insights).forEach(x => {
   if (x.f && !fid.has(x.f)) err(`${w}: 없는 창 ${x.f}`);
   [].concat(x.of || []).forEach(k => { if (!known(k)) err(`${w}: of의 ${k}를 찾을 수 없다 (상자 · 객체 · 데이터 id)`); });
   if (![].concat(x.basis || []).filter(Boolean).length) warn(`${w}: basis(근거)가 없다 — 값마다 코드 위치나 까닭을 적는다`);
+  if (x.count) { // 저절로 세는 값(엔진 1.7) — 적은 숫자가 있으면 쓰이지 않으니 지우게 한다
+    if (!model.countIns) err(`${w}: count가 있는데 이 엔진은 저절로 세지 못한다 (엔진 1.7 이상이 필요하다)`);
+    const bad = x.type === 'heatmap' ? arr(x.count).length !== arr(x.cols).length || arr(x.count).some(c => !['links', 'steps'].includes(c)) : x.count !== (x.type === 'bar' ? 'state' : 'calls');
+    if (bad) err(`${w}: count는 열지도면 cols 수만큼 'links' · 'steps', 막대면 'state', 흐름도면 'calls'`);
+    if (x.values || x.items || x.links) warn(`${w}: count가 세므로 values · items · links는 지운다`);
+    if (model.countIns && !bad) x = model.countIns(B, x);
+  }
   if (x.type === 'heatmap') {
     const rows = arr(x.rows), cols = arr(x.cols), vals = arr(x.values);
     const sc = Object.assign({ min: 1, max: 3 }, x.scale);
