@@ -75,16 +75,7 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
 .legend{display:flex;gap:34px;font-size:28px;font-weight:500;color:var(--ink);margin-bottom:6px}
 .legend i{display:inline-block;width:30px;height:8px;border-radius:4px;vertical-align:middle;margin-right:12px}
 
-/* 14 archi-board */
-.ab{display:grid;grid-template-columns:520px 1fr;column-gap:56px;align-items:end;margin-top:44px}
-.stack{display:flex;flex-direction:column;gap:10px}
-.stack div{height:92px;display:flex;align-items:center;padding:0 28px;font-size:29px;font-weight:700;color:var(--ink)}
-.stack .top{height:120px;background:var(--sky);font-family:var(--font-display);font-size:44px;letter-spacing:-.02em}
-.stack .s-am{background:var(--mint)}.stack .s-pt{background:var(--lav)}.stack .s-uml{background:var(--sand)}.stack .s-7{background:#CFE5F6}
-.shot{background:var(--tone);padding:14px}
-.shot img{display:block;width:100%}
-
-/* 16 정리 */
+/* 15 정리 */
 .close{display:grid;grid-template-columns:720px 1fr;column-gap:28px;margin-top:56px}
 .close div{background:var(--tone);padding:30px 34px}
 .close .k{font-size:28px;font-weight:500;color:var(--ink2)}
@@ -109,13 +100,27 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
 .close a:focus-visible{outline:5px solid var(--ink);outline-offset:6px}
 .notes-overlay:not(.open){visibility:hidden} /* 닫힌 대본 서랍의 윗선이 화면 맨 아래에 비치지 않게 */
 @media (prefers-reduced-motion:reduce){.slide{transition:none}}
+/* 5 ~ 11 설계를 진행한 차례 띠: 지금 단계만 진하게 */
+.slide.way-on{padding-top:84px;padding-bottom:86px}
+.way{position:absolute;left:120px;right:120px;top:22px;display:flex;gap:8px;margin:0;padding:0;list-style:none}
+.way li{flex:1;height:48px;display:flex;align-items:center;justify-content:center;background:var(--tone);font-size:27px;font-weight:500;color:var(--ink2)}
+.way li.on{background:var(--sky);font-weight:800;color:var(--ink)}
+.slide.way-on .fig{margin-top:26px}
+.slide.way-on .sub{margin-top:14px}
+.slide.way-on .fig svg{height:auto}
+.fig img{display:block;width:100%;height:100%}
+.req .five{display:flex;align-items:flex-end;gap:28px}.req .five .q2{margin:0 0 18px}
+.req .ck{font-size:30px;line-height:1.4;color:var(--ink2);font-weight:500}.req .ck b{color:var(--ink);margin-right:10px}
+/* 두 번째 걸음(실제 보드)은 같은 장이다: 옆으로 밀리지 않고 그림과 부제만 바뀐다 */
+.slide.real{transition:none;transform:none}
+.slide.way-on.is-prev{transform:none}
 </style>
 </head>
 <body data-fit="fill">
 <div class="deck">
 
 <!-- 1 표지 -->
-<section class="slide" data-title="표지">
+<section data-no="1" class="slide" data-title="표지">
   <div class="cover">
     <div>
       <h1 class="hl xl">AI가 짜 주는 시대,<br>무엇을 믿고 만들까</h1>
@@ -130,7 +135,7 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
 </section>
 
 <!-- 2 요즘 시대 -->
-<section class="slide" data-title="요즘 시대">
+<section data-no="2" class="slide" data-title="요즘 시대">
   <h2 class="hl">쓰는 사람은 늘고, 믿는 사람은 줄었다</h2>
   <div class="era">
     <figure class="fig" style="margin:0">
@@ -160,12 +165,12 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
     </div>
   </div>
   <p class="src">Stack Overflow 개발자 설문 2024 · 2025 · 2026. 같은 기간 "못 믿는다"는 31% → 46%</p>
-  <p class="pg">2 / 16</p>
-  <div class="notes">Stack Overflow 개발자 설문입니다. AI 도구를 쓰는 사람은 76%에서 84%로 늘었는데, AI 답을 믿는 사람은 43%에서 33%로 줄었습니다. 가장 많은 48%가 고른 답은 "쉽게 확인할 수 있을 때 믿는다"였습니다. <b>확인할 수 있어야 믿을 수 있습니다.</b></div>
+  <p class="pg">2 / 15</p>
+  <div class="notes">Stack Overflow 개발자 설문입니다. AI 도구를 쓰는 사람은 84%로 늘었는데, AI 답을 믿는 사람은 33%로 줄었습니다. 가장 많이 나온 답은 "쉽게 확인할 수 있을 때 믿는다"였습니다. <b>확인할 수 있어야 믿을 수 있습니다.</b></div>
 </section>
 
 <!-- 3 설계 7단계 안에 우리 수업 -->
-<section class="slide f-sky" data-title="7단계 안의 수업">
+<section data-no="3" class="slide f-sky" data-title="7단계 안의 수업">
   <h2 class="hl">설계 7단계 안에 우리 수업이 있다</h2>
   <p class="sub">빅테크 설계 면접의 일곱 단계, 구글 디자인 문서도 같은 줄기를 본다</p>
   <div class="g7 bars">
@@ -183,77 +188,78 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
   </div>
   <div class="g7 lects">
     <p>3강 요구분석<br>4강 유스케이스</p>
-    <p>3강 비기능 요구</p>
+    <p>3강 비기능적 요구</p>
     <p>7강 아키텍처</p>
     <p>8강 데이터 설계</p>
     <p>5강 클래스<br>6강 순서<br>9강 UI 설계</p>
     <p>7강 성능 목표</p>
-    <p>6강 모델 검증<br>7강 신뢰도 목표</p>
+    <p>6강 모델 검증<br>7강 신용도 목표</p>
   </div>
   <p class="src">7단계: ByteByteGo 「A 7-step process to excel in system design interviews」 · 구글: Malte Ubl 「Design Docs at Google」</p>
-  <p class="pg">3 / 16</p>
-  <div class="notes">빅테크가 시스템을 설계할 때 보는 7단계입니다. <b>우리 수업은 이 안에 들어갑니다.</b> 3강과 4강은 요구사항, 7강은 큰 구조, 8강은 데이터베이스, 5강 · 6강 · 9강은 인터페이스입니다. 이제 강의마다 하나씩, 제가 archi-board를 만들면서 어떻게 썼는지 보여 드리겠습니다.</div>
+  <p class="pg">3 / 15</p>
+  <div class="notes">빅테크가 시스템을 설계할 때 보는 7단계입니다. <b>우리 수업은 이 안에 들어갑니다.</b> 요구사항은 3강과 4강, 큰 구조는 7강, 데이터베이스는 8강, 인터페이스는 5강 · 6강 · 9강입니다. 이제 이 수업으로 제 시스템을 어떻게 설계했는지 보여 드리겠습니다.</div>
 </section>
 
-<!-- 4 만들어 온 길: 쓰는 사람의 불편 → 더한 것 (첫 커밋 · PR #5 · #9 · #22 · #26) -->
-<section class="slide" data-title="만들어 온 길">
-  <h2 class="hl">쓰는 사람이 불편할 때마다, 하나씩</h2>
+<!-- 4 설계를 진행한 차례 (근거: PR에 적힌 왜 · 무엇이 바뀌나 · 확인, 날짜는 첫 커밋 · PR #5 · #9 · #22 · #26) -->
+<section data-no="4" class="slide" data-title="설계를 진행한 차례">
+  <h2 class="hl">설계는 이 차례로 진행했다</h2>
   <p class="sub">archi-board: 말 한마디로 코드를 읽어 구조를 보드 한 장에 그리는 스킬</p>
   <figure class="fig">
-    <svg viewBox="0 0 1680 540" role="img" aria-label="만들어 온 길. 10월 23일 첫 판: 구조 설명 문서를 따로 써야 했다, 그래서 코드를 읽어 보드 한 장. 11월 1일: 첫 화면에서 길을 잃었다, 그래서 처음 보는 사람용 앞면. 11월 3일: 차트가 첫 화면에 안 보였다, 그래서 보드 위의 판단 차트. 11월 18일: 요구가 바뀌면 그림을 하나씩 고쳤다, 그래서 다시 볼 곳 비추기. 12월 1일: 요구에 답한 칸을 맞춰 보고 싶었다, 그래서 요구 대응표">
-      <g font-size="64" font-weight="700" class="gm">
-        <text x="0" y="60">10/23</text><text x="345" y="60">11/1</text><text x="690" y="60">11/3</text><text x="1035" y="60">11/18</text><text x="1380" y="60">12/1</text>
-      </g>
-      <rect x="0" y="104" width="1680" height="16" fill="#5BB8E8"/>
-      <g fill="#1A2766"><circle cx="20" cy="112" r="20"/><circle cx="365" cy="112" r="20"/><circle cx="710" cy="112" r="20"/><circle cx="1055" cy="112" r="20"/><circle cx="1400" cy="112" r="20"/></g>
-      <g font-size="31" font-weight="700" class="rs">
-        <text x="0" y="196">구조 설명 문서를</text><text x="0" y="240">따로 써야 했다</text>
-        <text x="345" y="196">첫 화면에서</text><text x="345" y="240">길을 잃었다</text>
-        <text x="690" y="196">차트가 첫 화면에</text><text x="690" y="240">안 보였다</text>
-        <text x="1035" y="196">요구가 바뀌면</text><text x="1035" y="240">하나씩 고쳤다</text>
-        <text x="1380" y="196">요구에 답한 칸을</text><text x="1380" y="240">맞춰 보고 싶었다</text>
-      </g>
-      <g fill="#46527F"><path d="M18,282 h28 v40 h18 l-32,36 l-32,-36 h18z"/><path d="M363,282 h28 v40 h18 l-32,36 l-32,-36 h18z"/><path d="M708,282 h28 v40 h18 l-32,36 l-32,-36 h18z"/><path d="M1053,282 h28 v40 h18 l-32,36 l-32,-36 h18z"/><path d="M1398,282 h28 v40 h18 l-32,36 l-32,-36 h18z"/></g>
-      <rect x="0" y="386" width="300" height="154" fill="#D3E8F7"/><rect x="345" y="386" width="300" height="154" fill="#BBDCF3"/><rect x="690" y="386" width="300" height="154" fill="#D3E8F7"/><rect x="1035" y="386" width="300" height="154" fill="#D3E8F7"/><rect x="1380" y="386" width="300" height="154" fill="#D3E8F7"/>
-      <g font-size="40" font-weight="700" class="gm">
-        <text x="28" y="452">코드를 읽어</text><text x="28" y="504">보드 한 장</text>
-        <text x="373" y="452">처음 보는</text><text x="373" y="504">사람용 앞면</text>
-        <text x="718" y="452">보드 위의</text><text x="718" y="504">판단 차트</text>
-        <text x="1063" y="452">다시 볼 곳</text><text x="1063" y="504">비추기</text>
-        <text x="1408" y="452">요구</text><text x="1408" y="504">대응표</text>
-      </g>
+    <svg viewBox="0 0 1680 600" role="img" aria-label="설계를 진행한 차례: 요구사항 정의(무엇이 불편한가), 기능적 모델(쓰는 사람 넷), 정적 모델(보드 · 창 · 상자 · 선), 동적 모델(말 한마디 뒤의 차례), 아키텍처(틀 · 엔진 · 내용), 데이터 설계(선 테이블), UI 설계(앞면 · 뒷면 전환), 만들고 점검(점검 뒤 병합). 요구가 바뀌면 처음으로 돌아간다. 10월 23일 첫 판, 11월 1일 앞면, 11월 3일 판단 차트, 11월 18일 다시 볼 곳 비추기, 12월 1일 요구 대응표">
+      <defs><marker id="wy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="34" markerHeight="34" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#B4476A"/></marker></defs>
+      <polygon points="0,0 178,0 204,90 178,180 0,180" fill="#D3E8F7"/>
+      <polygon points="212,0 390,0 416,90 390,180 212,180" fill="#C3E0F5"/>
+      <polygon points="424,0 602,0 628,90 602,180 424,180" fill="#B2D8F2"/>
+      <polygon points="636,0 814,0 840,90 814,180 636,180" fill="#A1CFEF"/>
+      <polygon points="848,0 1026,0 1052,90 1026,180 848,180" fill="#8FC6EC"/>
+      <polygon points="1060,0 1238,0 1264,90 1238,180 1060,180" fill="#7DBEEA"/>
+      <polygon points="1272,0 1450,0 1476,90 1450,180 1272,180" fill="#6AB5E7"/>
+      <polygon points="1484,0 1662,0 1680,90 1662,180 1484,180" fill="#E7A2B5"/>
+      <g font-size="36" font-weight="700" class="gm"><text x="20" y="92">요구사항</text><text x="20" y="138">정의</text><text x="232" y="92">기능적</text><text x="232" y="138">모델</text><text x="444" y="92">정적</text><text x="444" y="138">모델</text><text x="656" y="92">동적</text><text x="656" y="138">모델</text><text x="868" y="92">아키</text><text x="868" y="138">텍처</text><text x="1080" y="92">데이터</text><text x="1080" y="138">설계</text><text x="1292" y="92">UI</text><text x="1292" y="138">설계</text><text x="1504" y="92">만들고</text><text x="1504" y="138">점검</text></g>
+      <g font-size="28" font-weight="700"><text x="20" y="44">3강</text><text x="232" y="44">4강</text><text x="444" y="44">5강</text><text x="656" y="44">6강</text><text x="868" y="44">7강</text><text x="1080" y="44">8강</text><text x="1292" y="44">9강</text><text x="1504" y="44">PR마다</text></g>
+      <g font-size="30" font-weight="700"><text x="20" y="236">무엇이</text><text x="20" y="276">불편한가</text><text x="232" y="236">쓰는 사람</text><text x="232" y="276">넷</text><text x="444" y="236">보드 · 창 ·</text><text x="444" y="276">상자 · 선</text><text x="656" y="236">말 한마디</text><text x="656" y="276">뒤의 차례</text><text x="868" y="236">틀 · 엔진 ·</text><text x="868" y="276">내용</text><text x="1080" y="236">선</text><text x="1080" y="276">테이블</text><text x="1292" y="236">앞면 · 뒷면</text><text x="1292" y="276">전환</text><text x="1504" y="236">점검 뒤</text><text x="1504" y="276">병합</text></g>
+      <path d="M1574,312 V372 H96 V318" fill="none" stroke="#B4476A" stroke-width="10" stroke-linejoin="round" marker-end="url(#wy)"/>
+      <rect x="650" y="342" width="380" height="60" fill="#EEF2F8"/>
+      <text x="840" y="385" font-size="38" font-weight="700" text-anchor="middle" class="gm">요구가 바뀌면 다시</text>
+      <rect x="0" y="466" width="1680" height="134" fill="#E2E8F2"/>
+      <g font-size="32" font-weight="800"><text x="36" y="524">10/23</text><text x="306" y="524">11/1</text><text x="556" y="524">11/3</text><text x="876" y="524">11/18</text><text x="1376" y="524">12/1</text></g>
+      <g font-size="30" class="mu"><text x="36" y="568">첫 판</text><text x="306" y="568">앞면</text><text x="556" y="568">판단 차트</text><text x="876" y="568">다시 볼 곳 비추기</text><text x="1376" y="568">요구 대응표</text></g>
     </svg>
   </figure>
-  <p class="src">archi-board 공개 저장소의 첫 커밋과 PR #5 · #9 · #22 · #26에서</p>
-  <p class="pg">4 / 16</p>
-  <div class="notes">archi-board는 "아키텍처 보드 만들어줘" 한마디면 코드를 읽어 보드 한 장을 그리는 스킬입니다. <b>저는 쓰는 사람이 불편할 때마다 하나씩 더했습니다.</b> 첫 화면에서 길을 잃어서 앞면을 만들었고, 요구가 바뀌면 하나씩 고쳐야 해서 다시 볼 곳을 비추게 했습니다. 무엇을 더할지는 제가 정했고, 코드는 Claude Code와 함께 만들었습니다.</div>
+  <p class="src">근거: 공개 저장소의 PR에 적은 "왜 · 무엇이 바뀌나 · 확인". 날짜는 첫 커밋과 PR #5 · #9 · #22 · #26</p>
+  <p class="pg">4 / 15</p>
+  <div class="notes">archi-board는 말 한마디로 코드를 읽어 구조를 보드 한 장에 그리는 스킬입니다. <b>처음부터 다 그리고 시작하지는 않았습니다. 쓰는 사람이 불편할 때마다 요구를 정의하고, 모델을 고치고, 만들고, 점검했습니다.</b> 무엇을 더할지는 제가 정했고, 코드는 Claude Code와 함께 만들었습니다. 이 차례로 보여 드리겠습니다.</div>
 </section>
 
 <!-- 5 3강 요구분석 -->
-<section class="slide" data-title="3강 요구분석">
-  <h2 class="hl">요구분석, 무엇을 얼마나 잘할지</h2>
-  <p class="sub">3강 요구분석 · 처음 보는 사람은 이게 무엇인지부터 알고 싶다</p>
+<section data-no="5" class="slide way-on" data-title="3강 요구분석">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 요구"><li class="on" aria-current="step">요구</li><li>기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">요구분석, 요구 둘을 정의했다</h2>
+  <p class="sub">3강 기능적 요구와 비기능적 요구 · 처음 보는 사람은 이게 무엇인지부터 알고 싶다</p>
   <div class="req">
     <div class="r-fn">
-      <p class="k">기능 요구 · 무엇을 하나</p>
-      <p class="q">구조를 보드<br>한 장으로<br>보여 준다</p>
+      <p class="k">기능적 요구 · 무엇을 하나</p>
+      <p class="q">구조를 보드<br>한 장으로 보여 준다</p>
+      <p class="ck"><b>확인</b> 코드를 읽어 보드 한 장이 그려지는지 본다</p>
     </div>
     <div class="r-nf">
-      <p class="k">비기능 요구 · 얼마나 잘하나</p>
-      <div><p class="n">5초</p><p class="q2">안에 무엇인지 안다</p></div>
+      <p class="k">비기능적 요구 · 어떤 특성인가</p>
+      <div class="five"><p class="n">5초</p><p class="q2">안에 무엇인지 안다</p></div>
+      <p class="ck"><b>확인</b> 처음 보는 사람에게 5초 보여 주고 묻는다</p>
     </div>
   </div>
   <p class="src">archi-board 첫 소개 글(10/23)과 보드의 "누가 와서 무엇을 하나" 창에서</p>
-  <p class="pg">5 / 16</p>
-  <div class="notes">3강 요구분석입니다. 처음 보는 사람은 이게 무엇인지부터 알고 싶습니다. <b>그래서 요구를 둘로 나눴습니다.</b> "구조를 보드 한 장으로 보여 준다"는 무엇을 하느냐라서 기능 요구, "5초 안에 무엇인지 안다"는 얼마나 잘하느냐라서 비기능 요구입니다.</div>
+  <p class="pg">5 / 15</p>
+  <div class="notes">3강 요구분석입니다. 처음 보는 사람은 이게 무엇인지부터 알고 싶습니다. <b>그래서 요구 둘을 정의했습니다.</b> "구조를 보드 한 장으로 보여 준다"는 무엇을 하느냐라서 기능적 요구, "5초 안에 무엇인지 안다"는 어떤 특성이냐라서 비기능적 요구입니다. 요구마다 확인하는 방법도 적었습니다.</div>
 </section>
 
 <!-- 6 4강 기능적 모델: 유스케이스 -->
-<section class="slide" data-title="4강 유스케이스">
-  <h2 class="hl">유스케이스, 사용자 눈으로 본 기능</h2>
-  <p class="sub">4강 기능적 모델 · 쓰는 사람 넷이 보드에서 하고 싶은 일</p>
-  <figure class="fig">
-    <svg viewBox="0 0 1680 620" role="img" aria-label="archi-board 유스케이스 다이어그램. 처음 보는 사람은 5초 안에 무엇인지 안다, 평가자는 요구와 근거를 맞춰 본다, 새 팀원은 길을 따라가며 익힌다, 만드는 사람은 말 한마디로 만들고 고친다. 만들고 고치기는 점검하기를 반드시 포함(include)한다">
+<section data-no="6" class="slide way-on" data-title="4강 유스케이스">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 기능"><li>요구</li><li class="on" aria-current="step">기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">기능적 모델, 쓰는 사람과 하고 싶은 일</h2>
+  <p class="sub">4강 유스케이스 다이어그램 · 액터 넷, 유스케이스, 포함 관계</p>
+  <figure class="fig" style="height:664px">
+    <svg viewBox="0 0 1680 620" role="img" aria-label="archi-board 유스케이스 다이어그램. 처음 보는 사람은 무엇인지 알아본다, 평가자는 요구와 근거를 맞춰 본다, 새 팀원은 길을 따라가며 익힌다, 만드는 사람은 말 한마디로 만들고 고친다. 만들고 고치기는 점검하기를 반드시 포함(include)한다">
       <defs>
         <marker id="ucOpen" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="28" markerHeight="28" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#46527F" stroke-width="2"/></marker>
       </defs>
@@ -274,7 +280,7 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       <ellipse cx="1094" cy="294" rx="212" ry="58" fill="#F4EAD2"/>
       <ellipse cx="1094" cy="496" rx="140" ry="58" fill="#F8F2E4"/>
       <g font-size="31" font-weight="800" text-anchor="middle">
-        <text x="616" y="103">5초 안에 무엇인지 안다</text>
+        <text x="616" y="103">무엇인지 알아본다</text>
         <text x="616" y="305">요구와 근거를 맞춰 본다</text>
         <text x="616" y="507">길을 따라가며 익힌다</text>
         <text x="1094" y="305">말 한마디로 만들고 고친다</text>
@@ -297,16 +303,28 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       </g>
     </svg>
   </figure>
-  <p class="src">archi-board 보드의 "누가 와서 무엇을 하나" 창을 유스케이스 표기로 옮김</p>
-  <p class="pg">6 / 16</p>
-  <div class="notes"><b>4강 유스케이스는 사용자 눈으로 본 기능입니다.</b> 사람 모양이 액터, 타원이 유스케이스입니다. 제 보드를 쓰는 사람은 처음 보는 사람, 평가자, 새 팀원, 만드는 사람, 이렇게 넷이고 하고 싶은 일이 하나씩 있습니다. 보드를 만들고 고칠 때는 점검이 반드시 들어가서 include로 이었습니다.</div>
+  <p class="src">보드의 "누가 와서 무엇을 하나" 창을 강의 표기로 그린 모델</p>
+  <p class="pg">6 / 15</p>
+  <div class="notes">4강 기능적 모델입니다. <b>이 요구를 가진 사람과 하고 싶은 일을 유스케이스 다이어그램으로 그렸습니다.</b> 사람 모양이 액터, 타원이 유스케이스입니다. 액터는 처음 보는 사람, 평가자, 새 팀원, 만드는 사람, 넷입니다. 만들고 고칠 때는 점검이 반드시 들어가서 포함 관계, include로 이었습니다.</div>
+</section>
+
+<!-- 6 두 번째 걸음: 실제 보드 -->
+<section data-no="6" data-part="실제 보드" class="slide way-on real" data-title="4강 유스케이스 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 기능"><li>요구</li><li class="on" aria-current="step">기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">기능적 모델, 쓰는 사람과 하고 싶은 일</h2>
+  <p class="sub">실제 보드 · 누가 와서 무엇을 하나</p>
+  <figure class="fig" style="height:664px"><img src="img/real-4.png" alt="공개 보드의 누가 와서 무엇을 하나 창. 평가자는 요구와 근거를 맞춰 본다, 새 팀원은 길을 따라가며 익힌다, 만드는 사람은 말 한마디로 만들고 고친다. 맨 아래는 그 일을 돕는 과목 요구 대응표, 흐름 따라가기와 절차, 스킬과 점검기"></figure>
+  <p class="src">공개 보드 화면. 네 사람 가운데 세 사람 자리를 잘라 크게 보임</p>
+  <p class="pg">6 / 15</p>
+  <div class="notes">보드에는 이렇게 그려 두었습니다. 무엇을 그릴지는 제가 정했고, 그림은 archi-board가 그렸습니다.</div>
 </section>
 
 <!-- 7 5강 정적 모델링: 클래스 다이어그램 -->
-<section class="slide" data-title="5강 정적 모델">
-  <h2 class="hl">정적 모델, 변하지 않는 구조</h2>
-  <p class="sub">5강 정적 모델링 · 새 팀원은 보드가 무엇으로 되어 있는지 알고 싶다</p>
-  <figure class="fig">
+<section data-no="7" class="slide way-on" data-title="5강 정적 모델">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 정적"><li>요구</li><li>기능</li><li class="on" aria-current="step">정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">정적 모델, 보드를 이루는 클래스 넷</h2>
+  <p class="sub">5강 클래스 다이어그램 · 새 팀원은 보드가 무엇으로 되어 있는지 알고 싶다</p>
+  <figure class="fig" style="height:600px">
     <svg viewBox="0 0 1680 500" role="img" aria-label="archi-board 보드의 클래스 다이어그램. 보드 1개는 창을 1개 이상 담고, 창 1개는 상자를 0개 이상 담고, 선 하나는 상자 2개를 잇는다. 상자 하나에는 선이 0개 이상 붙는다. 클래스는 이름, 속성, 오퍼레이션 세 칸이다">
       <g font-size="28" font-weight="700" class="mu">
         <text x="0" y="50">이름</text><text x="0" y="168">속성</text><text x="0" y="322">오퍼레이션</text>
@@ -343,16 +361,28 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       <text x="170" y="462" font-size="34" font-weight="700">창 하나에 상자는 0개 이상(0..*), 선 하나는 상자 둘(2)을 잇는다</text>
     </svg>
   </figure>
-  <p class="src">archi-board 보드의 짜임을 클래스 다이어그램으로 옮김</p>
-  <p class="pg">7 / 16</p>
-  <div class="notes">5강 정적 모델링입니다. 새 팀원은 보드가 무엇으로 되어 있는지부터 알고 싶습니다. <b>그래서 변하지 않는 구조를 클래스 다이어그램으로 잡았습니다.</b> 보드는 창을 담고, 창은 상자를 담고, 선은 상자 둘을 잇습니다. 클래스는 이름, 속성, 오퍼레이션 세 칸이고, 선 끝의 숫자가 다중도입니다.</div>
+  <p class="src">보드 내용의 짜임을 강의 표기로 그린 모델</p>
+  <p class="pg">7 / 15</p>
+  <div class="notes">5강 정적 모델입니다. <b>그 일에 나오는 보드, 창, 상자, 선을 클래스 다이어그램으로 그렸습니다.</b> 클래스는 이름, 속성, 오퍼레이션 세 칸이고, 연관 끝의 숫자가 다중도입니다. 창 하나에 상자는 0개 이상, 선 하나는 상자 둘을 잇습니다.</div>
+</section>
+
+<!-- 7 두 번째 걸음: 실제 보드 -->
+<section data-no="7" data-part="실제 보드" class="slide way-on real" data-title="5강 정적 모델 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 정적"><li>요구</li><li>기능</li><li class="on" aria-current="step">정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">정적 모델, 보드를 이루는 클래스 넷</h2>
+  <p class="sub">실제 보드 · 화면에서 본 창, 상자, 선</p>
+  <figure class="fig" style="height:600px"><img src="img/real-5.png" alt="공개 보드 화면에 이름표 셋을 붙인 것. 제목 띠가 있는 큰 틀이 창, 평가자라고 적힌 노란 칸이 상자, 상자와 상자를 잇는 화살표가 선이다"></figure>
+  <p class="src">공개 보드의 "누가 와서 무엇을 하나" 창. 분홍 이름표는 발표용으로 붙임</p>
+  <p class="pg">7 / 15</p>
+  <div class="notes">실제 화면에서는 이것이 창, 이것이 상자, 이것이 선입니다.</div>
 </section>
 
 <!-- 8 6강 동적 모델링: 순서 다이어그램 -->
-<section class="slide" data-title="6강 동적 모델">
-  <h2 class="hl">동적 모델, 시간 따라 오가는 메시지</h2>
-  <p class="sub">6강 동적 모델링 · 만드는 사람은 말 한마디로 보드를 받고 싶다</p>
-  <figure class="fig" style="margin-top:36px">
+<section data-no="8" class="slide way-on" data-title="6강 동적 모델">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 동적"><li>요구</li><li>기능</li><li>정적</li><li class="on" aria-current="step">동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">동적 모델, 말 한마디 뒤의 차례</h2>
+  <p class="sub">6강 순서 다이어그램 · 만드는 사람은 말 한마디로 보드를 받고 싶다</p>
+  <figure class="fig" style="height:650px">
     <svg viewBox="0 0 1680 650" role="img" aria-label="순서 다이어그램. 만드는 사람이 Claude에게 보드 만들어 줘라고 말한다. Claude가 보드 내용을 쓴다. 잘못이 남아 있는 동안 되풀이한다: Claude가 점검기에 점검을 맡기고, 점검기가 잘못을 알려 주면 Claude가 고친다. 그다음 공용 엔진에 그려 달라고 하고, 엔진이 만드는 사람에게 앞면 한 장 그림을 보여 준다">
       <defs>
         <marker id="sqReq" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="24" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#46527F"/></marker>
@@ -396,16 +426,28 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       <text x="1360" y="146" font-size="28" class="mu" text-anchor="middle">실선은 요청, 점선은 응답</text>
     </svg>
   </figure>
-  <p class="src">archi-board 보드의 순서도 "코드에서 아키텍처 보드를 새로 만든다"를 줄임</p>
-  <p class="pg">8 / 16</p>
-  <div class="notes">6강 동적 모델링입니다. 만드는 사람은 말 한마디로 보드를 받고 싶습니다. <b>그 사이에 오가는 메시지를 시간 순서로 그린 것이 순서 다이어그램입니다.</b> 실선은 요청, 점선은 응답입니다. Claude가 보드 내용을 쓰고 점검을 맡깁니다. 잘못이 나오면 고쳐서 다시 점검하고, 0개가 되어야 보드를 엽니다.</div>
+  <p class="src">보드의 순서도 "코드에서 아키텍처 보드를 새로 만든다"를 강의 표기로 줄인 모델</p>
+  <p class="pg">8 / 15</p>
+  <div class="notes">6강 동적 모델입니다. <b>말 한마디 뒤에 무엇이 어떤 차례로 오가는지 순서 다이어그램으로 그렸습니다.</b> 실선은 요청, 점선은 응답입니다. Claude가 보드 내용을 쓰고 점검을 맡깁니다. 잘못이 남아 있으면 loop 프레임을 되풀이하고, 0개가 되면 보드를 엽니다.</div>
+</section>
+
+<!-- 8 두 번째 걸음: 실제 보드 -->
+<section data-no="8" data-part="실제 보드" class="slide way-on real" data-title="6강 동적 모델 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 동적"><li>요구</li><li>기능</li><li>정적</li><li class="on" aria-current="step">동적</li><li>아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">동적 모델, 말 한마디 뒤의 차례</h2>
+  <p class="sub">실제 보드 · 코드에서 아키텍처 보드를 새로 만든다</p>
+  <figure class="fig" style="height:650px"><img src="img/real-6.png" alt="공개 보드의 순서도에서 점검 부분. 5번 코딩 에이전트가 정적 점검기에 점검을 실행한다. 6번 오류나 경고가 있으면 알려 주고 다시 고친다. 7번 잘못 0개를 확인한다"></figure>
+  <p class="src">공개 보드 화면. 아홉 칸 가운데 점검하는 5 · 6 · 7번만 잘라 크게 보임</p>
+  <p class="pg">8 / 15</p>
+  <div class="notes">보드의 순서도에서는 이 세 줄이 점검하고 고치는 자리입니다.</div>
 </section>
 
 <!-- 9 7강 아키텍처: 층 -->
-<section class="slide" data-title="7강 아키텍처">
-  <h2 class="hl">아키텍처, 층으로 나눈다</h2>
-  <p class="sub">7강 아키텍처 · 만드는 사람은 보드를 다시 만들지 않고 새 기능을 받고 싶다</p>
-  <figure class="fig">
+<section data-no="9" class="slide way-on" data-title="7강 아키텍처">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 아키텍처"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li class="on" aria-current="step">아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">아키텍처, 맡는 곳을 세 층으로</h2>
+  <p class="sub">7강 3계층 · 만드는 사람은 보드를 다시 만들지 않고 새 기능을 받고 싶다</p>
+  <figure class="fig" style="height:600px">
     <svg viewBox="0 0 1680 600" role="img" aria-label="archi-board의 세 층. 화면 틀이 공용 엔진을 부르고, 공용 엔진이 보드 내용을 읽는다. 화면 틀은 그대로 두고, 엔진은 한 곳만 고치면 되고, 보드 내용은 보드마다 다르다. 그래서 엔진이 좋아지면 이미 만든 보드도 좋아진다">
       <defs><marker id="lyDep" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="28" markerHeight="28" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#46527F" stroke-width="2"/></marker></defs>
       <rect x="0" y="0" width="980" height="150" fill="#E2E8F2"/>
@@ -426,17 +468,29 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       </g>
     </svg>
   </figure>
-  <p class="src">archi-board 보드의 "무엇이 어디에 있나" 창과 "엔진을 개선하면 모든 보드가 좋아진다" 순서도에서</p>
-  <p class="pg">9 / 16</p>
-  <div class="notes">7강 아키텍처입니다. 만드는 사람은 보드를 다시 만들지 않고도 새 기능을 받고 싶습니다. <b>그래서 화면 틀, 공용 엔진, 보드 내용, 세 층으로 나눴습니다.</b> 위층이 아래층을 부릅니다. 엔진 한 곳만 좋아지면 이미 만든 보드도 저절로 좋아집니다.</div>
+  <p class="src">보드의 "무엇이 어디에 있나" 창을 층으로 정리한 모델</p>
+  <p class="pg">9 / 15</p>
+  <div class="notes">7강 아키텍처입니다. <b>오가는 일을 맡는 곳을 강의의 3계층처럼 화면 틀, 공용 엔진, 보드 내용으로 나눴습니다.</b> 위층이 아래층을 부릅니다. 엔진 한 곳만 좋아지면 이미 만든 보드도 좋아집니다.</div>
+</section>
+
+<!-- 9 두 번째 걸음: 실제 보드 -->
+<section data-no="9" data-part="실제 보드" class="slide way-on real" data-title="7강 아키텍처 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 아키텍처"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li class="on" aria-current="step">아키텍처</li><li>데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">아키텍처, 맡는 곳을 세 층으로</h2>
+  <p class="sub">실제 보드 · 무엇이 어디에 있나</p>
+  <figure class="fig" style="height:600px"><img src="img/real-7.png" alt="공개 보드의 무엇이 어디에 있나 창에서 두 자리. 내 컴퓨터에는 틀과 내용 두 파일이 든 프로젝트의 보드 폴더와 브라우저의 보드 화면이 있고, 공개 주소에는 모든 보드가 불러가는 엔진 공용 주소가 있다"></figure>
+  <p class="src">공개 보드 화면. 내 컴퓨터와 공개 주소, 두 자리만 잘라 크게 보임</p>
+  <p class="pg">9 / 15</p>
+  <div class="notes">보드에는 틀과 내용은 내 컴퓨터에, 엔진은 공개 주소에 그려 두었습니다.</div>
 </section>
 
 <!-- 10 8강 데이터 설계: ERD -->
-<section class="slide" data-title="8강 데이터 설계">
-  <h2 class="hl">데이터 설계, 다대다는 가운데에 표</h2>
-  <p class="sub">8강 데이터 설계 · 평가자는 요구마다 어느 칸이 답하는지 맞춰 보고 싶다</p>
-  <figure class="fig">
-    <svg viewBox="0 0 1680 560" role="img" aria-label="ERD 전과 후. 전에는 상자와 상자가 바로 이어진 다대다(M:N)였다. 후에는 가운데 선 표를 두어, 보내는 상자 1개에 선 여러 줄, 받는 상자 1개에 선 여러 줄인 일대다 둘이 되었다. 선 표의 칸은 보내는 상자 id, 받는 상자 id, 관계다. 실제 한 줄은 답하는 칸인 객체 지도 카드가 정적 분석 · CRC 카드라는 요구를 실현한다는 줄이다">
+<section data-no="10" class="slide way-on" data-title="8강 데이터 설계">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 데이터"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li class="on" aria-current="step">데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">데이터 설계, 다대다를 테이블로</h2>
+  <p class="sub">8강 ER 다이어그램 · 평가자는 요구마다 어느 칸이 답하는지 맞춰 보고 싶다</p>
+  <figure class="fig" style="height:560px">
+    <svg viewBox="0 0 1680 560" role="img" aria-label="ERD 전과 후. 전에는 상자와 상자가 바로 이어진 다대다(M:N)였다. 후에는 가운데 선 테이블을 두어, 보내는 상자 1개에 선 여러 줄, 받는 상자 1개에 선 여러 줄인 일대다 둘이 되었다. 선 테이블의 필드는 보내는 상자 id, 받는 상자 id, 관계다. 실제 한 줄은 답하는 칸인 객체 지도 카드가 정적 분석 · CRC 카드라는 요구를 실현한다는 줄이다">
       <g font-size="32" font-weight="800"><text x="0" y="66">전</text><text x="0" y="238">후</text></g>
       <line x1="375" y1="55" x2="1395" y2="55" stroke="#B4476A" stroke-width="6" stroke-dasharray="14 10"/>
       <rect x="90" y="0" width="285" height="110" fill="#BBDCF3"/><rect x="1395" y="0" width="285" height="110" fill="#BBDCF3"/>
@@ -452,26 +506,38 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       <g text-anchor="middle" font-size="36" font-weight="800"><text x="232" y="240">상자</text><text x="885" y="240">선</text><text x="1537" y="240">상자</text></g>
       <g text-anchor="middle" font-size="29" font-weight="700"><text x="565" y="237">보낸다</text><text x="1205" y="237">받는다</text></g>
       <g font-size="32" font-weight="800"><text x="389" y="212">1</text><text x="741" y="212" text-anchor="end">M</text><text x="1029" y="212">M</text><text x="1381" y="212" text-anchor="end">1</text></g>
-      <!-- 선 표 -->
+      <!-- 선 테이블 -->
       <path d="M755,282 H1015 L1425,366 H345z" fill="#F6E4EA"/>
       <rect x="345" y="366" width="418" height="84" fill="#E7A2B5"/><rect x="767" y="366" width="418" height="84" fill="#E7A2B5"/><rect x="1189" y="366" width="236" height="84" fill="#E7A2B5"/>
       <rect x="345" y="454" width="418" height="96" fill="#FBF0F3"/><rect x="767" y="454" width="418" height="96" fill="#FBF0F3"/><rect x="1189" y="454" width="236" height="96" fill="#FBF0F3"/>
       <g font-size="31" font-weight="800" text-anchor="middle"><text x="554" y="419">보내는 상자 id</text><text x="976" y="419">받는 상자 id</text><text x="1307" y="419">관계</text></g>
       <g font-size="31" font-weight="700" text-anchor="middle"><text x="554" y="496">객체 지도 카드</text><text x="976" y="496">정적 분석 · CRC 카드</text><text x="1307" y="513">실현한다</text></g>
       <g font-size="28" text-anchor="middle" class="mu"><text x="554" y="534">답하는 칸</text><text x="976" y="534">요구</text></g>
-      <g font-size="28" class="mu"><text x="90" y="419">선 표의 칸</text><text x="90" y="513">실제 한 줄</text></g>
+      <g font-size="28" class="mu"><text x="90" y="419">선 테이블의 필드</text><text x="90" y="513">실제 한 줄</text></g>
     </svg>
   </figure>
-  <p class="src">실제 한 줄은 archi-board 보드의 "분석서 항목에 답하는 칸" 창에서 (id 자리에 이름을 씀)</p>
-  <p class="pg">10 / 16</p>
-  <div class="notes">8강 데이터 설계입니다. 평가자는 요구마다 어느 칸이 답하는지 맞춰 보고 싶습니다. 보드에서는 요구도, 답하는 칸도 상자이고, 서로 여러 개씩 이어지는 다대다입니다. <b>그래서 가운데에 선 표를 두고 두 상자의 id를 함께 넣어, 일대다 둘로 풀었습니다.</b></div>
+  <p class="src">실제 한 줄은 보드의 "분석서 항목에 답하는 칸" 창에서 (id 자리에 이름을 씀)</p>
+  <p class="pg">10 / 15</p>
+  <div class="notes">8강 데이터 설계입니다. 맨 아래층에 남는 것은 상자와 선입니다. 평가자가 보는 요구도, 답하는 칸도 상자이고, 서로 여러 개씩 이어지는 다대다입니다. <b>그래서 선이라는 별도의 테이블을 두고 두 상자의 id를 함께 넣어, 일대다 둘로 풀었습니다.</b></div>
+</section>
+
+<!-- 10 두 번째 걸음: 실제 보드 -->
+<section data-no="10" data-part="실제 보드" class="slide way-on real" data-title="8강 데이터 설계 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 데이터"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li class="on" aria-current="step">데이터</li><li>UI</li><li>점검</li></ol>
+  <h2 class="hl">데이터 설계, 다대다를 테이블로</h2>
+  <p class="sub">실제 보드 · 분석서 항목에 답하는 칸</p>
+  <figure class="fig" style="height:560px"><img src="img/real-8.png" alt="공개 보드의 분석서 항목에 답하는 칸 창. 왼쪽 요구 상자 정적 분석 · CRC 카드와 오른쪽 답하는 칸 객체 지도 카드가 점선 화살표 하나로 이어져 있다"></figure>
+  <p class="src">공개 보드 화면. 요구 · 선 · 답하는 칸 글과 분홍 테두리는 발표용으로 붙임</p>
+  <p class="pg">10 / 15</p>
+  <div class="notes">보드에서는 이 선 하나가 방금 본 실제 한 줄입니다.</div>
 </section>
 
 <!-- 11 9강 UI 설계: 가시성 · 피드백 -->
-<section class="slide" data-title="9강 UI 설계">
+<section data-no="11" class="slide way-on" data-title="9강 UI 설계">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 UI"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li class="on" aria-current="step">UI</li><li>점검</li></ol>
   <h2 class="hl">UI 설계, 보이고 알려 준다</h2>
-  <p class="sub">9강 UI 설계 · 처음 보는 사람은 지금 무엇을 보는지 알고 싶다</p>
-  <figure class="fig">
+  <p class="sub">9강 가시성과 피드백 · 처음 보는 사람은 지금 무엇을 보는지 알고 싶다</p>
+  <figure class="fig" style="height:560px">
     <svg viewBox="0 0 1680 560" role="img" aria-label="archi-board 화면. 위 띠에서 처음 보는 사람 단추가 눌려 있어 지금 어느 쪽을 보는지 보인다(가시성). Claude 스킬 상자를 누르면 이어진 쓰는 사람과 보드 내용 파일 상자와 그 선만 밝게 남고 점검기와 공용 엔진은 흐려진다(피드백)">
       <defs><marker id="uiA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="22" markerHeight="22" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1F6FB2"/></marker></defs>
       <rect x="0" y="0" width="980" height="560" fill="#F5F7FB"/>
@@ -501,17 +567,28 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       <text x="1074" y="506" font-size="30" class="mu">이어진 선과 상자만 밝게 남는다</text>
     </svg>
   </figure>
-  <p class="src">archi-board 보드의 "말 한마디가 보드가 되는 길" 창에서 상자 하나를 누른 모습을 옮김</p>
-  <p class="pg">11 / 16</p>
-  <div class="notes">9강 UI 설계입니다. 처음 보는 사람은 지금 무엇을 보고 있는지 알아야 합니다. <b>눌린 단추로 지금 어느 쪽인지 보이는 것이 가시성입니다.</b> 그리고 상자를 누르면 이어진 선과 상자만 밝게 남습니다. <b>이렇게 누른 결과를 바로 알려 주는 것이 피드백입니다.</b></div>
+  <p class="src">보드의 "말 한마디가 보드가 되는 길" 창에서 상자 하나를 누른 모습을 옮긴 모델</p>
+  <p class="pg">11 / 15</p>
+  <div class="notes">9강 UI 설계입니다. 마지막으로 사람이 만나는 화면입니다. <b>눌린 단추로 지금 어느 쪽인지 보이는 것이 가시성, 상자를 누른 뒤의 상태를 알려 주는 것이 피드백입니다.</b></div>
+</section>
+
+<!-- 11 두 번째 걸음: 실제 보드 -->
+<section data-no="11" data-part="실제 보드" class="slide way-on real" data-title="9강 UI 설계 · 실제 보드">
+  <ol class="way" aria-label="설계를 진행한 차례, 지금은 UI"><li>요구</li><li>기능</li><li>정적</li><li>동적</li><li>아키텍처</li><li>데이터</li><li class="on" aria-current="step">UI</li><li>점검</li></ol>
+  <h2 class="hl">UI 설계, 보이고 알려 준다</h2>
+  <p class="sub">실제 보드 · 말 한마디가 보드가 되는 길</p>
+  <figure class="fig" style="height:560px"><img src="img/real-9.png" alt="공개 보드의 실제 화면. 위 띠에서 처음 보는 사람이 눌려 있고, Claude 스킬 상자를 누르자 이어진 쓰는 사람과 보드 내용 파일만 파란 테두리로 밝게 남고 점검기는 흐려졌다"></figure>
+  <p class="src">공개 보드 화면. "Claude 스킬" 상자를 누른 뒤 위 띠와 세 열을 잘라 크게 보임</p>
+  <p class="pg">11 / 15</p>
+  <div class="notes">실제로 누르면 이어진 선과 상자만 밝게 남고, 나머지는 흐려집니다.</div>
 </section>
 
 <!-- 12 요구사항은 바뀐다: 11/1 "처음 보는 사람도 알아본다" (PR #5). 분홍 = PR #5에서 실제로 바뀐 곳 -->
-<section class="slide f-rose" data-title="요구사항은 바뀐다">
-  <h2 class="hl">요구사항은 계속 바뀐다</h2>
+<section data-no="12" class="slide f-rose" data-title="요구사항은 바뀐다">
+  <h2 class="hl">요구가 바뀌면, 이 차례를 다시 돈다</h2>
   <p class="sub">11/1, "처음 보는 사람도 알아본다" 하나에 분홍 칸이 모두 바뀌었다</p>
   <figure class="fig" style="margin-top:34px">
-    <svg viewBox="0 0 1680 640" role="img" aria-label="처음 보는 사람도 알아본다는 요구 하나가 더해지자 바뀐 곳. 4강 유스케이스: 처음 보는 사람과 5초 안에 안다가 새로 생김. 5강 클래스: 창에 보는 사람 칸, 상자에 한 줄 설명 칸. 6강 순서: 앞면부터 그린다, 앞면을 먼저 연다. 7강 층: 엔진에 전환 단추, 내용에 앞면 창, 화면 틀은 그대로. 8강 ERD: 상자에 칸이 늘고 선은 그대로">
+    <svg viewBox="0 0 1680 640" role="img" aria-label="처음 보는 사람도 알아본다는 요구 하나가 더해지자 바뀐 곳. 4강 유스케이스: 처음 보는 사람과 알아본다가 새로 생김. 5강 클래스: 창에 보는 사람 칸, 상자에 한 줄 설명 칸. 6강 순서: 앞면부터 그린다, 앞면을 먼저 연다. 7강 층: 엔진에 전환 단추, 내용에 앞면 창, 화면 틀은 그대로. 8강 ERD: 상자에 칸이 늘고 선은 그대로">
       <defs>
         <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B4476A"/></marker>
         <marker id="stA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#46527F"/></marker>
@@ -531,7 +608,7 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
       </g>
       <g stroke="#46527F" stroke-width="4"><line x1="212" y1="66" x2="236" y2="66"/><line x1="150" y1="184" x2="236" y2="184"/></g>
       <ellipse cx="342" cy="66" rx="108" ry="36" fill="#E7A2B5"/><ellipse cx="342" cy="184" rx="108" ry="36" fill="#CFE5F6"/>
-      <g font-size="28" font-weight="800" text-anchor="middle"><text x="342" y="76">5초 안에 안다</text><text x="113" y="114">처음 보는 사람</text></g>
+      <g font-size="28" font-weight="800" text-anchor="middle"><text x="342" y="76">알아본다</text><text x="113" y="114">처음 보는 사람</text></g>
       <g font-size="28" font-weight="500" text-anchor="middle"><text x="342" y="194">만들고 고친다</text><text x="113" y="240">만드는 사람</text></g>
       <!-- 5강 -->
       <line x1="1420" y1="112" x2="1480" y2="112" stroke="#46527F" stroke-width="4"/>
@@ -563,12 +640,12 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
     </svg>
   </figure>
   <p class="src">분홍은 archi-board PR #5(11/1)에서 실제로 바뀐 곳. 앞에서 본 그림 다섯을 줄여 그림</p>
-  <p class="pg">12 / 16</p>
-  <div class="notes"><b>그런데 요구사항은 계속 바뀝니다.</b> 11월 1일에 "처음 보는 사람도 알아본다"를 더하자, 분홍으로 칠한 곳이 모두 바뀌었습니다. 액터가 늘고, 창에 보는 사람 칸이 생기고, 앞면부터 그리는 차례가 들어가고, 전환 단추가 붙었습니다. 요구 하나가 다섯 그림에 걸쳐 있습니다.</div>
+  <p class="pg">12 / 15</p>
+  <div class="notes"><b>요구가 바뀌면 이 차례를 다시 돕니다.</b> 제일 어려웠던 것은 처음 보는 사람이 못 알아보는 것이었습니다. 그래서 11월 1일에 "처음 보는 사람도 알아본다"를 더했고, 분홍으로 칠한 곳이 모두 바뀌었습니다. 액터가 늘고, 창에 보는 사람 칸이 생기고, 전환 단추가 붙었습니다. 요구 하나가 다섯 그림에 걸쳐 있습니다.</div>
 </section>
 
 <!-- 13 ArchiMate -->
-<section class="slide" data-title="ArchiMate">
+<section data-no="13" class="slide" data-title="ArchiMate">
   <h2 class="hl">이어 붙이면 큰 틀, ArchiMate</h2>
   <p class="sub">"처음 보는 사람도 알아본다" 한 줄이 네 층을 모두 지난다</p>
   <figure class="fig">
@@ -593,31 +670,12 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
     </svg>
   </figure>
   <p class="src">ArchiMate: The Open Group 표준 표기법 · 상자는 archi-board 보드의 "유저층 · UI · 기능 · 인프라 상세 구조" 창에서</p>
-  <p class="pg">13 / 16</p>
-  <div class="notes"><b>이 그림들을 층으로 이어 붙이는 표준이 ArchiMate입니다.</b> 왜는 동기, 누가 무엇을 하는지는 업무, 그 아래가 프로그램과 기술입니다. "처음 보는 사람도 알아본다" 한 줄이 네 층을 지나가니, 무엇이 같이 바뀌는지 바로 보입니다.</div>
-</section>
-
-<!-- 14 archi-board -->
-<section class="slide f-sky" data-title="archi-board">
-  <h2 class="hl">archi-board, 이것들을 바탕으로 만들었다</h2>
-  <p class="sub">"아키텍처 보드 만들어줘" 한마디면, 코드를 읽어 보드 한 장</p>
-  <div class="ab">
-    <div class="stack">
-      <div class="top">archi-board</div>
-      <div class="s-am">ArchiMate · 층으로 잇기</div>
-      <div class="s-pt">PRD · TDD · 설계 문서</div>
-      <div class="s-uml">수업의 UML 모델 · 3~9강</div>
-      <div class="s-7">빅테크 시스템 설계 7단계</div>
-    </div>
-    <div class="shot"><img src="img/board.png" alt="archi-board가 자기 자신을 그린 보드의 앞면: 목표와 원칙, 쓰는 사람, 화면, 하는 일, 받쳐 주는 것이 위에서 아래로 놓여 있다"></div>
-  </div>
-  <p class="src">github.com/gamercross/archi-board · Claude Code 스킬 · 오른쪽은 archi-board가 자기 자신을 그린 보드</p>
-  <p class="pg">14 / 16</p>
-  <div class="notes"><b>이것들을 바탕으로 만든 것이 archi-board입니다.</b> 오른쪽은 archi-board가 자기 자신을 그린 보드입니다. 무엇을 그릴지는 제가 정했고, 그림은 archi-board가 그렸습니다.</div>
+  <p class="pg">13 / 15</p>
+  <div class="notes"><b>이 모델들을 층으로 이어 붙이는 표준이 ArchiMate입니다.</b> "처음 보는 사람도 알아본다" 한 줄이 동기, 업무, 프로그램, 기술, 네 층을 지나가니, 무엇이 같이 바뀌는지 보입니다.</div>
 </section>
 
 <!-- 15 바뀌어도 엔진이 다시 그린다 -->
-<section class="slide" data-title="엔진이 다시 그린다">
+<section data-no="14" class="slide" data-title="엔진이 다시 그린다">
   <h2 class="hl">바뀌어도, 엔진이 다시 그린다</h2>
   <p class="sub">사람이 다섯 번 고칠 일을, 보드 내용 하나와 엔진이 한 번에</p>
   <figure class="fig" style="margin-top:36px">
@@ -689,22 +747,22 @@ body{word-break:keep-all;overflow-wrap:break-word;font-family:var(--font-sans);c
     </svg>
   </figure>
   <p class="src">12/1 그림 일곱 장: archi-board PR #26. 보드 내용만 고치고 엔진은 그대로</p>
-  <p class="pg">15 / 16</p>
-  <div class="notes">사람이 하면 다섯 그림을 하나씩 고치고, 하나라도 빠뜨리면 그림끼리 어긋납니다. archi-board에서는 "보드 업데이트해줘" 한마디면 보드 내용에서 바뀐 칸만 고치고, 엔진이 모든 창을 다시 그립니다. <b>12월 1일에 앞면 그림 일곱 장을 더할 때도, 엔진은 한 줄도 고치지 않았습니다.</b></div>
+  <p class="pg">14 / 15</p>
+  <div class="notes">사람이 하면 다섯 그림을 하나씩 고치고, 빠뜨리면 그림끼리 어긋납니다. archi-board에서는 "보드 업데이트해줘" 한마디면 바뀐 칸만 고치고, 엔진이 모든 창을 다시 그립니다. <b>12월 1일에 앞면 그림 일곱 장을 더할 때도, 엔진은 한 줄도 고치지 않았습니다.</b></div>
 </section>
 
 <!-- 16 정리 -->
-<section class="slide" data-title="정리">
+<section data-no="15" class="slide" data-title="정리">
   <h2 class="hl xl">확인할 수 있어야<br>믿을 수 있다</h2>
-  <p class="sub">만들어 오며 배운 것: 그림은 누가 볼지부터 정한다</p>
+  <p class="sub">배운 것: 시스템 분석 · 설계를 공부하고, 제작할 요구사항을 정의해 봤다</p>
   <div class="close">
     <div><span class="k">보드 보기</span><a href="https://gamercross.github.io/archi-board/" target="_blank" rel="noopener">gamercross.github.io/archi-board</a></div>
     <div><span class="k">써 보기: Claude Code에서 두 줄</span><code>/plugin marketplace add gamercross/archi-board<br>/plugin install archi-board@archi-board</code></div>
   </div>
   <p class="thanks">감사합니다</p>
   <p class="src">이재엽 · AITool기반소프트웨어공학 · 2026. 12. 9</p>
-  <p class="pg">16 / 16</p>
-  <div class="notes">정리하겠습니다. <b>AI를 쓰는 만큼, 확인할 수 있어야 믿을 수 있습니다.</b> 그리고 만들어 오며 배운 것이 하나 있습니다. 그림은 누가 볼지부터 정해야 합니다. 보드 주소는 화면에 있습니다. 감사합니다.</div>
+  <p class="pg">15 / 15</p>
+  <div class="notes">정리하겠습니다. <b>AI를 쓰는 만큼, 확인할 수 있어야 믿을 수 있습니다.</b> 만들어 오며 시스템 분석과 설계를 공부했고, 제작할 요구사항들을 직접 정의해 봤습니다. 보드 주소는 화면에 있습니다. 감사합니다.</div>
 </section>
 
 </div>

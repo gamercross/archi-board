@@ -203,6 +203,14 @@
     let idx = 0;
     const total = slides.length;
 
+    /* 장 번호 (이 덱에서 더함): 한 장이 두 걸음(모델 → 실제 보드)이면 section 둘이 같은
+     * data-no를 쓴다. 넘기기 · 주소 · 미리보기는 section 차례로, 보이는 번호는 data-no로. */
+    const noOf = (i) => {
+      const s = slides[i], no = s.getAttribute('data-no') || String(i + 1), part = s.getAttribute('data-part');
+      return part ? no + ' · ' + part : no;
+    };
+    const totalNo = new Set(slides.map((s, i) => s.getAttribute('data-no') || String(i + 1))).size;
+
     /* ===== BroadcastChannel for presenter sync ===== */
     const CHANNEL_NAME = 'html-ppt-presenter-' + location.pathname;
     let bc;
@@ -260,12 +268,11 @@
         
         // Clone the slide content
         const clone = s.cloneNode(true);
-        clone.className = 'slide is-active'; // force active styles
+        clone.className = s.className.replace(/\bis-(active|prev)\b/g, '') + ' is-active'; // force active styles
         clone.style.position = 'absolute';
         clone.style.inset = '0';
         clone.style.transform = 'none';
         clone.style.opacity = '1';
-        clone.style.padding = '72px 96px'; // ensure padding is kept
         
         mini.appendChild(clone);
         t.appendChild(mini);
@@ -281,7 +288,7 @@
         
         const n = document.createElement('div');
         n.className = 'n';
-        n.textContent = i + 1;
+        n.textContent = noOf(i);
         n.style.position = 'absolute';
         n.style.top = '12px';
         n.style.left = '16px';
@@ -420,6 +427,7 @@
       const slideMeta = slides.map((s, i) => {
         const note = s.querySelector(NOTE_SEL);
         return {
+          no: noOf(i),
           title: s.getAttribute('data-title') ||
             (s.querySelector('h1,h2,h3')||{}).textContent || ('Slide '+(i+1)),
           notes: note ? note.innerHTML : ''
@@ -694,6 +702,8 @@
 (function(){
   var slideMeta = ${metaJSON};
   var total = ${total};
+  var totalNo = ${totalNo};
+  function noOf(i) { return slideMeta[i].no + ' / ' + totalNo; }
   var idx = ${startIdx};
   var deckUrl = ${deckUrlJSON};
   var STORAGE_KEY = ${embed(storageKey)};
@@ -910,7 +920,7 @@
 
     /* Current preview — postMessage (smooth) */
     if (iframeReady.cur) postPreviewGoto(iframeCur, n);
-    curMeta.textContent = (n + 1) + '/' + total;
+    curMeta.textContent = noOf(n);
 
     /* Next preview */
     if (n + 1 < total) {
@@ -918,7 +928,7 @@
       var endEl = document.querySelector('#card-nxt .preview-end');
       if (endEl) endEl.remove();
       if (iframeReady.nxt) postPreviewGoto(iframeNxt, n + 1);
-      nxtMeta.textContent = (n + 2) + '/' + total;
+      nxtMeta.textContent = noOf(n + 1);
     } else {
       iframeNxt.style.display = 'none';
       var body = document.querySelector('#card-nxt .pcard-body');
@@ -936,7 +946,7 @@
     notesBody.innerHTML = note || '<span class="empty">이 장에는 대본이 없어요</span>';
 
     /* Timer count */
-    timerCount.textContent = (n + 1) + ' / ' + total;
+    timerCount.textContent = noOf(n);
   }
 
   /* ===== Timer ===== */
@@ -1009,9 +1019,9 @@
     /* Initialize notes/timer/count without touching iframes */
     var m = slideMeta[idx] || {};
     notesBody.innerHTML = m.notes || '<span class="empty">이 장에는 대본이 없어요</span>';
-    curMeta.textContent = (idx + 1) + '/' + total;
-    nxtMeta.textContent = (idx + 2) + '/' + total;
-    timerCount.textContent = (idx + 1) + ' / ' + total;
+    curMeta.textContent = noOf(idx);
+    nxtMeta.textContent = idx + 1 < total ? noOf(idx + 1) : 'END';
+    timerCount.textContent = noOf(idx);
   } catch (e) {
     /* Report it, but never let it blank the cards. */
     if (window.console && console.error) console.error('[html-ppt] presenter init:', e);
