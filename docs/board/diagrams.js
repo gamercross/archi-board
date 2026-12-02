@@ -56,13 +56,16 @@
       at: {doc: [0, 0], board: [0, 1], step: [0, 2], uc: [0, 3],
            plan: [1, 0], shot: [1, 1], frame: [1, 2], imp: [1, 3],
            reqdoc: [2, 0], req: [2, 1], el: [2, 2], rel: [2, 3]},
-      note: '기능별 네 장은 이 그림에서 골라 타입까지 적은 것이다'
+      note: '기능별 네 장은 이 그림에서 골라 타입까지 적은 것이다',
+      // 발표 칸(가로로 긴 자리)에서는 이름만 남긴다 — 열두 클래스의 속성까지는 그 칸에 들어가지 않는다
+      wide: {detail: 'name', note: ''}
     },
 
     // ───────── 기능 1 · 보드를 만든다 ─────────
     cls_create: {
       type: 'class', t: '보드를 만든다 — 보드 · 창 · 상자 · 선', from: 'cls_model', pick: ['board', 'frame', 'rel', 'el'], drop: ['frame>frame'],
       at: {board: [0, 0], frame: [0, 1], rel: [1, 0], el: [1, 1]},
+      wide: {detail: 'concept', max: 3, note: '', at: {board: [0, 0], frame: [0, 1], el: [0, 2], rel: [0, 3]}},
       note: '창 하나에 상자는 0개 이상(0..*), 선 하나는 상자 둘(2)을 잇는다. 상자는 다른 상자를 단계로 품을 수 있다(회귀 연관)'
     },
     seq_create: {type: 'sequence', of: 'uc_create'},
@@ -72,6 +75,7 @@
     cls_follow: {
       type: 'class', t: '따라가며 이해한다 — 걸음 · 창 · 상자', from: 'cls_model', pick: ['board', 'step', 'flow', 'frame', 'el'], drop: ['el>el'],
       at: {board: [0, 1], step: [0, 2], flow: [1, 0], frame: [1, 1], el: [1, 2]},
+      wide: {detail: 'concept', max: 2, note: ''},
       note: '걸음마다 비출 창은 하나 이상(1..*), 켤 상자는 없어도 된다(0..*). 흐름은 창과 창 사이 연관에 매단 연관 클래스다'
     },
     // 순서도에 볼 창이 남아 있는 동안 되풀이한다는 것만 덧댄다
@@ -82,6 +86,7 @@
     cls_impact: {
       type: 'class', t: '다시 볼 곳을 찾는다 — 요구 · 상자 · 선', from: 'cls_model', pick: ['el', 'rel', 'req', 'imp'], drop: ['el>el'],
       at: {el: [0, 0], rel: [0, 1], req: [1, 0], imp: [1, 1]},
+      wide: {detail: 'concept', max: 3, note: '', at: {req: [0, 0], el: [0, 1], rel: [0, 2], imp: [0, 3]}},
       note: '빈 삼각형은 일반화: 요구는 상자의 한 종류다. 점선 화살표는 의존: 선을 따라가며 모은다'
     },
     seq_impact: {type: 'sequence', of: 'uc_eval'},
@@ -91,6 +96,7 @@
     cls_plan: {
       type: 'class', t: '분석서를 뽑는다 — 보드 · 문서 · 창 사진', from: 'cls_model', pick: ['board', 'doc', 'shot', 'plan', 'reqdoc'],
       at: {board: [0, 0], doc: [0, 1], shot: [0, 2], plan: [1, 1], reqdoc: [1, 2]},
+      wide: {detail: 'concept', max: 2, note: ''},
       note: '기울인 이름은 추상 클래스: 두 문서는 같은 틀에서 나온다. 보드에 없는 칸은 지어내지 않고 [아직]으로 남긴다'
     },
     // 순서도에 없는 차례라 손으로 적는다 — 스킬 절차서의 "계획서 뽑기" (SKILL.md · scripts/plan.mjs). 이름을 안 적은 줄은 보드의 세로 줄(lanes) 이름을 쓴다
@@ -138,7 +144,9 @@
         ['make', 'check', 'include'], ['plan', 'check', 'include'],
         ['shot', 'plan', 'extend']
       ],
-      note: '«include»는 반드시 들어가는 일, «extend»는 조건이 맞을 때만 더해지는 일'
+      note: '«include»는 반드시 들어가는 일, «extend»는 조건이 맞을 때만 더해지는 일',
+      // 발표 칸에서는 액터를 왼쪽과 오른쪽에 두고 두 줄로 놓는다
+      wide: {note: '', at: {builder: [0, 0], make: [0, 1], check: [0, 2], follow: [0, 3], viewer: [0, 4], plan: [1, 1], shot: [1, 2], impact: [1, 3], eval: [1, 4]}}
     },
     // 상태: 보드를 누르는 동안 화면이 어떤 상태로 바뀌나
     st_follow: {
@@ -164,7 +172,8 @@
         ['tour', 'h', 'tr', '닫기 · Esc'],
         ['tour', 'lit', 'tr', '상자를 누름']
       ],
-      note: 'H(히스토리)는 닫으면 보던 쪽으로 돌아간다는 표시'
+      note: 'H(히스토리)는 닫으면 보던 쪽으로 돌아간다는 표시',
+      wide: {note: ''}
     }
   });
 })(window.BOARD = window.BOARD || {});

@@ -3,7 +3,7 @@
 //   · 글자가 제 마디 안에 드는지 · 글자끼리 겹치지 않는지 · 선이 남의 마디를 뚫거나 글자 위를 지나지 않는지
 //   · 같은 입력이면 같은 그림인지 · 표준 표기(빈 삼각 · 마름모 · 점선)가 그려지는지 · 점검이 잘못을 잡는지
 //   · 보드에서 저절로 나오는 그림(of · from)이 원천과 어긋나지 않는지
-// 견본: docs/board/diagrams.js(아키보드 자기 자신) + 아래 작은 견본. 보통 글자 · 발표용 큰 글자 둘 다 본다.
+// 견본: docs/board/diagrams.js(아키보드 자기 자신) + 아래 작은 견본. 보통 글자 · 발표 칸(큰 글자 · 눕힘) · 크게 보기(큰 글자 · 세움) 셋 다 본다.
 // 쓰는 법: node tools/test-diagram.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,9 +47,10 @@ for (const [id, spec] of Object.entries(SPECS)) {
   const c = A.check(Object.assign({ id }, spec), B);
   c.errs.forEach(e => bad(id, `점검 잘못 — ${e}`));
   if (spec.model) continue;                       // 원본은 그리지 않는다
-  for (const big of [false, true]) {
+  // 보통(옆 칸) · 발표 칸(큰 글자, 가로로 눕힘) · 크게 보기(큰 글자, 세운 그대로)
+  for (const [big, wide, tag] of [[false, false, ''], [true, true, '(발표 칸)'], [true, false, '(크게 보기)']]) {
     count++;
-    const w = `${id}${big ? '(큰 글자)' : ''}`, L = A.layout(spec, { board: B, big }), byId = Object.fromEntries(L.nodes.concat(L.groups).map(n => [n.id, n]));
+    const w = `${id}${tag}`, L = A.layout(spec, { board: B, big, wide }), byId = Object.fromEntries(L.nodes.concat(L.groups).map(n => [n.id, n]));
     L.warns.filter(t => !/그림 폭이/.test(t)).forEach(t => bad(w, `자리 경고 — ${t}`));
     if (!L.nodes.length) bad(w, '마디가 하나도 안 그려졌다');
     // 1) 글자가 제 마디(묶음 · 레인) 안에 든다
@@ -70,8 +71,8 @@ for (const [id, spec] of Object.entries(SPECS)) {
       });
     });
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
-    const s1 = A.svg(spec, { board: B, big });
-    if (s1 !== A.svg(spec, { board: B, big })) bad(w, '두 번 그리면 그림이 다르다');
+    const s1 = A.svg(spec, { board: B, big, wide });
+    if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');
     if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg(W2.BOARD.diagrams[id] || spec, { board: W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
     // 7) 마디마다 <g data-n> — 보드가 누르기를 붙이는 자리
     L.nodes.forEach(n => { if (!s1.includes(`data-n="${n.id}"`)) bad(w, `마디 ${n.id}에 data-n이 없다`); });
@@ -125,6 +126,9 @@ for (const [id, spec] of Object.entries(SPECS)) {
 
 /* ───────── 알아서 놓기 · 점검 ───────── */
 {
+  { const Lw = A.layout(B.diagrams.act_create, { board: B, big: true }), Lt = A.layout(B.diagrams.act_create, { board: B, big: true, wide: false }), at = (L0, id) => L0.nodes.find(n => n.id === id);
+    if (!(at(Lw, 'start').x < at(Lw, 'end').x && Lw.w > Lw.h)) bad('눕히기', '눕힌 액티비티가 왼쪽에서 오른쪽으로 흐르지 않는다');
+    if (!(at(Lt, 'start').y < at(Lt, 'end').y)) bad('눕히기', '세운 액티비티가 위에서 아래로 흐르지 않는다'); }
   const L = A.layout(EXTRA.x_class_auto), p = L.nodes.find(n => n.id === 'p'), q = L.nodes.find(n => n.id === 'q');
   if (!(p.y + p.h <= q.y)) bad('알아서 놓기', '일반화의 부모가 자식 위에 놓이지 않았다');
   const errs = s => A.check(s, B).errs.join(' | '), warns = s => A.check(s, B).warns.join(' | ');
@@ -143,4 +147,4 @@ for (const [id, spec] of Object.entries(SPECS)) {
 }
 
 if (fails.length) { fails.forEach(f => console.error('  ✗ ' + f)); console.error(`다이어그램 시험: 잘못 ${fails.length}개`); process.exit(1); }
-console.log(`다이어그램 시험: 그림 ${count}장(보통 · 큰 글자) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다`);
+console.log(`다이어그램 시험: 그림 ${count}장(보통 · 발표 칸 · 크게 보기) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다`);

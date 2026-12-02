@@ -145,13 +145,13 @@ const KIND = {
   class: {
     l: 'bus',
     size(n, S, ctx) {
-      const concept = ctx && ctx.detail === 'concept', cut = concept ? (ctx.max || 2) : Infinity;
+      const concept = ctx && (ctx.detail === 'concept' || ctx.detail === 'name'), cut = ctx && ctx.detail === 'name' ? 0 : concept ? (ctx.max || 2) : Infinity;
       const st = n.st ? `«${n.st}»` : '', at = arr(n.attrs).slice(0, cut).map(a => attrText(a, concept)), op = arr(n.ops).slice(0, cut).map(o => opText(o, concept)), max = 420 * S.f, pad = S.pad;
       const wl = ls => ls.map(l => wrap(l, max - pad * 2, S.body));
       const A = wl(at), O = wl(op), flat = x => x.reduce((a, b) => a.concat(b.map((l, i) => (i ? '  ' : '') + l)), []);
       const al = flat(A), ol = flat(O);
       const w = Math.max(132 * S.f, tw(n.n, S.name, true) + pad * 2, st ? tw(st, S.small) + pad * 2 : 0, linesW(al, S.body) + pad * 2, linesW(ol, S.body) + pad * 2);
-      const hn = (st ? S.small * S.lh : 0) + S.name * 1.5 + pad * .9, cmp = ls => (ls.length ? blockH(ls.length, S.body, S) + pad * 1.1 : 0);
+      const nameOnly = ctx && ctx.detail === 'name', hn = Math.max((st ? S.small * S.lh : 0) + S.name * 1.5 + pad * .9, nameOnly ? 62 * S.f : 0) /* 이름만 남길 때도 변에 선 셋은 나란히 댈 수 있게 */, cmp = ls => (ls.length ? blockH(ls.length, S.body, S) + pad * 1.1 : 0);
       const both = al.length || ol.length, ha = both ? Math.max(cmp(al), pad * 1.3) : 0, ho = both ? Math.max(cmp(ol), pad * 1.3) : 0;
       return {w, h: hn + ha + ho, shape: 'rect', hn, ha, ho, al, ol, st};
     },
@@ -160,7 +160,7 @@ const KIND = {
       P.rect(b.x, b.y, b.w, m.hn, fill(l));
       if (m.ha) P.rect(b.x, b.y + m.hn, b.w, m.ha, fill(l, 1));
       if (m.ho) P.rect(b.x, b.y + m.hn + m.ha, b.w, m.ho, fill(l, 2));
-      let y = b.y + pad * .45;
+      let y = b.y + (m.hn - (m.st ? S.small * S.lh : 0) - S.name * 1.5) / 2;
       if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
       P.text(cx, y + S.name * 1.5 / 2 + S.name * .35, n.n, {fs: S.name, b: 700, a: 'middle', own: n.id, i: n.abstract || n.st === 'abstract' || n.st === 'interface'});
       if (m.al.length) P.lines(m.al, b.x + pad, b.y + m.hn + pad * .55, {own: n.id});
@@ -213,7 +213,7 @@ const KIND = {
   // 액션 — 둥근 네모
   action: {
     l: 'app',
-    size(n, S) { const ls = wrapBal(n.n, 168 * S.f, S.body, true), th = blockH(ls.length, S.body, S); return {w: Math.max(96 * S.f, linesW(ls, S.body, true) + S.pad * 2.2), h: Math.max(40 * S.f, th + S.pad * 1.3), shape: 'rect', ls, th, r: 14 * S.p}; },
+    size(n, S, ctx) { const ls = wrapBal(n.n, (ctx && ctx.wide ? 104 : 168) * S.f, S.body, true), th = blockH(ls.length, S.body, S); return {w: Math.max((ctx && ctx.wide ? 70 : 96) * S.f, linesW(ls, S.body, true) + S.pad * 2.2), h: Math.max(40 * S.f, th + S.pad * 1.3), shape: 'rect', ls, th, r: 14 * S.p}; },
     draw(P, n, b, S) { P.rect(b.x, b.y, b.w, b.h, fill(n.l || this.l), n.m.r); P.lines(n.m.ls, b.x + b.w / 2, b.y + b.h / 2 - n.m.th / 2, {fs: S.body, b: 600, a: 'middle', own: n.id}); }
   },
   // 객체 노드 — 각진 네모(흐름을 타고 넘어가는 것)
@@ -222,7 +222,7 @@ const KIND = {
     draw(P, n, b, S) { P.add(`<rect x="${R(b.x)}" y="${R(b.y)}" width="${R(b.w)}" height="${R(b.h)}" class="g-sheet" style="stroke:var(--g-ln);stroke-width:${R(S.sw * .8)}"/>`); P.lines(n.m.ls, b.x + b.w / 2, b.y + b.h / 2 - n.m.th / 2, {fs: S.body, b: 600, a: 'middle', own: n.id}); }
   },
   // 포크 · 조인 — 굵은 막대
-  fork: {size: (n, S) => ({w: (n.w || 110) * S.p, h: 7 * S.p, shape: 'rect', bar: true}), draw(P, n, b) { P.rect(b.x, b.y, b.w, b.h, 'g-dot', 2); }},
+  fork: {size: (n, S, ctx) => (ctx && ctx.wide ? {w: 7 * S.p, h: (n.w || 110) * S.p * .7, shape: 'rect', bar: true} : {w: (n.w || 110) * S.p, h: 7 * S.p, shape: 'rect', bar: true}), draw(P, n, b) { P.rect(b.x, b.y, b.w, b.h, 'g-dot', 2); }},
   // 흐름 종료 — 동그라미 안 가위표
   flowend: {size: (n, S) => ({w: 24 * S.p, h: 24 * S.p, shape: 'circle'}), draw(P, n, b) { const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = b.w / 2 - 1, k = r * .7; P.circle(cx, cy, r, 'g-mh').path(`M${R(cx - k)},${R(cy - k)} L${R(cx + k)},${R(cy + k)} M${R(cx + k)},${R(cy - k)} L${R(cx - k)},${R(cy + k)}`, 'g-ln'); }},
   // 시작 — 검은 점 · 끝 — 과녁 · 히스토리 — 동그라미 안 H · 갈림 — 마름모
@@ -357,9 +357,10 @@ const overlap = (a, b, pad) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x &&
 const segBox = (s, pad) => ({x: s.x1 - pad, y: s.y1 - pad, w: s.x2 - s.x1 + 2 * pad, h: s.y2 - s.y1 + 2 * pad});
 
 /* ───────── 그래프 꼴 다이어그램(클래스 · 상태 · 유스케이스 …) — 격자에 놓고, 길을 찾고, 말을 놓는다 ───────── */
-function graph(spec, def, S0, P) {
-  const S = Object.assign({}, S0, def.M ? {M: def.M * S0.p} : {}, def.gx ? {gx: def.gx * S0.p} : {}, def.gy ? {gy: def.gy * S0.p} : {});
-  const warns = [], M = S.M, ctx = {detail: spec.detail, max: spec.max};
+function graph(spec, def, S0, P, wide) {
+  const flip = !!wide && !!def.flowDown;      // 눕히기 — 위에서 아래로 흐르던 그림을 왼쪽에서 오른쪽으로, 레인은 가로 줄로
+  const S = Object.assign({}, S0, def.M ? {M: def.M * S0.p} : {}, def.gx ? {gx: (flip ? def.gy : def.gx) * S0.p} : {}, def.gy ? {gy: (flip ? def.gy : def.gy) * S0.p} : {});
+  const warns = [], M = S.M, ctx = {detail: spec.detail, max: spec.max, wide: flip};
   const LN = def.flowDown ? arr(spec.lanes).filter(l => l && l.id != null) : [], lanes = LN.length > 0;   // 스윔레인 — 레인 하나가 세로 칸 하나
   const N = arr(spec.nodes).filter(n => n && n.id != null).map((n, i) => {
     const k = def.kinds.includes(n.k) ? n.k : def.kinds[0], kd = KIND[k], m = kd.size(n, S, ctx);
@@ -385,7 +386,19 @@ function graph(spec, def, S0, P) {
     N.forEach(n => { if (Number.isFinite(n.col)) return; n.col = !isA(n) ? rk[n.id] + 1 : E.some(e => (e.A === n && !isA(e.B)) || (e.A === n && isA(e.B)) || (e.B === n && isA(e.A))) ? 0 : last; });
   }
   let {nr, nc} = place(N, E.filter(e => !e.A.group && !e.B.group), def, warns);
-  if (lanes) { N.forEach(n => { n.ci = n.col; }); nc = LN.length; }
+  if (lanes && !flip) { N.forEach(n => { n.ci = n.col; }); nc = LN.length; }
+  if (flip && lanes) {
+    // 레인이 줄이 된다. 차례는 칸으로 — 바로 앞 마디에서 다른 레인으로 곧게 내려갈 수 있으면 같은 칸에 둬서 가로 길이를 아낀다
+    const seq = [...new Set(N.map(n => n.ri))].sort((a, b) => a - b), used = new Set(), key = (l, c) => l + ',' + c; let col = 0, prev = [];
+    const free = (a, b, c) => { for (let l = Math.min(a, b) + 1; l < Math.max(a, b); l++) if (used.has(key(l, c))) return false; return true; };
+    seq.forEach((r, k) => {
+      const cur = N.filter(n => n.ri === r);
+      const ok = cur.every(x => !used.has(key(x.col, col)) && prev.some(p => p.col !== x.col && E.some(e => e.A === p && e.B === x) && free(p.col, x.col, col)));
+      if (k > 0 && !ok) col++;
+      cur.forEach(x => { x.nc = col; used.add(key(x.col, col)); }); prev = cur;
+    });
+    N.forEach(n => { n.ri = n.col; n.ci = n.nc; }); nr = LN.length; nc = col + 1;
+  } else if (flip) { N.forEach(n => { const t = n.ri; n.ri = n.ci; n.ci = t; }); [nr, nc] = [nc, nr]; }
   groups.forEach(g => { g.r0 = Math.min(...g.leaves.map(n => n.ri)); g.r1 = Math.max(...g.leaves.map(n => n.ri)); g.c0 = Math.min(...g.leaves.map(n => n.ci)); g.c1 = Math.max(...g.leaves.map(n => n.ci)); });
   N.forEach(n => { n.r0 = n.r1 = n.ri; n.c0 = n.c1 = n.ci; });
   groups.forEach(g => N.forEach(n => { if (!g.leaves.includes(n) && n.ri >= g.r0 && n.ri <= g.r1 && n.ci >= g.c0 && n.ci <= g.c1) warns.push(`묶음 ${g.id}: 안에 들지 않는 마디 ${n.id}가 묶음 자리 안에 놓였다 — row · col을 묶음 밖으로 옮긴다`); }));
@@ -406,12 +419,14 @@ function graph(spec, def, S0, P) {
 
   const colW = Array(nc).fill(0), rowTop = Array(nr).fill(0), rowBot = Array(nr).fill(0);
   N.forEach(n => { colW[n.ci] = Math.max(colW[n.ci], n.w); rowTop[n.ri] = Math.max(rowTop[n.ri], n.ax); rowBot[n.ri] = Math.max(rowBot[n.ri], n.h - n.ax); });   // 한 줄의 마디는 가운데 높이(액터는 팔 높이)를 맞춘다
+  if (lanes && flip) LN.forEach((l, r) => { l.ls = wrapBal(l.n || l.id, 84 * S.f, S.name, true); l.tw = linesW(l.ls, S.name, true); l.th = blockH(l.ls.length, S.name, S); rowTop[r] = Math.max(rowTop[r], l.th / 2 + 5 * S.p, 24 * S.p); rowBot[r] = Math.max(rowBot[r], l.th / 2 + 5 * S.p, 24 * S.p); });
   const rowH = rowTop.map((t, r) => t + rowBot[r]);
   // 같은 칸에서 위아래로 잇는 선의 말은 선 옆에 놓인다 — 칸을 그만큼 넓혀 묶음 테두리나 옆 칸으로 넘치지 않게
   E.forEach(e => { if (e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], 2 * (w + 12 * S.p) + S.slot); });
   const GP = 16 * S.p, GT = S.name * 1.5 + 12 * S.p;                       // 묶음 안쪽 여백 · 묶음 이름 높이
-  const LH = lanes ? S.name * 1.5 + 12 * S.p : 0, edgeX = Math.max(S.gx * .8, M + 18 * S.p);   // 레인 머리 높이 · 바깥 레인의 옆 여백
-  if (lanes) LN.forEach((l, c) => { l.tw = tw(l.n || l.id, S.name, true); colW[c] = Math.max(colW[c], l.tw + 14 * S.p - (c === 0 || c === nc - 1 ? edgeX : 0), 60 * S.p); });
+  const LH = lanes && !flip ? S.name * 1.5 + 12 * S.p : 0, edgeX = Math.max(S.gx * .8, M + 18 * S.p);   // 레인 머리 높이 · 바깥 레인의 옆 여백
+  const LW = lanes && flip ? Math.max(...LN.map(l => l.tw)) + 20 * S.p : 0, edgeY = Math.max(S.gy * .5, M + 12 * S.p);   // 눕혔을 때: 레인 이름 칸의 폭 · 바깥 레인의 위아래 여백
+  if (lanes && !flip) LN.forEach((l, c) => { l.tw = tw(l.n || l.id, S.name, true); colW[c] = Math.max(colW[c], l.tw + 14 * S.p - (c === 0 || c === nc - 1 ? edgeX : 0), 60 * S.p); });
   groups.forEach(g => { let span = 0; for (let c = g.c0; c <= g.c1; c++) span += colW[c]; const need = g.tw + GP - span - (g.c1 - g.c0) * S.gx; if (need > 0) colW[g.c1] += need; });
 
   let out = null;
@@ -431,8 +446,8 @@ function graph(spec, def, S0, P) {
       if (e.loop) { if (e.side === 't' || e.side === 'b') need(gy, e.side === 't' ? A.r0 : A.r1 + 1, (lab.h + e.loopLen + M) * grow); else need(gx, e.side === 'l' ? A.c0 : A.c1 + 1, (lab.w + e.loopLen + M * 2 + (e.cls ? 20 * S.p : 0)) * grow); return; }
       const hsep = A.c1 < B.c0 || B.c1 < A.c0, vsep = A.r1 < B.r0 || B.r1 < A.r0;
       const L = A.c1 < B.c0 ? A : B, T = A.r1 < B.r0 ? A : B;
-      if (hsep && !vsep) need(gx, L.c1 + 1, (lab.w + ew + mk + M * 1.6 + 14) * grow);
-      else if (vsep && !hsep) need(gy, T.r1 + 1, (lab.h + mk + M * 1.6 + 16 + ((e.endW('a') ? 1 : 0) + (e.endW('b') ? 1 : 0)) * S.lab * 1.5) * grow);
+      if (hsep && !vsep) need(gx, L.c1 + 1, (Math.max(lab.w, ew) + mk + M * 1.6 + 14) * grow);
+      else if (vsep && !hsep) need(gy, T.r1 + 1, (Math.max(lab.h, ((e.endW('a') ? 1 : 0) + (e.endW('b') ? 1 : 0)) * S.lab * 1.5) + mk + M * 1.6 + 16) * grow);
       else if (hsep && vsep) { need(gx, L.c1 + 1, (Math.min(lab.w, 110 * S.f) + mk + M * 1.4 + 10) * grow); need(gy, T.r1 + 1, (lab.h + mk + M * 1.4 + 10) * grow); }
     });
     const padL = Array(nc + 1).fill(0), padR = Array(nc + 1).fill(0), padT = Array(nr + 1).fill(0), padB = Array(nr + 1).fill(0);
@@ -449,7 +464,11 @@ function graph(spec, def, S0, P) {
     });
     // 스윔레인 — 칸마다 세로 띠, 머리에 이름
     const laneTop = rowY[0] - M - 4 * S.p - LH, laneBot = rowY[nr - 1] + rowH[nr - 1] + M + 14 * S.p;
-    if (lanes) LN.forEach((l, c) => {
+    if (lanes && flip) { const lx0 = colX[0] - M - 8 * S.p - LW, lx1 = colX[nc - 1] + colW[nc - 1] + M + 16 * S.p; LN.forEach((l, r) => {
+      const y0 = r === 0 ? rowY[0] - edgeY : (rowY[r - 1] + rowH[r - 1] + rowY[r]) / 2 + 2 * S.p, y1 = r === nr - 1 ? rowY[r] + rowH[r] + edgeY : (rowY[r] + rowH[r] + rowY[r + 1]) / 2 - 2 * S.p;
+      l.box = {x: lx0, y: y0, w: lx1 - lx0, h: y1 - y0}; l.title = {x: lx0 + 10 * S.p, y: (y0 + y1) / 2 - l.th / 2, w: l.tw, h: l.th};
+    }); }
+    if (lanes && !flip) LN.forEach((l, c) => {
       const x0 = c === 0 ? colX[0] - edgeX : (colX[c - 1] + colW[c - 1] + colX[c]) / 2 + 2 * S.p, x1 = c === nc - 1 ? colX[c] + colW[c] + edgeX : (colX[c] + colW[c] + colX[c + 1]) / 2 - 2 * S.p;
       l.box = {x: x0, y: laneTop, w: x1 - x0, h: laneBot - laneTop}; l.title = {x: (x0 + x1) / 2 - l.tw / 2, y: laneTop + 7 * S.p, w: l.tw, h: S.name * 1.3};
     });
@@ -464,11 +483,11 @@ function graph(spec, def, S0, P) {
     for (let r = 1; r < nr; r++) tracks(rowY[r - 1] + rowH[r - 1] + padB[r], rowY[r] - padT[r], lanesY);
     const allB = ends.map(v => v.box), X0 = Math.min(...allB.map(b => b.x)), X1 = Math.max(...allB.map(b => b.x + b.w)), Y0 = Math.min(...allB.map(b => b.y)), Y1 = Math.max(...allB.map(b => b.y + b.h));
     const ring = M + 12 * S.p;
-    const baseX = (lanes ? [colX[0] - edgeX + 9 * S.p, colX[nc - 1] + colW[nc - 1] + edgeX - 9 * S.p] : [X0 - ring, X1 + ring, X0 - ring * 1.8, X1 + ring * 1.8]).concat(lanesX);
-    const baseY = (lanes ? [laneBot - 8 * S.p] : [Y0 - ring, Y1 + ring, Y0 - ring * 1.8, Y1 + ring * 1.8]).concat(lanesY);
+    const baseX = (lanes && flip ? [colX[nc - 1] + colW[nc - 1] + M + 8 * S.p] : lanes ? [colX[0] - edgeX + 9 * S.p, colX[nc - 1] + colW[nc - 1] + edgeX - 9 * S.p] : [X0 - ring, X1 + ring, X0 - ring * 1.8, X1 + ring * 1.8]).concat(lanesX);
+    const baseY = (lanes && flip ? [rowY[0] - edgeY + 8 * S.p, rowY[nr - 1] + rowH[nr - 1] + edgeY - 8 * S.p] : lanes ? [laneBot - 8 * S.p] : [Y0 - ring, Y1 + ring, Y0 - ring * 1.8, Y1 + ring * 1.8]).concat(lanesY);
     ends.forEach(v => { const b = v.box; baseX.push(b.x - M, b.x + b.w + M); baseY.push(b.y - M, b.y + b.h + M); });
     const border = b => [{x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y, h: true}, {x1: b.x, y1: b.y + b.h, x2: b.x + b.w, y2: b.y + b.h, h: true}, {x1: b.x, y1: b.y, x2: b.x, y2: b.y + b.h, h: false}, {x1: b.x + b.w, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, h: false}];
-    const gBorders = groups.reduce((a, g) => a.concat(border(g.box)), []).concat(lanes ? LN.reduce((a, l) => a.concat(border(l.box).slice(2)), []) : []);
+    const gBorders = groups.reduce((a, g) => a.concat(border(g.box)), []).concat(lanes ? LN.reduce((a, l) => a.concat(flip ? border(l.box).slice(0, 2) : border(l.box).slice(2)), []) : []);
     const NEAR = Math.min(8 * S.p, M * .6), BEND = 34 * S.p, zones = [];
     const penOf = (done, me) => (x1, y1, x2, y2) => {
       const h = Math.abs(y1 - y2) < .01, a1 = Math.min(h ? x1 : y1, h ? x2 : y2), a2 = Math.max(h ? x1 : y1, h ? x2 : y2), c = h ? y1 : x1; let p = 0;
@@ -483,9 +502,10 @@ function graph(spec, def, S0, P) {
     };
     const SIDES = ['r', 'b', 'l', 't'];
     const G1 = makeGrid(baseX.concat(ends.map(v => v.box.x + v.box.w / 2)), baseY.concat(ends.map(v => v.box.y + v.box.h / 2), N.filter(n => n.shape === 'actor').map(n => n.y + n.ay)), obst);
-    const sideOk = (v, s, want) => (want ? want === s : !(v.bar && (s === 'l' || s === 'r')));
+    const sideOk = (v, s, want) => (want ? want === s : !(v.bar && (flip ? s === 't' || s === 'b' : s === 'l' || s === 'r')));
     // 위에서 아래로 흐르는 그림(액티비티)은 아래로 나가 위로 들어오는 쪽을 먼저 고른다. 갈림 마디는 옆으로 나가도 같다
-    const bias = (v, s, out) => (!def.flowDown ? 0 : out ? (s === 'b' ? 0 : s === 't' ? 80 * S.p : v.shape === 'diamond' ? 0 : 42 * S.p) : (s === 't' ? 0 : s === 'b' ? 80 * S.p : v.shape === 'diamond' ? 6 * S.p : 42 * S.p));
+    const FW = flip ? 'r' : 'b', BK = flip ? 'l' : 't';   // 흐르는 쪽 · 거슬러 가는 쪽
+    const bias = (v, s, out) => (!def.flowDown ? 0 : out ? (s === FW ? 0 : s === BK ? 80 * S.p : v.shape === 'diamond' ? 0 : 42 * S.p) : (s === BK ? 0 : s === FW ? 80 * S.p : v.shape === 'diamond' ? 6 * S.p : 42 * S.p));
     E.forEach(e => {
       if (e.loop) { e.sa = e.sb = e.side || 'r'; return; }
       const A = e.A, B = e.B;
@@ -583,7 +603,8 @@ function graph(spec, def, S0, P) {
   }
 
   /* ───────── 그리기 — 레인 · 묶음 → 선 → 마디 → 말. 마디마다 <g data-n="id">로 감싼다(누르기는 보드가 붙인다) ───────── */
-  if (lanes) LN.forEach(l => { const b = l.box; P.rect(b.x, b.y, b.w, b.h, 'g-pane'); P.text(l.title.x + l.tw / 2, l.title.y + S.name * .98, l.n || l.id, {fs: S.name, b: 700, a: 'middle', role: 'group', own: 'lane:' + l.id}); });
+  if (lanes && flip) LN.forEach(l => { const b = l.box; P.rect(b.x, b.y, b.w, b.h, 'g-pane'); P.lines(l.ls, l.title.x, l.title.y, {fs: S.name, b: 700, role: 'group', own: 'lane:' + l.id}); });
+  if (lanes && !flip) LN.forEach(l => { const b = l.box; P.rect(b.x, b.y, b.w, b.h, 'g-pane'); P.text(l.title.x + l.tw / 2, l.title.y + S.name * .98, l.n || l.id, {fs: S.name, b: 700, a: 'middle', role: 'group', own: 'lane:' + l.id}); });
   groups.slice().sort((a, b) => b.lv - a.lv).forEach(g => {
     const b = g.box;
     P.add(`<g data-n="${esc(g.id)}">`).rect(b.x, b.y, b.w, b.h, 'g-pane', g.rad);
@@ -622,14 +643,15 @@ function drawEdge(P, e, S) {
 }
 
 /* ───────── 시퀀스 다이어그램 — 라이프라인 · 활성 구간 · 요청(실선) · 응답(점선) · 스스로 · loop · alt · opt ───────── */
-function sequence(spec, S, P) {
+function sequence(spec, S, P, wide) {
+  const C = wide ? {a: 3, b: 7, s0: 3, sh: 20, sb: 6, fh: 23, top: 10, fe: 4} : {a: 7, b: 15, s0: 6, sh: 26, sb: 16, fh: 30, top: 22, fe: 10};   // 세로 간격 — 발표 칸(가로로 긴 자리)에서는 촘촘하게
   const warns = [], LL = arr(spec.lifelines).filter(l => l && l.id != null), ix = {}; LL.forEach((l, i) => { ix[l.id] = i; });
   const MS = arr(spec.msgs).map((m, i) => { const o = Array.isArray(m) ? Object.assign({}, m[3] || {}, {a: m[0], b: m[1], t: m[2]}) : Object.assign({}, m); o.i = i; o.no = o.no != null ? o.no : i + 1; return o; }).filter(m => ix[m.a] != null && ix[m.b] != null);
   MS.forEach((m, i) => { m.i = i; });
   const n = LL.length, fsM = S.lab, lhM = fsM * S.lh, num = spec.num !== false, NR = 10.5 * S.f, AW = 11 * S.p;
   if (!n) return {nodes: [], edges: [], groups: [], warns};
   // 머리(라이프라인 이름) — 네모, 액터는 사람 모양
-  const heads = LL.map(l => { const ls = wrapBal(l.n || l.id, 150 * S.f, S.name, true), actor = l.k === 'actor', fh = actor ? 46 * S.f : 0; return {ls, actor, fh, w: Math.max(96 * S.f, linesW(ls, S.name, true) + S.pad * 2), h: actor ? fh + 6 + blockH(ls.length, S.name, S) : blockH(ls.length, S.name, S) + S.pad * 1.4}; });
+  const heads = LL.map(l => { const ls = wrapBal(l.n || l.id, 150 * S.f, S.name, true), actor = l.k === 'actor' && !wide, fh = actor ? 46 * S.f : 0; return {ls, actor, fh, w: Math.max(96 * S.f, linesW(ls, S.name, true) + S.pad * 2), h: actor ? fh + 6 + blockH(ls.length, S.name, S) : blockH(ls.length, S.name, S) + S.pad * 1.4}; });
   const headH = Math.max(...heads.map(h => h.h));
   // 라이프라인 사이 간격 — 그 사이에 놓이는 말이 두 줄 안에 들어가게, 전체 폭은 넘치지 않게
   const pitch = Array(n).fill(0); // pitch[i]: i와 i+1 사이(마지막은 오른쪽 여백)
@@ -660,17 +682,17 @@ function sequence(spec, S, P) {
     open.forEach((st, l) => st.forEach(t => acts.push({l, s: t.s, e: Math.max(t.s, last[l])})));
   }
   // 세로 자리 — 메시지마다 말 높이 + 화살표
-  const top0 = headH + 22 * S.p; let y = top0;
-  const rows = [], frameHead = 30 * S.p;
+  const top0 = headH + C.top * S.p; let y = top0;
+  const rows = [], frameHead = C.fh * S.p;
   MS.forEach((m, i) => {
     FR.filter(f => f.from === i).sort((p, q) => p.depth - q.depth).forEach(f => { f.y0 = y; y += frameHead; });
     FR.forEach(f => arr(f.else).forEach(el => { if (el.at === i && i > f.from && i <= f.to) { y += 6 * S.p; el.y = y; y += frameHead - 4 * S.p; } }));
     const a = ix[m.a], b = ix[m.b], lo = Math.min(a, b), self = a === b;
     const room = (self ? (lo < n - 1 ? pitch[lo] : 240 * S.f) - 34 * S.p : pitch[lo]) - lead - textPad;
     const ls = wrap(m.t || '', Math.max(60, room), fsM, true), th = ls.length * lhM;
-    if (self) { const hLoop = Math.max(26 * S.p, th + 4); rows.push({m, ls, th, self, y0: y + 6 * S.p, y1: y + 6 * S.p + hLoop, top: y}); y += 6 * S.p + hLoop + 16 * S.p; }
-    else { const ya = y + th + 7 * S.p; rows.push({m, ls, th, ya, top: y}); y = ya + 15 * S.p; }
-    FR.filter(f => f.to === i).sort((p, q) => q.depth - p.depth).forEach(f => { y += 2 * S.p; f.y1 = y; y += 10 * S.p; });
+    if (self) { const hLoop = Math.max(C.sh * S.p, th + 4); rows.push({m, ls, th, self, y0: y + C.s0 * S.p, y1: y + C.s0 * S.p + hLoop, top: y}); y += C.s0 * S.p + hLoop + C.sb * S.p; }
+    else { const ya = y + th + C.a * S.p; rows.push({m, ls, th, ya, top: y}); y = ya + C.b * S.p; }
+    FR.filter(f => f.to === i).sort((p, q) => q.depth - p.depth).forEach(f => { y += 2 * S.p; f.y1 = y; y += C.fe * S.p; });
   });
   const bottom = y + 8 * S.p;
   const yOf = i => (rows[i].self ? rows[i].y0 : rows[i].ya), yEnd = i => (rows[i].self ? rows[i].y1 : rows[i].ya);
@@ -722,7 +744,7 @@ function sequence(spec, S, P) {
     if (r.self) { pts = [[r.x0, r.y0], [r.xr, r.y0], [r.xr, r.y1], [r.x0, r.y1]]; P.path('M' + pts.map(p => `${R(p[0])},${R(p[1])}`).join(' L'), 'g-ln' + dash); arrow(P, m.async ? 'open' : 'fill', pts[3], pts[2], S); }
     else { pts = [[r.xa, r.ya], [r.xb, r.ya]]; P.line(r.xa, r.ya, r.xb, r.ya, 'g-ln' + dash); arrow(P, m.r || m.async ? 'open' : 'fill', pts[1], pts[0], S); }
     edges.push({a: m.a, b: m.b, k: m.r ? 'reply' : 'msg', pts});
-    const ty = r.self ? r.y0 + (r.y1 - r.y0 - r.th) / 2 : r.ya - 7 * S.p - r.th;
+    const ty = r.self ? r.y0 + (r.y1 - r.y0 - r.th) / 2 : r.ya - C.a * S.p - r.th;
     if (num) { const cy = ty + lhM / 2; P.circle(r.tx - lead + NR, cy, NR, 'g-dot'); P.text(r.tx - lead + NR, cy + S.small * .86 * .36, String(m.no), {fs: S.small * .86, b: 700, a: 'middle', c: 'g-inv', role: 'num'}); }
     P.lines(r.ls, r.tx, ty, {fs: fsM, b: 600, role: 'edge'});
   });
@@ -852,11 +874,15 @@ function build(spec0, opt) {
   opt = opt || {};
   const board = opt.board || root.BOARD || null;
   if (typeof spec0 === 'string') spec0 = diaOf(board, spec0) || {type: '', t: spec0};
+  // wide — 가로로 눕힌 그림(발표 칸은 가로가 세로의 두 배쯤). 안 적으면 big을 따른다. 그림마다 wide 칸에 눕힐 때만 바꿀 것(at · detail …)을 적어 둘 수 있다
+  const wide = opt.wide != null ? !!opt.wide : !!opt.big;
+  if (wide && spec0.wide && typeof spec0.wide === 'object') spec0 = Object.assign({}, spec0, spec0.wide, {wide: null});
   const rs = resolve(spec0, board, typeof spec0.id === 'string' ? [spec0.id] : []), spec = rs.spec, S = sizes(opt.big), P = pen(S), T = TYPES[spec.type];
+  if (spec.at && Array.isArray(spec.nodes)) spec.nodes = spec.nodes.map(n => (spec.at[n.id] ? Object.assign({}, n, {row: spec.at[n.id][0], col: spec.at[n.id][1]}) : n));   // at — 마디 자리를 한곳에서 바꾼다(눕힐 때 쓴다)
   let L;
   if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? `${T.ko} — 아직 그리지 못한다` : `모르는 종류: ${spec.type || '(없음)'}`, {fs: S.name, b: 700}); }
-  else if (spec.type === 'sequence') L = sequence(spec, S, P);
-  else L = graph(spec, DEF[spec.type], S, P);
+  else if (spec.type === 'sequence') L = sequence(spec, S, P, wide);
+  else L = graph(spec, DEF[spec.type], S, P, wide);
   L.warns = rs.errs.concat(L.warns);
   // 그림 테두리 — 그린 것 모두를 감싼다
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -866,7 +892,7 @@ function build(spec0, opt) {
   if (L.lifeEnd) inc(x0, L.lifeEnd, 1, 0);
   if (!Number.isFinite(x0)) { x0 = y0 = 0; x1 = 200; y1 = 60; }
   if (spec.note) { const ls = wrap(spec.note, Math.max(x1 - x0, 320), S.body, true); P.lines(ls, x0, y1 + 16 * S.p, {fs: S.body, b: 600, role: 'note'}); y1 += 16 * S.p + blockH(ls.length, S.body, S); x1 = Math.max(x1, x0 + linesW(ls, S.body, true)); }
-  const m = S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
+  const m = wide ? 10 * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
   const limit = opt.big ? 1560 : 1100;
   if (w > limit) L.warns.push(`그림 폭이 ${Math.round(w)}이다 — ${limit}을 넘으면 폭 840 칸에서 글자가 작아진다. 마디를 줄이거나 그림을 둘로 나눈다`);
   return {spec, S, P, L, box: {x: vx, y: vy, w, h}, type: T};
@@ -903,7 +929,7 @@ function check(spec0, board) {
     if (n > T.max[1]) warns.push(`${w}: 메시지가 ${n}개 — ${T.max[1]}개를 넘으면 한눈에 안 들어온다. pick으로 줄이거나 그림을 둘로 나눈다`);
   } else {
     const def = DEF[spec.type], nodes = arr(spec.nodes), ids = dup(nodes.map(n => n.id).concat(arr(spec.groups).map(g => g.id)), '마디'), lane = new Set(arr(spec.lanes).map(l => l.id));
-    if (spec.detail != null && !['concept', 'spec'].includes(spec.detail)) errs.push(`${w}: detail은 concept(이름과 대표 칸만) 또는 spec(타입까지)`);
+    if (spec.detail != null && !['name', 'concept', 'spec'].includes(spec.detail)) errs.push(`${w}: detail은 name(이름만) · concept(이름과 대표 칸만) · spec(타입까지)`);
     if (spec.lanes && !def.flowDown) warns.push(`${w}: lanes(스윔레인)는 액티비티에서만 그려진다`);
     if (!nodes.length) errs.push(`${w}: nodes(마디)가 비었다`);
     const cell = {};
