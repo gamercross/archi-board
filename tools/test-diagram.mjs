@@ -36,7 +36,12 @@ const EXTRA = {
       { id: 'j', k: 'join', lane: 'l2', row: 5 }, { id: 'd', k: 'decision', lane: 'l2', row: 6 }, { id: 'e', n: '그림 자리를 채운다', lane: 'l2', row: 7 }, { id: 'x', k: 'flowend', lane: 'l1', row: 7 }, { id: 'z', k: 'end', lane: 'l2', row: 8 }],
     edges: [['s', 'a'], ['a', 'f'], ['f', 'b'], ['f', 'c'], ['c', 'o', 'oflow'], ['o', 'j', 'oflow'], ['b', 'j'], ['j', 'd'], ['d', 'e', 'flow', '[그림이 있으면]'], ['d', 'x', 'flow', '[아니면]'], ['e', 'z']] }
 };
-const SPECS = Object.assign({}, B.diagrams, EXTRA);
+// 보드에서 바로 나오는 그림 — 객체 안쪽(부품이 있는 객체 모두 · 부품 속까지)과 이어진 것(선이 많은 상자 여덟)
+const OBJ = (B.objectMap && B.objectMap.objects) || {}, AUTO = {};
+Object.keys(OBJ).filter(k => (OBJ[k].parts || []).length).forEach(k => { AUTO['in_' + k] = { type: 'composite', of: k }; OBJ[k].parts.filter(p => (p.parts || []).length).forEach(p => { AUTO[`in_${k}_${p.id}`] = { type: 'composite', of: k + '/' + p.id }; }); });
+const REL = B.relations.map(r => (Array.isArray(r) ? r : [r.from, r.to, r.type])), DEG = {}; REL.forEach(([a, b]) => { DEG[a] = (DEG[a] || 0) + 1; DEG[b] = (DEG[b] || 0) + 1; });
+Object.keys(DEG).sort((a, b) => DEG[b] - DEG[a] || (a < b ? -1 : 1)).slice(0, 8).forEach(k => { AUTO['ctx_' + k] = { type: 'context', of: k }; });
+const SPECS = Object.assign({}, B.diagrams, EXTRA, AUTO);
 
 const inside = (t, b, pad) => t.x >= b.x - pad && t.y >= b.y - pad && t.x + t.w <= b.x + b.w + pad && t.y + t.h <= b.y + b.h + pad;
 const cross = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 && Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 1;   // 1px 넘게 겹치면 겹침
@@ -73,9 +78,11 @@ for (const [id, spec] of Object.entries(SPECS)) {
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
     const s1 = A.svg(spec, { board: B, big, wide });
     if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');
-    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg(W2.BOARD.diagrams[id] || spec, { board: W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
+    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg(W2.BOARD.diagrams[id] || JSON.parse(JSON.stringify(spec)), { board: W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
     // 7) 마디마다 <g data-n> — 보드가 누르기를 붙이는 자리
-    L.nodes.forEach(n => { if (!s1.includes(`data-n="${n.id}"`)) bad(w, `마디 ${n.id}에 data-n이 없다`); });
+    L.nodes.forEach(n => { const dn = n.dn || n.id; if (!s1.includes(`data-n="${dn}"`)) bad(w, `마디 ${n.id}에 data-n(${dn})이 없다`); });
+    // 옆 칸(폭 750)에 들어가는 그림은 그 폭에서 글자가 14px보다 작아지지 않는다
+    if (!big && AUTO[id] && L.w > 750) bad(w, `폭이 ${Math.round(L.w)}이다 — 옆 칸(750)에서 글자가 14px보다 작아진다`);
     if (/NaN|undefined|Infinity/.test(s1)) bad(w, 'SVG에 깨진 숫자(NaN · undefined)가 있다');
   }
 }
@@ -137,6 +144,33 @@ for (const [id, spec] of Object.entries(SPECS)) {
   if (s0.includes('class="g-dim"') || s0.includes('class="g-ring"')) bad('hl', 'hl을 안 적었는데 흐린 마디가 있다');
   // 보드가 적은 hl은 그 그림에 있는 마디여야 한다
   B.elements.filter(e => !Array.isArray(e) && e.rep).forEach(e => [].concat(e.rep.dia || []).forEach(d => { if (d && typeof d === 'object' && d.hl) { const k = d.dia || d.id, ids = A.resolve(B.diagrams[k], B).nodes.map(n => n.id); d.hl.forEach(x => { if (!ids.includes(x)) bad('hl', `상자 ${e.id}: hl의 ${x}가 그림 ${k}에 없다`); }); } }));
+}
+
+/* ───────── 객체 안쪽 · 이어진 것 — 보드 내용과 어긋나지 않는다 ───────── */
+{
+  // 객체 안쪽: 부품마다 마디 하나(data-n = 부품 id), 선에 나오는 포트마다 마디 하나(data-n = @포트 id), 선의 수도 같다
+  Object.entries(AUTO).filter(([, s]) => s.type === 'composite').forEach(([id, s]) => {
+    const [o, ...path] = s.of.split('/'), node = path.reduce((p, k) => p.parts.find(x => x.id === k), OBJ[o]), L = A.layout(s, { board: B }), links = node.links || [];
+    const want = node.parts.map(p => p.id).concat((node.ports || []).filter(p => links.some(l => l.includes('@' + p.id))).map(p => '@' + p.id)).sort(), got = L.nodes.map(n => n.dn).sort();
+    if (want.join() !== got.join()) bad(id, `부품 · 포트(${want.length})와 그림의 마디(${got.length})가 다르다`);
+    if (L.edges.length !== links.length) bad(id, `선 ${links.length}개가 그림에는 ${L.edges.length}개다`);
+    if (!A.svg(s, { board: B }).includes(`data-n="${s.of}"`)) bad(id, '객체 상자에 data-n이 없다');
+  });
+  // 이어진 것: 보드의 상자 모두 — 선은 곧은 가로줄, 폭 750 안, 자리 경고 없음. 마디는 여덟(+ 가운데)까지이고 넘는 것은 "그 밖에 n개"
+  let n = 0;
+  B.elements.forEach(e => {
+    const id = Array.isArray(e) ? e[1] : e.id, L = A.layout({ type: 'context', of: id }, { board: B }); n++;
+    if (L.warns.length) bad('ctx ' + id, L.warns[0]);
+    if (L.w > 750) bad('ctx ' + id, `폭이 ${Math.round(L.w)}이다`);
+    if (L.edges.some(x => x.pts.length !== 2 || Math.abs(x.pts[0][1] - x.pts[1][1]) > .05)) bad('ctx ' + id, '곧은 가로줄이 아닌 선이 있다');
+    if (L.nodes.length > 9) bad('ctx ' + id, `마디가 ${L.nodes.length}개 — 가운데와 여덟까지만 그린다`);
+    const links = new Set(REL.filter(r => r[0] === id || r[1] === id).map(r => (r[0] === id ? 'o' : 'i') + (r[0] === id ? r[1] : r[0]))).size;
+    if (links > 8 && !L.texts.some(x => /^그 밖에 \d+개$/.test(x.s))) bad('ctx ' + id, '여덟을 넘는데 "그 밖에 n개"가 없다');
+  });
+  if (A.svg({ type: 'context', of: '없는_상자' }, { board: B }).includes('data-n=')) bad('ctx', '없는 상자인데 마디가 그려졌다');
+  // 관계의 말은 엔진(board.js)의 것과 같다
+  const m = read('engine/v1/board.js').match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//), M = vm.runInNewContext(m[1] + '\n;RELS');
+  Object.keys(M).forEach(k => { if (A.rels[k] !== M[k][0]) bad('관계 이름', `${k}: 그리개 "${A.rels[k]}" · 엔진 "${M[k][0]}"`); });
 }
 
 /* ───────── 알아서 놓기 · 점검 ───────── */
