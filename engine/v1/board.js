@@ -12,6 +12,7 @@
 const VERSION = '1.7.0';
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>'); return; }
 const esc = s => String(s).replace(/ · /g, '\u00A0· ').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // ' · ' 앞을 붙여 가운뎃점이 줄 첫머리에 오지 않게
+const brk = s => esc(s).replace(/\(?[\w/-]+\.[\w./-]+\)?/g, w => w.length < 19 ? `<span class="nw">${w}</span>` : w.replace(/[./_](?=\S)/g, '$&<wbr>')); // 파일 이름은 통째로 두고, 길면 점 · 빗금 · 밑줄 뒤에서만 줄을 바꾼다
 /*MODEL-START*/
 /* ───────── 모델 ───────── */
 const TYPES = {
@@ -40,6 +41,23 @@ const INSIGHTS = {heatmap:'열지도', bar:'막대', sankey:'흐름도'};
 // 요구(requirement)의 칸 — kind: 기능 · 비기능, verify: 확인 방법(SysML · Mermaid requirementDiagram의 verifymethod와 같은 넷)
 const RKIND = {func:'기능', nonfunc:'비기능'};
 const RVER = {test:'시험', inspection:'검사', analysis:'분석', demonstration:'시연'};
+// 저절로 세는 판단 값(엔진 1.7) — insights에 count를 쓰면 values · items · links를 적지 않고 보드에서 센다. 점검 · 계획서 뽑기도 이 함수를 쓴다
+const COUNTS = {heatmap: 'links · steps를 cols 수만큼', bar: "'state'", sankey: "'calls'"};
+function countIns(B, x) {
+  const A = v => Array.isArray(v) ? v : [], O = (B.objectMap || {}).objects || {}, LM = (B.objectMap || {}).laneMap || {}, LN = B.lanes || {};
+  const els = A(B.elements).map(e => Array.isArray(e) ? {id: e[1], s: e[5]} : e), see = Object.fromEntries(els.map(e => [e.id, e.see]));
+  const who = k => { const e = LM[k] || (LN[k] ? LN[k][1] : k); return !O[e] && O[see[e]] ? see[e] : e; };   // 앞면 상자의 줄이면 이어진(see) 객체로 본다
+  const steps = A(B.usecases).filter(u => !u.prop).flatMap(u => A(u.steps)).map(s => Array.isArray(s) ? {a: s[0], b: s[1], r: !!(s[4] && s[4].r)} : s).map(s => ({a: who(s.a), b: who(s.b), r: s.r}));
+  if (x.type === 'heatmap') {
+    const links = A(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to]), by = {links: k => links.filter(([a, b]) => a === k || b === k).length, steps: k => steps.filter(s => s.a === k || s.b === k).length};
+    const values = A(x.rows).map(k => A(x.count).map(c => by[c] ? by[c](k) : null));
+    return {...x, values, scale: {...x.scale, min: 0, max: Math.max(1, ...values.flat()), labels: [], high: 'count'}};
+  }
+  if (x.type === 'bar') return {...x, items: ['done', 'part', 'todo', 'cand', 'gone'].map(k => [k, els.filter(e => e.s === k).length]).filter(i => i[1])};
+  const at = {}; [...A((B.objectMap || {}).packages)].sort((a, b) => (a.row || 0) - (b.row || 0)).flatMap(p => A(p.ids)).forEach((id, i) => { at[id] = i; });
+  const n = {}; steps.forEach(s => { if (!s.r && at[s.a] < at[s.b]) { const k = s.a + '\u0000' + s.b; n[k] = (n[k] || 0) + 1; } });   // 객체 지도의 위 → 아래, 왼쪽 → 오른쪽으로 가는 요청만
+  return {...x, links: Object.entries(n).map(([k, v]) => [...k.split('\u0000'), v])};
+}
 /*MODEL-END*/
 
 /* ───────── 데이터 읽기 — board-data.js가 window.BOARD에 둔 것을 엔진이 쓰는 모양으로 ───────── */
@@ -133,7 +151,7 @@ const DM = arr(DMAP.data).map(x => Object.assign({k: '', one: '', shape: [], w: 
 const DFLOW = arr(DMAP.flow).map(s => Object.assign({d: '', dm: []}, s));
 const DMI = {}; DM.forEach(x => { DMI[x.id] = x; x.s = x.s || 'done'; });
 const DSI = {}; DS.forEach(s => { DSI[s.id] = s; s.ids = DM.filter(x => x.st === s.id).map(x => x.id); });
-const INS = arr(B.insights).filter(x => x && INSIGHTS[x.type]).map(x => Object.assign({t: x.id, f: '', d: '', rubric: []}, x, {of: [].concat(x.of || []), basis: [].concat(x.basis || [])}));
+const INS = arr(B.insights).filter(x => x && INSIGHTS[x.type]).map(x => x.count ? countIns(B, x) : x).map(x => Object.assign({t: x.id, f: '', d: '', rubric: []}, x, {of: [].concat(x.of || []), basis: [].concat(x.basis || [])}));
 const INSI = Object.fromEntries(INS.map(x => [x.id, x]));
 INS.forEach(x => { // 이 판단이 가리키는 모든 id — 상자 · 객체 · 데이터 카드에서 거꾸로 찾을 때 쓴다
   const k = [...x.of];
@@ -535,7 +553,7 @@ FRAMES.forEach(f => {
   s.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px;--z:${Math.min(1.4, Math.max(1, Math.min(f.w / 1000, f.h / 1100))).toFixed(2)}`;
   s.innerHTML = `<span class="sk">${esc(f.kicker)}</span><span class="st">${esc(f.title)}</span>` + (f.h > 420 ? `<span class="ss">${esc(f.sub)}</span>` : '') + (vm ? meter(f.c, f.layout === 'time') + `<span class="sc">${countText(f.c, f.stl)}</span>` : '');
   s.addEventListener('click', () => { if (!moved) openFrame(f.id); });
-  $('#sums').append(s);
+  $('#sums').append(s); f.sum = s;
 
   const ch = document.createElement('button');
   ch.type = 'button'; ch.className = 'chipf' + (f.main ? ' main' : ''); ch.dataset.aud = AUD(f);
@@ -853,7 +871,7 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
   DS.forEach((s, j) => {
     const x0 = L.sx + j * (L.cw + L.cg);
     h += `<section class="dst" data-l="${s.l}" style="left:${x0}px;top:${L.sy}px;width:${L.cw}px;height:${L.sh}px">` +
-      `<h4>${esc(s.n)}</h4><p class="dlife">${esc(s.life)}</p><p class="dsd">${esc(s.d)}</p><i class="dbg">${esc(s.n)}<small>${esc(s.life)}</small></i></section>`;
+      `<div class="dsh"><h4>${brk(s.n)}</h4><p class="dlife">${esc(s.life)}</p><p class="dsd">${esc(s.d)}</p></div><i class="dbg"><span>${brk(s.n)}</span></i></section>`;
     s.ids.forEach((id, k) => {
       const x = DMI[id], ws = uniq(x.w.map(([o]) => o)), rs = uniq(x.r.map(([o]) => o));
       x.lx = x0 + L.pp; x.ly = L.sy + L.hh + k * (L.ch + L.gap); x.w2 = L.cw - 2 * L.pp; x.h2 = L.ch;
@@ -863,7 +881,7 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
         (x.v ? `<div class="dio"><span class="dv v">거친다</span>${uniq(x.v.map(([o]) => o)).map(objChip).join('')}</div>` : '') +
         `<div class="dio"><span class="dv r">← 읽는다</span>${rs.map(objChip).join('')}</div>` +
         `<p class="dlim">${esc(x.lim !== '—' ? x.lim + ' ' : '')}${esc(x.life)}</p>` +
-        `<div class="dbig"><b>${esc(x.n)}</b><p>${esc(x.one)}</p></div></article>`;
+        `<div class="dbig"><b>${brk(x.n)}</b><p>${esc(x.one)}</p></div></article>`;
       x.x = f.x + x.lx; x.y = f.y + x.ly;
     });
   });
@@ -943,12 +961,50 @@ function vPath(A, Bx) {
   const x1 = clamp(Bx.x + Bx.w / 2, A.x + 18, A.x + A.w - 18), x2 = clamp(A.x + A.w / 2, Bx.x + 18, Bx.x + Bx.w - 18), my = (y1 + y2) / 2;
   return `M${x1} ${y1}V${my}H${x2}V${y2}`;
 }
+// 곧은 길이 남의 상자를 지나면 상자 사이 빈 줄로 돌아간다(상자 자리는 그대로). 아무것도 안 지나면 위의 길을 그대로 쓴다
+const vpts = d => { let x = 0, y = 0; return d.match(/[MHV][^MHV]+/g).map(t => { const n = t.slice(1).trim().split(/\s+/).map(Number); if (t[0] === 'M') [x, y] = n; else if (t[0] === 'H') x = n[0]; else y = n[0]; return [x, y]; }); };
+const vhit = (p, obs) => p.some(([x1, y1], i) => { if (!i) return false; const [x0, y0] = p[i - 1], l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1); return obs.some(o => r > o.x + 3 && l < o.x + o.w - 3 && b > o.y + 3 && t < o.y + o.h - 3); });
+function vAround(A, Bx, obs, used) {
+  const f = FR[A.f], hostA = A.vin && A.vin !== Bx.vin ? byId[A.vin] : A, hostB = Bx.vin && A.vin !== Bx.vin ? byId[Bx.vin] : Bx;
+  const side = (o, host) => [[o.y, host.y, -1], [o.y + o.h, host.y + host.h, 1]].flatMap(([y0, h0, s]) => [0, -10, 10].map(k => ({y0, y: h0 + s * (VW.gy / 2 + k)})));
+  const xs = o => [...new Set([.5, .25, .75].map(k => o.x + o.w * k).concat(o.x + 18, o.x + o.w - 18))];
+  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - VW.gx / 2, o.x + o.w + VW.gx / 2]).flatMap(x => [x, x - 9, x + 9]).map(Math.round))].filter(x => x > f.x + PAD + VW.lab - 22 && x < f.x + f.w - 8);
+  let best = null, bs = Infinity;
+  const tryP = raw => {
+    const p = raw.filter((q, i) => !i || Math.abs(q[0] - raw[i - 1][0]) + Math.abs(q[1] - raw[i - 1][1]) > .5).filter((q, i, a) => !i || i === a.length - 1 || !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])));
+    let c = p.length * 45;
+    for (let i = 1; i < p.length; i++) c += Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]);
+    if (c >= bs) return;
+    if (vhit(p, obs)) return;
+    for (let i = 1; i < p.length && c < bs; i++) { // 이미 그은 선과 한 줄로 겹치면 어느 선인지 모른다
+      const [x0, y0] = p[i - 1], [x1, y1] = p[i], v = x0 === x1;
+      used.forEach(([a0, b0, a1, b1]) => {
+        if (v !== (a0 === a1)) return;
+        const off = v ? Math.abs(a0 - x0) : Math.abs(b0 - y0), ov = v ? Math.min(Math.max(y0, y1), Math.max(b0, b1)) - Math.max(Math.min(y0, y1), Math.min(b0, b1)) : Math.min(Math.max(x0, x1), Math.max(a0, a1)) - Math.max(Math.min(x0, x1), Math.min(a0, a1));
+        if (off < 7 && ov > 6) c += 160 + ov;
+      });
+    }
+    if (c < bs) { bs = c; best = p; }
+  };
+  side(A, hostA).forEach(a => side(Bx, hostB).forEach(b => xs(A).forEach(xa => xs(Bx).forEach(xb => {
+    if (Math.abs(a.y - b.y) < 24) tryP([[xa, a.y0], [xa, a.y], [xb, a.y], [xb, b.y0]]);
+    else lanes.concat(xa, xb).forEach(x => Math.abs(xa - x) + Math.abs(x - xb) + Math.abs(a.y0 - a.y) + Math.abs(a.y - b.y) + Math.abs(b.y - b.y0) + 90 < bs && tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
+  }))));
+  return best && best.map(([x, y], i, p) => !i ? `M${+x.toFixed(1)} ${+y.toFixed(1)}` : x === p[i - 1][0] ? `V${+y.toFixed(1)}` : `H${+x.toFixed(1)}`).join('');
+}
+const VP = {};
+FRAMES.filter(f => f.layout === 'view').forEach(f => {
+  const mine = R.map(([a, b], i) => ({i, A: byId[a], Bx: byId[b]})).filter(e => e.A !== e.Bx && e.A.f === f.id && e.Bx.f === f.id && e.A.vin !== e.Bx.id && e.Bx.vin !== e.A.id), used = [], segs = p => p.slice(1).forEach((q, k) => used.push([...p[k], ...q]));
+  const obsOf = e => f.items.filter(o => o !== e.A && o !== e.Bx && o.id !== e.A.vin && o.id !== e.Bx.vin && o.vin !== e.A.id && o.vin !== e.Bx.id);
+  const turn = mine.filter(e => { const d = VP[e.i] = vPath(e.A, e.Bx), p = vpts(d); if (vhit(p, obsOf(e))) return true; segs(p); return false; });
+  turn.forEach(e => { const d = vAround(e.A, e.Bx, obsOf(e), used); if (d) VP[e.i] = d; segs(vpts(VP[e.i])); });
+});
 const audE = (A, Bx) => AUD(FR[A.f]) === 'build' || AUD(FR[Bx.f]) === 'build' ? 'build' : 'view';
 R.forEach(([a, b, t], i) => {
   const A = byId[a], B = byId[b], cross = A.f !== B.f, st = ES[t];
   if (!cross && isView(A) && (A.vin === b || B.vin === a)) { svg += `<path class="e x" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" d="M0 0"/>`; return; }
   if (!cross && isView(A)) {
-    svg += `<path class="e vw" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${vPath(A, B)}"` +
+    svg += `<path class="e vw" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${VP[i] || vPath(A, B)}"` +
       (st.d ? ` stroke-dasharray="${st.d}"` : '') + (st.s ? ` marker-start="url(#m-${st.s})"` : '') + (st.e ? ` marker-end="url(#m-${st.e})"` : '') + '/>';
     return;
   }
@@ -1045,6 +1101,19 @@ function camFor(r, pad) {
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k};
 }
+// 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
+let openF = null, openK = 0;
+function setOpen(f, k) {
+  if (openF !== f) [[openF, false], [f, true]].forEach(([x, on]) => { if (!x) return; [x.dom, x.sum].forEach(d => d.classList.toggle('op', on)); EDGE.forEach(p => { if (p.dataset.fid === x.id) p.classList.toggle('op', on); }); });
+  openF = f; openK = k || 0;
+}
+function flyOpen(f, pad) {
+  let t = camFor(fbox(f), pad);
+  const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
+  if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad - f.y * k};
+  if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  setOpen(f, t.k); fly(t);
+}
 function fly(t) {
   cancelAnimationFrame(anim);
   if (reduce) { cam = t; apply(); return; }
@@ -1062,9 +1131,10 @@ function union(rs) {
 }
 function zoomAt(px, py, f) {
   const k = clamp(cam.k * f, KMIN, KMAX), wx = (px - cam.x) / cam.k, wy = (py - cam.y) / cam.k;
+  if (openF && k < openK * .8) setOpen(null); // 멀리 물러나면 다시 제목 표지로
   cam = {k, x: px - wx * k, y: py - wy * k}; apply();
 }
-const fitAll = () => { const u = union(shown().map(fbox)); fly(camFor({x: u.x - 40, y: u.y - 200, w: u.w + 80, h: u.h + 240}, 16)); };
+const fitAll = () => { setOpen(null); const u = union(shown().map(fbox)); fly(camFor({x: u.x - 40, y: u.y - 200, w: u.w + 80, h: u.h + 240}, 16)); };
 
 /* ───────── 끌기 · 확대 ───────── */
 const pts = new Map();
@@ -1431,7 +1501,7 @@ function openFrame(id) {
   if (f.layout === 'cards') h += cardPanel(f);
   openPanel(f.kicker, f.title, h);
   const tl = $('#toList'); if (tl) tl.addEventListener('click', openList);
-  fly(camFor(fbox(f), 28));
+  flyOpen(f, 28);
 }
 
 /* ───────── 흐름 따라가기 ───────── */
@@ -1745,7 +1815,7 @@ function openDataMap() {
     h += `<div><h3>${esc(s.n)} · ${s.ids.length}</h3><p class="note">${esc(s.life)}</p><ul>${s.ids.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DMI[k].k)}</small></button></li>`).join('')}</ul></div>`;
   });
   openPanel(f.kicker, f.title, h, true);
-  fly(camFor(fbox(f), 24));
+  flyOpen(f, 24);
 }
 /* ───────── 판단 · 차트 — 사람이나 AI가 코드를 보고 매긴 값을 그린다 (insights) ───────── */
 const insSec = list => list.length ? `<div><h3>판단 · 차트 ${list.length}</h3><ul>${list.map(x => `<li><button class="go wide" type="button" data-ins="${esc(x.id)}">${esc(x.t)}<small>${INSIGHTS[x.type]}</small></button></li>`).join('')}</ul></div>` : '';
@@ -1754,12 +1824,13 @@ function insHeat(x, bare) {
   const bad = v => { const t = clamp((v - sc.min) / span, 0, 1); return sc.high === 'good' ? 1 - t : t; };
   const note = {}; arr(x.notes).forEach(([r, c, t]) => { note[r + '\u0000' + c] = t; });
   const vals = arr(x.values);
-  let h = `<div><div class="insw"><table class="hm"><thead><tr><th></th>${arr(x.cols).map(c => `<th scope="col">${esc(insName(c))}</th>`).join('')}</tr></thead><tbody>`;
+  const ends = sc.labels.length === 2 && span > 1, cnt = sc.high === 'count';   // 이름표가 둘이면 양 끝에만. count(센 값)는 좋고 나쁨이 아니라 많고 적음이라 붉게 칠하지 않는다
+  let h = `<div><div class="insw"><table class="hm${cnt ? ' hmc' : ''}"><thead><tr><th></th>${arr(x.cols).map(c => `<th scope="col">${esc(insName(c))}</th>`).join('')}</tr></thead><tbody>`;
   arr(x.rows).forEach((r, i) => {
     h += `<tr><th scope="row">${insBtn(r)}</th>` + arr(x.cols).map((c, j) => {
       const v = (vals[i] || [])[j];
       if (v === null || v === undefined || !Number.isFinite(+v)) return '<td class="na">—</td>';
-      const lb = sc.labels[Math.round(v - sc.min)] || '', nt = note[r + '\u0000' + c];
+      const lb = (ends ? (+v === sc.min ? sc.labels[0] : +v === sc.max ? sc.labels[1] : '') : sc.labels[Math.round(v - sc.min)]) || '', nt = note[r + '\u0000' + c];
       return `<td style="--t:${(bad(+v) * 100).toFixed(0)}%" title="${esc([insName(r), insName(c), v + (lb ? ' ' + lb : ''), nt].filter(Boolean).join(' · '))}"><b>${esc(v)}</b>${lb ? `<small>${esc(lb)}</small>` : ''}</td>`;
     }).join('') + '</tr>';
   });
@@ -1848,7 +1919,7 @@ function openObjects() {
   h += `<div><h3>여정 순서 · 유즈케이스 ${UC.length}</h3>${fold([...JOURNEY.map(id => UCI[id]), ...UC.filter(u => !u.prop && !JOURNEY.includes(u.id))].map(u => `<li><button class="go wide" type="button" data-ucx="${u.id}">${JOURNEY.includes(u.id) ? `<span class="verb">${JOURNEY.indexOf(u.id) + 1}</span>` : '<span class="verb">따로</span>'}${esc(u.t)}<small>${u.steps.length}칸 · 객체 ${new Set(u.lanes.map(L2O)).size}</small></button></li>`), 6)}</div>`;
   PKG.forEach(p => { h += `<div><h3>${esc(p.n)} · ${p.ids.length}</h3><p class="note">${esc(p.d)}</p>${fold(p.ids.map(id => `<li>${objBtn(id)}<small class="eln">${esc(OBJ[id].one)}</small></li>`), 6)}</div>`; });
   openPanel(f.kicker, f.title, h, true);
-  fly(camFor(fbox(f), 24));
+  flyOpen(f, 24);
 }
 let oc = null;
 function endObj() {
@@ -1926,7 +1997,8 @@ function showStep(i) {
   $('#tT').textContent = s.t; $('#tP').textContent = s.p;
   $('#tNext').textContent = ti === TOUR.length - 1 ? '처음부터' : '다음';
   focusOn(ids, ei, true);
-  fly(camFor(union(s.f.map(id => fbox(FR[id]))), 30));
+  const cm = camFor(union(s.f.map(id => fbox(FR[id]))), 30);
+  setOpen(s.f.length === 1 ? FR[s.f[0]] : null, cm.k); fly(cm);
 }
 function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { tour.hidden = true; clearFocus(); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
 // 발표 중에 지금 창에 속한 것만 남기고, 글 크기의 바닥을 그 창의 확대에 맞춘다. 자리가 모자라면 설명을 먼저 감춘다(누르면 옆 칸에 나온다)
