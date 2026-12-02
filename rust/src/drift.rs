@@ -81,6 +81,15 @@ pub fn run(bd: &Board, board_file: &Path, root: Option<PathBuf>) -> bool {
                 texts.push((format!("객체 {}", id), s.to_string()));
             }
         }
+        // 객체 안의 부품(parts) — 한 단계 더 안까지
+        for p in o.get("parts").arr() {
+            for q in std::iter::once(p).chain(p.get("parts").arr()) {
+                let f = q.get("file").s();
+                if !f.is_empty() {
+                    texts.push((format!("객체 {}", id), f.to_string()));
+                }
+            }
+        }
     }
     for d in bd.data() {
         for k in ["tests", "change", "basis"] {

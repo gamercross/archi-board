@@ -79,7 +79,7 @@ views.forEach(f => {
     if (f.cols && x.col != null && x.col + (x.span || 1) > f.cols) warn(`상자 ${x.id}: col ${x.col} + span ${x.span || 1}이 창의 cols ${f.cols}를 넘는다`);
     if (CODEY.test(x.n || '')) warn(`상자 ${x.id}: 처음 보는 사람용 이름에 코드처럼 보이는 말이 있다 — "${x.n}" (주소 · 파일 · 번호는 d나 만드는 사람 쪽으로)`);
     if ([...(x.n || '')].length > (x.t === 'requirement' ? 26 : 22)) warn(`상자 ${x.id}: 이름이 ${[...x.n].length}자 — 22자 안으로 줄이고 나머지는 sub나 d로`);
-    if (x.see && !eid.has(x.see) && !fid.has(x.see) && !(B.objectMap && (B.objectMap.objects || {})[x.see])) err(`상자 ${x.id}: see의 ${x.see}를 찾을 수 없다 (상자 · 창 · 객체 id)`);
+    if (x.see && !eid.has(x.see) && !fid.has(x.see) && !(B.objectMap && (B.objectMap.objects || {})[x.see]) && !arr((B.dataMap || {}).data).some(d => d.id === x.see)) err(`상자 ${x.id}: see의 ${x.see}를 찾을 수 없다 (상자 · 창 · 객체 id)`);
   });
 });
 els.filter(x => x.kids && !views.some(f => f.id === x.f)).forEach(x => warn(`상자 ${x.id}: kids는 layout 'view' 창에서만 그려진다`));
@@ -120,7 +120,7 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   arr(B.insights).forEach(x => chk(`판단 ${x.id}`, x.img));
   Object.entries((B.objectMap && B.objectMap.objects) || {}).forEach(([id, o]) => chk(`객체 ${id}`, o.img));
   // 보고서(rep) — 없는 그림 · 없는 id를 가리키면 빈 칸이 된다
-  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check'], NC = {state: 4, class: 4};
+  const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check', 'work', 'branch', 'ban', 'why', 'place', 'ask', 'step'], NC = {state: 4, class: 4};
   const dm = new Set(arr(B.dataMap && B.dataMap.data).map(x => x.id)), ob = new Set(Object.keys((B.objectMap && B.objectMap.objects) || {}));
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
@@ -207,6 +207,37 @@ if (OM) {
   arr(OM.extra).forEach(([a, b]) => [a, b].forEach(o => { if (!objs[o]) err(`extra ${a} → ${b}: 없는 객체 ${o}`); }));
   arr(OM.journey).forEach(id => { if (!uid.has(id)) err(`journey: 없는 유즈케이스 ${id}`); });
   Object.keys(OM.usecaseNotes || {}).forEach(id => { if (!uid.has(id)) err(`usecaseNotes: 없는 유즈케이스 ${id}`); });
+}
+// 객체 안 (엔진 1.7) — id가 있는 부품 · 부품 사이 선 · 밖과 이어진 자리. 예전 꼴(id 없는 parts)은 보지 않는다
+if (OM) {
+  if (OM.repo != null && !/^https:\/\//.test(OM.repo)) err('objectMap.repo는 https://로 시작하는 저장소 주소다');
+  const dids = new Set(arr((B.dataMap || {}).data).map(x => x.id)), TB = ['actor'];
+  const inside = (w, x, ports, depth) => {
+    const ps = arr(x.parts), ids = ps.filter(p => p && p.id);
+    if (!ids.length) { if (arr(x.links).length) err(`${w}: links가 있는데 id가 있는 부품(parts)이 없다`); return; }
+    if (depth > 2) { err(`${w}: 부품 속은 한 번까지만 더 들어간다(객체 → 부품 → 부품 속) — 더 깊은 것은 d에 적는다`); return; }
+    ps.filter(p => !p || !p.id).forEach(p => err(`${w}: 부품 "${p && p.n}"에 id가 없다 — id를 쓰면 모든 부품에 쓴다`));
+    const set = dup(ids.map(p => p.id), `${w} 부품`);
+    if (ids.length > 8) warn(`${w}: 부품이 ${ids.length}개 — 여덟 안쪽으로 묶는다`);
+    ids.forEach(p => {
+      if (!p.n) err(`${w} 부품 ${p.id}: 이름(n)이 없다`);
+      if (!p.d) warn(`${w} 부품 ${p.id}: 하는 일(d)이 비었다`);
+      LONG(`${w} 부품 ${p.id}`, '이름(n)', p.n, 16); LONG(`${w} 부품 ${p.id}`, '하는 일(d)', p.d, 40);
+      if (CODEY.test(p.n || '')) warn(`${w} 부품 ${p.id}: 이름에 코드처럼 보이는 말이 있다 — "${p.n}" (함수 이름은 fn에)`);
+      if (p.fn && !p.file) warn(`${w} 부품 ${p.id}: fn만 있고 file(파일)이 없다`);
+      inside(`${w}/${p.id}`, p, ports, depth + 1);
+    });
+    arr(x.links).forEach((l, i) => {
+      if (!Array.isArray(l) || l.length < 2) { err(`${w} 선 ${i + 1}: [보내는 부품, 받는 부품, 오가는 것] 모양이어야 한다`); return; }
+      [l[0], l[1]].forEach(k => { if (String(k)[0] === '@' ? !ports.has(String(k).slice(1)) : !set.has(k)) err(`${w} 선 ${l[0]} → ${l[1]}: ${k}가 ${String(k)[0] === '@' ? 'ports' : '부품'}에 없다`); });
+    });
+  };
+  Object.entries(objs).forEach(([id, o]) => {
+    const w = `객체 ${id}`, ports = dup(arr(o.ports).map(p => p.id), `${w} 포트`);
+    if (o.table != null && !TB.includes(o.table)) err(`${w}: table은 ${TB.join(' · ')} 가운데 하나`);
+    arr(o.ports).forEach(p => { if (!p.id || !p.n) err(`${w}: ports에는 id와 이름(n)이 있어야 한다`); if (p.to && !objs[p.to] && !dids.has(p.to) && !eid.has(p.to)) err(`${w} 포트 ${p.id}: to의 ${p.to}가 객체 · 데이터 · 상자에 없다`); });
+    inside(w, o, ports, 1);
+  });
 }
 const DMAP = B.dataMap;
 if (DMAP) {
@@ -301,5 +332,19 @@ if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
 if (arr(B.pres).length) { const n = [...arr(B.pres).map(x => x.say || '').join('').replace(/\s/g, '')].length; console.log(`발표 ${B.pres.length}걸음 · 할 말 ${n}자 — 약 ${Math.floor(n / 240)}분 ${Math.round(n / 4) % 60}초 (공백 뺀 4자에 1초)`); }
+// 상자를 누르면 나오는 칸이 비었나 — 서로 다른 것 하나에 설명 한 벌. 세기만 하고 막지 않는다
+{
+  const at = Object.fromEntries(els.map(x => [x.id, x])), has = (x, f) => !!x && f(x);
+  const text = x => !!(x.d || (x.rep && [].concat(x.rep.p || []).join(''))), show = x => !!(x.rep && ['img', 'dia', 'of', 'table', 'rows'].some(k => [].concat(x.rep[k] || []).length));
+  const things = new Map();   // 따로 적은 설명이 없으면 see가 가리키는 것과 같은 것으로 본다
+  els.forEach(x => { const to = !x.rep && (at[x.see] || objs[x.see]) ? x.see : x.id; things.set(to, [...(things.get(to) || []), x]); });
+  let noText = 0, noShow = 0;
+  things.forEach((xs, k) => {
+    const o = objs[k];
+    if (!has(at[k], text) && !has(o, y => y.one) && !xs.some(text)) noText++;
+    if (!has(at[k], show) && !has(o, y => arr(y.parts).length || y.table)) noShow++;
+  });
+  console.log(`상자를 누르면 나오는 설명 — 서로 다른 것 ${things.size}개 · 설명이 빈 것 ${noText}개 · 표나 그림이 없는 것 ${noShow}개${noText + noShow ? ' (경고: 상자의 rep에 글 · 표 · 원본을 적는다)' : ''}`);
+}
 console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length} — 잘못 ${errs.length} · 경고 ${warns.length}`);
 process.exit(errs.length ? 1 : 0);
