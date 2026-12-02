@@ -13,7 +13,7 @@
       <g class="mu">
         <g stroke="#46527F" stroke-width="4"><line x1="850" y1="404" x2="850" y2="320"/><path d="M618,404 V378 H744 V320" fill="none"/></g>
         <rect x="346" y="404" width="288" height="120" fill="#DCF0E7"/><rect x="688" y="404" width="260" height="120" fill="#E6E1F6"/>
-        <g font-size="32" font-weight="700" text-anchor="middle"><text x="490" y="476">공용 엔진</text><text x="818" y="476">점검기</text></g>
+        <g font-size="32" font-weight="700" text-anchor="middle"><text x="490" y="456">그림을 그려</text><text x="490" y="498">주는 엔진</text><text x="818" y="456">틀린 곳</text><text x="818" y="498">찾는 도구</text></g>
       </g>
       <polygon points="560,290 560,352 575,338 587,364 600,358 588,332 609,332" fill="#1A2766" stroke="#EEF2F8" stroke-width="4" stroke-linejoin="round"/>
       <!-- 두 조건 -->

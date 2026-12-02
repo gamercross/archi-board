@@ -177,7 +177,7 @@ svg.layer{overflow:visible;pointer-events:none}
 /* 첫 화면 투어 배너 & 발표(슬라이드) 모드 */
 .tcta{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:3;display:flex;align-items:center;gap:10px;
   background:var(--sheet);border:1.5px solid var(--acc);border-radius:999px;padding:6px 8px 6px 16px;box-shadow:0 14px 34px -14px var(--shade);font-size:13px;font-weight:500;white-space:nowrap;max-width:calc(100% - 32px)}
-.tcta span{overflow:hidden;text-overflow:ellipsis}
+.tcta span{overflow:hidden;text-overflow:ellipsis;min-width:0} .tcta .btn{flex:none}
 .tcta .x{border:0;background:var(--soft);border-radius:999px;width:26px;height:26px;cursor:pointer;font-size:13px;flex:none}
 .tcta .x:hover{background:var(--line)}
 .pres{position:absolute;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;align-items:center;gap:10px;
@@ -810,6 +810,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rpt tr[data-s] .rlk::after{content:"";position:absolute;inset:0}
 .rpt tr[data-s]:hover td{background:color-mix(in srgb,var(--acc) 10%,var(--soft))}
 .rpt tr.cur td{background:var(--acc-soft);font-weight:600}
+.rpt code{font-size:.93em}
 .rptm{margin-top:6px;font-size:calc(var(--rp) - 2px)}
 .rpt small{font-size:calc(var(--rp) - 3px);color:var(--mute);margin-left:4px}
 .rlk{border:0;padding:0;background:none;font:inherit;text-align:left;color:var(--acc-ink);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--acc) 45%,transparent);text-underline-offset:4px}
@@ -844,6 +845,13 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 /* 아래에 뜨는 띠가 넓은 칸에 가리지 않게 왼쪽 남은 자리의 가운데로 */
 @media (min-width:721px){
   .board:has(>.panel.rep:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,47vw,920px) - 12px)/2);max-width:calc(100% - clamp(520px,47vw,920px) - 44px)}
+  /* 발표 중 넓힌 칸(dgw) — 띠를 왼쪽 남은 폭 안에 넣는다. 좁으니 "끝내기"만 남기고 제목은 두 줄까지 */
+  .board:has(>.panel.rep.dgw:not([hidden]))>:is(.pres,.tcta,.tour,.pnote){left:calc((100% - clamp(520px,63vw,1400px) - 12px)/2);max-width:calc(100% - clamp(520px,63vw,1400px) - 36px)}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres{gap:6px;padding:6px 8px}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .btn{flex:none;padding-inline:9px;white-space:nowrap}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pxl{display:none}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pt{min-width:0;flex:1 1 auto;padding:0 4px}
+  .board:has(>.panel.rep.dgw:not([hidden]))>.pres .pt b:not(.line){font-size:15px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
   .board:has(>.panel.rep:not([hidden]))>:is(.zoom,.hint){display:none}
   .board:has(>.panel.rep:not([hidden])):has(>.tour:not([hidden]))>.mini{display:none}
 }
@@ -903,6 +911,6 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 }
 @media (pointer:coarse),(max-width:720px){ /* 손가락으로 누르는 자리 */
   :is(.top,.tcta,.pres,.tour,.panel header,.legend) :is(.btn,.x),.chipf,.zoom button{min-width:44px;min-height:44px;box-sizing:border-box}
-  .tcta{padding-block:4px}
+  .tcta{padding-block:4px} .tcta .btn{flex:none}
   .panel .go{min-height:36px}
 }

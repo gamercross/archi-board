@@ -95,9 +95,10 @@ const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DS
 const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
 // 발표 중에는 큰 글자 · 가로로 눕힌 그림(wide)을 쓴다. 평소의 "크게 보기"는 큰 글자 · 세운 그림(타입까지 다 보인다)
 const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
-const diaSvg = (id, big, wide) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const v = window.ArchiDiagram.svg(DGM[id], {big: !!big, wide: wide == null ? !!big : !!wide}); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
-const picTag = (dia, key, alt) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}">${diaSvg(dia, inPres()) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
-if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel')); if (v) x.innerHTML = v; }); }; document.head.append(t); }
+const hlOf = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter(Boolean); // hl: 그림에서 밝게 둘 마디 id — 나머지는 흐려진다
+const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
+const picTag = (dia, key, alt, hl) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
+if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
 const MXR = arr(B.matrixRows);
 const ROWN = B.rowNames || {};
@@ -212,7 +213,7 @@ ${HASV ? `        <div class="aud" role="group" aria-label="누구를 위한 보
       <button class="btn" type="button" id="pPrev"></button>
       <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
       <button class="btn pri" type="button" id="pNext"></button>
-      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기"><span class="pw">발표 끝내기 (Esc)</span><span class="pi" aria-hidden="true">✕</span></button>
+      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기 (Esc)"><span class="pw"><span class="pxl">발표 </span>끝내기<span class="pxl"> (Esc)</span></span><span class="pi" aria-hidden="true">✕</span></button>
     </nav>
     <div class="zoom">
       <button type="button" id="zOut" aria-label="축소">−</button>
@@ -1313,7 +1314,7 @@ function openPanel(k, t, html, wide) {
   inAt = null;
   panel.classList.toggle('wide', !!wide); panel.classList.toggle('rep', wide === 'rep');
   $('#pK').textContent = k; $('#pT').textContent = t; $('#pB').innerHTML = html; panel.hidden = false; $('#pB').scrollTop = 0; dgwSync();
-  $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img ? imgNow(b.dataset.img) : '', b.dataset.cap, b.dataset.big)));
+  $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img ? imgNow(b.dataset.img) : '', b.dataset.cap, b.dataset.big, b.dataset.hl)));
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
   $('#pB').querySelectorAll('[data-pic]').forEach(b => b.addEventListener('click', () => showPic(+b.dataset.pic)));
@@ -1399,6 +1400,7 @@ const REPT = { // 표 종류: [이름, 따른 표준]
 const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
 const RFOLD = 7; // 먼저 보이는 줄 수. 한 줄만 더 있으면 접지 않는다
 // 다이어그램(diagrams)이 있으면 클래스 표 · 상태 표를 그 내용에서 만든다 — 그림과 표가 어긋날 수 없다
+const diaSpec = id => { const g = DGM && DGM[id]; if (!g || !window.ArchiDiagram || !window.ArchiDiagram.resolve) return g; try { return window.ArchiDiagram.resolve(g, B) || g; } catch (e) { return g; } }; // 다른 것에서 골라 쓴 그림(from · of)은 펼친다
 const josa = (w, a, b) => { const c = [...String(w)].pop().charCodeAt(0) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 function diaRows(g) {
   const nd = arr(g.nodes), es = arr(g.edges), nm = id => (nd.find(x => x.id === id) || arr(g.groups).find(x => x.id === id) || {}).n || id, mul = o => o && (o.a || o.b) ? ` (${o.a ? o.a + ' 대 ' : ''}${o.b || ''})` : '';
@@ -1444,7 +1446,7 @@ function repRows(it, rep, kind, of) { // [이름, HTML] — 빈 줄은 뺀다
 }
 function repTable(it, rep, no) {
   const of = [].concat(rep.of || []), kind = rep.table || (it.t === 'requirement' ? 'req' : ['bactor', 'brole', 'stakeholder'].includes(it.t) ? 'actor' : of.some(x => UCI[x]) ? 'usecase' : of.some(x => DMI[x]) ? 'data' : of.some(x => OBJ[x]) || OBJ[it.id] ? 'crc' : '');
-  const g = DGM && DGM[rep.dia], mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
+  const g = diaSpec(rep.dia), mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
   const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], e1 = t => esc(t).replace(/\(\)/g, '\u2060()'), cell = c => Array.isArray(c) ? tls(c, e1) : e1(c); // 하는 일()의 괄호가 다음 줄로 떨어지지 않게
   let rows = [];
   if (kind === 'seq' && u) {
@@ -1464,19 +1466,19 @@ function repTable(it, rep, no) {
     (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
 }
 // 그림은 여럿일 수 있다 — dia: '<id>' 또는 목록 ['<id>', {dia, img, n, cap, table, rows …}]. 이름 줄을 누르면 그림이(자기 표가 있으면 표도) 바뀐다
-const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', requirement: '요구', component: '컴포넌트', deployment: '배포', package: '패키지', object: '객체'};
+const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', deployment: '배치', package: '패키지', object: '객체'};
 let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
 function repPics(rep) {
-  const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x), has = x => DGM && DGM[x.dia];
+  const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], n, table, …}
   const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : '그림', cap: has(x) ? DGM[x.dia].t : ''}, x));
   if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || '그림', cap: rep.cap || ''});
-  if (ps.length === 1 && l.length < 2 && rep.cap) ps[0].cap = rep.cap;
+  if (ps.length === 1 && l.length < 2 && rep.cap && !(rep.img && ps[0].dia && ps[0].cap)) ps[0].cap = rep.cap; // img의 설명을 다른 그림에 붙이지 않는다
   return ps;
 }
 function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자 — 그 상자의 말이 먼저다
   const ps = [from && from.d !== it.d && from.d].concat(rep.p || it.d || []).filter(Boolean), src = [].concat(rep.src || []).filter(Boolean), pics = repPics(rep), own = pics.some(x => x.table);
   const para = p => `<p class="rpp">${esc(p)}</p>`;
-  const on = Math.max(0, pics.findIndex(x => repPic && x.dia === repPic)), fig = x => hasPic(x) ? `<figure>${thumb(x.img, x.cap || it.n, x.dia)}${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>` : '';
+  const on = Math.max(0, pics.findIndex(x => repPic && x.dia === repPic)), fig = x => hasPic(x) ? `<figure>${thumb(x.img, x.cap || it.n, x.dia, x.hl)}${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>` : '';
   const pane = (x, i) => `<div class="rpv"${i === on ? '' : ' hidden'}>${fig(x)}${own ? repTable(it, x.table ? Object.assign({}, rep, {rows: undefined, cols: undefined, std: undefined}, x) : Object.assign({}, rep, {dia: x.dia}), i) : ''}</div>`;
   return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.slice(0, 1).map(para).join('') + (ps.length > 1 ? ($('#presBar').hidden ? ps.slice(1).map(para).join('') : `<details class="fold rpe"><summary>왜 · 어떻게</summary><div>${ps.slice(1).map(para).join('')}</div></details>`) : '') + // 발표 중에는 첫 문단만 크게 보이고 나머지는 접는다
     (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="그림 고르기">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(x.n)}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
@@ -1983,8 +1985,8 @@ function ustHL(u, cs, past, focus) {
 }
 const ustBtn = (id, i, t, cls) => `<button class="${cls || 'btn'}" type="button" data-ustory="${esc(id)}:${i}">${t}</button>`;
 // 패널 안 사진: 비율이 정해진 작은 칸 하나. 늦게 떠도 칸이 안 움직이고, 누르면 큰 그림 창(lightbox)으로 연다
-const thumb = (key, cap, dia) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''} data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기">${picTag(dia, key, cap)}</button>` : '';
-function openImg(src, cap, dia) { const v = diaSvg(dia, true, inPres()); // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
+const thumb = (key, cap, dia, hl) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''}${dia && hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''} data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기">${picTag(dia, key, cap, hl)}</button>` : '';
+function openImg(src, cap, dia, hl) { const v = diaSvg(dia, true, inPres(), hl); // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
   $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = `${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
 const ustBlock = (h, body) => `<div class="ustb"><h3>${h}</h3>${body}</div>`;
 function openUStory(id, i) {

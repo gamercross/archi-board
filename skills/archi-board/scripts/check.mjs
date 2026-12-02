@@ -125,16 +125,40 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
   // 보고서(rep) — 없는 그림 · 없는 id를 가리키면 빈 칸이 된다
   const KT = ['req', 'usecase', 'actor', 'seq', 'state', 'class', 'crc', 'layer', 'data', 'screen', 'check', 'work', 'branch', 'ban', 'why', 'place', 'ask', 'step'], NC = {state: 4, class: 4};
   const dm = new Set(arr(B.dataMap && B.dataMap.data).map(x => x.id)), ob = new Set(Object.keys((B.objectMap && B.objectMap.objects) || {}));
+  const noDia = [];   // 엔진은 없는 그림을 건너뛰고 사진이나 표를 보여 준다 — 막지 않고 한 줄로 모아 알린다
   els.filter(x => x.rep).forEach(x => {
     const r = x.rep, w = `상자 ${x.id}의 보고서(rep)`, of = [].concat(r.of || []);
     chk(w, r.img);
-    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia; if (k && B.diagrams && !B.diagrams[k]) err(`${w}: dia ${k}가 diagrams에 없다`); if (d && typeof d === 'object') chk(w, d.img); });
+    [].concat(r.dia || []).forEach(d => { const k = typeof d === 'string' ? d : d.dia || d.id; if (k && B.diagrams && !B.diagrams[k]) noDia.push(`${x.id} → ${k}`); if (d && typeof d === 'object') { chk(w, d.img);
+      // hl — 그 그림에서 밝게 둘 마디. 그림에 없는 id면 아무것도 밝아지지 않는다
+      const g = k && B.diagrams && B.diagrams[k], ns = g && Array.isArray(g.nodes) ? new Set(g.nodes.map(n => n.id)) : null;
+      if (d.hl !== undefined && !(Array.isArray(d.hl) && d.hl.every(x => typeof x === 'string'))) err(`${w}: hl은 마디 id의 배열`); else if (ns) arr(d.hl).forEach(x => { if (!ns.has(x)) err(`${w}: hl의 ${x}가 그림 ${k}의 마디에 없다`); }); } });
     of.forEach(k => { if (!uid.has(k) && !eid.has(k) && !dm.has(k) && !ob.has(k)) err(`${w}: of ${k}가 순서도 · 상자 · 객체 · 데이터에 없다`); });
     if (r.table !== undefined && !KT.includes(r.table)) err(`${w}: 모르는 표 종류 ${r.table} — ${KT.join(' · ')}`);
     if (r.table === 'seq' && !of.some(k => uid.has(k))) err(`${w}: 순서 표는 of에 순서도 id가 있어야 한다`);
     const n = arr(r.cols).length || NC[r.table] || 2;
     arr(r.rows).forEach((l, i) => { if (!Array.isArray(l) || l.length !== n) err(`${w}: 표 ${i + 1}번째 줄은 칸이 ${n}개여야 한다`); });
   });
+  // 설계 지도(map) — 줄기가 끊기지 않았나: 요구 ← 기능 ← 분석 · 설계 · 확인
+  const rel = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type]), done = (a, b) => rel.some(r => r[0] === a && r[1] === b && r[2] === 'realization');
+  frames.filter(f => f.map).forEach(f => {
+    const its = els.filter(x => x.f === f.id), wide = x => +x.span > 1, at = x => +x.col || 0, w = `설계 지도 ${f.id}`;
+    if (f.layout !== 'view') err(`${w}: map은 layout 'view'에서만 쓴다`);
+    its.filter(x => x.row == null).forEach(x => err(`${w}: 상자 ${x.id}에 row(몇째 줄)가 없다`));
+    const reqs = its.filter(x => x.t === 'requirement'), fns = its.filter(x => !wide(x) && reqs.some(r => done(x.id, r.id)));
+    reqs.filter(r => !fns.some(x => done(x.id, r.id))).forEach(r => warn(`${w}: 요구 「${r.n}」에서 나온 기능이 없다 — 기능에서 이 요구로 realization 선을 잇는다`));
+    if (!reqs.length) warn(`${w}: 요구 상자가 없다 — 지도는 요구에서 시작한다`);
+    fns.forEach(x => {
+      reqs.filter(r => done(x.id, r.id) && at(r) !== at(x)).forEach(r => warn(`${w}: 기능 「${x.n}」과 요구 「${r.n}」의 열(col)이 다르다 — 같은 열에 두어야 줄기로 이어진다`));
+      const cells = its.filter(y => !wide(y) && at(y) === at(x) && +y.row > +x.row);
+      cells.filter(y => !done(y.id, x.id)).forEach(y => warn(`${w}: 칸 「${y.n}」이 기능 「${x.n}」에 이어지지 않았다 — ${y.id}에서 ${x.id}로 realization 선을 잇는다`));
+      Object.entries(f.rows || {}).filter(([r]) => +r > +x.row && !its.some(y => +y.row === +r && (wide(y) || at(y) === at(x)))).forEach(([r, n]) => warn(`${w}: 기능 「${x.n}」의 「${n}」 칸이 비었다 — 모르면 지어내지 말고 상태 todo인 칸을 둔다`));
+    });
+    const lone = its.filter(y => y.t !== 'requirement' && !wide(y) && !fns.some(x => at(x) === at(y)));
+    if (lone.length) warn(`${w}: 요구에 이어진 기능이 없는 열의 칸 ${lone.length}개 — ${lone.slice(0, 4).map(y => y.id).join(' · ')}`);
+    its.filter(x => !x.rep).forEach(x => warn(`${w}: 칸 「${x.n}」에 보고서(rep)가 없다 — 누르면 글 · 그림 · 표 · 원본이 나와야 한다`));
+  });
+  if (noDia.length) warn(`보고서(rep)의 dia ${noDia.length}개가 diagrams에 없다 — 그릴 때까지 사진이나 표만 나온다. 이름을 잘못 적지 않았는지 본다: ${noDia.join(' · ')}`);
   // 발표 차례(pres) — 없는 상자 · 창, 열었는데 아직 안 나온 상자
   const seen = new Set();
   arr(B.pres).forEach((x, i) => {
@@ -145,6 +169,10 @@ const LONG = (w, what, v, max) => { const n = typeof v === 'string' ? [...v].len
     if (x.obj !== undefined && !ob.has(x.obj)) err(`${w}: 없는 객체 ${x.obj}`);
     if (!x.f && !x.obj && !show.length && !x.open) warn(`${w}: show · open · obj · f가 모두 없다 — 무엇을 보여 줄지 적는다`);
   });
+  const mapIn = new Set(arr(B.pres).flatMap(x => [].concat(x.show || [])).map(k => (els.find(e => e.id === k) || {}).f));
+  const never = els.filter(x => mapIn.has(x.f) && !seen.has(x.id) && !arr(B.pres).some(p => p.open === x.id));
+  if (never.length) warn(`발표 차례: 끝까지 안 나오는 상자 ${never.length}개 — ${never.slice(0, 5).map(x => x.id).join(' · ')}`);
+  arr(B.pres).forEach((x, i) => { if (x.pic && B.diagrams && !B.diagrams[x.pic]) warn(`발표 ${i + 1}번째 걸음: pic ${x.pic}가 diagrams에 없다 — 이 걸음은 건너뛴다`); });
   if (B.panelBudget !== undefined && !(Number.isFinite(B.panelBudget) && B.panelBudget >= 300 && B.panelBudget <= 3000)) err('panelBudget은 300~3000 사이 숫자(패널에서 먼저 보이는 글자 수)');
 }
 // 상자 이름 · 설명도 짧게 — 이름은 카드와 상자에서 잘리고, 설명은 패널을 길게 만든다
@@ -323,6 +351,7 @@ if (B.diagrams && typeof B.diagrams === 'object') {
 
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
+if (arr(B.pres).length) { const n = [...arr(B.pres).map(x => x.say || '').join('').replace(/\s/g, '')].length; console.log(`발표 ${B.pres.length}걸음 · 할 말 ${n}자 — 약 ${Math.floor(n / 240)}분 ${Math.round(n / 4) % 60}초 (공백 뺀 4자에 1초)`); }
 // 상자를 누르면 나오는 칸이 비었나 — 서로 다른 것 하나에 설명 한 벌. 세기만 하고 막지 않는다
 {
   const at = Object.fromEntries(els.map(x => [x.id, x])), has = (x, f) => !!x && f(x);
