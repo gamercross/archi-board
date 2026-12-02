@@ -75,6 +75,9 @@ for (const [id, spec] of Object.entries(SPECS)) {
         L.texts.forEach(t => { if (t.role !== 'num' && !(t.own && (t.own === e.a || t.own === e.b)) && segHit(s, t, 1.5)) bad(w, `${tag}가 글 "${t.s}" 위를 지난다`); });
       });
     });
+    // 5-1) 갈림 마디(마름모)에서 나가는 갈래는 서로 다른 꼭짓점에서 나가고, 첫 토막이 겹치지 않는다 — 어느 갈래인지 헷갈리지 않게
+    L.nodes.filter(n => n.shape === 'diamond').forEach(n => { const outs = L.edges.filter(e => e.a === n.id && e.b !== n.id);
+      outs.forEach((e, i) => outs.slice(i + 1).forEach(o => { if (Math.hypot(e.pts[0][0] - o.pts[0][0], e.pts[0][1] - o.pts[0][1]) < 2) bad(w, `갈림 마디 ${n.id}의 두 갈래(→ ${e.b} · → ${o.b})가 같은 꼭짓점에서 나간다`); })); });
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
     const s1 = A.svg(spec, { board: B, big, wide });
     if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');

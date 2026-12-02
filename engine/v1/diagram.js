@@ -652,14 +652,16 @@ function graph(spec, def, S0, P, wide, hl) {
     const FW = flip ? 'r' : 'b', BK = flip ? 'l' : 't';   // 흐르는 쪽 · 거슬러 가는 쪽
     const SB = def.ports ? 8 * S.p : 42 * S.p;   // 옆으로 드나드는 값 — 객체 안쪽 그림은 다른 칸으로 가는 선이 옆으로 나가도 된다(마디 아래에 선이 몰리지 않게)
     const bias = (v, s, out) => (!def.flowDown ? 0 : out ? (s === FW ? 0 : s === BK ? 80 * S.p : v.shape === 'diamond' ? 0 : SB) : (s === BK ? 0 : s === FW ? 80 * S.p : v.shape === 'diamond' ? 6 * S.p : SB));
+    const outSide = {};   // 갈림 마디(마름모)에서 나가는 갈래는 꼭짓점을 하나씩 따로 쓴다 — 두 갈래가 한 길로 겹쳐 보이지 않게
     E.forEach(e => {
       if (e.loop) { e.sa = e.sb = e.side || 'r'; return; }
-      const A = e.A, B = e.B;
-      const starts = SIDES.filter(s => sideOk(A, s, e.from)).map(s => { const p = sidePt(A.box, s, 0, M); return {x: p.sx, y: p.sy, d: DIR_OF[s], c: bias(A, s, true), s}; });
+      const A = e.A, B = e.B, taken = A.shape === 'diamond' ? (outSide[A.id] = outSide[A.id] || new Set()) : null;
+      const starts = SIDES.filter(s => sideOk(A, s, e.from)).map(s => { const p = sidePt(A.box, s, 0, M); return {x: p.sx, y: p.sy, d: DIR_OF[s], c: bias(A, s, true) + (taken && taken.has(s) ? 600 * S.p : 0), s}; });
       const goals = SIDES.filter(s => sideOk(B, s, e.to)).map(s => { const p = sidePt(B.box, s, 0, M); return {x: p.sx, y: p.sy, d: (DIR_OF[s] + 2) & 3, c: bias(B, s, false), s}; });
       const pth = findPath(G1, starts, goals, penOf([], null), BEND);
       if (pth) { e.sa = starts[pth.start].s; e.sb = goals[pth.goal].s; }
       else { e.sa = e.from || (def.flowDown ? 'b' : 'r'); e.sb = e.to || (def.flowDown ? 't' : 'l'); }
+      if (taken) taken.add(e.sa);
     });
     /* 2) 한 변에 선이 여럿이면 나란히 벌린다 — 맞은편 차례대로 놓아 엇갈리지 않게 */
     const bySide = {};

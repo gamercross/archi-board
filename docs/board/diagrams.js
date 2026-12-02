@@ -294,7 +294,7 @@
         {id: 'e', k: 'end', lane: 'ci', row: 8}
       ],
       edges: [['s', 'm'], ['m', 'check'], ['check', 'd1'], ['d1', 'fix', 'flow', '[잘못이 있으면]'], ['fix', 'm'], ['d1', 'auto', 'flow', '[잘못이 0개면]'],
-        ['auto', 'd2'], ['d2', 'merge', 'flow', '[초록이면]'], ['d2', 'fix', 'flow', '[아니면]'], ['merge', 'deploy'], ['deploy', 'e']],
+        ['auto', 'd2'], ['d2', 'merge', 'flow', '[초록이면]'], ['d2', 'fix', 'flow', '[잘못이 있으면]'], ['merge', 'deploy'], ['deploy', 'e']],
       note: '자동 점검이 초록이어야 main에 병합된다(예외 없음). 병합한 PR은 서른 개가 넘고, 배포가 실패한 적은 없다',
       wide: {note: ''}
     },
