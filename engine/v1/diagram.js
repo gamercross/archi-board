@@ -893,7 +893,7 @@ function build(spec0, opt) {
   if (!Number.isFinite(x0)) { x0 = y0 = 0; x1 = 200; y1 = 60; }
   if (spec.note) { const ls = wrap(spec.note, Math.max(x1 - x0, 320), S.body, true); P.lines(ls, x0, y1 + 16 * S.p, {fs: S.body, b: 600, role: 'note'}); y1 += 16 * S.p + blockH(ls.length, S.body, S); x1 = Math.max(x1, x0 + linesW(ls, S.body, true)); }
   const m = wide ? 10 * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
-  const limit = opt.big ? 1560 : 1100;
+  const limit = opt.big ? 1640 : 1200;
   if (w > limit) L.warns.push(`그림 폭이 ${Math.round(w)}이다 — ${limit}을 넘으면 폭 840 칸에서 글자가 작아진다. 마디를 줄이거나 그림을 둘로 나눈다`);
   return {spec, S, P, L, box: {x: vx, y: vy, w, h}, type: T};
 }

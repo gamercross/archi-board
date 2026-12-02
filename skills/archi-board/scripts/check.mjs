@@ -21,6 +21,9 @@ const model = vm.runInNewContext(m[1] + "\n;({TYPES, RELS, LAYERS, INSIGHTS: typ
 const win = {};
 try { vm.runInNewContext(fs.readFileSync(dataFile, 'utf8'), { window: win }, { filename: dataFile }); }
 catch (e) { console.error('board-data.js를 실행하지 못했다:', e.message); process.exit(1); }
+// 다이어그램 내용을 따로 둔 보드(같은 폴더의 diagrams.js)는 그것도 함께 읽는다 — 보드가 불러오는 차례와 같다
+const diaFile = path.join(path.dirname(dataFile), 'diagrams.js');
+if (win.BOARD && fs.existsSync(diaFile)) { try { vm.runInNewContext(fs.readFileSync(diaFile, 'utf8'), { window: win }, { filename: diaFile }); } catch (e) { console.error('diagrams.js를 실행하지 못했다:', e.message); process.exit(1); } }
 const B = win.BOARD;
 const errs = [], warns = [];
 const err = t => errs.push(t), warn = t => warns.push(t);
@@ -264,7 +267,19 @@ arr(B.matrixRows).forEach(id => { if (!eid.has(id)) err(`matrixRows: 없는 상�
 arr(B.arrange).forEach(col => arr(col).forEach(row => (Array.isArray(row) ? row : [row]).forEach(id => { if (!fid.has(id)) err(`arrange: 없는 창 ${id}`); })));
 if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 
+// 다이어그램(diagrams) — 그리개(engine/v1/diagram.js)의 점검을 그대로 쓴다: 없는 id · 모르는 종류 · 다중도 꼴 · 겹친 자리 · 한도. diagrams가 없는 보드는 여기를 지나친다
+let diaN = 0;
+if (B.diagrams && typeof B.diagrams === 'object') {
+  const list = Array.isArray(B.diagrams) ? B.diagrams.map(d => [d && d.id, d]) : Object.entries(B.diagrams), dgFile = path.join(path.dirname(engineFile), 'diagram.js');
+  diaN = list.length;
+  if (!fs.existsSync(dgFile)) warn(`diagrams가 ${diaN}개 있는데 그리개(${dgFile})가 없어 다이어그램은 점검하지 못했다`);
+  else {
+    const w2 = { BOARD: B }; vm.runInNewContext(fs.readFileSync(dgFile, 'utf8'), { window: w2 }, { filename: dgFile });
+    list.forEach(([id, d]) => { const r = w2.ArchiDiagram.check(Object.assign({}, d, { id }), B); r.errs.forEach(err); r.warns.forEach(warn); });
+  }
+}
+
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
-console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length} — 잘못 ${errs.length} · 경고 ${warns.length}`);
+console.log(`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(B.relations).length} · 유즈케이스 ${arr(B.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(B.insights).length} · 카드 ${arr(B.cards).length}${diaN ? ` · 다이어그램 ${diaN}` : ''} — 잘못 ${errs.length} · 경고 ${warns.length}`);
 process.exit(errs.length ? 1 : 0);
