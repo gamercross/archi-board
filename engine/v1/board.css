@@ -721,6 +721,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .app[data-pres="1"] .el.vw.vbox .vn{font-size:clamp(18px,var(--pn),26px)}
 .app[data-pres="1"] .el.vw .vs{font-size:max(14.5px,var(--ps));line-height:1.25;-webkit-line-clamp:2}
 .app[data-pres="1"] .el.vw.nos .vs{display:none}
+.app[data-pres="1"] .el.vw .chip{font-size:max(12px,calc(var(--pn)*.54));line-height:1.35;top:6px;left:6px} /* 화면에서 13px 아래로 작아지지 않게 */
+.app[data-pres="1"] .el.vw.cup .chip{position:static;order:-1}
 
 /* 패널 안 사진 한 칸 — 높이가 고정이라 사진이 늦게 떠도 글이 밀리지 않는다(그리드 안에서 비율만 주면 높이가 0이 된다) */
 .pthumb{display:block;width:100%;height:168px;padding:0;margin:2px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--soft);cursor:zoom-in}
@@ -914,3 +916,4 @@ body{word-break:keep-all;overflow-wrap:anywhere}
   .tcta{padding-block:4px} .tcta .btn{flex:none}
   .panel .go{min-height:36px}
 }
+@media (min-width:721px) and (max-width:1200px){.app[data-seq="1"] .pres .pt b:not(.line){font-size:15px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}}

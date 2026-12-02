@@ -2319,10 +2319,17 @@ function presFit(f, k) {
   f.items.forEach(({dom: d}) => {
     const n = d.querySelector('.vn'), v = d.querySelector('.vs'), cut = e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight - e.clientHeight > parseFloat(getComputedStyle(e).fontSize) * .5;
     if (d.classList.contains('vbox')) return; // 틀의 이름은 안의 단계 위에 있어 크기를 CSS가 정한다
-    const bad = () => n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - (f.map ? 2 : 6) || cut(n) || !!(v && v.offsetHeight && cut(v));
-    d.classList.remove('nos'); d.style.removeProperty('--fit');
-    if (bad()) d.classList.add('nos');
-    for (let z = .94; z > .6 && bad(); z -= .06) d.style.setProperty('--fit', z.toFixed(2));
+    const chips = [...d.querySelectorAll('.chip')], up = () => d.classList.contains('cup') ? Math.max(...chips.map(c => c.offsetHeight)) + 2 : 0;
+    const bad = () => up() + n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - (f.map ? 2 : 6) || cut(n) || !!(v && v.offsetHeight && cut(v));
+    const fit = () => {
+      d.classList.remove('nos'); d.style.removeProperty('--fit');
+      if (bad()) d.classList.add('nos');
+      for (let z = .94; z > .6 && bad(); z -= .06) d.style.setProperty('--fit', z.toFixed(2));
+    };
+    const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; };
+    const over = () => chips.some(c => { const a = c.getBoundingClientRect(); return [n, v].filter(e => e && e.offsetHeight).flatMap(lines).some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); });
+    d.classList.remove('cup'); fit();
+    if (chips.length && over()) { d.classList.add('cup'); fit(); } // 귀퉁이 표(일부 · 아직 · 바뀜)가 글자를 덮으면 글 위 줄로 올린다
   });
 }
 /* 발표 차례(pres, 1.7): [{f, t, show, open, say, line}] — 보드에 있으면 발표 모드가 이 차례로 돈다. show: 이 걸음에 새로 나오는 상자, open: 크게 열 상자, say: 할 말(N을 누르면 보임), pic: 먼저 펼칠 그림(dia id), obj: 객체 지도에서 펼칠 객체 id, line: 제목 자리에 크게 보일 한 줄(마지막 걸음) */
