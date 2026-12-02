@@ -363,6 +363,7 @@ function req(outFile) {
         `- **Brief Description**: ${u.d || s.summary || '—'}`,
         ...(why ? [`- **Stakeholders and Interests**: ${actorOf(u)} — ${why}`] : []),
         `- **Trigger**: ${n.when || (main[0] ? main[0][2] : '—')}`,
+        ...(arr(n.must).length ? [`- **Include**: ${arr(n.must).join(' · ')}`] : []),
         '- **Normal Flow of Events**', ...main.map((x, i) => `  ${i + 1}. ${stepText(x)}`),
         ...(alts.length || arr(s.branches).length || n.fail ? ['- **Alternate / Exceptional Flows**',
           ...alts.map(x => `  - ${x[4].alt}: ${stepText(x)}`), ...arr(s.branches).map(b => `  - ${b.when}: ${b.then}${b.end ? ` → ${b.end}` : ''}`), ...(n.fail ? [`  - 안 될 때: ${n.fail}`] : [])] : []),
