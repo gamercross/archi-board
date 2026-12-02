@@ -75,6 +75,9 @@ for (const [id, spec] of Object.entries(SPECS)) {
         L.texts.forEach(t => { if (t.role !== 'num' && !(t.own && (t.own === e.a || t.own === e.b)) && segHit(s, t, 1.5)) bad(w, `${tag}가 글 "${t.s}" 위를 지난다`); });
       });
     });
+    // 5-1) 갈림 마디(마름모)에서 나가는 갈래는 서로 다른 꼭짓점에서 나가고, 첫 토막이 겹치지 않는다 — 어느 갈래인지 헷갈리지 않게
+    L.nodes.filter(n => n.shape === 'diamond').forEach(n => { const outs = L.edges.filter(e => e.a === n.id && e.b !== n.id);
+      outs.forEach((e, i) => outs.slice(i + 1).forEach(o => { if (Math.hypot(e.pts[0][0] - o.pts[0][0], e.pts[0][1] - o.pts[0][1]) < 2) bad(w, `갈림 마디 ${n.id}의 두 갈래(→ ${e.b} · → ${o.b})가 같은 꼭짓점에서 나간다`); })); });
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
     const s1 = A.svg(spec, { board: B, big, wide });
     if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');
@@ -171,6 +174,32 @@ for (const [id, spec] of Object.entries(SPECS)) {
   // 관계의 말은 엔진(board.js)의 것과 같다
   const m = read('engine/v1/board.js').match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//), M = vm.runInNewContext(m[1] + '\n;RELS');
   Object.keys(M).forEach(k => { if (A.rels[k] !== M[k][0]) bad('관계 이름', `${k}: 그리개 "${A.rels[k]}" · 엔진 "${M[k][0]}"`); });
+}
+
+/* ───────── 발표 칸의 그림 — 그 칸의 표 · 요구 칸과 같은 말 ───────── */
+{
+  const E = Object.fromEntries(B.elements.filter(e => !Array.isArray(e)).map(e => [e.id, e])), R = id => A.resolve(B.diagrams[id], B), txt = id => A.layout(B.diagrams[id], { board: B }).texts.map(x => x.s).join(' ').replace(/\s+/g, '');
+  const has = (id, w, what) => { if (!txt(id).includes(String(w).replace(/\s+/g, ''))) bad(id, `${what} "${w}"가 그림에 없다`); };
+  // 요구 여섯 — 번호 · 글 · 종류 · 인수 기준 · 확인 방법 · 나온 기능이 요구 상자와 같다
+  B.elements.filter(e => !Array.isArray(e) && e.t === 'requirement' && e.rep && typeof e.rep.dia === 'string' && (B.diagrams[e.rep.dia] || {}).type === 'requirement').forEach(e => {
+    const id = e.rep.dia; [e.no, e.n, A.rkind[e.kind], e.accept, A.rver[e.verify]].filter(Boolean).forEach(w => has(id, w, '요구 칸의'));
+    const fn = REL.filter(r => r[1] === e.id && r[2] === 'realization').map(r => E[r[0]].n); fn.forEach(w => has(id, w, '나온 기능'));
+    if (R(id).nodes.length !== 1 + fn.length + (e.tests || []).length) bad(id, '요구 · 나온 기능 · 시험의 수가 그림의 마디 수와 다르다');
+    (e.tests || []).forEach(w => has(id, w, '시험 파일'));
+  });
+  // 구조 넷 — 표의 맡는 곳(첫 칸)이 컴포넌트 이름이고, 수가 같고, 표의 마지막 칸(파일 · 이름)이 작은 글에 있다
+  ['ar1', 'ar2', 'ar3', 'ar4'].forEach(k => { const e = E[k], id = e && e.rep && e.rep.dia; if (!id || !B.diagrams[id]) return bad(k, '그림 이름이 없다'); const comps = R(id).nodes.filter(n => !n.k || n.k === 'comp'), rows = e.rep.rows;
+    if (comps.map(n => n.n).sort().join('|') !== rows.map(r => r[0]).sort().join('|')) bad(id, `컴포넌트(${comps.map(n => n.n).join(' · ')})가 칸 ${k}의 표(${rows.map(r => r[0]).join(' · ')})와 다르다`);
+    rows.forEach(r => { const c = comps.find(n => n.n === r[0]); if (c && ![].concat(c.sub || []).includes(r[r.length - 1])) bad(id, `${r[0]}의 작은 글에 표의 "${r[r.length - 1]}"가 없다`); }); });
+  // 데이터 · 확인 — 표의 낱말이 그림에 있다
+  [['da1', r => [r[0].replace(/ id$/, ' id')]], ['da2', r => ({ 열쇠: ['열쇠', '보드 이름'], 값: ['값', '만드는 사람'], '놓이는 곳': ['보는 사람의 브라우저'], '쓰는 때': ['누를 때'], '읽는 때': ['보드를 열 때'] }[r[0]] || [])], ['da3', r => [r[0], r[1]]], ['da4', r => [r[0] === '없는 칸' ? '없는 칸은 [아직]' : r[0], r[1].replace(/^(분석서|계획서) /, '')]],
+    ['ok1', r => ({ 점검: ['점검한다'], '자동 점검': ['자동 점검이 돈다'], '병합 규칙': ['초록이면', 'main에 병합한다'], 배포: ['배포된다'] }[r[0]] || [])], ['ok2', r => ({ '하는 법': ['5초 보여 준다', '화면을 가린다'], '묻는 것 1': [r[1]], '묻는 것 2': [r[1]], 통과: ['둘 다 자기 말로 답하면'] }[r[0]] || [])],
+    ['ok3', r => (r[0] === '넣는 것' ? ['상자 일곱', '선 여섯'] : [r[1].replace(/다$/, '').slice(0, 8)])], ['ok4', r => [r[0] === '빈칸' ? '[아직]' : r[0] === '그림' ? '그림 자리' : r[0]]]].forEach(([k, words]) => {
+    const e = E[k], id = e && e.rep && e.rep.dia; if (!id || !B.diagrams[id]) return bad(k, '그림 이름이 없다'); e.rep.rows.forEach(r => words(r).forEach(w => has(id, w, `칸 ${k}의 표에 있는`))); });
+  if (!A.svg(B.diagrams.act_5sec, { board: B }).includes('class="g-todo"')) bad('act_5sec', '아직 해 보지 않은 시험인데 점선(정해 둔 차례)으로 그려지지 않았다');
+  // 요구의 낱말은 엔진(board.js)의 것과 같다
+  const m = read('engine/v1/board.js').match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//), M = vm.runInNewContext(m[1] + '\n;({RKIND, RVER})');
+  Object.keys(M.RKIND).forEach(k => { if (A.rkind[k] !== M.RKIND[k] + '적 요구') bad('요구 낱말', `종류 ${k}`); }); Object.keys(M.RVER).forEach(k => { if (A.rver[k] !== M.RVER[k]) bad('요구 낱말', `확인 방법 ${k}`); });
 }
 
 /* ───────── 알아서 놓기 · 점검 ───────── */
