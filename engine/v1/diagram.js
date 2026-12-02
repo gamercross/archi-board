@@ -27,7 +27,8 @@ const TYPES = {
   er: {ko: 'ER 다이어그램', g: '데이터', max: [8, 10], later: true},
   timing: {ko: '타이밍 다이어그램', g: '동적', later: true},
   overview: {ko: '인터랙션 개요 다이어그램', g: '동적', later: true},
-  composite: {ko: '복합 구조 다이어그램', g: '정적', later: true}
+  composite: {ko: '복합 구조 다이어그램(객체 안쪽)', g: '정적', max: [14, 18]},
+  context: {ko: '이어진 것', g: '보드', max: [9, 10]}
 };
 
 /* ───────── 작은 도구 ───────── */
@@ -210,6 +211,23 @@ const KIND = {
       if (m.ha) { P.line(b.x, b.y + m.hn, b.x + b.w, b.y + m.hn, 'g-cut'); P.lines(m.acts, b.x + S.pad * 1.1, b.y + m.hn + S.pad * .6, {own: n.id}); }
     }
   },
+  // 부품 — 객체 안에 든 것(복합 구조 다이어그램의 part)
+  part: {
+    l: 'app',
+    size(n, S) { const ls = wrapBal(n.n, 92 * S.f, S.body, true), th = blockH(ls.length, S.body, S); return {w: Math.max(84 * S.f, linesW(ls, S.body, true) + S.pad * 1.6), h: Math.max(40 * S.f, th + S.pad * 1.2), shape: 'rect', ls, th}; },
+    draw(P, n, b, S) { P.rect(b.x, b.y, b.w, b.h, fill(n.l || this.l)); P.lines(n.m.ls, b.x + b.w / 2, b.y + b.h / 2 - n.m.th / 2, {fs: S.body, b: 600, a: 'middle', own: n.id}); }
+  },
+  // 포트 — 테두리 위의 작은 네모. 이름은 바깥에(위쪽 포트는 위, 아래쪽 포트는 아래)
+  port: {
+    size(n, S) { const ls = wrapBal(n.n || '', 88 * S.f, S.lab, true), th = blockH(ls.length, S.lab, S), sq = 14 * S.p; return {w: Math.max(sq, linesW(ls, S.lab, true)), h: sq + 5 * S.p + th, shape: 'rect', ls, th, sq, port: true}; },
+    draw(P, n, b, S) { P.add(`<rect x="${R(b.x)}" y="${R(b.y)}" width="${R(b.w)}" height="${R(b.h)}" class="g-sheet" style="stroke:var(--g-ln);stroke-width:${R(S.sw)}"/>`); if (n.nameBox) P.lines(n.m.ls, n.nameBox.x + n.nameBox.w / 2, n.nameBox.y, {fs: S.lab, b: 600, a: 'middle', role: 'port'}); }
+  },
+  // 보드의 상자 — 이어진 것 그림
+  box: {
+    l: 'app',
+    size(n, S) { const ls = wrapBal(n.n, 116 * S.f, S.body, true), th = blockH(ls.length, S.body, S); return {w: Math.max(96 * S.f, linesW(ls, S.body, true) + S.pad * 1.8), h: Math.max(42 * S.f, th + S.pad * 1.3, (n.minH || 0) * S.p), shape: 'rect', ls, th}; },
+    draw(P, n, b, S) { P.rect(b.x, b.y, b.w, b.h, fill(n.l || this.l)); P.lines(n.m.ls, b.x + b.w / 2, b.y + b.h / 2 - n.m.th / 2, {fs: S.body, b: n.center ? 700 : 600, a: 'middle', own: n.id}); }
+  },
   // 액션 — 둥근 네모
   action: {
     l: 'app',
@@ -248,6 +266,11 @@ const DEF = {
   // 액티비티 — 위에서 아래로 흐른다. lanes를 적으면 세로 스윔레인(마디의 lane이 칸이 된다)
   activity: {dir: 'TB', kinds: ['action', 'start', 'end', 'flowend', 'decision', 'merge', 'fork', 'join', 'object'], edges: ['flow', 'oflow'], group: 'frame', flowDown: true, M: 12, gy: 30, gx: 44}
 };
+// 객체 안쪽(복합 구조) — 위에서 아래로. 포트는 객체 테두리 위에 놓는다. 이어진 것 — 들어오는 것은 왼쪽, 나가는 것은 오른쪽
+DEF.composite = {dir: 'TB', kinds: ['part', 'port'], edges: ['flow', 'link'], group: 'object', flowDown: true, noFlip: true, ports: true, M: 12, gx: 28, gy: 58, labMax: 96, margin: 10};
+DEF.context = {dir: 'LR', kinds: ['box'], edges: ['flow'], group: 'frame', hub: true, M: 12, gx: 44, gy: 14, margin: 10};
+// 보드의 관계 이름 — 엔진(board.js)의 RELS와 같은 말
+const RELS = {realization: '실현한다', serving: '지원한다', assignment: '맡는다', access: '읽고 쓴다', flow: '넘겨준다', triggering: '다음으로 이어진다', influence: '영향을 준다', composition: '품는다', aggregation: '묶는다', association: '관련된다'};
 const MULT = /^(\*|\d+|[nNmM])(\.\.(\*|\d+|[nNmM]))?$/;
 
 /* 선 한 줄을 같은 꼴로 — [보내는, 받는, 종류, 말, {a, b, from, to, …}] 또는 {a, b, k, t, …} */
@@ -358,8 +381,8 @@ const segBox = (s, pad) => ({x: s.x1 - pad, y: s.y1 - pad, w: s.x2 - s.x1 + 2 * 
 
 /* ───────── 그래프 꼴 다이어그램(클래스 · 상태 · 유스케이스 …) — 격자에 놓고, 길을 찾고, 말을 놓는다 ───────── */
 function graph(spec, def, S0, P, wide, hl) {
-  const flip = !!wide && !!def.flowDown;      // 눕히기 — 위에서 아래로 흐르던 그림을 왼쪽에서 오른쪽으로, 레인은 가로 줄로
-  const S = Object.assign({}, S0, def.M ? {M: def.M * S0.p} : {}, def.gx ? {gx: (flip ? def.gy : def.gx) * S0.p} : {}, def.gy ? {gy: (flip ? def.gy : def.gy) * S0.p} : {});
+  const flip = !!wide && !!def.flowDown && !def.noFlip;      // 눕히기 — 위에서 아래로 흐르던 그림을 왼쪽에서 오른쪽으로, 레인은 가로 줄로
+  const S = Object.assign({}, S0, def.M ? {M: def.M * S0.p} : {}, def.gx ? {gx: (flip ? def.gy : def.gx) * S0.p} : {}, def.gy ? {gy: (flip ? def.gy : def.gy) * S0.p} : {}, def.labMax ? {labMax: def.labMax * S0.f} : {});
   const warns = [], M = S.M, ctx = {detail: spec.detail, max: spec.max, wide: flip};
   const LN = def.flowDown ? arr(spec.lanes).filter(l => l && l.id != null) : [], lanes = LN.length > 0;   // 스윔레인 — 레인 하나가 세로 칸 하나
   const N = arr(spec.nodes).filter(n => n && n.id != null).map((n, i) => {
@@ -400,6 +423,7 @@ function graph(spec, def, S0, P, wide, hl) {
     N.forEach(n => { n.ri = n.col; n.ci = n.nc; }); nr = LN.length; nc = col + 1;
   } else if (flip) { N.forEach(n => { const t = n.ri; n.ri = n.ci; n.ci = t; }); [nr, nc] = [nc, nr]; }
   groups.forEach(g => { g.r0 = Math.min(...g.leaves.map(n => n.ri)); g.r1 = Math.max(...g.leaves.map(n => n.ri)); g.c0 = Math.min(...g.leaves.map(n => n.ci)); g.c1 = Math.max(...g.leaves.map(n => n.ci)); });
+  if (def.ports && groups[0]) N.forEach(n => { if (n.k === 'port') { groups[0].c0 = Math.min(groups[0].c0, n.ci); groups[0].c1 = Math.max(groups[0].c1, n.ci); } });   // 포트가 놓인 칸까지 객체 상자에 든다
   N.forEach(n => { n.r0 = n.r1 = n.ri; n.c0 = n.c1 = n.ci; });
   groups.forEach(g => N.forEach(n => { if (!g.leaves.includes(n) && n.ri >= g.r0 && n.ri <= g.r1 && n.ci >= g.c0 && n.ci <= g.c1) warns.push(`묶음 ${g.id}: 안에 들지 않는 마디 ${n.id}가 묶음 자리 안에 놓였다 — row · col을 묶음 밖으로 옮긴다`); }));
   // 말(선 가운데 글) · 끝 글(다중도 · 역할)의 크기. 다중도는 선의 한쪽, 역할 이름은 반대쪽에 놓아 겹치지 않게 한다
@@ -422,18 +446,21 @@ function graph(spec, def, S0, P, wide, hl) {
   if (lanes && flip) LN.forEach((l, r) => { l.ls = wrapBal(l.n || l.id, 84 * S.f, S.name, true); l.tw = linesW(l.ls, S.name, true); l.th = blockH(l.ls.length, S.name, S); rowTop[r] = Math.max(rowTop[r], l.th / 2 + 5 * S.p, 24 * S.p); rowBot[r] = Math.max(rowBot[r], l.th / 2 + 5 * S.p, 24 * S.p); });
   const rowH = rowTop.map((t, r) => t + rowBot[r]);
   // 같은 칸에서 위아래로 잇는 선의 말은 선 옆에 놓인다 — 칸을 그만큼 넓혀 묶음 테두리나 옆 칸으로 넘치지 않게
-  E.forEach(e => { if (e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], 2 * (w + 12 * S.p) + S.slot); });
-  const GP = 16 * S.p, GT = S.name * 1.5 + 12 * S.p;                       // 묶음 안쪽 여백 · 묶음 이름 높이
+  E.forEach(e => { if (e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], def.ports ? Math.max(w + 20 * S.p, 2 * w - 20 * S.p + S.slot) : 2 * (w + 12 * S.p) + S.slot); });   // 객체 안쪽 그림은 줄 사이가 비어 있어 말이 옆 칸 쪽으로 조금 넘어가도 된다
+  const GP = def.ports ? 28 * S.p : 16 * S.p, GT = S.name * 1.5 + 12 * S.p;                       // 묶음 안쪽 여백 · 묶음 이름 높이
   const LH = lanes && !flip ? S.name * 1.5 + 12 * S.p : 0, edgeX = Math.max(S.gx * .8, M + 18 * S.p);   // 레인 머리 높이 · 바깥 레인의 옆 여백
   const LW = lanes && flip ? Math.max(...LN.map(l => l.tw)) + 20 * S.p : 0, edgeY = Math.max(S.gy * .5, M + 12 * S.p);   // 눕혔을 때: 레인 이름 칸의 폭 · 바깥 레인의 위아래 여백
   if (lanes && !flip) LN.forEach((l, c) => { l.tw = tw(l.n || l.id, S.name, true); colW[c] = Math.max(colW[c], l.tw + 14 * S.p - (c === 0 || c === nc - 1 ? edgeX : 0), 60 * S.p); });
   groups.forEach(g => { let span = 0; for (let c = g.c0; c <= g.c1; c++) span += colW[c]; const need = g.tw + GP - span - (g.c1 - g.c0) * S.gx; if (need > 0) colW[g.c1] += need; });
 
   let out = null;
-  for (let attempt = 0, grow = 1; attempt < 3; attempt++, grow *= 1.2) {
-    out = arrange(grow);
-    if (!out.bad) break;
+  // 말이 놓일 자리가 모자라면 칸 사이를 벌려 다시 놓는다. 객체 안쪽 그림은 좁게 시작해서 필요한 만큼만 넓힌다
+  for (let attempt = 0, grow = 1; attempt < (def.ports ? 6 : 3); attempt++, grow *= (def.ports ? 1.45 : 1.2)) {
+    const now = arrange(grow);
+    if (!out || now.bad < out.bad) out = now;
+    if (!now.bad) break;
   }
+  if (out.grow !== undefined) arrange(out.grow);   // 가장 나았던 간격으로 되돌려 그린다
   out.warns.forEach(w => warns.push(w));
 
   function arrange(grow) {
@@ -448,20 +475,39 @@ function graph(spec, def, S0, P, wide, hl) {
       const L = A.c1 < B.c0 ? A : B, T = A.r1 < B.r0 ? A : B;
       if (hsep && !vsep) need(gx, L.c1 + 1, (Math.max(lab.w, ew) + mk + M * 1.6 + 14) * grow);
       else if (vsep && !hsep) need(gy, T.r1 + 1, (Math.max(lab.h, ((e.endW('a') ? 1 : 0) + (e.endW('b') ? 1 : 0)) * S.lab * 1.5) + mk + M * 1.6 + 16) * grow);
-      else if (hsep && vsep) { need(gx, L.c1 + 1, (Math.min(lab.w, 110 * S.f) + mk + M * 1.4 + 10) * grow); need(gy, T.r1 + 1, (lab.h + mk + M * 1.4 + 10) * grow); }
+      else if (hsep && vsep && def.hub) need(gx, L.c1 + 1, (lab.w + mk + M * 1.6 + 14) * grow);
+      else if (hsep && vsep) { if (!def.ports) need(gx, L.c1 + 1, (Math.min(lab.w, 110 * S.f) + mk + M * 1.4 + 10) * grow); need(gy, T.r1 + 1, (lab.h + mk + M * 1.4 + 10) * grow); }
     });
     const padL = Array(nc + 1).fill(0), padR = Array(nc + 1).fill(0), padT = Array(nr + 1).fill(0), padB = Array(nr + 1).fill(0);
-    groups.forEach(g => { padL[g.c0] = Math.max(padL[g.c0], g.lv * GP); padR[g.c1 + 1] = Math.max(padR[g.c1 + 1], g.lv * GP); padT[g.r0] = Math.max(padT[g.r0], g.lv * (GP + (g.n ? GT : 0))); padB[g.r1 + 1] = Math.max(padB[g.r1 + 1], g.lv * GP); });
+    groups.forEach(g => { padL[g.c0] = Math.max(padL[g.c0], g.lv * GP); padR[g.c1 + 1] = Math.max(padR[g.c1 + 1], g.lv * GP); padT[g.r0] = Math.max(padT[g.r0], g.lv * (GP + (g.n ? GT : 0))); padB[g.r1 + 1] = Math.max(padB[g.r1 + 1], g.lv * GP + (g.xb || 0) * S.p); });
+    if (def.ports) { const pr = N.filter(n => n.k === 'port'); if (pr.some(n => n.side !== 'b')) gy[1] = 2 * S.p; if (pr.some(n => n.side === 'b')) gy[nr - 1] = 2 * S.p; }   // 포트 줄은 객체 테두리에 붙인다
     const colX = [], rowY = []; let x = 0, y = 0;
     for (let c = 0; c < nc; c++) { x += gx[c] + padL[c] + padR[c]; colX[c] = x; x += colW[c]; }
     for (let r = 0; r < nr; r++) { y += gy[r] + padT[r] + padB[r]; rowY[r] = y; y += rowH[r]; }
     N.forEach(n => { n.x = colX[n.ci] + (colW[n.ci] - n.w) / 2; n.y = rowY[n.ri] + rowTop[n.ri] - n.ax; });
     N.forEach(n => { n.box = {x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, aw: n.aw, ay: n.ay, r: n.rr}; });
     groups.slice().sort((a, b) => a.lv - b.lv).forEach(g => {
-      const x0 = colX[g.c0] - g.lv * GP, x1 = colX[g.c1] + colW[g.c1] + g.lv * GP, y0 = rowY[g.r0] - g.lv * GP - (g.n ? GT : 0) * g.lv, y1 = rowY[g.r1] + rowH[g.r1] + g.lv * GP;
+      const x0 = colX[g.c0] - g.lv * GP, x1 = colX[g.c1] + colW[g.c1] + g.lv * GP, y0 = rowY[g.r0] - g.lv * GP - (g.n ? GT : 0) * g.lv, y1 = rowY[g.r1] + rowH[g.r1] + g.lv * GP + (g.xb || 0) * S.p;
       g.box = {x: x0, y: y0, w: x1 - x0, h: y1 - y0, shape: 'rect', r: g.rad};
       g.title = g.n ? {x: x0 + GP, y: y0 + 9 * S.p, w: g.tw, h: S.name * 1.3} : null;
     });
+    // 이어진 것 — 가운데 상자를 옆의 상자들 높이만큼 늘린다. 선은 모두 곧은 가로줄이 된다
+    const hubC = def.hub ? N.find(n => n.center) : null;
+    if (hubC && N.length > 1) { const y0 = Math.min(...N.map(n => n.y)), y1 = Math.max(...N.map(n => n.y + (n === hubC ? n.m.h : n.h))); hubC.y = y0; hubC.h = y1 - y0; hubC.box = Object.assign({}, hubC.box, {y: y0, h: y1 - y0}); }
+    // 포트 — 객체 테두리 위에 네모를 올리고 이름은 바깥에 둔다. 위쪽 포트가 객체 이름 위에 오면 이름을 오른쪽으로 옮긴다
+    if (def.ports && groups[0]) {
+      const g = groups[0], gb = g.box;
+      N.filter(n => n.k === 'port').forEach(n => {
+        const sq = n.m.sq, cx = colX[n.ci] + colW[n.ci] / 2, by = n.side === 'b' ? gb.y + gb.h : gb.y, lw = linesW(n.m.ls, S.lab, true);
+        n.x = H5(cx - sq / 2); n.y = H5(by - sq / 2); n.w = n.h = sq; n.box = {x: n.x, y: n.y, w: sq, h: sq, shape: 'rect', r: 0};
+        n.nameBox = n.n ? {x: cx - lw / 2, y: n.side === 'b' ? n.y + sq + 5 * S.p : n.y - 5 * S.p - n.m.th, w: lw, h: n.m.th} : null;
+      });
+      const over = t => N.some(n => n.k === 'port' && n.side !== 'b' && n.x + n.w > t.x - 12 * S.p && n.x < t.x + t.w + 12 * S.p);
+      if (g.title && over(g.title)) {   // 왼쪽이 막히면 오른쪽, 그것도 막히면 상자 위 바깥(포트 이름 위)
+        const alt = Object.assign({}, g.title, {x: gb.x + gb.w - GP - g.tw}), up = Math.max(0, ...N.filter(n => n.k === 'port' && n.side !== 'b' && n.nameBox).map(n => gb.y - n.nameBox.y));
+        g.title = !over(alt) ? alt : Object.assign({}, g.title, {x: gb.x, y: gb.y - Math.max(up, 10 * S.p) - 6 * S.p - g.title.h});
+      }
+    }
     // 스윔레인 — 칸마다 세로 띠, 머리에 이름
     const laneTop = rowY[0] - M - 4 * S.p - LH, laneBot = rowY[nr - 1] + rowH[nr - 1] + M + 14 * S.p;
     if (lanes && flip) { const lx0 = colX[0] - M - 8 * S.p - LW, lx1 = colX[nc - 1] + colW[nc - 1] + M + 16 * S.p; LN.forEach((l, r) => {
@@ -474,7 +520,7 @@ function graph(spec, def, S0, P, wide, hl) {
     });
 
     /* 1) 어느 변에서 나가 어느 변으로 들어갈지 — 변 가운데끼리 이어 보고 가장 짧고 덜 꺾이는 쪽 */
-    const titles = groups.filter(g => g.title).map(g => g.title).concat(lanes ? LN.map(l => l.title) : []);
+    const titles = groups.filter(g => g.title).map(g => g.title).concat(lanes ? LN.map(l => l.title) : [], N.filter(n => n.nameBox).map(n => n.nameBox));
     const obst = N.map(n => ({x: n.x - M + 1, y: n.y - M + 1, w: n.w + 2 * M - 2, h: n.h + 2 * M - 2, id: n.id})).concat(titles.map(t => ({x: t.x - 4, y: t.y - 3, w: t.w + 8, h: t.h + 6})));
     const ends = N.concat(groups);
     const lanesX = [], lanesY = [];
@@ -486,6 +532,7 @@ function graph(spec, def, S0, P, wide, hl) {
     const baseX = (lanes && flip ? [colX[nc - 1] + colW[nc - 1] + M + 8 * S.p] : lanes ? [colX[0] - edgeX + 9 * S.p, colX[nc - 1] + colW[nc - 1] + edgeX - 9 * S.p] : [X0 - ring, X1 + ring, X0 - ring * 1.8, X1 + ring * 1.8]).concat(lanesX);
     const baseY = (lanes && flip ? [rowY[0] - edgeY + 8 * S.p, rowY[nr - 1] + rowH[nr - 1] + edgeY - 8 * S.p] : lanes ? [laneBot - 8 * S.p] : [Y0 - ring, Y1 + ring, Y0 - ring * 1.8, Y1 + ring * 1.8]).concat(lanesY);
     ends.forEach(v => { const b = v.box; baseX.push(b.x - M, b.x + b.w + M); baseY.push(b.y - M, b.y + b.h + M); });
+    if (def.ports && groups[0]) { const b = groups[0].box; [9, 19].forEach(d => { baseX.push(b.x + d * S.p, b.x + b.w - d * S.p); baseY.push(b.y + b.h - d * S.p); }); }   // 객체 상자 안쪽 가장자리에도 길을 둔다
     const border = b => [{x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y, h: true}, {x1: b.x, y1: b.y + b.h, x2: b.x + b.w, y2: b.y + b.h, h: true}, {x1: b.x, y1: b.y, x2: b.x, y2: b.y + b.h, h: false}, {x1: b.x + b.w, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, h: false}];
     const gBorders = groups.reduce((a, g) => a.concat(border(g.box)), []).concat(lanes ? LN.reduce((a, l) => a.concat(flip ? border(l.box).slice(0, 2) : border(l.box).slice(2)), []) : []);
     const NEAR = Math.min(8 * S.p, M * .6), BEND = 34 * S.p, zones = [];
@@ -493,7 +540,7 @@ function graph(spec, def, S0, P, wide, hl) {
       const h = Math.abs(y1 - y2) < .01, a1 = Math.min(h ? x1 : y1, h ? x2 : y2), a2 = Math.max(h ? x1 : y1, h ? x2 : y2), c = h ? y1 : x1; let p = 0;
       const one = (s, own) => {
         if (s.h === h) { const sc = h ? s.y1 : s.x1, s1 = h ? s.x1 : s.y1, s2 = h ? s.x2 : s.y2; if (Math.abs(sc - c) < NEAR && Math.min(a2, s2) - Math.max(a1, s1) > .5) p += own === 'bus' ? 0 : own === 'g' ? 320 : 460; }
-        else { const sc = h ? s.x1 : s.y1, s1 = h ? s.y1 : s.x1, s2 = h ? s.y2 : s.x2; if (sc > a1 + .01 && sc <= a2 + .01 && c > s1 - .01 && c < s2 + .01) p += own === 'g' ? 22 : 30; }
+        else { const sc = h ? s.x1 : s.y1, s1 = h ? s.y1 : s.x1, s2 = h ? s.y2 : s.x2; if (sc > a1 + .01 && sc <= a2 + .01 && c > s1 - .01 && c < s2 + .01) p += own === 'g' ? (def.ports ? 260 : 22) : 30; }
       };
       gBorders.forEach(s => one(s, 'g'));
       if (me) zones.forEach(z => { if (z.e !== me.i && Math.max(x1, x2) > z.x && Math.min(x1, x2) < z.x + z.w && Math.max(y1, y2) > z.y && Math.min(y1, y2) < z.y + z.h) p += 240; });   // 남의 끝 글(다중도 · 역할) 자리는 비켜 간다
@@ -505,7 +552,8 @@ function graph(spec, def, S0, P, wide, hl) {
     const sideOk = (v, s, want) => (want ? want === s : !(v.bar && (flip ? s === 't' || s === 'b' : s === 'l' || s === 'r')));
     // 위에서 아래로 흐르는 그림(액티비티)은 아래로 나가 위로 들어오는 쪽을 먼저 고른다. 갈림 마디는 옆으로 나가도 같다
     const FW = flip ? 'r' : 'b', BK = flip ? 'l' : 't';   // 흐르는 쪽 · 거슬러 가는 쪽
-    const bias = (v, s, out) => (!def.flowDown ? 0 : out ? (s === FW ? 0 : s === BK ? 80 * S.p : v.shape === 'diamond' ? 0 : 42 * S.p) : (s === BK ? 0 : s === FW ? 80 * S.p : v.shape === 'diamond' ? 6 * S.p : 42 * S.p));
+    const SB = def.ports ? 8 * S.p : 42 * S.p;   // 옆으로 드나드는 값 — 객체 안쪽 그림은 다른 칸으로 가는 선이 옆으로 나가도 된다(마디 아래에 선이 몰리지 않게)
+    const bias = (v, s, out) => (!def.flowDown ? 0 : out ? (s === FW ? 0 : s === BK ? 80 * S.p : v.shape === 'diamond' ? 0 : SB) : (s === BK ? 0 : s === FW ? 80 * S.p : v.shape === 'diamond' ? 6 * S.p : SB));
     E.forEach(e => {
       if (e.loop) { e.sa = e.sb = e.side || 'r'; return; }
       const A = e.A, B = e.B;
@@ -535,6 +583,7 @@ function graph(spec, def, S0, P, wide, hl) {
       if (e.nb === 1 && Math.abs(e.ob + pa - pb) <= lb) e.ob += pa - pb; else if (e.na === 1 && Math.abs(e.oa + pb - pa) <= la) e.oa += pb - pa;
     });
     const reach = (e, end, side) => { const ts = e.ends.filter(t => t.end === end); if (!ts.length || e.loop) return M; const mk = (MPAD[(end === 'a' ? e.st.start : e.st.end) || ''] || 0) * S.p; return Math.max(M, mk + 8 * S.p + (side === 'l' || side === 'r' ? Math.max(...ts.map(t => t.w)) : ts[0].h) + 4 * S.p); };
+    if (hubC) E.forEach(e => { const o = e.A === hubC ? e.B : e.A, off = o.box.y + o.box.h / 2 - (hubC.box.y + hubC.box.h / 2); if (e.A === hubC) { e.oa = off; e.ob = 0; } else if (e.B === hubC) { e.ob = off; e.oa = 0; } });
     E.forEach(e => { e.pa = sidePt(e.A.box, e.sa, e.oa, reach(e, 'a', e.sa)); e.pb = sidePt(e.B.box, e.sb, e.ob, reach(e, 'b', e.sb)); e.bus = [e.za ? e.a + '|' + e.sa : null, e.zb ? e.b + '|' + e.sb : null].filter(Boolean);
       [['a', e.pa], ['b', e.pb]].forEach(([end, p]) => { const ts = e.ends.filter(t => t.end === end); if (!ts.length || e.loop) return; const k = ts[0].h + 7 * S.p, x0 = Math.min(p.x, p.sx), y0 = Math.min(p.y, p.sy); zones.push(p.side === 'l' || p.side === 'r' ? {e: e.i, x: x0, y: p.y - k, w: Math.abs(p.sx - p.x), h: 2 * k} : {e: e.i, x: p.x - Math.max(k, ...ts.map(t => t.w + 8 * S.p)), y: y0, w: 2 * Math.max(k, ...ts.map(t => t.w + 8 * S.p)), h: Math.abs(p.sy - p.y)}); }); });
     /* 3) 실제 길 — 짧은 선부터, 이미 놓은 선과 겹치지 않게 */
@@ -588,7 +637,7 @@ function graph(spec, def, S0, P, wide, hl) {
         const first = k === 0, last = k === e.segs.length - 1, size = s.h ? L.w : L.h;
         const cut0 = first ? (MLEN[e.st.start || ''] || 0) + e.endW('a') + (e.ends.length ? 8 * S.p : 0) : 0, cut1 = last ? (MLEN[e.st.end || ''] || 0) + e.endW('b') + (e.ends.length ? 8 * S.p : 0) + 12 * S.p : 0;
         const p0 = k < 0 ? null : e.pts[k], p1 = k < 0 ? null : e.pts[k + 1], fwd = k < 0 ? true : (s.h ? p1[0] >= p0[0] : p1[1] >= p0[1]), lo = (s.h ? s.x1 : s.y1) + (fwd ? cut0 : cut1), hi = (s.h ? s.x2 : s.y2) - (fwd ? cut1 : cut0);
-        (e.near ? [.12, .3, .5, .7] : [.5, .32, .68, .16, .84]).forEach(f0 => {
+        (e.near ? [.12, .3, .5, .7] : [.5, .32, .68, .16, .84, .06, .94]).forEach(f0 => {
           const f = fwd ? f0 : 1 - f0, c = hi - lo >= size ? clamp(lo + (hi - lo) * f, lo + size / 2, hi - size / 2) : (lo + hi) / 2;
           if (s.h) cands.push({x: c - L.w / 2, y: s.y1 - gap - L.h, a: 'middle'}, {x: c - L.w / 2, y: s.y1 + gap, a: 'middle'});
           else cands.push({x: s.x1 + gap + 3, y: c - L.h / 2, a: 'start'}, {x: s.x1 - gap - 3 - L.w, y: c - L.h / 2, a: 'end'});
@@ -599,7 +648,7 @@ function graph(spec, def, S0, P, wide, hl) {
       if (sc > 0) { bad++; lw.push(`선 ${e.a} → ${e.b}: 말 "${e.t}"가 놓일 자리가 좁다 — 칸을 벌리거나 말을 줄인다`); }
       L.box = pick; placed.push(pick);
     });
-    return {bad, warns: lw};
+    return {bad, warns: lw, grow};
   }
 
   /* ───────── 그리기 — 레인 · 묶음 → 선 → 마디 → 말. 마디마다 <g data-n="id">로 감싼다(누르기는 보드가 붙인다) ───────── */
@@ -617,14 +666,14 @@ function graph(spec, def, S0, P, wide, hl) {
   const eOn = e => !H.size || (H.has(e.a) && H.has(e.b)), dim = (on, f) => { if (!on) P.add('<g class="g-dim">'); f(); if (!on) P.add('</g>'); };
   const ring = n => { const b = n.box, c = 'g-ring'; if (n.shape === 'oval') P.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, c); else if (n.shape === 'circle') P.circle(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, c); else if (n.shape === 'rect') P.rect(b.x, b.y, b.w, b.h, c, n.rr); };
   E.forEach(e => dim(eOn(e), () => { drawEdge(P, e, S); if (e.link) P.line(e.link[0][0], e.link[0][1], e.link[1][0], e.link[1][1], 'g-ln g-da'); }));
-  N.forEach(n => { P.add(`<g data-n="${esc(n.id)}"${H.size ? ` class="${H.has(n.id) ? 'g-hot' : 'g-dim'}"` : ''}>`); n.kd.draw(P, n, n.box, S); if (H.has(n.id)) ring(n); P.add('</g>'); });
+  N.forEach(n => { P.add(`<g data-n="${esc(n.dn || n.id)}"${H.size ? ` class="${H.has(n.id) ? 'g-hot' : 'g-dim'}"` : ''}>`); n.kd.draw(P, n, n.box, S); if (H.has(n.id) || n.center) ring(n); P.add('</g>'); });
   E.forEach(e => dim(eOn(e), () => {
     if (e.lab && e.lab.box) { const b = e.lab.box, ax = b.a === 'start' ? b.x : b.a === 'end' ? b.x + b.w : b.x + b.w / 2; P.lines(e.lab.ls, ax, b.y, {fs: S.lab, b: 600, a: b.a, role: 'edge'}); }
     e.ends.forEach(t => { if (t.box) P.text(t.box.x, t.box.y + S.lab * .98, t.s, {fs: S.lab, b: t.role ? 500 : 700, role: 'end'}); });
   }));
   const outEdges = E.map(e => ({a: e.a, b: e.b, k: e.k, pts: e.pts}));
   E.forEach(e => { if (e.link) outEdges.push({a: e.cls, b: e.a + '~' + e.b, k: 'assoc-class', pts: e.link}); });
-  return {nodes: N.map(n => ({id: n.id, k: n.k, x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, row: n.ri, col: n.ci})), groups: groups.map(g => Object.assign({id: g.id}, g.box)).concat(lanes ? LN.map(l => Object.assign({id: 'lane:' + l.id, lane: true}, l.box)) : []), edges: outEdges, hot: [...H], warns};
+  return {nodes: N.map(n => ({id: n.id, dn: n.dn || n.id, k: n.k, x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, row: n.ri, col: n.ci})), groups: groups.map(g => Object.assign({id: g.id}, g.box)).concat(lanes ? LN.map(l => Object.assign({id: 'lane:' + l.id, lane: true}, l.box)) : []), edges: outEdges, hot: [...H], warns};
 }
 
 /* 선 하나 — 꺾은선에 표준 끝 모양(빈 삼각 = 일반화, 마름모 = 집합 · 합성, 열린 화살 = 방향 · 의존 · 전이) */
@@ -812,6 +861,58 @@ function activityOf(F, frames) {
   if (n) link(add({id: 'end', k: 'end'}, st[n - 1].a));
   return {nodes, edges, lanes: F.lanes.filter(l => nodes.some(x => x.lane === l.id)).map(l => ({id: l.id, n: l.n, l: l.l}))};
 }
+/* 객체 안쪽 — objectMap.objects.<id>의 parts · links · ports에서. of: '<객체 id>' 또는 '<객체 id>/<부품 id>'(부품 속).
+ * 부품은 선을 따라 위에서 아래로 놓고(돌아오는 선은 빼고 센다), 밖에서 들어오는 포트는 위 테두리, 밖으로 나가는 포트는 아래 테두리에 둔다 */
+function compositeOf(spec, B, errs) {
+  const [id, ...path] = String(arr(spec.of)[0]).split('/'), OB = (B.objectMap && B.objectMap.objects) || {}, o = OB[id];
+  if (!o) { errs.push(`of의 객체 ${id}를 보드의 objectMap에서 찾을 수 없다`); return null; }
+  let node = o; for (const k of path) { node = arr(node && node.parts).find(p => p && p.id === k); if (!node) { errs.push(`of의 부품 ${path.join('/')}를 객체 ${id} 안에서 찾을 수 없다`); return null; } }
+  const parts = arr(node.parts).filter(p => p && p.id), links = arr(node.links).filter(l => Array.isArray(l)), ports = arr(node.ports).filter(p => p && p.id), ref = [id, ...path].join('/');
+  if (!parts.length) { errs.push(`${ref}: 안에 든 부품(parts)이 없다`); return null; }
+  const layer = (arr(B.objectMap.packages).find(p => arr(p.ids).includes(id)) || {}).l || 'app', n = parts.length, ix = new Map(parts.map((p, i) => [p.id, i]));
+  // 층 — 선을 따라 내려간다. 돌아오는 선(깊이 우선으로 찾은 뒤쪽 선)은 빼고 가장 긴 길로 센다
+  const adj = parts.map(() => []), st = parts.map(() => 0), back = new Set(), rank = parts.map(() => 0);
+  links.forEach(([a, b]) => { if (ix.has(a) && ix.has(b) && a !== b) adj[ix.get(a)].push(ix.get(b)); });
+  const dfs = u => { st[u] = 1; adj[u].forEach(v => { if (st[v] === 1) back.add(u + '>' + v); else if (!st[v]) dfs(v); }); st[u] = 2; };
+  parts.forEach((p, i) => { if (!st[i]) dfs(i); });
+  for (let k = 0; k < n; k++) adj.forEach((vs, u) => vs.forEach(v => { if (!back.has(u + '>' + v) && rank[v] < rank[u] + 1) rank[v] = rank[u] + 1; }));
+  // 줄 안의 차례 — 윗줄에서 이어진 것 아래로(무게중심), 좁은 줄은 넓은 줄 폭에 고르게 편다
+  const rows = []; parts.forEach((p, i) => { (rows[rank[i]] = rows[rank[i]] || []).push(i); });
+  const wide = Math.max(...rows.map(r => r.length)), col = parts.map(() => 0);
+  rows.forEach((r, k) => {
+    const bary = i => { const ps = []; adj.forEach((vs, u) => { if (vs.includes(i) && rank[u] < k) ps.push(col[u]); }); return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : -1; };
+    const b = r.map(bary), ord = r.map((i, j) => [i, b[j] < 0 ? j * wide / r.length : b[j], j]).sort((p, q) => p[1] - q[1] || p[2] - q[2]).map(x => x[0]);
+    ord.forEach((i, j) => { col[i] = Math.round((j + .5) * wide / ord.length - .5); });
+  });
+  // 포트 — 처음 쓰일 때 내보내는 쪽이면 위(들어오는 자리), 받는 쪽이면 아래(나가는 자리). 이어진 부품의 칸 위 · 아래에 놓는다
+  const used = ports.filter(p => links.some(l => l[0] === '@' + p.id || l[1] === '@' + p.id)), side = {}, pcol = {}, taken = {t: new Set(), b: new Set()};
+  used.forEach(p => { const k = '@' + p.id, l = links.find(l => l[0] === k || l[1] === k), s = l[0] === k ? 't' : 'b', peer = l[0] === k ? l[1] : l[0]; let c = ix.has(peer) ? col[ix.get(peer)] : 0;
+    for (let d = 0; taken[s].has(c); d++) { const t = c + (d % 2 ? -1 : 1) * Math.ceil((d + 1) / 2); if (t >= 0 && !taken[s].has(t)) { c = t; break; } if (d > 2 * (wide + used.length)) { c = wide + taken[s].size; break; } }
+    taken[s].add(c); side[k] = s; pcol[k] = c; });
+  const top = used.some(p => side['@' + p.id] === 't') ? 1 : 0, last = Math.max(...rank) + top + 1;
+  const nodes = parts.map((p, i) => ({id: p.id, n: p.n || p.id, l: layer, row: rank[i] + top, col: col[i]}))
+    .concat(used.map(p => ({id: '@' + p.id, k: 'port', n: p.n || p.id, side: side['@' + p.id], row: side['@' + p.id] === 't' ? 0 : last, col: pcol['@' + p.id]})));
+  const has = new Set(nodes.map(x => x.id)), pname = Object.fromEntries(used.map(p => ['@' + p.id, p.n]));
+  const edges = links.filter(l => has.has(l[0]) && has.has(l[1])).map(([a, b, t]) => [a, b, 'flow', t && t !== pname[a] && t !== pname[b] ? t : '', Object.assign({}, side[a] ? {from: side[a] === 't' ? 'b' : 't'} : {}, side[b] ? {to: side[b] === 't' ? 'b' : 't'} : {})]);
+  return {type: 'composite', t: `${path.length ? node.n : o.name || id} — 안쪽 구조`, nodes, edges, groups: [{id: ref, n: path.length ? node.n || ref : o.name || id, ids: parts.map(p => p.id), xb: used.some(p => side['@' + p.id] === 'b') ? 46 : 0}]};
+}
+/* 이어진 것 — 보드의 선(relations)에서. 그 상자가 가운데, 들어오는 것은 왼쪽, 나가는 것은 오른쪽. 여덟을 넘으면 선이 많은 것부터 여덟만 그리고 "그 밖에 n개" */
+function contextOf(spec, B, errs) {
+  const id = String(arr(spec.of)[0]), els = {}, max = spec.max || 8;
+  arr(B.elements).forEach(x => { const o = Array.isArray(x) ? Object.assign({id: x[1], t: x[2], n: x[3]}, x[7] || {}) : x; els[o.id] = o; });
+  const c = els[id]; if (!c) { errs.push(`of의 상자 ${id}를 보드에서 찾을 수 없다`); return null; }
+  const vin = (Object.values(els).find(x => arr(x.kids).includes(id)) || {}).id, R0 = arr(B.relations).map(r => (Array.isArray(r) ? r : [r.from, r.to, r.type])), deg = {};
+  R0.forEach(([a, b]) => { deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1; });
+  const list = [];   // {id, dir: 'in' | 'out', says: [관계 말]}
+  R0.forEach(([a, b, t]) => { const o = a === id ? b : b === id ? a : null, dir = a === id ? 'out' : 'in'; if (!o || o === id || !els[o] || o === vin) return; let x = list.find(y => y.id === o && y.dir === dir); if (!x) list.push(x = {id: o, dir, says: [], i: list.length}); const w = RELS[t] || ''; if (w && !x.says.includes(w)) x.says.push(w); });
+  const keep = list.slice().sort((p, q) => (deg[q.id] || 0) - (deg[p.id] || 0) || p.i - q.i).slice(0, max).sort((p, q) => p.i - q.i), rest = list.length - keep.length;
+  const inn = keep.filter(x => x.dir === 'in'), out = keep.filter(x => x.dir === 'out'), tall = Math.max(inn.length, out.length, 1), lay = t => LAYER_OF(t || 'acomp');
+  const nodes = [{id, n: c.n, l: lay(c.t), k: 'box', center: true, row: Math.floor((tall - 1) / 2), col: 1, }];
+  const edges = [];
+  inn.forEach((x, i) => { nodes.push({id: x.id, n: els[x.id].n, l: lay(els[x.id].t), row: i + Math.floor((tall - inn.length) / 2), col: 0}); edges.push([x.id, id, 'flow', x.says.join(' · '), {from: 'r', to: 'l'}]); });
+  out.forEach((x, i) => { const nid = inn.some(y => y.id === x.id) ? x.id + '#out' : x.id; nodes.push({id: nid, dn: x.id, n: els[x.id].n, l: lay(els[x.id].t), row: i + Math.floor((tall - out.length) / 2), col: 2}); edges.push([id, nid, 'flow', x.says.join(' · '), {from: 'r', to: 'l'}]); });
+  return {type: 'context', t: `${c.n} — 이어진 것`, nodes, edges, note: rest > 0 ? `그 밖에 ${rest}개` : ''};
+}
 function resolve(spec, board, seen) {
   seen = seen || [];
   // 이름을 안 적은 라이프라인은 보드의 세로 줄(lanes) 이름을 쓴다 — 순서도에서 나온 그림과 이름이 어긋나지 않게
@@ -834,7 +935,14 @@ function resolve(spec, board, seen) {
     if (!spec.groups && base.groups) s.groups = arr(base.groups).map(g => Object.assign({}, g, {ids: arr(g.ids).filter(id => keep.has(id))})).filter(g => g.ids.length);
     return {spec: s, errs};
   }
-  if (spec.type === 'sequence' || spec.type === 'communication' || spec.type === 'activity') {
+  if (spec.type === 'composite' || spec.type === 'context') {
+    const g = (spec.type === 'composite' ? compositeOf : contextOf)(spec, B, errs);
+    if (!g) return {spec: s, errs};
+    s.nodes = merge(g.nodes, spec.nodes, spec.drop, spec.at); s.edges = g.edges.concat(arr(spec.edges));
+    if (!spec.groups && g.groups) s.groups = g.groups;
+    if (s.note == null && g.note) s.note = g.note;
+    if (!s.t) s.t = g.t;
+  } else if (spec.type === 'sequence' || spec.type === 'communication' || spec.type === 'activity') {
     const F = flowOf(spec, B, errs, seen);
     if (!F) return {spec: s, errs};
     if (spec.type === 'activity') {
@@ -899,7 +1007,7 @@ function build(spec0, opt) {
   if (L.lifeEnd) inc(x0, L.lifeEnd, 1, 0);
   if (!Number.isFinite(x0)) { x0 = y0 = 0; x1 = 200; y1 = 60; }
   if (spec.note) { const ls = wrap(spec.note, Math.max(x1 - x0, 320), S.body, true); P.lines(ls, x0, y1 + 16 * S.p, {fs: S.body, b: 600, role: 'note'}); y1 += 16 * S.p + blockH(ls.length, S.body, S); x1 = Math.max(x1, x0 + linesW(ls, S.body, true)); }
-  const m = wide ? 10 * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
+  const m = wide ? 10 * S.p : DEF[spec.type] && DEF[spec.type].margin ? DEF[spec.type].margin * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
   const limit = opt.big ? 1640 : 1200;
   if (w > limit) L.warns.push(`그림 폭이 ${Math.round(w)}이다 — ${limit}을 넘으면 폭 840 칸에서 글자가 작아진다. 마디를 줄이거나 그림을 둘로 나눈다`);
   return {spec, S, P, L, box: {x: vx, y: vy, w, h}, type: T};
@@ -965,7 +1073,7 @@ function check(spec0, board) {
   return {errs, warns};
 }
 
-const API = {version: VERSION, types: TYPES, check, svg, layout, resolve: (s, b) => resolve(s, b || root.BOARD || null).spec, measure: tw};
+const API = {version: VERSION, rels: RELS, types: TYPES, check, svg, layout, resolve: (s, b) => resolve(s, b || root.BOARD || null).spec, measure: tw};
 root.ArchiDiagram = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
