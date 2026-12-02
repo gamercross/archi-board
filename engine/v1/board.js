@@ -93,9 +93,11 @@ const imgTag = (k, alt) => { const s = imgOf(k), one = (src, c) => `<img${c} src
 // 다이어그램 그리개(engine/v1/diagram.js): 보드에 diagrams가 있을 때만 같은 자리에서 불러온다. 오기 전이거나 못 그리면 img를 쓴다
 const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DSRC = document.currentScript && document.currentScript.src || '';
 const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
-const diaSvg = (id, big) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const v = window.ArchiDiagram.svg(DGM[id], {big: !!big}); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
-const picTag = (dia, key, alt) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}">${diaSvg(dia) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
-if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia); if (v) x.innerHTML = v; }); }; document.head.append(t); }
+// 발표 중에는 큰 글자 · 가로로 눕힌 그림(wide)을 쓴다. 평소의 "크게 보기"는 큰 글자 · 세운 그림(타입까지 다 보인다)
+const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
+const diaSvg = (id, big, wide) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const v = window.ArchiDiagram.svg(DGM[id], {big: !!big, wide: wide == null ? !!big : !!wide}); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
+const picTag = (dia, key, alt) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}">${diaSvg(dia, inPres()) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
+if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel')); if (v) x.innerHTML = v; }); }; document.head.append(t); }
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
 const MXR = arr(B.matrixRows);
 const ROWN = B.rowNames || {};
@@ -1234,6 +1236,9 @@ addEventListener('keydown', ev => {
   else if (!$('#presBar').hidden && (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') && $('#pB .rpn') && !$('#panel').hidden) { // 위 · 아래: 그림 바꾸기
     ev.preventDefault(); const l = [...$('#pB .rpn').children], i = l.findIndex(b => b.getAttribute('aria-pressed') === 'true'); showPic((i + (ev.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length);
   }
+  else if (inPres() && ev.code === 'KeyF' && !ev.metaKey && !ev.ctrlKey && !ev.altKey) { // F: 지금 그림을 화면 가득, 다시 누르면 돌아온다
+    const b = $('#pB .rpv:not([hidden]) .pthumb'); if (!lb.hidden) lb.hidden = true; else if (b && !$('#panel').hidden) b.click();
+  }
   else if (seqOn && ev.code === 'KeyN' && !ev.metaKey && !ev.ctrlKey) { sayOn = !sayOn; noteSync(); seqGo(presIdx); }
   else if (ust && !$('#panel').hidden && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
     ev.preventDefault(); openUStory(ust.u.id, ust.i + (ev.key === 'ArrowRight' ? 1 : -1));
@@ -1287,10 +1292,12 @@ function budgetFold(root) {
   root.insertBefore(d, foldable[0]);
   foldable.forEach(c => d.appendChild(c));
 }
+// 발표 중에 그리개 그림이 보이는 걸음이면 옆 칸을 넓힌다 — 그림 속 글자가 읽히게. 표가 중요한 걸음(그림 없음)은 그대로
+const dgwSync = () => panel.classList.toggle('dgw', panel.classList.contains('rep') && inPres() && !!$('#pB .rpv:not([hidden]) .dg[data-dia]'));
 function openPanel(k, t, html, wide) {
   inAt = null;
   panel.classList.toggle('wide', !!wide); panel.classList.toggle('rep', wide === 'rep');
-  $('#pK').textContent = k; $('#pT').textContent = t; $('#pB').innerHTML = html; panel.hidden = false; $('#pB').scrollTop = 0;
+  $('#pK').textContent = k; $('#pT').textContent = t; $('#pB').innerHTML = html; panel.hidden = false; $('#pB').scrollTop = 0; dgwSync();
   $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img ? imgNow(b.dataset.img) : '', b.dataset.cap, b.dataset.big)));
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
@@ -1314,7 +1321,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   budgetFold($('#pB'));
 }
-function closePanel() { panel.hidden = true; }
+function closePanel() { panel.hidden = true; panel.classList.remove('dgw'); }
 $('#pX').addEventListener('click', () => { if (!$('#presBar').hidden) return presBack(); clearFocus(); endStory(); closePanel(); });
 
 const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="button" data-go="${x.id}">${esc(x.n)}${x.f === f ? '' : `<small>${esc(FR[x.f].title)}</small>`}</button>`; }; // f: 지금 창 — 같은 창이면 창 이름을 되풀이하지 않는다
@@ -1462,7 +1469,7 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
 }
 // 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
 const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
-function showPic(i) { const g = $('#pB .rpg'); if (!g) return; g.querySelectorAll('[data-pic]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pic === i))); g.querySelectorAll('.rpv').forEach((x, k) => { x.hidden = k !== i; }); }
+function showPic(i) { const g = $('#pB .rpg'); if (!g) return; g.querySelectorAll('[data-pic]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pic === i))); g.querySelectorAll('.rpv').forEach((x, k) => { x.hidden = k !== i; }); dgwSync(); }
 const repMore = (it, rest) => rest ? `<details class="fold rpm"><summary>이어진 것 <small>다시 볼 곳 비추기 · 들어 있는 창 · 연결</small></summary><div>${rest}</div></details>` : '';
 const inMode = x => !HASV || AUD(FR[x.f]) === AUDM; // 지금 보기(처음 보는 사람 / 만드는 사람)에 보이는 상자
 function openImpact(id) {
@@ -1961,7 +1968,8 @@ function ustHL(u, cs, past, focus) {
 const ustBtn = (id, i, t, cls) => `<button class="${cls || 'btn'}" type="button" data-ustory="${esc(id)}:${i}">${t}</button>`;
 // 패널 안 사진: 비율이 정해진 작은 칸 하나. 늦게 떠도 칸이 안 움직이고, 누르면 큰 그림 창(lightbox)으로 연다
 const thumb = (key, cap, dia) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''} data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기">${picTag(dia, key, cap)}</button>` : '';
-function openImg(src, cap, dia) { const v = diaSvg(dia, true); $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = `${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
+function openImg(src, cap, dia) { const v = diaSvg(dia, true, inPres()); // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
+  $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = `${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
 const ustBlock = (h, body) => `<div class="ustb"><h3>${h}</h3>${body}</div>`;
 function openUStory(id, i) {
   stopTour(); clearFocus();
@@ -2332,7 +2340,7 @@ function stopPres() {
   if ($('#presBar').hidden) return;
   delete $('#app').dataset.pres; delete $('#app').dataset.seq; $('#presBar').hidden = true; $('#presNote').hidden = true; $('#pTitle').classList.remove('line'); seqOn = false; seqSee = null;
   document.querySelectorAll('.nv').forEach(x => { x.classList.remove('nv'); x.disabled = false; });
-  clearFocus(); syncCta();
+  clearFocus(); syncCta(); dgwSync();
 }
 const presStep = d => seqOn ? seqGo(presIdx + d) : presShow(presIdx + d);
 const stepNext = () => mode === 'obj' && oc ? objStep(oc.i + 1) : mode === 'uc' && cur ? ucStep(cur.k + 1) : showStep(ti + 1);
