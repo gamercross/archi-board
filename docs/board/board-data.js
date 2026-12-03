@@ -1197,7 +1197,7 @@ window.BOARD = {
        ['고치는 자리', ['엔진 원본', '절차서 원본', '자동 점검']],
        ['손대지 않는 자리', ['쓰는 사람의 프로젝트', 'claude.ai에 올린 보드']]
       ],
-      src: {t: 'engine/v1/board.js · board.css 그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
+      src: {t: 'engine/v1/board.js · board.css · diagram.js 그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
     {f: 'v_place', id: 'ps_repo', t: 'node', n: '공개 저장소 · 관리자 전용', d: 'GitHub · 관리자만 고친다', s: 'done', row: 5, col: 0, span: 4, kids: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab'], chain: false,
      rep: {k: '놓인 자리', dia: ['pkg_repo', {dia: 'dep_place', hl: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab']}], table: 'place',
       p: ['엔진과 절차서의 원본이 사는 GitHub 저장소입니다. 누구나 볼 수 있고, 고쳐 넣는 것은 관리자만 합니다.', '원본이 한 곳에 있어야 무엇이 맞는 판인지 헷갈리지 않습니다. 여기서 바뀐 것이 쓰는 사람의 보드와 플러그인으로 퍼집니다.', '공개된 곳이라 사람 이름이나 비밀번호는 넣지 않습니다.'],
@@ -1211,7 +1211,7 @@ window.BOARD = {
      rep: {k: '놓인 자리', table: 'place',
       p: ['AI가 따르는 글과 도구의 원본입니다. 플러그인으로 설치하면 이것이 내 컴퓨터로 옵니다.', 'AI가 하는 일을 바꾸고 싶으면 프로그램이 아니라 이 글을 고칩니다.'],
       rows: [
-       ['무엇이 있나', ['SKILL.md — 절차', 'references/ — 앞면 만드는 법 · 코드 읽는 법 · 내용 파일 형식 · 계획서 뽑기', 'scripts/ — 점검 · 묶기 · 꺼내기 · 내보내기', 'assets/ — 빈 틀']],
+       ['무엇이 있나', ['SKILL.md — 절차', 'references/ — 앞면 만드는 법 · 코드 읽는 법 · 내용 파일 형식 · 다이어그램 · 계획서 뽑기', 'scripts/ — 점검 · 묶기 · 꺼내기 · 내보내기', 'assets/ — 빈 틀']],
        ['누가 고치나', '관리자'],
        ['어떻게 닿나', '저장소의 skills/archi-board/ 폴더. 쓰는 사람은 플러그인으로 받는다']
       ],

@@ -3,7 +3,7 @@
 //   · 글자가 제 마디 안에 드는지 · 글자끼리 겹치지 않는지 · 선이 남의 마디를 뚫거나 글자 위를 지나지 않는지
 //   · 같은 입력이면 같은 그림인지 · 표준 표기(빈 삼각 · 마름모 · 점선)가 그려지는지 · 점검이 잘못을 잡는지
 //   · 보드에서 저절로 나오는 그림(of · from)이 원천과 어긋나지 않는지
-// 견본: docs/board/diagrams.js(아키보드 자기 자신) + 아래 작은 견본. 보통 글자 · 발표 칸(큰 글자 · 눕힘) · 크게 보기(큰 글자 · 세움) 셋 다 본다.
+// 견본: docs/board/diagrams.js(아키보드 자기 자신) + 메모 앱 보드 + 안내 글(references/diagrams.md)의 예 + 아래 작은 견본. 보통 글자 · 발표 칸(큰 글자 · 눕힘) · 크게 보기(큰 글자 · 세움) 셋 다 본다.
 // 쓰는 법: node tools/test-diagram.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,8 +56,17 @@ const cross = (a, b) => Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) > 1 
 const segs = e => e.pts.slice(1).map((p, i) => ({ x: Math.min(p[0], e.pts[i][0]), y: Math.min(p[1], e.pts[i][1]), w: Math.abs(p[0] - e.pts[i][0]), h: Math.abs(p[1] - e.pts[i][1]) }));
 const segHit = (s, b, pad) => s.x + s.w > b.x + pad && s.x < b.x + b.w - pad && s.y + s.h > b.y + pad && s.y < b.y + b.h - pad;
 
-for (const [id, spec] of Object.entries(SPECS)) {
+// 그림마다 글자 · 선 · 자리를 본다. 보드가 둘(아키보드 · 메모 앱)이라 보드도 함께 받는다
+const load2 = fs2 => { const w = {}; fs2.concat('engine/v1/diagram.js').forEach(f => vm.runInNewContext(read(f), { window: w }, { filename: f })); return w; };
+// 안내 글(diagrams.md)의 예 — 메모 앱 보드에 그대로 넣어 그려 본다. 예가 낡으면 여기서 걸린다
+const MEMO = load2(['examples/memo/board-data.js']).BOARD, GUIDE = read('skills/archi-board/references/diagrams.md'), DOC = {};
+[...GUIDE.matchAll(/```js\n(diagrams: [\s\S]*?)```/g)].forEach(m => Object.entries(vm.runInNewContext(`({${m[1]}})`).diagrams).forEach(([k, v]) => { if (DOC[k] || MEMO.diagrams[k]) bad('diagrams.md', `예의 id ${k}가 겹친다`); DOC[k] = v; }));
+{ const want = Object.keys(A.types).filter(k => !A.types[k].later && k !== 'context'), got = new Set(Object.values(DOC).map(d => d.type));
+  want.forEach(k => { if (!got.has(k)) bad('diagrams.md', `${k}의 예가 없다`); if (!GUIDE.includes(`| \`${k}\` | `)) bad('diagrams.md', `${k}가 표에 없다`); const row = GUIDE.split('\n').find(l => l.includes(`| \`${k}\` | `) && / \d+ · \d+ \|$/.test(l)); if (!row || !row.endsWith(` ${A.types[k].max.join(' · ')} |`)) bad('diagrams.md', `${k}의 한도가 엔진(${A.types[k].max.join(' · ')})과 다르다`); }); }
+const RUN = Object.entries(SPECS).map(([id, spec]) => [id, spec, B]).concat(Object.entries(Object.assign({}, MEMO.diagrams, DOC)).map(([id, spec]) => ['메모 ' + id, spec, MEMO]));
+for (const [id, spec, B] of RUN) {
   const c = A.check(Object.assign({ id }, spec), B);
+  if (B === MEMO) c.warns.forEach(e => bad(id, `점검 경고 — ${e}`));
   c.errs.forEach(e => bad(id, `점검 잘못 — ${e}`));
   if (spec.model) continue;                       // 원본은 그리지 않는다
   // 보통(옆 칸) · 발표 칸(큰 글자, 가로로 눕힘) · 크게 보기(큰 글자, 세운 그대로)
@@ -89,7 +98,7 @@ for (const [id, spec] of Object.entries(SPECS)) {
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
     const s1 = A.svg(spec, { board: B, big, wide });
     if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');
-    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg(W2.BOARD.diagrams[id] || JSON.parse(JSON.stringify(spec)), { board: W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
+    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg((B !== MEMO && W2.BOARD.diagrams[id]) || JSON.parse(JSON.stringify(spec)), { board: B === MEMO ? MEMO : W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
     // 7) 마디마다 <g data-n> — 보드가 누르기를 붙이는 자리
     L.nodes.forEach(n => { const dn = n.dn || n.id; if (!s1.includes(`data-n="${dn}"`)) bad(w, `마디 ${n.id}에 data-n(${dn})이 없다`); });
     // 옆 칸(폭 750)에 들어가는 그림은 그 폭에서 글자가 14px보다 작아지지 않는다
