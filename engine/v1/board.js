@@ -101,7 +101,7 @@ const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
 // 발표 중에는 큰 글자 · 가로로 눕힌 그림(wide)을 쓴다. 평소의 "크게 보기"는 큰 글자 · 세운 그림(타입까지 다 보인다)
 const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
 const hlOf = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter(Boolean); // hl: 그림에서 밝게 둘 마디 id — 나머지는 흐려진다
-const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
+const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
 const picTag = (dia, key, alt, hl) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
 if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
@@ -715,7 +715,7 @@ CARDS.forEach(x => {
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
     x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
-  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${picTag(x.dia, x.img, cardName(x.id))}</button>` : '') +
+  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${picTag(x.dia, x.img, cardName(x.id), x.hl)}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +
@@ -786,7 +786,7 @@ function cardPanel(f) {
       NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
-function openCardShot(id) { const x = CI[id]; openImg(x.img ? imgNow(x.img) : '', cardName(id), x.dia); }
+function openCardShot(id) { const x = CI[id]; openImg(x.img ? imgNow(x.img) : '', cardName(id), x.dia, x.hl); }
 function openShot(i) { const x = SCR[i]; openImg(IMG[x.img] || x.img, `${i + 1}. ${x.t}`); }
 lb.addEventListener('click', () => { lb.hidden = true; });
 function showScreen(i) {
@@ -1471,7 +1471,7 @@ function repTable(it, rep, no) {
     (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
 }
 // 그림은 여럿일 수 있다 — dia: '<id>' 또는 목록 ['<id>', {dia, img, n, cap, table, rows …}]. 이름 줄을 누르면 그림이(자기 표가 있으면 표도) 바뀐다
-const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', deployment: '배치', package: '패키지', object: '객체'};
+const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', communication: '커뮤니케이션', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', composite: '안쪽 구조', deployment: '배치', package: '패키지', object: '객체'};
 let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
 function repPics(rep) {
   const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], n, table, …}

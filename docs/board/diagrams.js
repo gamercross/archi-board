@@ -153,6 +153,63 @@
       wide: {note: ''}
     },
 
+    // 패키지: 저장소의 폴더가 무엇에 기대나 — 점선 화살표는 화살표 끝의 폴더가 없으면 못 도는 쪽에서 나간다
+    pkg_repo: {
+      type: 'package', t: '저장소의 폴더 — 무엇이 무엇에 기대나',
+      nodes: [
+        {id: 'ci', n: '.github/workflows', sub: '자동 점검', l: 'tec', row: 0, col: 1},
+        {id: 'rust', n: 'rust', sub: '보조 도구 ab', l: 'tec', row: 0, col: 2},
+        {id: 'hooks', n: 'hooks', sub: '고치면 알려 주는 훅', l: 'app', row: 1, col: 0},
+        {id: 'tools', n: 'tools', sub: '시험 · 공개 화면 만들기', l: 'app', row: 1, col: 1},
+        {id: 'show', n: 'showcase', sub: '공개 화면의 원본 틀', l: 'pla', row: 1, col: 2},
+        {id: 'scripts', n: 'scripts', sub: '점검 · 묶기 · 뽑기', l: 'app', row: 2, col: 0},
+        {id: 'assets', n: 'assets', sub: '빈 보드 틀', l: 'pla', row: 3, col: 0},
+        {id: 'self', n: 'docs/board', sub: '아키보드 보드', l: 'bus', row: 2, col: 1},
+        {id: 'memo', n: 'examples/memo', sub: '메모 앱 보드', l: 'bus', row: 2, col: 2},
+        {id: 'engine', n: 'engine/v1', sub: '그림을 그려 주는 엔진', l: 'app', row: 3, col: 1}
+      ],
+      groups: [{id: 'skill', n: 'skills/archi-board', ids: ['scripts', 'assets']}],
+      edges: [
+        ['ci', 'tools'], ['ci', 'rust'], ['hooks', 'scripts'], ['tools', 'scripts'], ['tools', 'show'], ['tools', 'self'], ['tools', 'memo'],
+        ['scripts', 'engine'], ['assets', 'engine'], ['self', 'engine'], ['memo', 'engine']
+      ],
+      note: '엔진은 저장소의 다른 폴더에 기대지 않는다. 다른 폴더를 거쳐 가는 선은 뺐다',
+      wide: {note: ''}
+    },
+    // 배치: 무엇이 어디에 놓이나 — "무엇이 어디에 있나" 창(v_place)과 같은 자리 넷, 같은 이름. 점선 테두리는 아직 없는 것
+    dep_place: {
+      type: 'deployment', t: '무엇이 어디에 놓이나',
+      nodes: [
+        {id: 'ps_skillsrc', n: '스킬 원본', sub: 'skills/archi-board/', row: 0, col: 0},
+        {id: 'ps_enginesrc', n: '엔진 원본', sub: 'engine/v1/', row: 1, col: 0},
+        {id: 'ps_ci', n: '자동 점검', sub: '.github/workflows/', row: 2, col: 0},
+        {id: 'ps_ab', n: '보조 도구 내려받기', todo: true, row: 3, col: 0},
+        {id: 'ps_engineurl', n: '엔진 공용 주소', sub: 'engine/v1/', row: 1, col: 1},
+        {id: 'ps_v2', n: '엔진 v2', todo: true, row: 2, col: 1},
+        {id: 'ps_plugin', n: 'Claude Code 플러그인', l: 'app', row: 0, col: 2},
+        {id: 'ps_browser', n: '브라우저의 보드 화면', l: 'app', row: 1, col: 2},
+        {id: 'ps_proj', n: '프로젝트의 보드 폴더', sub: 'docs/board/', l: 'app', row: 2, col: 2},
+        {id: 'ps_art', n: 'claude.ai에 올린 보드', sub: '묶은 한 파일', l: 'app', row: 3, col: 2}
+      ],
+      groups: [
+        {id: 'ps_repo', n: '공개 저장소', ids: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab']},
+        {id: 'ps_pages', n: '공개 주소', ids: ['ps_engineurl', 'ps_v2']},
+        {id: 'ps_mac', n: '내 컴퓨터', ids: ['ps_plugin', 'ps_proj', 'ps_browser']},
+        {id: 'ps_claude', n: 'claude.ai', ids: ['ps_art']}
+      ],
+      edges: [
+        ['ps_skillsrc', 'ps_plugin', 'flow', '설치한다'],
+        ['ps_enginesrc', 'ps_engineurl', 'flow', '병합하면 나간다'],
+        ['ps_engineurl', 'ps_browser', 'flow', '엔진을 받는다'],
+        ['ps_proj', 'ps_browser', 'flow', '연다'],
+        ['ps_proj', 'ps_art', 'flow', '묶어 올린다']
+      ],
+      note: '입체 상자는 놓이는 자리, 종이 표시가 있는 네모는 거기 놓이는 파일, 점선 테두리는 아직 없는 것',
+      wide: {note: ''}
+    },
+    // 커뮤니케이션: 시퀀스(seq_create)와 같은 순서도에서 저절로 — 시간 대신 누가 누구와 이어졌나를 본다. 번호가 차례
+    com_create: {type: 'communication', of: 'uc_create', wide: {note: ''}},
+
     // ───────── 발표 칸에 들어가는 그림 — 설계 지도의 그 칸에 적힌 글 · 표와 같은 말로 ─────────
     // 요구 여섯: 요구 상자의 칸(번호 · 글 · 종류 · 인수 기준 · 확인 방법)과 그 요구에서 나온 기능에서 저절로
     req_fr1: {type: 'requirement', of: 'fr1'},

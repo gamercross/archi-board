@@ -31,6 +31,14 @@ const EXTRA = {
   x_sequence: { type: 'sequence', lifelines: [{ id: 'u', n: '손님', k: 'actor' }, { id: 'a', n: '가게' }, { id: 'b', n: '창고', l: 'tec' }],
     msgs: [['u', 'a', '주문한다'], ['a', 'b', '재고를 묻는다'], ['b', 'a', '있다', { r: true }], ['a', 'a', '값을 셈한다'], ['a', 'b', '꺼내 달라고 한다', { async: true }], ['a', 'u', '영수증', { r: true }]],
     frames: [{ k: 'alt', from: 2, to: 4, guard: '재고가 있으면', else: [{ at: 4, guard: '없으면' }] }, { k: 'loop', from: 1, to: 2, guard: '물건마다' }] },
+  x_package: { type: 'package', nodes: [{ id: 'ui', n: '화면' }, { id: 'core', n: '셈', st: 'framework', row: 1, col: 0 }, { id: 'kit', n: '도구 모음', sub: ['날짜', '돈'], row: 1, col: 1 }, { id: 'io', n: '저장', row: 2, col: 0 }], groups: [{ id: 'app', n: '가게 앱', ids: ['ui', 'core'] }],
+    edges: [['ui', 'core', 'import'], ['core', 'kit', 'access'], ['core', 'io'], ['ui', 'kit', 'merge']] },
+  x_package_auto: { type: 'package', of: 'objects' },
+  x_deploy: { type: 'deployment', nodes: [{ id: 'pc', k: 'node', n: '손님의 전화', st: 'device', sub: '브라우저', row: 0, col: 0 }, { id: 'app', n: '가게.js', st: 'artifact', row: 0, col: 1 }, { id: 'run', k: 'comp', n: '가게 서버', row: 1, col: 1 }, { id: 'db', k: 'node', n: '창고 DB', row: 1, col: 3 }, { id: 'later', n: '앱 알림', todo: true, row: 0, col: 2 }],
+    groups: [{ id: 'srv', n: '서버', st: 'device', ids: ['app', 'run', 'later'] }], edges: [['pc', 'app', 'comm', 'HTTPS'], ['app', 'run', 'manifest'], ['run', 'db', 'comm', 'SQL']] },
+  x_comm: { type: 'communication', lifelines: [{ id: 'u', n: '손님', k: 'actor' }, { id: 'a', n: '가게' }, { id: 'b', n: '창고', l: 'tec' }, { id: 'c', n: '카드사' }, { id: 'd', n: '배달' }, { id: 'e', n: '알림' }],
+    msgs: [['u', 'a', '주문한다'], ['a', 'b', '재고를 묻는다'], ['b', 'a', '있다', { r: true }], ['a', 'a', '값을 셈한다'], ['a', 'c', '돈을 청한다'], ['a', 'd', '보내 달라고 한다'], ['d', 'e', '도착을 알린다'], ['e', 'u', '도착했다고 알린다']], frames: [{ k: 'loop', from: 1, to: 2, guard: '물건마다' }, { k: 'opt', from: 4, to: 4, guard: '카드면' }] },
+  x_comm_two: { type: 'communication', lifelines: [{ id: 'u', n: '손님' }, { id: 'a', n: '가게' }], msgs: [['u', 'a', '주문한다'], ['a', 'u', '영수증']] },
   x_activity: { type: 'activity', lanes: [{ id: 'l1', n: '브라우저' }, { id: 'l2', n: '엔진' }],
     nodes: [{ id: 's', k: 'start', lane: 'l1' }, { id: 'a', n: '쪽을 연다', lane: 'l1' }, { id: 'f', k: 'fork', lane: 'l2' }, { id: 'b', n: '보드를 그린다', lane: 'l2', row: 3 }, { id: 'c', n: '그리개를 불러온다', lane: 'l1', row: 3 }, { id: 'o', k: 'object', n: '내용 파일', lane: 'l1', row: 4 },
       { id: 'j', k: 'join', lane: 'l2', row: 5 }, { id: 'd', k: 'decision', lane: 'l2', row: 6 }, { id: 'e', n: '그림 자리를 채운다', lane: 'l2', row: 7 }, { id: 'x', k: 'flowend', lane: 'l1', row: 7 }, { id: 'z', k: 'end', lane: 'l2', row: 8 }],
@@ -106,7 +114,19 @@ for (const [id, spec] of Object.entries(SPECS)) {
   const sq = A.svg(EXTRA.x_sequence), u = A.svg(EXTRA.x_usecase);
   if (!sq.includes('>alt<') || !sq.includes('[없으면]') || !sq.includes('>loop<')) bad('표기', '시퀀스의 틀(alt · else · loop)이 안 나온다');
   if (!u.includes('«include»') || !u.includes('«extend»')) bad('표기', '유스케이스의 «include» · «extend»가 안 나온다');
+  const pk = A.svg(EXTRA.x_package), dp = A.svg(EXTRA.x_deploy), cm = A.svg(EXTRA.x_comm), cl = A.layout(EXTRA.x_comm);
+  ['«import»', '«access»', '«merge»', '«framework»', '가게 앱'].forEach(t => { if (!pk.includes(t)) bad('표기', `패키지 다이어그램에 "${t}"가 없다`); });
+  ['«device» 서버', '«manifest»', '«artifact»', 'HTTPS'].forEach(t => { if (!dp.includes(t)) bad('표기', `배치 다이어그램에 "${t}"가 없다`); });
+  if (dp.split('class="g-todo"').length !== 2) bad('표기', '아직 없는 마디(todo) 하나만 점선이어야 한다');
+  ['1: 주문한다', '2*: 재고를 묻는다', '5 [카드면]: 돈을 청한다', ': 가게'].forEach(t => { if (!cm.includes(t)) bad('표기', `커뮤니케이션 다이어그램에 "${t}"가 없다`); });
+  // 커뮤니케이션 — 두 참여자 사이의 선은 하나(오간 말은 그 선에 모인다), 방향 화살표는 받는 쪽을 가리킨다
+  if (cl.edges.length !== 7) bad('표기', `커뮤니케이션의 선이 ${cl.edges.length}개다 — 짝마다 하나씩 일곱이어야 한다`);
+  { const L = A.layout(EXTRA.x_comm_two), u = L.nodes.find(n => n.id === 'u'), a = L.nodes.find(n => n.id === 'a'), one = L.texts.find(t => t.s.includes('1: ')).s, two = L.texts.find(t => t.s.includes('2: ')).s; if (!(u.x < a.x && one[0] === '→' && two[0] === '←')) bad('표기', '커뮤니케이션의 방향 화살표가 받는 쪽을 가리키지 않는다'); }
   const dark = A.svg(EXTRA.x_state, { theme: 'dark' }), auto = A.svg(EXTRA.x_state);
+  // 둘째 줄의 작은 글(g-mu)과 이름 글자는 마디 색 일곱 · 바탕 위에서 대비 4.5 이상 — 밝은 화면 · 어두운 화면 둘 다
+  const lum = h => { const v = [1, 3, 5].map(i => { const x = parseInt(h.slice(i, i + 2), 16) / 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; }, cr = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  ['light', 'dark'].forEach(th => { const s = A.svg(EXTRA.x_package, { theme: th }), col = k => s.match(new RegExp(`--g-${k}:(#[0-9A-Fa-f]{6})`))[1], mu = s.match(/text\.g-mu\{fill:var\(--g-(\w+)\)/)[1];
+    ['mot', 'str', 'bus', 'app', 'tec', 'imp', 'pla', 'bg', 'pane'].forEach(k => [['작은 글', mu], ['이름', 'ink']].forEach(([w, t]) => { const c = cr(col(t), col(k)); if (c < 4.5) bad('대비', `${th === 'dark' ? '어두운' : '밝은'} 화면에서 ${w}과 ${k} 색의 대비가 ${c.toFixed(2)}이다(4.5 이상이어야 한다)`); })); });
   if (!dark.includes('#0B5B62') || dark.includes('var(--soft')) bad('색', '어두운 화면(theme: dark)의 색이 아니다');
   if (!auto.includes('var(--l-app,') || !auto.includes('prefers-color-scheme:dark')) bad('색', '엔진의 CSS 변수를 따르지 않는다');
 }
@@ -200,6 +220,17 @@ for (const [id, spec] of Object.entries(SPECS)) {
   // 요구의 낱말은 엔진(board.js)의 것과 같다
   const m = read('engine/v1/board.js').match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//), M = vm.runInNewContext(m[1] + '\n;({RKIND, RVER})');
   Object.keys(M.RKIND).forEach(k => { if (A.rkind[k] !== M.RKIND[k] + '적 요구') bad('요구 낱말', `종류 ${k}`); }); Object.keys(M.RVER).forEach(k => { if (A.rver[k] !== M.RVER[k]) bad('요구 낱말', `확인 방법 ${k}`); });
+}
+
+/* ───────── 패키지 · 배치 · 커뮤니케이션 — 저장소 · "무엇이 어디에 있나" 창 · 순서도와 어긋나지 않는다 ───────── */
+{
+  const R = id => A.resolve(B.diagrams[id], B), E = Object.fromEntries(B.elements.filter(e => !Array.isArray(e)).map(e => [e.id, e])), msg = m => (Array.isArray(m) ? { a: m[0], b: m[1], t: m[2] } : m);
+  const c = R('com_create'), s = R('seq_create'); if (JSON.stringify(c.msgs.map(msg)) !== JSON.stringify(s.msgs.map(msg))) bad('com_create', '커뮤니케이션의 말이 시퀀스(seq_create)와 다르다');
+  // 폴더는 저장소에 정말 있다. 묶음(skills/archi-board) 안의 것은 그 폴더 아래에 있다
+  const P = R('pkg_repo'), up = id => (P.groups.find(g => g.ids.includes(id)) || { n: '' }).n; P.nodes.forEach(n => { if (!fs.existsSync(path.join(root, up(n.id), n.n))) bad('pkg_repo', `폴더 ${path.join(up(n.id), n.n)}가 저장소에 없다`); });
+  // 배치 — 자리와 놓인 것의 id · 이름이 v_place의 상자와 같고, 자리마다 든 것이 같고, "아직"인 것만 점선이다
+  const D = R('dep_place'), box = E; D.groups.forEach(g => { const b = box[g.id]; if (!b || !b.n.startsWith(g.n)) bad('dep_place', `자리 ${g.id}의 이름이 v_place와 다르다`); else if (b.kids.slice().sort().join() !== g.ids.slice().sort().join()) bad('dep_place', `자리 ${g.n}에 든 것이 v_place와 다르다`); });
+  D.nodes.forEach(n => { const b = box[n.id]; if (!b || b.n !== n.n) bad('dep_place', `${n.id}의 이름이 v_place와 다르다`); else if ((b.s === 'todo') !== !!n.todo) bad('dep_place', `${n.n}의 "아직" 표시가 v_place와 다르다`); });
 }
 
 /* ───────── 알아서 놓기 · 점검 ───────── */

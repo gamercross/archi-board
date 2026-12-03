@@ -113,7 +113,7 @@ svg.layer{overflow:visible;pointer-events:none}
 .board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on),.board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on) *,.board.ofocus .ob:not(.on),.board.ofocus .ob:not(.on) *{color:var(--mute)!important}
 .board.focus :is(.el,.cd,.scr,.dmc,.dfl):not(.on) :is(.chip,.verb,.alt,header),.board.ofocus .ob:not(.on) :is(.chip,.oh,.ofile,.th){background:var(--soft)!important}
 .board.focus .el:not(.on) .vic{stroke:var(--line2)}
-.board.focus :is(.cd,.scr):not(.on) img{filter:grayscale(1);opacity:.45}
+.board.focus :is(.cd,.scr):not(.on) :is(img,.dg){filter:grayscale(1);opacity:.45}
 .board.focus .dmc:not(.on) .dbig,.board.ofocus .ob:not(.on) .obig{background:var(--soft)}
 .el.sel{box-shadow:0 0 0 4px var(--acc);transform:translateY(-1px)}
 .board.focus .el.on:not(.sel){box-shadow:0 0 0 2px var(--acc)}
@@ -789,7 +789,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .rp .pthumb{height:auto;margin:0;border:0;border-radius:10px;background:var(--soft)}
 .rp .pthumb img{height:auto}
 .dg{display:block;width:100%} .dg svg{display:block;width:100%;height:auto}
-.cd .shot .dg,.cd .shot .dg svg{height:100%}
+.cd .shot:has(.dg){box-sizing:border-box;padding:6px 8px;background:var(--soft);border-bottom:1px solid var(--line)}
+.cd .shot .dg,.cd .shot .dg svg{max-width:100%!important;height:100%!important}
 .lightbox .dg{width:min(1280px,100%);max-height:calc(100% - 60px);border-radius:10px;overflow:hidden;background:var(--soft)} .lightbox .dg svg{max-height:calc(100vh - 110px)}
 .rp figcaption{margin-top:8px;font-size:calc(var(--rp) - 2px);color:var(--mute)}
 .rpt{width:100%;border-collapse:separate;border-spacing:0 3px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere}

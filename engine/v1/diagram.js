@@ -18,11 +18,11 @@ const TYPES = {
   dfd: {ko: '자료 흐름도(DFD)', g: '기능', max: [10, 14]},
   class: {ko: '클래스 다이어그램', g: '정적', max: [12, 18]},
   object: {ko: '객체 다이어그램', g: '정적', max: [8, 10]},
-  package: {ko: '패키지 다이어그램', g: '정적', max: [10, 12], later: true},
+  package: {ko: '패키지 다이어그램', g: '정적', max: [10, 12]},
   component: {ko: '컴포넌트 다이어그램', g: '정적', max: [10, 12]},
-  deployment: {ko: '배치 다이어그램', g: '정적', max: [10, 12], later: true},
+  deployment: {ko: '배치 다이어그램', g: '정적', max: [10, 12]},
   sequence: {ko: '시퀀스 다이어그램', g: '동적', max: [7, 12]},
-  communication: {ko: '커뮤니케이션 다이어그램', g: '동적', max: [7, 10], later: true},
+  communication: {ko: '커뮤니케이션 다이어그램', g: '동적', max: [7, 12]},
   state: {ko: '상태 다이어그램', g: '동적', max: [10, 14]},
   er: {ko: 'ER 다이어그램', g: '데이터', max: [8, 10]},
   requirement: {ko: '요구 다이어그램', g: '요구', max: [8, 10]},
@@ -92,7 +92,7 @@ function css(theme, S) {
   const head = theme === 'light' ? `.adg-light{${vars(k => LIGHT[k][1])}}` : theme === 'dark' ? `.adg-dark{${vars(k => DARK[k])}}`
     : `.adg{${vars(k => `var(--${LIGHT[k][0]},${LIGHT[k][1]})`)}}@media (prefers-color-scheme:dark){.adg{${vars(k => `var(--${LIGHT[k][0]},${DARK[k]})`)}}}`;
   return head + `.adg text{font-family:var(--f-ui,"IBM Plex Sans KR","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif);fill:var(--g-ink)}` +
-    `.adg .g-bg{fill:var(--g-bg)}.adg .g-sheet{fill:var(--g-sheet)}.adg .g-pane{fill:var(--g-pane);fill-opacity:.62}.adg text.g-mu{fill:var(--g-mute)}.adg text.g-inv{fill:var(--g-bg)}` +
+    `.adg .g-bg{fill:var(--g-bg)}.adg .g-sheet{fill:var(--g-sheet)}.adg .g-pane{fill:var(--g-pane);fill-opacity:.62}.adg text.g-mu{fill:var(--g-ln)}.adg text.g-inv{fill:var(--g-bg)}` +
     `.adg .g-ln{fill:none;stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round;stroke-linecap:round}.adg .g-da{stroke-dasharray:${R(S.sw * 3.4)} ${R(S.sw * 2.6)}}` +
     `.adg .g-mk{fill:var(--g-ln);stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round}.adg .g-mh{fill:var(--g-bg);stroke:var(--g-ln);stroke-width:${S.sw};stroke-linejoin:round}` +
     `.adg .g-dot{fill:var(--g-ln)}.adg .g-cut{stroke:var(--g-bg);stroke-width:${S.sw};fill:none}` +
@@ -193,7 +193,7 @@ const KIND = {
       stick(P, cx, b.y, m.fh, S);
       const top = b.y + m.fh + 8 * S.p;
       P.lines(m.ls, cx, top, {fs: S.name, b: 700, a: 'middle', own: n.id});
-      if (m.sub.length) P.lines(m.sub, cx, top + blockH(m.ls.length, S.name, S), {fs: S.small, a: 'middle', c: 'g-mu', own: n.id});
+      if (m.sub.length) P.lines(m.sub, cx, top + blockH(m.ls.length, S.name, S), {fs: S.small, b: 500, a: 'middle', c: 'g-mu', own: n.id});
     }
   },
   // 상태 — 둥근 네모. acts(entry / do / exit)가 있으면 이름 아래 칸
@@ -246,7 +246,80 @@ const KIND = {
       P.add(`<path d="M${R(ix + ic * .22)},${R(iy)} h${R(ic * .78)} v${R(ih)} h${R(-ic * .78)} Z M${R(ix)},${R(iy + ih * .2)} h${R(ic * .44)} v${R(ih * .22)} h${R(-ic * .44)} Z M${R(ix)},${R(iy + ih * .58)} h${R(ic * .44)} v${R(ih * .22)} h${R(-ic * .44)} Z" class="g-ln" style="stroke-width:${R(S.sw * .7)}"/>`);
       const top = b.y + (b.h - m.th) / 2 + ic * .14;
       P.lines(m.ls, cx, top, {fs: S.name, b: 700, a: 'middle', own: n.id});
-      if (m.sub.length) P.lines(m.sub, cx, top + blockH(m.ls.length, S.name, S), {fs: S.small, a: 'middle', c: 'g-mu', own: n.id});
+      if (m.sub.length) P.lines(m.sub, cx, top + blockH(m.ls.length, S.name, S), {fs: S.small, b: 500, a: 'middle', c: 'g-mu', own: n.id});
+    }
+  },
+  // 패키지 — 왼쪽 위에 폴더 귀가 달린 상자
+  pkg: {
+    l: 'app',
+    size(n, S) {
+      const st = n.st ? `«${n.st}»` : '', ls = wrapBal(n.n, 170 * S.f, S.name, true), sub = arr(n.sub || n.items).reduce((a, t) => a.concat(wrap(String(t), 210 * S.f, S.small)), []);
+      const tabH = 12 * S.p, th = (st ? S.small * S.lh : 0) + blockH(ls.length, S.name, S) + (sub.length ? 3 * S.p + blockH(sub.length, S.small, S) : 0), bh = Math.max(48 * S.f, th + S.pad * 1.7);
+      const w = Math.max(132 * S.f, linesW(ls, S.name, true) + S.pad * 2.2, st ? tw(st, S.small) + S.pad * 2 : 0, linesW(sub, S.small) + S.pad * 2.2), tabW = clamp(w * .38, 44 * S.p, 92 * S.p);
+      return {w, h: tabH + bh, shape: 'rect', ls, sub, st, th, tabW, tabH, bh};
+    },
+    draw(P, n, b, S) {
+      const m = n.m, cx = b.x + b.w / 2, ty = b.y + m.tabH;
+      P.path(`M${R(b.x)},${R(b.y)} h${R(m.tabW)} l${R(4 * S.p)},${R(m.tabH)} H${R(b.x + b.w)} V${R(b.y + b.h)} H${R(b.x)} Z`, fill(n.l || this.l));
+      P.line(b.x, ty, b.x + m.tabW + 4 * S.p, ty, 'g-cut');
+      let y = ty + (m.bh - m.th) / 2;
+      if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
+      P.lines(m.ls, cx, y, {fs: S.name, b: 700, a: 'middle', own: n.id}); y += blockH(m.ls.length, S.name, S);
+      if (m.sub.length) P.lines(m.sub, cx, y + 3 * S.p, {fs: S.small, b: 500, a: 'middle', c: 'g-mu', own: n.id});
+    }
+  },
+  // 산출물(배치) — 오른쪽 위에 접힌 문서 표시
+  art: {
+    l: 'tec',
+    size(n, S) {
+      const st = n.st ? `«${n.st}»` : '', ls = wrapBal(n.n, 165 * S.f, S.name, true), sub = arr(n.sub).reduce((a, t) => a.concat(wrap(String(t), 195 * S.f, S.small)), []);
+      const ic = 15 * S.p, th = (st ? S.small * S.lh : 0) + blockH(ls.length, S.name, S) + (sub.length ? 2 * S.p + blockH(sub.length, S.small, S) : 0);
+      return {w: Math.max(128 * S.f, linesW(ls, S.name, true) + S.pad * 2 + ic * 1.6, st ? tw(st, S.small) + S.pad * 2 + ic * 1.4 : 0, linesW(sub, S.small) + S.pad * 2), h: th + S.pad * 1.9 + ic * .25, shape: 'rect', ls, sub, st, th, ic};
+    },
+    draw(P, n, b, S) {
+      const m = n.m, cx = b.x + b.w / 2, ic = m.ic, ix = b.x + b.w - ic - 8 * S.p, iy = b.y + 7 * S.p, ih = ic * 1.18, fd = ic * .36;
+      P.rect(b.x, b.y, b.w, b.h, fill(n.l || this.l));
+      if (!n.todo) P.add(`<path d="M${R(ix)},${R(iy)} h${R(ic - fd)} l${R(fd)},${R(fd)} v${R(ih - fd)} h${R(-ic)} Z M${R(ix + ic - fd)},${R(iy)} v${R(fd)} h${R(fd)}" class="g-ln" style="fill:none;stroke-width:${R(S.sw * .7)}"/>`);
+      let y = b.y + (b.h - m.th) / 2 + ic * .1;
+      if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
+      P.lines(m.ls, cx, y, {fs: S.name, b: 700, a: 'middle', own: n.id}); y += blockH(m.ls.length, S.name, S);
+      if (m.sub.length) P.lines(m.sub, cx, y + 2 * S.p, {fs: S.small, b: 500, a: 'middle', c: 'g-mu', own: n.id});
+    }
+  },
+  // 노드(배치) — 입체 상자
+  node: {
+    l: 'tec',
+    size(n, S) {
+      const st = n.st ? `«${n.st}»` : '', ls = wrapBal(n.n, 175 * S.f, S.name, true), sub = arr(n.sub || n.items).reduce((a, t) => a.concat(wrap(String(t), 205 * S.f, S.small)), []);
+      const dp = 10 * S.p, th = (st ? S.small * S.lh : 0) + blockH(ls.length, S.name, S) + (sub.length ? 3 * S.p + blockH(sub.length, S.small, S) : 0);
+      const fw = Math.max(132 * S.f, linesW(ls, S.name, true) + S.pad * 2.2, st ? tw(st, S.small) + S.pad * 2 : 0, linesW(sub, S.small) + S.pad * 2.2), fh = Math.max(50 * S.f, th + S.pad * 1.7);
+      return {w: fw + dp, h: fh + dp, shape: 'rect', ls, sub, st, th, dp, fw, fh};
+    },
+    draw(P, n, b, S) {
+      const m = n.m, d = m.dp, x1 = b.x + b.w - d, y0 = b.y + d, cx = b.x + (b.w - d) / 2, l = n.l || this.l;
+      P.rect(b.x, y0, b.w - d, b.h - d, fill(l));
+      P.path(`M${R(b.x)},${R(y0)} l${R(d)},${R(-d)} H${R(b.x + b.w)} l${R(-d)},${R(d)} Z`, fill(l, 2));
+      P.path(`M${R(x1)},${R(y0)} l${R(d)},${R(-d)} V${R(b.y + b.h - d)} l${R(-d)},${R(d)} Z`, fill(l, 1));
+      P.add(`<path d="M${R(b.x)},${R(y0)} l${R(d)},${R(-d)} H${R(b.x + b.w)} V${R(b.y + b.h - d)} l${R(-d)},${R(d)} H${R(b.x)} Z M${R(b.x)},${R(y0)} H${R(x1)} V${R(b.y + b.h)} M${R(x1)},${R(y0)} l${R(d)},${R(-d)}" class="g-ln" style="stroke-width:${R(S.sw * .7)}"/>`);
+      let y = y0 + (b.h - d - m.th) / 2;
+      if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
+      P.lines(m.ls, cx, y, {fs: S.name, b: 700, a: 'middle', own: n.id}); y += blockH(m.ls.length, S.name, S);
+      if (m.sub.length) P.lines(m.sub, cx, y + 3 * S.p, {fs: S.small, b: 500, a: 'middle', c: 'g-mu', own: n.id});
+    }
+  },
+  // 참여자(커뮤니케이션) — ": 이름" 네모
+  life: {
+    l: 'app',
+    size(n, S) {
+      const nm = String(n.n || '').includes(':') ? n.n : ': ' + n.n, st = n.st ? `«${n.st}»` : '', ls = wrapBal(nm, 175 * S.f, S.name, true);
+      const th = (st ? S.small * S.lh : 0) + blockH(ls.length, S.name, S);
+      return {w: Math.max(124 * S.f, linesW(ls, S.name, true) + S.pad * 2, st ? tw(st, S.small) + S.pad * 2 : 0), h: Math.max(50 * S.f, th + S.pad * 1.4), shape: 'rect', ls, st, th};
+    },
+    draw(P, n, b, S) {
+      const m = n.m, cx = b.x + b.w / 2; let y = b.y + (b.h - m.th) / 2;
+      P.rect(b.x, b.y, b.w, b.h, fill(n.l || this.l));
+      if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
+      P.lines(m.ls, cx, y, {fs: S.name, b: 700, a: 'middle', own: n.id});
     }
   },
   // 인터페이스 — 공(내놓는 쪽에서 선으로 잇는다). 쓰는 쪽은 소켓(반원)으로 감싼다. 이름은 공 아래
@@ -344,7 +417,10 @@ const EDGE = {
   // 요구 다이어그램(SysML) — 모두 점선 화살표에 스테레오타입
   refine: {dash: 1, end: 'open', lab: '«refine»'}, satisfy: {dash: 1, end: 'open', lab: '«satisfy»'}, verify: {dash: 1, end: 'open', lab: '«verify»'}, derive: {dash: 1, end: 'open', lab: '«deriveReqt»'}, trace: {dash: 1, end: 'open', lab: '«trace»'},
   // 컴포넌트 — provide: 내놓는 인터페이스(공)로 가는 선, require: 쓰는 인터페이스를 소켓으로 감싼다. ER — rel: 엔티티와 관계를 잇는 선. DFD — dflow: 자료 흐름
-  provide: {}, require: {end: 'socket'}, rel: {}, dflow: {end: 'fill'}
+  provide: {}, require: {end: 'socket'}, rel: {}, dflow: {end: 'fill'},
+  // 패키지 · 배치 — 점선 화살표에 스테레오타입, 노드 사이 통신 길(comm)
+  import: {dash: 1, end: 'open', lab: '«import»'}, access: {dash: 1, end: 'open', lab: '«access»'}, merge: {dash: 1, end: 'open', lab: '«merge»'},
+  comm: {}, deploy: {dash: 1, end: 'open', lab: '«deploy»'}, manifest: {dash: 1, end: 'open', lab: '«manifest»'}
 };
 const MLEN = {open: 0, fill: 0, tri: 15, dia: 19, diaf: 19, socket: 5.5}, MPAD = {open: 12, fill: 12, tri: 15, dia: 19, diaf: 19, socket: 8};   // 선을 줄이는 길이 · 끝 글이 비켜 설 길이
 /* 종류마다 — dir: 알아서 놓을 때의 방향, kinds: 쓸 수 있는 마디, edges: 쓸 수 있는 선(첫째가 기본), group: 묶음 모양, up: 받는 쪽을 위에 두는 선 */
@@ -357,6 +433,9 @@ const DEF = {
 };
 DEF.requirement = {dir: 'LR', kinds: ['req', 'uc', 'tb', 'box'], edges: ['refine', 'satisfy', 'verify', 'derive', 'trace'], group: 'frame'};
 DEF.component = {dir: 'LR', kinds: ['comp', 'iface'], edges: ['dep', 'provide', 'require', 'assoc'], group: 'frame'};
+DEF.package = {dir: 'TB', kinds: ['pkg'], edges: ['dep', 'import', 'access', 'merge'], group: 'package'};
+DEF.deployment = {dir: 'LR', kinds: ['art', 'node', 'comp'], edges: ['dep', 'comm', 'deploy', 'manifest', 'flow'], group: 'node'};
+DEF.communication = {dir: 'LR', kinds: ['life'], edges: ['link'], group: 'frame', beside: true};   // beside: 세로 선의 말은 칸 사이 빈 자리에 놓는다
 DEF.er = {dir: 'LR', kinds: ['entity', 'rel'], edges: ['rel'], group: 'frame'};
 DEF.object = {dir: 'LR', kinds: ['obj'], edges: ['link'], group: 'frame'};
 DEF.dfd = {dir: 'LR', kinds: ['process', 'store', 'ext'], edges: ['dflow'], group: 'frame'};
@@ -417,6 +496,7 @@ function sidePt(b, side, off, M) {
   }
   const s = side === 'b' ? 1 : -1; x = H5(cx + off);
   if (b.shape === 'oval' || b.shape === 'circle') { const t = clamp(off / (b.w / 2), -.95, .95); y = cy + s * (b.h / 2) * Math.sqrt(1 - t * t); }
+  else if (side === 't' && b.tabH && x > b.x + b.tabW) y = b.y + b.tabH;
   else y = cy + s * b.h / 2;
   return {x, y, sx: x, sy: H5(cy + s * (b.h / 2 + M)), side};
 }
@@ -483,7 +563,7 @@ function graph(spec, def, S0, P, wide, hl) {
   const LN = def.flowDown ? arr(spec.lanes).filter(l => l && l.id != null) : [], lanes = LN.length > 0;   // 스윔레인 — 레인 하나가 세로 칸 하나
   const N = arr(spec.nodes).filter(n => n && n.id != null).map((n, i) => {
     const k = def.kinds.includes(n.k) ? n.k : def.kinds[0], kd = KIND[k], m = kd.size(n, S, ctx);
-    const o = Object.assign({}, n, {k, kd, m, i, w: m.w, h: m.h, shape: m.shape, aw: m.aw, ay: m.ay, rr: m.r || 0, bar: !!m.bar, ax: m.shape === 'actor' ? m.ay : m.below ? m.d / 2 : m.h / 2});
+    const o = Object.assign({}, n, {k, kd, m, i, w: m.w, h: m.h, shape: m.shape, aw: m.aw, ay: m.ay, rr: m.r || 0, bar: !!m.bar, ax: m.shape === 'actor' ? m.ay : m.below ? m.d / 2 : m.tabH ? m.tabH + m.bh / 2 : m.h / 2});
     if (lanes) { const li = LN.findIndex(l => l.id === n.lane); o.col = li < 0 ? 0 : li; }
     return o;
   });
@@ -495,7 +575,7 @@ function graph(spec, def, S0, P, wide, hl) {
   GR.forEach(g => { if (!byId[g.id]) byId[g.id] = g; });
   const leaves = (g, seen) => arr(g.ids).reduce((a, id) => { const x = byId[id]; if (!x || (seen || []).includes(id)) return a; return a.concat(x.group ? leaves(x, (seen || []).concat(g.id)) : [x]); }, []);
   const level = g => 1 + Math.max(0, ...arr(g.ids).map(id => (byId[id] && byId[id].group && byId[id] !== g ? level(byId[id]) : 0)));
-  GR.forEach(g => { g.leaves = leaves(g); g.lv = level(g); g.rad = g.k === 'composite' ? 16 * S.p : 0; g.tw = g.n ? tw(g.n, S.name, true) : 0; });
+  GR.forEach(g => { g.leaves = leaves(g); g.lv = level(g); g.rad = g.k === 'composite' ? 16 * S.p : 0; g.dp = g.k === 'node' ? 11 * S.p : 0; g.label = (g.st ? `«${g.st}» ` : '') + (g.n || ''); g.tw = g.label ? tw(g.label, S.name, true) : 0; });
   const groups = GR.filter(g => g.leaves.length);
   const E = arr(spec.edges).map(e => edgeOf(e, def)).filter(e => byId[e.a] && byId[e.b]).map((e, i) => Object.assign(e, {i, st: EDGE[e.k] || EDGE.assoc, A: byId[e.a], B: byId[e.b], loop: e.a === e.b}));
   if (def.group === 'system' && N.some(n => !Number.isFinite(n.col))) {
@@ -525,7 +605,11 @@ function graph(spec, def, S0, P, wide, hl) {
   // 말(선 가운데 글) · 끝 글(다중도 · 역할)의 크기. 다중도는 선의 한쪽, 역할 이름은 반대쪽에 놓아 겹치지 않게 한다
   const has = v => v != null && v !== '', LOOP = 30 * S.p;
   E.forEach(e => {
-    if (e.t) { const ls = wrapBal(String(e.t), S.labMax, S.lab, true); e.lab = {ls, w: linesW(ls, S.lab, true), h: blockH(ls.length, S.lab, S)}; }
+    if (Array.isArray(e.cmsgs) && e.cmsgs.length) {
+      const lead = e.loop ? '' : '→ ', cms = e.cmsgs.map(cm => ({fwd: cm.fwd, ls: wrapBal(String(cm.s), 215 * S.f, S.lab, true).map((l, i) => (i ? (e.loop ? '\u00A0\u00A0' : '\u00A0\u00A0\u00A0\u00A0') : lead) + l)}));
+      const all = cms.reduce((a, x) => a.concat(x.ls), []);
+      e.lab = {ls: all, w: linesW(all, S.lab, true), h: blockH(all.length, S.lab, S), cms};
+    } else if (e.t) { const ls = wrapBal(String(e.t), S.labMax, S.lab, true); e.lab = {ls, w: linesW(ls, S.lab, true), h: blockH(ls.length, S.lab, S)}; }
     e.ends = [];
     [['a', e.ma, e.ra], ['b', e.mb, e.rb]].forEach(([end, mult, role]) => {
       if (e.loop) { const s = [has(role) ? role : '', has(mult) ? mult : ''].filter(Boolean).join(' '); if (s) e.ends.push({end, s, pref: end === 'a' ? 0 : 1}); }   // 회귀 연관: 역할과 다중도를 한 줄로
@@ -542,12 +626,12 @@ function graph(spec, def, S0, P, wide, hl) {
   if (lanes && flip) LN.forEach((l, r) => { l.ls = wrapBal(l.n || l.id, 84 * S.f, S.name, true); l.tw = linesW(l.ls, S.name, true); l.th = blockH(l.ls.length, S.name, S); rowTop[r] = Math.max(rowTop[r], l.th / 2 + 5 * S.p, 24 * S.p); rowBot[r] = Math.max(rowBot[r], l.th / 2 + 5 * S.p, 24 * S.p); });
   const rowH = rowTop.map((t, r) => t + rowBot[r]);
   // 같은 칸에서 위아래로 잇는 선의 말은 선 옆에 놓인다 — 칸을 그만큼 넓혀 묶음 테두리나 옆 칸으로 넘치지 않게
-  E.forEach(e => { if (e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], def.ports ? Math.max(w + 20 * S.p, 2 * w - 20 * S.p + S.slot) : flip && lanes ? w + 24 * S.p + S.slot : 2 * (w + 12 * S.p) + S.slot); });   // 객체 안쪽 그림은 줄 사이가 비어 있어 말이 옆 칸 쪽으로 조금 넘어가도 된다
+  E.forEach(e => { if (def.beside || e.loop || e.A.group || e.B.group || e.A.ci !== e.B.ci) return; const w = Math.max(e.lab ? e.lab.w : 0, e.endW('a'), e.endW('b')); if (w) colW[e.A.ci] = Math.max(colW[e.A.ci], def.ports ? Math.max(w + 20 * S.p, 2 * w - 20 * S.p + S.slot) : flip && lanes ? w + 24 * S.p + S.slot : 2 * (w + 12 * S.p) + S.slot); });   // 객체 안쪽 그림은 줄 사이가 비어 있어 말이 옆 칸 쪽으로 조금 넘어가도 된다
   const GP0 = def.ports ? 28 * S.p : 16 * S.p, GT = S.name * 1.5 + (def.ports ? 26 : 12) * S.p; let GP = GP0;                       // 묶음 안쪽 여백 · 묶음 이름 높이
   const LH = lanes && !flip ? S.name * 1.5 + 12 * S.p : 0, edgeX = Math.max(S.gx * .8, M + 18 * S.p);   // 레인 머리 높이 · 바깥 레인의 옆 여백
   const LW = lanes && flip ? Math.max(...LN.map(l => l.tw)) + 20 * S.p : 0, edgeY = Math.max(S.gy * .5, M + 12 * S.p);   // 눕혔을 때: 레인 이름 칸의 폭 · 바깥 레인의 위아래 여백
   if (lanes && !flip) LN.forEach((l, c) => { l.tw = tw(l.n || l.id, S.name, true); colW[c] = Math.max(colW[c], l.tw + 14 * S.p - (c === 0 || c === nc - 1 ? edgeX : 0), 60 * S.p); });
-  groups.forEach(g => { let span = 0; for (let c = g.c0; c <= g.c1; c++) span += colW[c]; const need = g.tw + GP - span - (g.c1 - g.c0) * S.gx; if (need > 0) colW[g.c1] += need; });
+  groups.forEach(g => { let span = 0; for (let c = g.c0; c <= g.c1; c++) span += colW[c]; const need = g.tw + GP * 2 - span - (g.c1 - g.c0) * S.gx; if (need > 0) colW[g.c1] += need; });
 
   let out = null;
   // 말이 놓일 자리가 모자라면 칸 사이를 벌려 다시 놓는다. 객체 안쪽 그림은 좁게 시작해서 필요한 만큼만 넓힌다
@@ -571,22 +655,23 @@ function graph(spec, def, S0, P, wide, hl) {
       const hsep = A.c1 < B.c0 || B.c1 < A.c0, vsep = A.r1 < B.r0 || B.r1 < A.r0;
       const L = A.c1 < B.c0 ? A : B, T = A.r1 < B.r0 ? A : B;
       if (hsep && !vsep) need(gx, L.c1 + 1, (Math.max(lab.w, ew) + mk + M * 1.6 + 14) * grow);
+      else if (vsep && !hsep && def.beside) { need(gx, A.ci + 1, (lab.w + 12 * S.p + M - colW[A.ci] / 2) * grow); need(gy, T.r1 + 1, (lab.h + M * 1.2) * grow); }
       else if (vsep && !hsep) need(gy, T.r1 + 1, (Math.max(lab.h, ((e.endW('a') ? 1 : 0) + (e.endW('b') ? 1 : 0)) * S.lab * 1.5) + mk + M * 1.6 + 16) * grow);
       else if (hsep && vsep && def.hub) need(gx, L.c1 + 1, (lab.w + mk + M * 1.6 + 14) * grow);
       else if (hsep && vsep) { if (!def.ports) need(gx, L.c1 + 1, (Math.min(lab.w, 110 * S.f) + mk + M * 1.4 + 10) * grow); need(gy, T.r1 + 1, (lab.h + mk + M * 1.4 + 10) * grow); }
     });
     const padL = Array(nc + 1).fill(0), padR = Array(nc + 1).fill(0), padT = Array(nr + 1).fill(0), padB = Array(nr + 1).fill(0);
-    groups.forEach(g => { padL[g.c0] = Math.max(padL[g.c0], g.lv * GP); padR[g.c1 + 1] = Math.max(padR[g.c1 + 1], g.lv * GP); padT[g.r0] = Math.max(padT[g.r0], g.lv * (GP + (g.n ? GT : 0))); padB[g.r1 + 1] = Math.max(padB[g.r1 + 1], g.lv * GP + (g.xb || 0) * S.p); });
+    groups.forEach(g => { padL[g.c0] = Math.max(padL[g.c0], g.lv * GP); padR[g.c1 + 1] = Math.max(padR[g.c1 + 1], g.lv * GP + g.dp); padT[g.r0] = Math.max(padT[g.r0], g.lv * (GP + (g.label ? GT : 0)) + g.dp); padB[g.r1 + 1] = Math.max(padB[g.r1 + 1], g.lv * GP + (g.xb || 0) * S.p); });
     if (def.ports) { const pr = N.filter(n => n.k === 'port'); if (pr.some(n => n.side !== 'b')) gy[1] = 2 * S.p; if (pr.some(n => n.side === 'b')) gy[nr - 1] = 2 * S.p; }   // 포트 줄은 객체 테두리에 붙인다
     const colX = [], rowY = []; let x = 0, y = 0;
     for (let c = 0; c < nc; c++) { x += gx[c] + padL[c] + padR[c]; colX[c] = x; x += colW[c]; }
     for (let r = 0; r < nr; r++) { y += gy[r] + padT[r] + padB[r]; rowY[r] = y; y += rowH[r]; }
     N.forEach(n => { n.x = colX[n.ci] + (colW[n.ci] - n.w) / 2; n.y = rowY[n.ri] + rowTop[n.ri] - n.ax; });
-    N.forEach(n => { n.box = {x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, aw: n.aw, ay: n.ay, r: n.rr}; });
+    N.forEach(n => { n.box = {x: n.x, y: n.y, w: n.w, h: n.h, shape: n.shape, aw: n.aw, ay: n.ay, r: n.rr, tabW: n.m.tabW, tabH: n.m.tabH, dp: n.m.dp}; });
     groups.slice().sort((a, b) => a.lv - b.lv).forEach(g => {
-      const x0 = colX[g.c0] - g.lv * GP, x1 = colX[g.c1] + colW[g.c1] + g.lv * GP, y0 = rowY[g.r0] - g.lv * GP - (g.n ? GT : 0) * g.lv, y1 = rowY[g.r1] + rowH[g.r1] + g.lv * GP + (g.xb || 0) * S.p;
+      const x0 = colX[g.c0] - g.lv * GP, x1 = colX[g.c1] + colW[g.c1] + g.lv * GP + g.dp, y0 = rowY[g.r0] - g.lv * GP - (g.label ? GT : 0) * g.lv - g.dp, y1 = rowY[g.r1] + rowH[g.r1] + g.lv * GP + (g.xb || 0) * S.p;
       g.box = {x: x0, y: y0, w: x1 - x0, h: y1 - y0, shape: 'rect', r: g.rad};
-      g.title = g.n ? {x: x0 + GP, y: y0 + 9 * S.p, w: g.tw, h: S.name * 1.3} : null;
+      g.title = g.label ? {x: x0 + GP, y: y0 + g.dp + (g.k === 'package' ? 5 : 9) * S.p, w: g.tw, h: S.name * 1.3} : null;
     });
     N.forEach(n => { if (!n.m.below) return; const d = n.m.d, cx = colX[n.ci] + colW[n.ci] / 2, cy = rowY[n.ri] + rowTop[n.ri]; n.x = H5(cx - d / 2); n.y = H5(cy - d / 2); n.w = n.h = d; n.box = {x: n.x, y: n.y, w: d, h: d, shape: 'circle', r: 0}; n.nameBox = n.n ? {x: cx - n.m.lw / 2, y: n.y + d + 8 * S.p, w: n.m.lw, h: n.m.th} : null; });
     // 이어진 것 — 가운데 상자를 옆의 상자들 높이만큼 늘린다. 선은 모두 곧은 가로줄이 된다
@@ -742,12 +827,12 @@ function graph(spec, def, S0, P, wide, hl) {
         const p0 = k < 0 ? null : e.pts[k], p1 = k < 0 ? null : e.pts[k + 1], fwd = k < 0 ? true : (s.h ? p1[0] >= p0[0] : p1[1] >= p0[1]), lo = (s.h ? s.x1 : s.y1) + (fwd ? cut0 : cut1), hi = (s.h ? s.x2 : s.y2) - (fwd ? cut1 : cut0);
         (e.near ? [.12, .3, .5, .7] : [.5, .32, .68, .16, .84, .06, .94]).forEach(f0 => {
           const f = fwd ? f0 : 1 - f0, c = hi - lo >= size ? clamp(lo + (hi - lo) * f, lo + size / 2, hi - size / 2) : (lo + hi) / 2;
-          if (s.h) cands.push({x: c - L.w / 2, y: s.y1 - gap - L.h, a: 'middle'}, {x: c - L.w / 2, y: s.y1 + gap, a: 'middle'});
-          else cands.push({x: s.x1 + gap + 3, y: c - L.h / 2, a: 'start'}, {x: s.x1 - gap - 3 - L.w, y: c - L.h / 2, a: 'end'});
+          if (s.h) cands.push({x: c - L.w / 2, y: s.y1 - gap - L.h, a: 'middle', k}, {x: c - L.w / 2, y: s.y1 + gap, a: 'middle', k});
+          else cands.push({x: s.x1 + gap + 3, y: c - L.h / 2, a: 'start', k}, {x: s.x1 - gap - 3 - L.w, y: c - L.h / 2, a: 'end', k});
         });
       });
       let pick = null, sc = Infinity;
-      cands.some(c => { const b = {x: c.x, y: c.y, w: L.w, h: L.h, a: c.a}, v = clash(b); if (v < sc) { sc = v; pick = b; } return v === 0; });
+      cands.some(c => { const b = {x: c.x, y: c.y, w: L.w, h: L.h, a: c.a, k: c.k}, v = clash(b); if (v < sc) { sc = v; pick = b; } return v === 0; });
       if (sc > 0) { bad++; lw.push(`선 ${e.a} → ${e.b}: 말 "${e.t}"가 놓일 자리가 좁다 — 칸을 벌리거나 말을 줄인다`); }
       L.box = pick; placed.push(pick);
     });
@@ -759,19 +844,34 @@ function graph(spec, def, S0, P, wide, hl) {
   if (lanes && !flip) LN.forEach(l => { const b = l.box; P.rect(b.x, b.y, b.w, b.h, 'g-pane'); P.text(l.title.x + l.tw / 2, l.title.y + S.name * .98, l.n || l.id, {fs: S.name, b: 700, a: 'middle', role: 'group', own: 'lane:' + l.id}); });
   groups.slice().sort((a, b) => b.lv - a.lv).forEach(g => {
     const b = g.box;
-    P.add(`<g data-n="${esc(g.id)}">`).rect(b.x, b.y, b.w, b.h, 'g-pane', g.rad);
-    if (g.title) P.text(g.title.x, g.title.y + S.name * .98, g.n, {fs: S.name, b: 700, role: 'group', own: g.title.y >= b.y ? g.id : null});   // 이름이 상자 위 바깥에 놓일 때도 있다(위쪽 포트가 많을 때)
+    P.add(`<g data-n="${esc(g.id)}">`);
+    if (g.k === 'node') {
+      const d = g.dp, x1 = b.x + b.w - d, y0 = b.y + d;
+      P.path(`M${R(b.x)},${R(y0)} l${R(d)},${R(-d)} H${R(b.x + b.w)} V${R(b.y + b.h - d)} l${R(-d)},${R(d)} H${R(b.x)} Z`, 'g-pane');
+      P.add(`<path d="M${R(b.x)},${R(y0)} l${R(d)},${R(-d)} H${R(b.x + b.w)} V${R(b.y + b.h - d)} l${R(-d)},${R(d)} H${R(b.x)} Z M${R(b.x)},${R(y0)} H${R(x1)} V${R(b.y + b.h)} M${R(x1)},${R(y0)} l${R(d)},${R(-d)}" class="g-ln" style="stroke-width:${R(S.sw * .75)}"/>`);
+    } else if (g.k === 'package') {
+      const th = g.label ? GT * .86 : 14 * S.p, tw0 = clamp(g.tw + GP * 1.8, 72 * S.p, b.w - 16 * S.p), dp = `M${R(b.x)},${R(b.y)} h${R(tw0)} l${R(5 * S.p)},${R(th)} H${R(b.x + b.w)} V${R(b.y + b.h)} H${R(b.x)} Z`;
+      P.path(dp, 'g-pane').add(`<path d="${dp} M${R(b.x)},${R(b.y + th)} H${R(b.x + tw0 + 5 * S.p)}" class="g-ln" style="stroke-width:${R(S.sw * .7)}"/>`);
+    } else P.rect(b.x, b.y, b.w, b.h, 'g-pane', g.rad);
+    if (g.title) P.text(g.title.x, g.title.y + S.name * .98, g.label, {fs: S.name, b: 700, role: 'group', own: g.title.y >= b.y ? g.id : null});   // 이름이 상자 위 바깥에 놓일 때도 있다(위쪽 포트가 많을 때)
     P.add('</g>');
   });
   // 도드라지게(hl) — 적은 마디만 밝게 두고 나머지는 흐리게. 유스케이스는 그 타원에 이어진 액터도 함께 밝힌다. 색만이 아니라 테두리 굵기로도 가른다
   const H = new Set(arr(hl).filter(id => byId[id] && !byId[id].group));
   if (H.size && def.group === 'system') { const H0 = [...H]; E.forEach(e => { if (e.k !== 'assoc' && e.k !== 'dir') return; if (H0.includes(e.b) && e.A.k === 'actor') H.add(e.a); if (H0.includes(e.a) && e.B.k === 'actor') H.add(e.b); }); }
   const eOn = e => !H.size || (H.has(e.a) && H.has(e.b)), dim = (on, f) => { if (!on) P.add('<g class="g-dim">'); f(); if (!on) P.add('</g>'); };
-  const ring = n => { const b = n.box, c = 'g-ring'; if (n.shape === 'oval') P.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, c); else if (n.shape === 'circle') P.circle(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, c); else if (n.shape === 'rect') P.rect(b.x, b.y, b.w, b.h, c, n.rr); };
+  const ring = n => { const b = n.box, c = 'g-ring'; if (n.shape === 'oval') P.ellipse(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2, c); else if (n.shape === 'circle') P.circle(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, c); else if (b.tabH) P.path(`M${R(b.x)},${R(b.y)} h${R(b.tabW)} l${R(4 * S.p)},${R(b.tabH)} H${R(b.x + b.w)} V${R(b.y + b.h)} H${R(b.x)} Z`, c); else if (b.dp) P.path(`M${R(b.x)},${R(b.y + b.dp)} l${R(b.dp)},${R(-b.dp)} H${R(b.x + b.w)} V${R(b.y + b.h - b.dp)} l${R(-b.dp)},${R(b.dp)} H${R(b.x)} Z`, c); else if (n.shape === 'rect') P.rect(b.x, b.y, b.w, b.h, c, n.rr); };
   E.forEach(e => dim(eOn(e), () => { drawEdge(P, e, S); if (e.link) P.line(e.link[0][0], e.link[0][1], e.link[1][0], e.link[1][1], 'g-ln g-da'); }));
-  N.forEach(n => { P.add(`<g data-n="${esc(n.dn || n.id)}"${H.size ? ` class="${H.has(n.id) ? 'g-hot' : 'g-dim'}"` : ''}>`); n.kd.draw(P, n, n.box, S); if (H.has(n.id) || n.center) ring(n); P.add('</g>'); });
+  N.forEach(n => { if (n.todo) P.add('<g class="g-todo">'); P.add(`<g data-n="${esc(n.dn || n.id)}"${H.size ? ` class="${H.has(n.id) ? 'g-hot' : 'g-dim'}"` : ''}>`); n.kd.draw(P, n, n.box, S); if (H.has(n.id) || n.center) ring(n); P.add(n.todo ? '</g></g>' : '</g>'); });   // todo: 아직 없는 마디 — 점선 테두리
   E.forEach(e => dim(eOn(e), () => {
-    if (e.lab && e.lab.box) { const b = e.lab.box, ax = b.a === 'start' ? b.x : b.a === 'end' ? b.x + b.w : b.x + b.w / 2; P.lines(e.lab.ls, ax, b.y, {fs: S.lab, b: 600, a: b.a, role: 'edge'}); }
+    if (e.lab && e.lab.box) {
+      const b = e.lab.box;
+      if (e.lab.cms) {
+        const k = clamp(b.k | 0, 0, e.pts.length - 2), p0 = e.pts[k], p1 = e.pts[k + 1], hz = Math.abs(p1[1] - p0[1]) < .01, pos = hz ? p1[0] >= p0[0] : p1[1] >= p0[1];
+        const ls = e.lab.cms.reduce((a, cm) => { const go = cm.fwd ? pos : !pos, ch = e.loop ? '' : hz ? (go ? '→ ' : '← ') : (go ? '↓ ' : '↑ '); return a.concat(cm.ls.map((l, i) => (i || e.loop ? l : ch + l.slice(2)))); }, []);
+        P.lines(ls, b.x, b.y, {fs: S.lab, b: 600, a: 'start', role: 'edge'});
+      } else { const ax = b.a === 'start' ? b.x : b.a === 'end' ? b.x + b.w : b.x + b.w / 2; P.lines(e.lab.ls, ax, b.y, {fs: S.lab, b: 600, a: b.a, role: 'edge'}); }
+    }
     e.ends.forEach(t => { if (t.box) P.text(t.box.x, t.box.y + S.lab * .98, t.s, {fs: S.lab, b: t.role ? 500 : 700, role: 'end'}); });
   }));
   const outEdges = E.map(e => ({a: e.a, b: e.b, k: e.k, pts: e.pts}));
@@ -1030,10 +1130,78 @@ function requirementOf(spec, B, errs) {
   tests.forEach((t, i) => { nodes.push({id: 'test' + i, k: 'tb', st: 'testCase', n: String(t), row: by.length + i, col: 1}); edges.push(['test' + i, id, 'verify', '', {from: 'l', to: 'r'}]); });
   return {nodes, edges, t: `${c.no ? c.no + ' ' : ''}${c.n}`};
 }
+/* 패키지 다이어그램 — 보드의 객체 지도 묶음(objectMap.packages)과 순서도 · extra 선에서 저절로 */
+function packageOf(spec, B, errs) {
+  const OM = B.objectMap || {}, pk = arr(OM.packages), OB = OM.objects || {}, LN = B.lanes || {};
+  if (!pk.length) { errs.push('보드의 objectMap에 묶음(packages)이 없다'); return null; }
+  const ofObj = {}; pk.forEach(p => arr(p.ids).forEach(id => { ofObj[id] = p.id; }));
+  const L2O = k => (OM.laneMap || {})[k] || (LN[k] ? LN[k][1] : k);
+  const nodes = pk.map((p, i) => ({id: p.id, k: 'pkg', n: p.n || p.id, l: p.l || 'app', sub: arr(p.ids).map(id => (OB[id] && OB[id].name) || id).join(' · '), row: p.row != null ? p.row : i}));
+  const seen = new Set(), edges = [];
+  const add = (a, b) => { const pa = ofObj[a], pb = ofObj[b]; if (pa && pb && pa !== pb && !seen.has(pa + '>' + pb)) { seen.add(pa + '>' + pb); edges.push([pa, pb, 'dep']); } };
+  arr(B.usecases).filter(u => !u.prop).forEach(u => arr(u.steps).forEach(s => { const o = Array.isArray(s) ? s[4] : s; if (!(o && o.r)) add(L2O(Array.isArray(s) ? s[0] : s.a), L2O(Array.isArray(s) ? s[1] : s.b)); }));
+  arr(OM.extra).forEach(([a, b]) => add(a, b));
+  return {nodes, edges, t: `${B.title || '보드'} — 패키지 구조`};
+}
+/* 커뮤니케이션 다이어그램 — 라이프라인과 메시지를 공간 위 참여자(life)와 링크(번호 · 방향 화살표)로 바꾼다 */
+function commSpecOf(spec, wide) {
+  const LL = arr(spec.lifelines).filter(l => l && l.id != null), n = LL.length, ix = {};
+  LL.forEach((l, i) => { ix[l.id] = i; });
+  const MS = arr(spec.msgs).map((m, i) => { const o = Array.isArray(m) ? Object.assign({}, m[3] || {}, {a: m[0], b: m[1], t: m[2]}) : Object.assign({}, m); o.i = i; o.no = o.no != null ? o.no : i + 1; return o; }).filter(m => ix[m.a] != null && ix[m.b] != null);
+  const FR = arr(spec.frames);
+  const pairs = [], selfs = new Map();
+  MS.forEach((m, i) => {
+    const loop = m.loop || FR.some(f => f.k === 'loop' && i >= (f.from | 0) && i <= (f.to == null ? f.from | 0 : f.to | 0));
+    const guard = m.alt || m.guard || (FR.filter(f => f.k !== 'loop' && i >= (f.from | 0) && i <= (f.to == null ? f.from | 0 : f.to | 0)).map(f => { const el = arr(f.else).slice().reverse().find(x => i >= x.at); return el ? el.guard : f.guard; })[0] || '');
+    const s = `${m.no}${loop ? '*' : ''}${guard ? ` [${guard}]` : ''}: ${m.t || ''}`;
+    if (m.a === m.b) { if (!selfs.has(m.a)) selfs.set(m.a, []); selfs.get(m.a).push({fwd: true, s}); return; }
+    let p = pairs.find(x => (x.u === m.a && x.v === m.b) || (x.u === m.b && x.v === m.a));
+    if (!p) pairs.push(p = {u: m.a, v: m.b, cmsgs: []});
+    p.cmsgs.push({fwd: m.a === p.u, s});
+  });
+  const nodes = LL.map(l => Object.assign({id: l.id, k: 'life', n: l.n || l.id, l: l.l || (l.k === 'actor' ? 'bus' : 'app')}, spec.at && spec.at[l.id] ? {row: spec.at[l.id][0], col: spec.at[l.id][1]} : Number.isFinite(l.row) && Number.isFinite(l.col) ? {row: l.row, col: l.col} : {}));
+  if (n && nodes.some(x => !Number.isFinite(x.row) || !Number.isFinite(x.col))) {
+    const half = Math.max(2, Math.ceil(n / 2)), [rows, cols] = n <= 2 ? [1, 2] : wide ? [2, half] : [half, 2], C = [];   // 세운 그림은 두 칸, 눕힌 그림은 두 줄
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) C.push([r, c]);
+    const first = MS.length ? ix[MS[0].a] : 0, rest = LL.map((_, i) => i).filter(i => i !== first);
+    const score = pos => {
+      const occ = new Set(pos.map(p => p[0] + ',' + p[1])); let c = 0;
+      pairs.forEach(p => {
+        const [r1, c1] = pos[ix[p.u]], [r2, c2] = pos[ix[p.v]], dr = Math.abs(r1 - r2), dc = Math.abs(c1 - c2), w = 1 + p.cmsgs.length * .3;
+        if (dr + dc === 1) c += (dr === 0 ? 9.5 : 10.5) * w;
+        else if (dr === 0) { let blk = 0; for (let k = Math.min(c1, c2) + 1; k < Math.max(c1, c2); k++) if (occ.has(r1 + ',' + k)) blk++; c += blk ? 190 * dc : 24 * dc * w; }
+        else if (dc === 0) { let blk = 0; for (let k = Math.min(r1, r2) + 1; k < Math.max(r1, r2); k++) if (occ.has(k + ',' + c1)) blk++; c += blk ? 190 * dr : 24 * dr * w; }
+        else c += (32 + 14 * (dr + dc - 2)) * w;
+      });
+      for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+        const a = pairs[i], b = pairs[j]; if (a.u === b.u || a.u === b.v || a.v === b.u || a.v === b.v) continue;
+        const [ar1, ac1] = pos[ix[a.u]], [ar2, ac2] = pos[ix[a.v]], [br1, bc1] = pos[ix[b.u]], [br2, bc2] = pos[ix[b.v]];
+        if (Math.max(ar1, ar2) >= Math.min(br1, br2) && Math.min(ar1, ar2) <= Math.max(br1, br2) && Math.max(ac1, ac2) > Math.min(bc1, bc2) && Math.min(ac1, ac2) < Math.max(bc1, bc2)) c += 150;
+      }
+      selfs.forEach((_, id) => { const [r] = pos[ix[id]]; c += r === 0 ? 0 : 8; });
+      pos.forEach((p, i) => { c += i * .01 * (p[0] * 5 + p[1]); });
+      return c;
+    };
+    let best = null, bestC = Infinity;
+    if (n <= 7) {
+      const used = Array(C.length).fill(false), cur = Array(n); cur[first] = C[0]; used[0] = true;
+      const go = k => {
+        if (k === rest.length) { const v = score(cur); if (v < bestC) { bestC = v; best = cur.slice(); } return; }
+        for (let ci = 1; ci < C.length; ci++) if (!used[ci]) { used[ci] = true; cur[rest[k]] = C[ci]; go(k + 1); used[ci] = false; }
+      };
+      go(0);
+    } else best = LL.map((_, i) => C[i % C.length]);
+    nodes.forEach((nd, i) => { if (!Number.isFinite(nd.row) || !Number.isFinite(nd.col)) { nd.row = best[i][0]; nd.col = best[i][1]; } });
+  }
+  const maxR = Math.max(0, ...nodes.map(x => x.row || 0)), byId = Object.fromEntries(nodes.map(x => [x.id, x]));
+  const edges = pairs.map(p => ({a: p.u, b: p.v, k: 'link', cmsgs: p.cmsgs}));
+  selfs.forEach((cmsgs, id) => { const nd = byId[id]; edges.push({a: id, b: id, k: 'link', side: nd && nd.row === 0 ? 't' : nd && nd.row === maxR ? 'b' : nd && nd.col === 0 ? 'l' : 'r', cmsgs}); });
+  return Object.assign({}, spec, {nodes, edges});
+}
 function resolve(spec, board, seen) {
   seen = seen || [];
   // 이름을 안 적은 라이프라인은 보드의 세로 줄(lanes) 이름을 쓴다 — 순서도에서 나온 그림과 이름이 어긋나지 않게
-  if (spec && spec.type === 'sequence' && spec.of == null && spec.from == null && board && board.lanes && arr(spec.lifelines).some(l => l && !l.n && board.lanes[l.id])) return {spec: Object.assign({}, spec, {lifelines: arr(spec.lifelines).map(l => (l && !l.n && board.lanes[l.id] ? Object.assign({}, l, {n: board.lanes[l.id][0]}) : l))}), errs: []};
+  if (spec && (spec.type === 'sequence' || spec.type === 'communication') && spec.of == null && spec.from == null && board && board.lanes && arr(spec.lifelines).some(l => l && !l.n && board.lanes[l.id])) return {spec: Object.assign({}, spec, {lifelines: arr(spec.lifelines).map(l => (l && !l.n && board.lanes[l.id] ? Object.assign({}, l, {n: board.lanes[l.id][0]}) : l))}), errs: []};
   if (!spec || (spec.of == null && spec.from == null)) return {spec: spec || {}, errs: []};
   const B = board || {}, errs = [], s = Object.assign({}, spec);
   // from — 다른 다이어그램의 마디 · 선을 골라 쓴다(같은 클래스를 두 번 적지 않게). pick: 쓸 마디, drop: 뺄 마디 · 선('a>b'), at: 자리
@@ -1052,8 +1220,8 @@ function resolve(spec, board, seen) {
     if (!spec.groups && base.groups) s.groups = arr(base.groups).map(g => Object.assign({}, g, {ids: arr(g.ids).filter(id => keep.has(id))})).filter(g => g.ids.length);
     return {spec: s, errs};
   }
-  if (spec.type === 'composite' || spec.type === 'context' || spec.type === 'requirement') {
-    const g = (spec.type === 'composite' ? compositeOf : spec.type === 'context' ? contextOf : requirementOf)(spec, B, errs);
+  if (spec.type === 'composite' || spec.type === 'context' || spec.type === 'requirement' || spec.type === 'package') {
+    const g = (spec.type === 'composite' ? compositeOf : spec.type === 'context' ? contextOf : spec.type === 'package' ? packageOf : requirementOf)(spec, B, errs);
     if (!g) return {spec: s, errs};
     s.nodes = merge(g.nodes, spec.nodes, spec.drop, spec.at); s.edges = g.edges.concat(arr(spec.edges));
     if (!spec.groups && g.groups) s.groups = g.groups;
@@ -1067,8 +1235,10 @@ function resolve(spec, board, seen) {
       s.lanes = spec.lanes || A.lanes; s.nodes = merge(A.nodes, spec.nodes, spec.drop); s.edges = A.edges.concat(arr(spec.edges));
     } else {
       s.lifelines = F.lanes.concat(arr(spec.lifelines));
-      s.msgs = F.steps.map(st => [st.a, st.b, st.t, Object.assign({no: st.no}, st.r ? {r: true} : {}, st.async ? {async: true} : {})]).concat(arr(spec.msgs));
+      s.msgs = F.steps.map(st => [st.a, st.b, st.t, Object.assign({no: st.no}, st.r ? {r: true} : {}, st.async ? {async: true} : {}, st.alt ? {alt: st.alt} : {}, st.loop ? {loop: st.loop} : {})]).concat(arr(spec.msgs));
       if (!spec.frames) s.frames = F.frames;
+      // 커뮤니케이션 — 번호 뒤의 *는 되풀이. 언제까지인지는 그림 아래 한 줄로 적는다(발표 칸에서는 wide: {note: ''}로 뺀다)
+      if (spec.type === 'communication' && s.note == null) { const g = [...new Set(F.frames.filter(f => f.k === 'loop' && f.guard).map(f => f.guard))]; if (g.length) s.note = `번호는 차례, *는 되풀이: ${g.join(' · ')}`; }
     }
     if (!s.t) s.t = F.t;
   } else if (spec.type === 'usecase') {
@@ -1114,6 +1284,7 @@ function build(spec0, opt) {
   let L;
   if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? `${T.ko} — 아직 그리지 못한다` : `모르는 종류: ${spec.type || '(없음)'}`, {fs: S.name, b: 700}); }
   else if (spec.type === 'sequence') L = sequence(spec, S, P, wide);
+  else if (spec.type === 'communication' && !arr(spec.nodes).length) L = graph(commSpecOf(spec, wide), DEF.communication, S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   else L = graph(spec, DEF[spec.type], S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   L.warns = rs.errs.concat(L.warns);
   // 그림 테두리 — 그린 것 모두를 감싼다
@@ -1152,7 +1323,7 @@ function check(spec0, board) {
   const B0 = board || root.BOARD || null, rs = resolve(spec0, B0, typeof spec0.id === 'string' ? [spec0.id] : []), spec = rs.spec;
   rs.errs.forEach(e => errs.push(`${w}: ${e}`));
   const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) errs.push(`${w}: ${what} id가 겹친다: ${id}`); s.add(id); }); return s; };
-  if (spec.type === 'sequence') {
+  if (spec.type === 'sequence' || (spec.type === 'communication' && !arr(spec.nodes).length)) {
     const ids = dup(arr(spec.lifelines).map(l => l.id), '라이프라인'), n = arr(spec.msgs).length;
     if (!ids.size) errs.push(`${w}: lifelines(라이프라인)가 비었다`);
     arr(spec.msgs).forEach((m, i) => { const [a, b, t] = Array.isArray(m) ? m : [m.a, m.b, m.t]; [a, b].forEach(k => { if (!ids.has(k)) errs.push(`${w} 메시지 ${i + 1}: 없는 라이프라인 ${k}`); }); if (!t) warns.push(`${w} 메시지 ${i + 1}: 말이 비었다`); });
