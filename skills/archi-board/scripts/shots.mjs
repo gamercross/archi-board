@@ -34,7 +34,7 @@ const cli = args => new Promise((ok, no) => execFile('playwright-cli', ['-s=arch
 
 // 보드 폴더와 엔진만 내어 주는 작은 서버 (이 컴퓨터 안에서만)
 const TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.gif': 'image/gif' };
-const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>shots</title><link rel="stylesheet" href="/__engine/board.css"></head><body><script src="/${path.basename(dataFile)}"></script><script src="/__engine/board.js"></script></body></html>`;
+const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>shots</title><link rel="stylesheet" href="/__engine/board.css"></head><body><script src="/${path.basename(dataFile)}"></script>${fs.existsSync(path.join(boardDir, 'diagrams.js')) ? '<script src="/diagrams.js"></script>' : ''}<script src="/__engine/board.js"></script></body></html>`;
 const server = http.createServer((q, r) => {
   const u = decodeURIComponent(new URL(q.url, 'http://x').pathname);
   if (u === '/') { r.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); return r.end(html); }
