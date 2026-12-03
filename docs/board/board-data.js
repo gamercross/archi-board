@@ -6,19 +6,9 @@ window.BOARD = {
   sub: '코드를 읽어 한 장으로 그리는 도구를, 그 도구로 그린 보드',
   start: 'v_arch',
 
-  // 그림 — 밝은 화면용 · 어두운 화면용. 원본은 models/src/*.svg (색만 바꿔 두 벌로 뽑는다)
+  // 실제 화면 사진과 화면 그림 — 밝은 화면용 · 어두운 화면용. 다이어그램은 사진이 아니라 diagrams.js에 내용만 적는다. screen의 원본은 models/src/screen.svg (색만 바꿔 두 벌로 뽑는다)
   images: {
-    'requirement': {light: 'models/requirement.webp', dark: 'models/requirement.dark.webp'},
-    'usecase': {light: 'models/usecase.webp', dark: 'models/usecase.dark.webp'},
-    'class': {light: 'models/class.webp', dark: 'models/class.dark.webp'},
-    'sequence': {light: 'models/sequence.webp', dark: 'models/sequence.dark.webp'},
-    'state': {light: 'models/state.webp', dark: 'models/state.dark.webp'},
-    'layers': {light: 'models/layers.webp', dark: 'models/layers.dark.webp'},
-    'er': {light: 'models/er.webp', dark: 'models/er.dark.webp'},
     'screen': {light: 'models/screen.webp', dark: 'models/screen.dark.webp'},
-    'req-fr1': {light: 'models/req-fr1.webp', dark: 'models/req-fr1.dark.webp'},
-    'usecase-create': {light: 'models/usecase-create.webp', dark: 'models/usecase-create.dark.webp'},
-    'usecase-maker': {light: 'models/usecase-maker.webp', dark: 'models/usecase-maker.dark.webp'},
     'scr-front': {light: 'models/scr-front.webp', dark: 'models/scr-front.dark.webp'},
     'scr-impact': {light: 'models/scr-impact.webp', dark: 'models/scr-impact.dark.webp'},
     'scr-doc': 'models/scr-doc.webp'
@@ -153,15 +143,16 @@ window.BOARD = {
       title: '표준 표기로 본 모델',
       button: '표준 그림',
       weight: 4,
-      w: 2400,
+      w: 3000,
       layout: 'cards',
       aud: 'view',
-      cols: 4,
-      imgRatio: 0.405,
-      ch: 424,
-      sub: '요구에서 화면까지, 설계 단계마다 그림 한 장',
-      desc: '왼쪽 위부터 설계한 차례다. 그림을 누르면 크게 뜨고, 카드 아래 단추로 다음 그림이나 보드의 그 칸으로 간다.',
-      why: '엔진이 아직 그리지 못하는 표기(유스케이스 타원 · 다중도 · 상태)를 그림으로 보태려고 둔다.'
+      cols: 5,
+      imgRatio: 0.52,
+      ch: 478,
+      fit: true, // 그림을 큰 글자로, 카드에 맞는 쪽(눕힘 · 세움)으로
+      sub: '다이어그램 열네 종류, 한 장씩',
+      desc: '카드마다 그 종류가 답하는 질문이 한 줄 적혀 있다. 그림을 누르면 크게 뜨고, 카드 아래 단추로 다음 종류나 보드의 그 칸으로 간다.',
+      why: '어떤 종류를 그릴 수 있는지 한눈에 고르게 하려고 둔다. 그림은 모두 내용만 적으면 엔진이 그린다. 타이밍과 인터랙션 개요는 아직 그리지 못한다.'
     },
     {
       id: 'v_usecase',
@@ -341,15 +332,21 @@ window.BOARD = {
 
   // ───────── [모범사례 · 방법론 카드 (layout: 'cards')] ─────────
   cards: [
-    // 표준 표기로 본 모델: v_models (els는 보드에서 같은 내용이 있는 상자) — 그림은 docs/board/models/, 상태 다이어그램은 engine/v1/board.js를 눌러 보고 그렸다
-    {f: 'v_models', id: 'md_requirement', no: '1', k: '요구분석', n: '요구 둘과 확인 방법', img: 'requirement', lead: '기능적 요구와 비기능적 요구로 나누고, 확인하는 방법을 한 줄씩 붙였다.', els: ['vu_w1', 'va_goal'], to: ['md_usecase']},
-    {f: 'v_models', id: 'md_usecase', no: '2', k: '기능적 모델', n: '유스케이스 다이어그램', img: 'usecase', lead: '사람 넷과 하고 싶은 일. 만들고 고칠 때는 점검을 반드시 포함한다.', els: ['vu_first', 'vu_eval', 'vu_new', 'vu_maker'], to: ['md_class']},
-    {f: 'v_models', id: 'md_class', no: '3', k: '정적 모델', n: '정적 다이어그램(클래스)', img: 'class', lead: '보드 · 창 · 상자 · 선. 선 하나는 상자 둘을 잇는다.', els: ['df_data'], to: ['md_sequence']},
-    {f: 'v_models', id: 'md_sequence', no: '4', k: '동적 모델', n: '시퀀스 다이어그램', img: 'sequence', lead: '말 한마디 뒤에 오가는 차례. 잘못이 남은 동안 점검을 되풀이한다.', els: ['fl_skill', 'fl_check'], to: ['md_state']},
-    {f: 'v_models', id: 'md_state', no: '5', k: '동적 모델', n: '상태 다이어그램', img: 'state', lead: '보드 화면의 상태. 상자를 누르면 이어진 것만 밝고, 빈 곳을 누르면 보던 쪽으로 돌아온다.', els: ['va_ui_sw', 'va_ui_pn'], to: ['md_layers']},
-    {f: 'v_models', id: 'md_layers', no: '6', k: '아키텍처', n: '층으로 나눈 그림', img: 'layers', lead: '화면 틀이 엔진을 부르고, 엔진이 보드 내용을 읽는다.', els: ['ps_proj', 'ps_engineurl'], to: ['md_er']},
-    {f: 'v_models', id: 'md_er', no: '7', k: '데이터 설계', n: 'ER 다이어그램', img: 'er', lead: '상자와 상자의 다대다를 선 한 줄로 푼다.', els: ['cr_a3', 'cr_r3'], to: ['md_screen']},
-    {f: 'v_models', id: 'md_screen', no: '8', k: 'UI 설계', n: '화면 그림', img: 'screen', lead: '눌린 단추로 지금 쪽이 보이고, 누른 결과가 바로 밝게 남는다.', els: ['va_ui_sw', 'fl_skill'], to: ['md_requirement']},
+    // 표준 표기로 본 모델: v_models — 다이어그램 종류마다 한 장. 그림은 모두 그리개(engine/v1/diagram.js)가 그린다. 내용은 diagrams.js, els는 보드에서 그 그림이 열리는 상자
+    {f: 'v_models', id: 'md_usecase', no: '1', k: '기능적 모델', n: '유스케이스 다이어그램', dia: 'uc_all', lead: '누가 무엇을 하러 오나. 사람 셋과 하는 일 여섯.', els: ['fn1', 'fn2', 'fn3', 'fn4'], to: ['md_activity']},
+    {f: 'v_models', id: 'md_activity', no: '2', k: '기능적 모델', n: '액티비티 다이어그램', dia: 'act_create', lead: '일이 어떤 차례로 흐르고 어디서 갈라지나. 칸 하나가 맡은 사람이나 부품이다.', els: ['fn1', 'ok1'], to: ['md_dfd']},
+    {f: 'v_models', id: 'md_dfd', no: '3', k: '기능적 모델', n: '자료 흐름도', dia: 'dfd_plan', lead: '자료가 어디서 나와 어디로 가나. 보드의 칸이 문서의 항목이 된다.', els: ['da4'], to: ['md_class']},
+    {f: 'v_models', id: 'md_class', no: '4', k: '정적 모델', n: '클래스 다이어그램', dia: 'cls_all', lead: '무엇이 있고 서로 어떻게 이어지나. 시스템 전체의 클래스 열하나.', els: ['ca1', 'st1'], to: ['md_object']},
+    {f: 'v_models', id: 'md_object', no: '5', k: '정적 모델', n: '객체 다이어그램', dia: 'obj_follow', lead: '실제 값이 들어가면 어떤 모습인가. 마지막에 본 쪽 하나만 남는다.', els: ['da2', 'da3'], to: ['md_package']},
+    {f: 'v_models', id: 'md_package', no: '6', k: '정적 모델', n: '패키지 다이어그램', dia: 'pkg_repo', lead: '폴더가 무엇에 기대나. 엔진은 다른 폴더에 기대지 않는다.', els: ['ps_repo'], to: ['md_component']},
+    {f: 'v_models', id: 'md_component', no: '7', k: '정적 모델', n: '컴포넌트 다이어그램', dia: 'cmp_follow', lead: '부품이 서로 무엇을 내놓고 무엇을 쓰나. 공은 내놓는 일, 반원은 쓰는 일이다.', els: ['ar1', 'ar2'], to: ['md_deployment']},
+    {f: 'v_models', id: 'md_deployment', no: '8', k: '정적 모델', n: '배치 다이어그램', dia: 'dep_place', lead: '무엇이 어느 컴퓨터와 주소에 놓이나. 입체 상자가 놓이는 자리다.', els: ['ps_mac', 'ps_pages'], to: ['md_composite']},
+    {f: 'v_models', id: 'md_composite', no: '9', k: '정적 모델', n: '안쪽 구조 다이어그램', dia: 'in_skill', lead: '객체 하나의 속은 어떻게 생겼나. 부품 일곱이 일을 이어받는다.', els: ['ac_skill'], to: ['md_sequence']},
+    {f: 'v_models', id: 'md_sequence', no: '10', k: '동적 모델', n: '시퀀스 다이어그램', dia: 'seq_create', lead: '누가 누구에게 어떤 순서로 말하나. 위에서 아래로 시간이 흐른다.', els: ['dy1', 'dy4'], to: ['md_communication']},
+    {f: 'v_models', id: 'md_communication', no: '11', k: '동적 모델', n: '커뮤니케이션 다이어그램', dia: 'com_create', lead: '같은 말을 누가 누구와 이어졌나로 본다. 번호가 차례다.', els: ['dy1'], to: ['md_state']},
+    {f: 'v_models', id: 'md_state', no: '12', k: '동적 모델', n: '상태 다이어그램', dia: 'st_follow', lead: '누를 때마다 화면이 어떤 상태로 바뀌나.', els: ['dy2'], to: ['md_er']},
+    {f: 'v_models', id: 'md_er', no: '13', k: '데이터 설계', n: 'ER 다이어그램', dia: 'er_create', lead: '표와 표가 어떻게 이어지나. 상자와 상자의 다대다를 선 한 줄로 푼다.', els: ['da1'], to: ['md_requirement']},
+    {f: 'v_models', id: 'md_requirement', no: '14', k: '요구분석', n: '요구 다이어그램', dia: 'req_fr3', lead: '요구를 어떻게 확인하고, 그 요구에서 무엇이 나왔나.', els: ['fr3', 'fr1'], to: ['md_usecase']},
     {
       f: 'practices',
       id: 'c_dual',
@@ -491,7 +488,7 @@ window.BOARD = {
     // 1 요구
     {f: 'v_design', id: 'fr1', t: 'requirement', n: '코드를 읽어 구조를 한 장으로 그린다', sub: 'FR-1', s: 'done', row: 1, col: 0,
      no: 'FR-1', kind: 'func', accept: '프로젝트 코드로 만든 보드가 점검에서 잘못 0개이고, 브라우저에서 한 장으로 열린다.', verify: 'demonstration',
-     rep: {dia: 'req_fr1', k: '요구분석 · 기능적 요구', img: 'req-fr1', cap: '요구 다이어그램: FR-1과 여기서 나온 유스케이스',
+     rep: {dia: 'req_fr1', cap: '요구 다이어그램: FR-1과 여기서 나온 유스케이스', k: '요구분석 · 기능적 요구',
       p: ['구조를 설명하는 문서를 따로 써야 하는 것이 불편했습니다. 그래서 코드를 읽어 구조를 보드 한 장으로 그리는 것을 첫 요구로 정했습니다.', '"무엇을 하느냐"를 적은 것이라 기능적 요구입니다.', '부품, 오가는 길, 데이터 차례로 코드를 읽고, 코드에 있는 것만 상자와 선으로 옮깁니다.'],
       rows: [['불편했던 것', '구조를 설명하는 문서를 따로 써야 했다']],
       src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
@@ -513,7 +510,7 @@ window.BOARD = {
       src: {t: '보드는 앞면과 뒷면이 있다. 위 띠의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'nf2', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'NFR-2', s: 'part', row: 1, col: 1,
      no: 'NFR-2', kind: 'nonfunc', accept: '5초 뒤에 무엇이고 누구를 돕는지, 어떤 차례로 쓰는지를 자기 말로 답한다.', verify: 'demonstration',
-     rep: {dia: 'req_nfr2', k: '요구분석 · 비기능적 요구', img: 'requirement', cap: '요구 다이어그램: NFR-2와 여기서 나온 유스케이스',
+     rep: {dia: 'req_nfr2', cap: '요구 다이어그램: NFR-2와 여기서 나온 유스케이스', k: '요구분석 · 비기능적 요구',
       p: ['처음 연 사람이 이것이 무엇이고 누구를 돕는지 바로 알아봐야 합니다. 제일 어려웠던 요구입니다. 확인하는 방법은 정했고, 사람에게 해 본 기록은 아직 없습니다.', '쉬워야 한다고만 쓰면 다 됐는지 확인할 수 없습니다. 그래서 5초 뒤에 물어볼 질문까지 정했습니다.'],
       rows: [
        ['불편했던 것', '처음 보는 사람이 못 알아봤다'],
@@ -538,7 +535,7 @@ window.BOARD = {
       src: {t: '보드에 그린 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 프로젝트 관리 계획서 · 요구사항 분석서 초안(마크다운)을 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#보드에서-계획서-뽑기'}}},
     // 2 기능 (유스케이스)
     {f: 'v_design', id: 'fn1', t: 'bservice', n: '보드를 만든다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 0,
-     rep: {dia: [{dia: 'uc_all', hl: ['make', 'check']}, 'act_create'], k: '기능적 모델 · 유스케이스', of: 'uc_create', img: 'usecase-create', cap: '유스케이스 다이어그램: 만드는 사람이 보드를 만든다',
+     rep: {dia: [{dia: 'uc_all', hl: ['make', 'check']}, 'act_create'], k: '기능적 모델 · 유스케이스', of: 'uc_create',
       p: ['만드는 사람이 한마디 하면 보드가 생기는 기능입니다. 만들 때는 점검이 반드시 들어가고, 잘못이 남아 있으면 고쳐서 다시 점검합니다.', '절차서를 읽고 내용 파일을 쓴 뒤, 점검에서 잘못이 0개가 되면 브라우저에 띄웁니다.'],
       src: {t: '점검한다. node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 0개가 될 때까지 고친다. 경고는 사용자에게 알린다', at: '보드 그리는 절차서 · 새로 만들 때 6번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'}}},
     {f: 'v_design', id: 'fn2', t: 'bservice', n: '따라가며 이해한다', sub: '유스케이스 · 처음 보는 사람', s: 'done', row: 2, col: 1,
@@ -555,7 +552,7 @@ window.BOARD = {
       src: {t: '보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않는다', at: '보드 그리는 절차서 · 계획서 뽑기 4번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 3 정적 다이어그램(클래스) — 그리개가 오면 dia로 그림을 붙인다
     {f: 'v_design', id: 'st1', t: 'bobject', n: '보드 · 창 · 상자 · 선', sub: '정적 다이어그램(클래스)', s: 'done', row: 3, col: 0,
-     rep: {dia: 'cls_create', k: '정적 다이어그램(클래스)', table: 'class', img: 'class', cap: '정적 다이어그램(클래스): 보드가 창을, 창이 상자를 담고 선이 상자 둘을 잇는다',
+     rep: {dia: 'cls_create', k: '정적 다이어그램(클래스)', table: 'class',
       p: ['보드 한 장이 무엇으로 짜였는지 클래스 넷으로 나눴습니다. 어느 프로젝트를 그려도 이 넷은 바뀌지 않고 안에 든 내용만 바뀝니다.', '클래스로 먼저 정해 두면 무엇을 적을 수 있는지가 분명해집니다. 이 넷이 그대로 내용 파일의 칸이 됩니다.'],
       rows: [
        ['보드', ['제목', '한 줄 설명', '처음 열 창'], ['보는 쪽 바꾸기()', '전체 보기()'], '창을 담는다 (1 대 1..*)'],
@@ -597,12 +594,12 @@ window.BOARD = {
       src: {t: '보드에 있는 것만 옮긴다. 보드에 없거나 일부만 있는 칸은 [아직]으로 남기고, 무엇이 없는지 한 줄로 쓴다.', at: '계획서 뽑기 규칙', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/plan.md'}}},
     // 4 동적 (시퀀스 · 상태)
     {f: 'v_design', id: 'dy1', t: 'bprocess', n: '말 한마디 뒤의 차례', sub: '시퀀스 다이어그램 · 아홉 칸', s: 'done', row: 4, col: 0,
-     rep: {dia: 'seq_create', k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_create', table: 'seq', img: 'sequence', cap: '시퀀스 다이어그램: 실선은 요청, 점선은 응답',
+     rep: {dia: [{dia: 'seq_create', cap: '시퀀스 다이어그램: 실선은 요청, 점선은 응답'}, {dia: 'com_create', cap: '커뮤니케이션 다이어그램: 같은 차례를 누가 누구와 이어졌나로 본다'}], k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_create', table: 'seq',
       p: ['"보드 만들어 줘" 한마디 뒤에 누가 누구에게 무엇을 보내는지 시간 순서로 그렸습니다. 4 ~ 7번은 잘못이 0개가 될 때까지 되풀이합니다. 표의 줄을 누르면 순서도에서 그 칸이 켜집니다.', '클래스만으로는 무엇이 먼저인지 보이지 않아서 오가는 차례를 따로 그렸습니다.'],
       src: {t: '엔진이 그린다. index.html이 공용 주소의 엔진(engine/v1/)을 불러와 데이터를 그린다.', at: 'README · 어떻게 동작하나 4번', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
     {f: 'v_design', id: 'dy2', t: 'bprocess', n: '처음 열기 · 화면의 상태', sub: '시퀀스 · 상태 다이어그램', s: 'done', row: 4, col: 1,
      rep: {k: '동적 모델 · 시퀀스와 상태', of: 'uc_first', table: 'seq',
-      dia: [{dia: 'seq_follow', n: '시퀀스', table: 'seq'}, {dia: 'st_follow', n: '상태', img: 'state', cap: '상태 다이어그램: H는 닫으면 보던 쪽으로 돌아간다는 표시', table: 'state', rows: [
+      dia: [{dia: 'seq_follow', n: '시퀀스', table: 'seq'}, {dia: 'st_follow', n: '상태', cap: '상태 다이어그램: H는 닫으면 보던 쪽으로 돌아간다는 표시', table: 'state', rows: [
          ['시작', '보드를 연다', '—', '앞면 보기'],
          ['앞면 보기', '만드는 사람', '—', '뒷면 보기'],
          ['뒷면 보기', '처음 보는 사람', '—', '앞면 보기'],
@@ -626,7 +623,7 @@ window.BOARD = {
       src: {t: '보드의 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 두 문서의 항목 차례대로 마크다운 초안을 쓴다.', at: '보드 그리는 절차서 · 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 5 구조
     {f: 'v_design', id: 'ar1', t: 'acomp', n: '틀 · 엔진 · 내용', sub: '층 셋', s: 'done', row: 5, col: 0, see: 'ac_engine',
-     rep: {dia: 'cmp_create', k: '아키텍처 설계 · 층', table: 'layer', img: 'layers', cap: '층으로 나눈 그림: 틀이 엔진을 부르고, 엔진이 내용을 읽는다',
+     rep: {dia: 'cmp_create', k: '아키텍처 설계 · 층', table: 'layer',
       p: ['맡은 일에 따라 세 층으로 나눴습니다. 그림을 그려 주는 엔진 한 곳만 고치면 모든 보드가 좋아지므로, NFR-1이 여기서 이루어집니다.', '엔진을 보드마다 복사해 두면, 고칠 때마다 모든 보드를 다시 만들어야 합니다.', '틀이 공용 주소의 엔진을 부르고, 엔진이 옆에 있는 내용 파일을 읽습니다.'],
       cols: ['층', '맡은 일', '고칠 때', '파일'],
       rows: [
@@ -667,7 +664,7 @@ window.BOARD = {
       src: {t: '먼저 점검한다: node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js — 잘못이 있는 보드에서는 뽑지 않는다.', at: '보드 그리는 절차서 · 계획서 뽑기 1번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#계획서-뽑기'}}},
     // 6 데이터
     {f: 'v_design', id: 'da1', t: 'dobject', n: '선 테이블', sub: '다대다를 풀었다', s: 'done', row: 6, col: 0,
-     rep: {dia: 'er_create', k: '데이터 설계 · ER', table: 'data', img: 'er', cap: 'ER 다이어그램: 상자와 상자의 M:N을 선 테이블로 풀었다',
+     rep: {dia: 'er_create', k: '데이터 설계 · ER', table: 'data',
       p: ['상자 하나는 여러 상자와 이어지고, 그 반대도 그렇습니다. 이 다대다(M:N)를 가운데 선 테이블 하나로 풀어 일대다 둘로 만들었습니다.', '다대다를 그대로 두면 두 상자가 어떤 사이인지 적을 자리가 없습니다.', '선 한 줄에 보내는 상자, 받는 상자, 관계를 적습니다.'],
       cols: ['선 테이블의 필드', '뜻', '실제 한 줄'],
       rows: [
@@ -1166,7 +1163,7 @@ window.BOARD = {
     // =========================================================================
     {f: 'v_place', id: 'ps_user', t: 'bactor', n: '쓰는 사람', sub: '보드를 만들고 본다', s: 'done', row: 1, col: 0, see: 'ba_builder'},
     {f: 'v_place', id: 'ps_mac', t: 'node', n: '내 컴퓨터 · 쓰는 사람', d: '쓰는 사람이 손대는 곳', s: 'done', row: 3, col: 0, span: 4, kids: ['ps_plugin', 'ps_proj', 'ps_browser'], chain: false,
-     rep: {k: '놓인 자리', table: 'place',
+     rep: {k: '놓인 자리', dia: {dia: 'dep_place', hl: ['ps_plugin', 'ps_browser', 'ps_proj']}, table: 'place',
       p: ['보드를 만들고 보는 사람의 컴퓨터입니다. 쓰는 사람이 손대는 것은 모두 여기에 있습니다.', 'AI가 보드를 쓰는 곳도, 보드 파일이 남는 곳도, 보드를 여는 브라우저도 이 컴퓨터입니다. 이 도구가 따로 두는 서버는 없습니다.'],
       rows: [
        ['무엇이 있나', ['Claude Code 플러그인', '프로젝트의 보드 폴더', '브라우저']],
@@ -1202,7 +1199,7 @@ window.BOARD = {
       ],
       src: {t: 'engine/v1/board.js · board.css 그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
     {f: 'v_place', id: 'ps_repo', t: 'node', n: '공개 저장소 · 관리자 전용', d: 'GitHub · 관리자만 고친다', s: 'done', row: 5, col: 0, span: 4, kids: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab'], chain: false,
-     rep: {k: '놓인 자리', table: 'place',
+     rep: {k: '놓인 자리', dia: ['pkg_repo', {dia: 'dep_place', hl: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab']}], table: 'place',
       p: ['엔진과 절차서의 원본이 사는 GitHub 저장소입니다. 누구나 볼 수 있고, 고쳐 넣는 것은 관리자만 합니다.', '원본이 한 곳에 있어야 무엇이 맞는 판인지 헷갈리지 않습니다. 여기서 바뀐 것이 쓰는 사람의 보드와 플러그인으로 퍼집니다.', '공개된 곳이라 사람 이름이나 비밀번호는 넣지 않습니다.'],
       rows: [
        ['무엇이 있나', ['스킬 원본 · 엔진 원본', '자동 점검 설정', '보조 도구의 코드']],
@@ -1221,9 +1218,9 @@ window.BOARD = {
       src: {t: 'skills/archi-board/SKILL.md Claude가 따르는 절차', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
     {f: 'v_place', id: 'ps_enginesrc', t: 'artifact', n: '엔진 원본', sub: 'engine/v1/', s: 'done', see: 'ac_engine',
      rep: {k: '놓인 자리', table: 'place',
-      p: ['화면을 그리는 프로그램의 원본입니다. 그리는 코드(board.js)와 생김새(board.css)로 되어 있습니다.', '폴더 이름의 v1은 내용 파일의 형식 번호와 짝입니다. 형식이 같은 동안에는 이 폴더 안에서 좋아집니다.'],
+      p: ['화면을 그리는 프로그램의 원본입니다. 그리는 코드(board.js · diagram.js)와 생김새(board.css)로 되어 있습니다.', '폴더 이름의 v1은 내용 파일의 형식 번호와 짝입니다. 형식이 같은 동안에는 이 폴더 안에서 좋아집니다.'],
       rows: [
-       ['무엇이 있나', ['board.js — 그리는 코드', 'board.css — 색 · 글자 · 모양']],
+       ['무엇이 있나', ['board.js — 그리는 코드', 'diagram.js — 다이어그램을 그리는 코드', 'board.css — 색 · 글자 · 모양']],
        ['누가 고치나', '관리자. 쓰고 있는 칸의 뜻은 바꾸지 않는다'],
        ['어떻게 닿나', '저장소의 engine/v1/ 폴더. 보드는 공용 주소로 받는다']
       ],
@@ -1249,7 +1246,7 @@ window.BOARD = {
       ],
       src: {t: '없어도 스킬은 돈다 — 점검의 기준은 check.mjs다.', at: '보조 도구 안내 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/ab.md'}}},
     {f: 'v_place', id: 'ps_pages', t: 'node', n: '공개 주소 · 관리자 전용', d: 'GitHub Pages', s: 'done', row: 7, col: 0, span: 2, kids: ['ps_engineurl', 'ps_v2'], chain: false,
-     rep: {k: '놓인 자리', table: 'place',
+     rep: {k: '놓인 자리', dia: {dia: 'dep_place', hl: ['ps_engineurl', 'ps_v2']}, table: 'place',
       p: ['저장소에 있는 파일을 누구나 웹 주소로 열게 해 주는 자리입니다. GitHub Pages라는 기능을 씁니다.', '보드가 엔진을 받으려면 늘 같은 주소가 있어야 합니다. 저장소의 main에 들어간 파일이 그대로 이 주소에서 나갑니다.'],
       rows: [
        ['무엇이 있나', ['엔진 공용 주소', '공개 보드(아키보드 · 메모 앱)']],
@@ -1261,7 +1258,7 @@ window.BOARD = {
      rep: {k: '놓인 자리', table: 'place',
       p: ['보드 틀이 엔진을 불러오는 주소입니다. 틀에는 생김새 한 줄과 그리는 코드 한 줄, 모두 두 줄이 적혀 있습니다.', '이 주소가 바뀌면 이미 만든 보드가 엔진을 찾지 못합니다. 그래서 주소는 그대로 두고 그 안의 엔진만 좋아지게 합니다.'],
       rows: [
-       ['무엇이 있나', ['board.js', 'board.css']],
+       ['무엇이 있나', ['board.js', 'diagram.js', 'board.css']],
        ['누가 고치나', '관리자가 저장소에서 고친다'],
        ['어떻게 닿나', '보드를 열면 브라우저가 받아 온다. 인터넷이 있어야 한다']
       ],
@@ -1276,7 +1273,7 @@ window.BOARD = {
       ],
       src: {t: '형식을 깨는 바꿈이 필요하면 engine/v2/를 새로 만들고 데이터는 format: 2로 한다. 그동안 v1은 그대로 둔다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}}},
     {f: 'v_place', id: 'ps_claude', t: 'node', n: 'claude.ai', d: '올리면 생기는 곳', s: 'done', row: 7, col: 2, span: 2, kids: ['ps_art'], chain: false,
-     rep: {k: '놓인 자리', table: 'place',
+     rep: {k: '놓인 자리', dia: {dia: 'dep_place', hl: ['ps_art']}, table: 'place',
       p: ['보드를 파일 하나로 묶어 claude.ai에 올리면 생기는 자리입니다. 꼭 써야 하는 곳은 아닙니다.', '여기서는 파일 하나만 올리므로 엔진까지 묶어서 올립니다. 카드에 메모를 남기는 기능은 이 자리에서만 됩니다.'],
       rows: [
        ['무엇이 있나', ['묶은 보드', '카드에 적은 메모']],
@@ -2066,7 +2063,7 @@ window.BOARD = {
       ],
       src: {t: '보드는 두 사람이 본다. 처음 보는 사람(사용자 · 평가자 · 새 팀원)과 만드는 사람(개발자)이다.', at: '앞면 만드는 법 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md'}}},
     {f: 'arch_4tier', id: 'ba_builder', t: 'bactor', n: '만드는 사람', d: '개발자 · 관리자. 뒷면으로 코드를 고친다.', s: 'done', c: 'README.md',
-     rep: {k: '사람 · 액터', of: ['ba_builder', 'vu_maker', 'va_u_build'], img: 'usecase-maker', cap: '유스케이스 다이어그램: 만드는 사람이 주 액터인 기능 둘',
+     rep: {k: '사람 · 액터', of: ['ba_builder', 'vu_maker', 'va_u_build'], dia: {dia: 'uc_all', hl: ['make', 'plan'], cap: '유스케이스 다이어그램: 만드는 사람이 주 액터인 기능 둘'},
       p: ['보드를 만들어 달라고 말하고, 만들어진 보드로 코드를 고치는 사람입니다.', '손으로 그리는 대신 말 한마디로 보드를 받고, 코드가 바뀌면 바뀐 칸만 고치고 싶어 합니다.', '보드에서는 뒷면을 주로 봅니다. 부품이 어느 파일에 있고 무엇과 이어졌는지, 하나를 바꾸면 어디를 다시 봐야 하는지가 거기 있습니다.'],
       rows: [
        ['하지 않는 것', '엔진 파일을 자기 프로젝트에 복사해 고치는 일 — 고치면 새 기능을 받지 못한다']

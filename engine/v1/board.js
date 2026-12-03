@@ -102,8 +102,10 @@ const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
 const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
 const hlOf = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter(Boolean); // hl: 그림에서 밝게 둘 마디 id — 나머지는 흐려진다
 const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
-const picTag = (dia, key, alt, hl) => DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
-if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
+// 카드 창의 fit: true — 큰 글자로, 눕힌 그림과 세운 그림 가운데 카드 자리(r = 높이 ÷ 폭)를 더 크게 채우는 쪽을 쓴다
+const diaFit = (id, r, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; let w = true; try { const k = v => { const L = window.ArchiDiagram.layout(DGM[id], {board: B, big: true, wide: v}); return Math.min(1 / L.w, r / L.h); }; w = k(true) >= k(false); } catch (e) { /* 못 그리면 diaSvg가 알린다 */ } return diaSvg(id, true, w, hl); };
+const picTag = (dia, key, alt, hl, fit) => fit && DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}" data-fit="${fit}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaFit(dia, fit, hl) || (key ? imgTag(key, alt) : '')}</span>` : DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
+if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = x.dataset.fit ? diaFit(x.dataset.dia, +x.dataset.fit, x.dataset.hl) : diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
 const MXR = arr(B.matrixRows);
 const ROWN = B.rowNames || {};
@@ -715,7 +717,7 @@ CARDS.forEach(x => {
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
     x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
-  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${picTag(x.dia, x.img, cardName(x.id), x.hl)}</button>` : '') +
+  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +

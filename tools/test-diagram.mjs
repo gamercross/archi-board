@@ -233,6 +233,13 @@ for (const [id, spec] of Object.entries(SPECS)) {
   D.nodes.forEach(n => { const b = box[n.id]; if (!b || b.n !== n.n) bad('dep_place', `${n.id}의 이름이 v_place와 다르다`); else if ((b.s === 'todo') !== !!n.todo) bad('dep_place', `${n.n}의 "아직" 표시가 v_place와 다르다`); });
 }
 
+/* ───────── "표준 그림" 창(v_models) — 그릴 수 있는 종류마다 한 장, 모두 그리개의 그림 ───────── */
+{
+  const cards = B.cards.filter(c => c.f === 'v_models'), got = cards.map(c => (B.diagrams[c.dia] || {}).type), want = Object.keys(A.types).filter(k => !A.types[k].later && k !== 'context');   // context(이어진 것)는 보드의 칸에 저절로 나오는 그림이라 종류로 치지 않는다
+  if (got.slice().sort().join() !== want.slice().sort().join()) bad('v_models', `카드의 종류(${got.join(' · ')})가 그릴 수 있는 종류(${want.join(' · ')})와 다르다`);
+  cards.filter(c => c.img || !c.dia).forEach(c => bad('v_models', `카드 ${c.id}가 그리개의 그림이 아니다`));
+}
+
 /* ───────── 알아서 놓기 · 점검 ───────── */
 {
   { const Lw = A.layout(B.diagrams.act_create, { board: B, big: true }), Lt = A.layout(B.diagrams.act_create, { board: B, big: true, wide: false }), at = (L0, id) => L0.nodes.find(n => n.id === id);
