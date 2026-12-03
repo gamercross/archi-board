@@ -1476,7 +1476,7 @@ function repTable(it, rep, no) {
 const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', communication: '커뮤니케이션', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', composite: '안쪽 구조', deployment: '배치', package: '패키지', object: '객체'};
 let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
 function repPics(rep) {
-  const l = [].concat(rep.dia || []).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], n, table, …}
+  const l = [].concat(rep.dia || []).filter(x => !(x && x.noPres && inPres())).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], noPres: 발표할 때는 감춘다, n, table, …}
   const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : '그림', cap: has(x) ? DGM[x.dia].t : ''}, x));
   if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || '그림', cap: rep.cap || ''});
   if (ps.length === 1 && l.length < 2 && rep.cap && !(rep.img && ps[0].dia && ps[0].cap)) ps[0].cap = rep.cap; // img의 설명을 다른 그림에 붙이지 않는다

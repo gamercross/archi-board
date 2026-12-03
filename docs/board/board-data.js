@@ -594,7 +594,7 @@ window.BOARD = {
       src: {t: '보드에 있는 것만 옮긴다. 보드에 없거나 일부만 있는 칸은 [아직]으로 남기고, 무엇이 없는지 한 줄로 쓴다.', at: '계획서 뽑기 규칙', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/plan.md'}}},
     // 4 동적 (시퀀스 · 상태)
     {f: 'v_design', id: 'dy1', t: 'bprocess', n: '말 한마디 뒤의 차례', sub: '시퀀스 다이어그램 · 아홉 칸', s: 'done', row: 4, col: 0,
-     rep: {dia: [{dia: 'seq_create', cap: '시퀀스 다이어그램: 실선은 요청, 점선은 응답'}, {dia: 'com_create', cap: '커뮤니케이션 다이어그램: 같은 차례를 누가 누구와 이어졌나로 본다'}], k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_create', table: 'seq',
+     rep: {dia: [{dia: 'seq_create', cap: '시퀀스 다이어그램: 실선은 요청, 점선은 응답'}, {dia: 'com_create', noPres: true, cap: '커뮤니케이션 다이어그램: 같은 차례를 누가 누구와 이어졌나로 본다'}], k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_create', table: 'seq',
       p: ['"보드 만들어 줘" 한마디 뒤에 누가 누구에게 무엇을 보내는지 시간 순서로 그렸습니다. 4 ~ 7번은 잘못이 0개가 될 때까지 되풀이합니다. 표의 줄을 누르면 순서도에서 그 칸이 켜집니다.', '클래스만으로는 무엇이 먼저인지 보이지 않아서 오가는 차례를 따로 그렸습니다.'],
       src: {t: '엔진이 그린다. index.html이 공용 주소의 엔진(engine/v1/)을 불러와 데이터를 그린다.', at: 'README · 어떻게 동작하나 4번', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
     {f: 'v_design', id: 'dy2', t: 'bprocess', n: '처음 열기 · 화면의 상태', sub: '시퀀스 · 상태 다이어그램', s: 'done', row: 4, col: 1,
