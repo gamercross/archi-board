@@ -652,40 +652,49 @@ function sidePt(b, side, off, M) {
 const slotLen = (b, side) => b.shape === 'rect' ? (side === 'l' || side === 'r' ? b.h - 2 * Math.min(b.r || 0, b.h * .22) - 12 : b.w - 2 * (b.r || 0) - 18) : b.shape === 'oval' ? (side === 'l' || side === 'r' ? b.h : b.w) * .5 : 0;
 
 /* ───────── 길 찾기 — 줄(마디 둘레 · 칸 사이 길)이 만드는 격자 위에서 꺾임이 적고 남의 선과 겹치지 않는 길을 고른다 ───────── */
-function heapPush(h, v) { h.push(v); let i = h.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (h[p][0] <= h[i][0]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } }
-function heapPop(h) { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && h[l][0] < h[m][0]) m = l; if (r < h.length && h[r][0] < h[m][0]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; }
-const uniq = a => { const s = [...new Set(a.map(v => Math.round(v * 2) / 2))].sort((x, y) => x - y); return s; };
-function makeGrid(xs, ys, obst) {
-  xs = uniq(xs); ys = uniq(ys);
-  const nx = xs.length, ny = ys.length, cache = new Map();
-  const hit = (x1, y1, x2, y2) => obst.some(o => Math.max(x1, x2) > o.x && Math.min(x1, x2) < o.x + o.w && Math.max(y1, y2) > o.y && Math.min(y1, y2) < o.y + o.h);
-  const blocked = (i, j, d) => { const k = (i * ny + j) * 4 + d; let v = cache.get(k); if (v === undefined) { const ni = i + DIRS[d][0], nj = j + DIRS[d][1]; v = ni < 0 || nj < 0 || ni >= nx || nj >= ny || hit(xs[i], ys[j], xs[ni], ys[nj]); cache.set(k, v); } return v; };
-  const at = (x, y) => { const i = xs.indexOf(Math.round(x * 2) / 2), j = ys.indexOf(Math.round(y * 2) / 2); return i < 0 || j < 0 ? null : [i, j]; };
-  return {xs, ys, nx, ny, blocked, at};
+// 값(hf)과 자리(hs)를 나란히 둔 힙 — 짝을 배열로 만들지 않아 가볍다. 올리고 내리는 차례는 그림이 달라지지 않게 그대로 지킨다
+let hf = new Float64Array(4096), hs = new Int32Array(4096), hn = 0;
+function heapPush(f, st) {
+  if (hn === hf.length) { const a = new Float64Array(hn * 2), b = new Int32Array(hn * 2); a.set(hf); b.set(hs); hf = a; hs = b; }
+  let i = hn++; while (i > 0) { const p = (i - 1) >> 1; if (hf[p] <= f) break; hf[i] = hf[p]; hs[i] = hs[p]; i = p; } hf[i] = f; hs[i] = st;
 }
-/* starts: [{x, y, d, c}] · goals: [{x, y, d, c}] (d: 그 점을 지나는 방향) · pen(x1, y1, x2, y2): 그 토막의 벌점 */
+function heapPop() { // 맨 앞을 빼고 자리(st)를 돌려준다. 그 값은 부르기 전에 hf[0]에서 읽는다
+  const top = hs[0], n = --hn, f = hf[n], st = hs[n]; let i = 0;
+  for (;;) { const l = 2 * i + 1, r = l + 1; if (l >= n) break; let m = -1, v = f; if (hf[l] < v) { m = l; v = hf[l]; } if (r < n && hf[r] < v) m = r; if (m < 0) break; hf[i] = hf[m]; hs[i] = hs[m]; i = m; }
+  hf[i] = f; hs[i] = st; return top;
+}
+const uniq = a => { const s = [...new Set(a.map(v => Math.round(v * 2) / 2))].sort((x, y) => x - y); return s; };
+function makeGrid(xs, ys, obst, still) { // still: 길을 놓는 동안 바뀌지 않는 벌점(묶음 · 레인의 테두리) — 토막마다 한 번만 센다
+  xs = uniq(xs); ys = uniq(ys);
+  const nx = xs.length, ny = ys.length, N4 = nx * ny * 4, shut = new Int8Array(N4), pay = new Float64Array(N4).fill(-1); // shut: 0 아직 모름 · 1 지난다 · 2 막혔다
+  const hit = (x1, y1, x2, y2) => { for (let k = 0; k < obst.length; k++) { const o = obst[k]; if ((x1 > x2 ? x1 : x2) > o.x && (x1 < x2 ? x1 : x2) < o.x + o.w && (y1 > y2 ? y1 : y2) > o.y && (y1 < y2 ? y1 : y2) < o.y + o.h) return true; } return false; };
+  const blocked = (k, x1, y1, x2, y2) => (shut[k] || (shut[k] = hit(x1, y1, x2, y2) ? 2 : 1)) === 2;
+  const base = (k, x1, y1, x2, y2) => pay[k] < 0 ? (pay[k] = still(x1, y1, x2, y2)) : pay[k];
+  const at = (x, y) => { const i = xs.indexOf(Math.round(x * 2) / 2), j = ys.indexOf(Math.round(y * 2) / 2); return i < 0 || j < 0 ? null : [i, j]; };
+  return {xs, ys, nx, ny, blocked, base, at, dist: new Float64Array(N4), prev: new Int32Array(N4), far: new Float64Array(nx * ny)};
+}
+/* starts: [{x, y, d, c}] · goals: [{x, y, d, c}] (d: 그 점을 지나는 방향) · pen(x1, y1, x2, y2): 그 토막의 벌점 가운데 길마다 달라지는 몫(없으면 null) */
 function findPath(G, starts, goals, pen, BEND) {
-  const {xs, ys, nx, ny} = G, dist = new Float64Array(nx * ny * 4).fill(Infinity), prev = new Int32Array(nx * ny * 4).fill(-1), heap = [];
-  const goalAt = new Map();
+  const {xs, ys, nx, ny, blocked, base} = G, dist = G.dist.fill(Infinity), prev = G.prev.fill(-1), far = G.far.fill(-1), goalAt = new Map(); hn = 0;
   goals.forEach((g, gi) => { const p = G.at(g.x, g.y); if (p) { const k = p[0] * ny + p[1]; if (!goalAt.has(k)) goalAt.set(k, []); goalAt.get(k).push(Object.assign({gi}, g)); } });
   // 남은 거리의 어림(가장 가까운 도착점까지 가로 + 세로) — 볼 곳을 줄인다
-  const gp = goals.map(g => [g.x, g.y]), hx = (i, j) => { let m = Infinity; for (let k = 0; k < gp.length; k++) { const d = Math.abs(xs[i] - gp[k][0]) + Math.abs(ys[j] - gp[k][1]); if (d < m) m = d; } return m; };
-  starts.forEach((s, si) => { const p = G.at(s.x, s.y); if (!p) return; const st = (p[0] * ny + p[1]) * 4 + s.d; if (s.c < dist[st]) { dist[st] = s.c; prev[st] = -2 - si; heapPush(heap, [s.c + hx(p[0], p[1]), st]); } });
+  const gn = goals.length, hx = (i, j) => { const n = i * ny + j; let m = far[n]; if (m >= 0) return m; m = Infinity; for (let k = 0; k < gn; k++) { const d = Math.abs(xs[i] - goals[k].x) + Math.abs(ys[j] - goals[k].y); if (d < m) m = d; } return far[n] = m; };
+  starts.forEach((s, si) => { const p = G.at(s.x, s.y); if (!p) return; const st = (p[0] * ny + p[1]) * 4 + s.d; if (s.c < dist[st]) { dist[st] = s.c; prev[st] = -2 - si; heapPush(s.c + hx(p[0], p[1]), st); } });
   let best = Infinity, bestSt = -1, bestGoal = null;
-  while (heap.length) {
-    const [f, st] = heapPop(heap);
+  while (hn) {
+    const f = hf[0], st = heapPop();
     if (f >= best) break;
-    const d = st & 3, node = st >> 2, i = (node / ny) | 0, j = node % ny, c = dist[st];
+    const d = st & 3, node = st >> 2, i = (node / ny) | 0, j = node - i * ny, c = dist[st], x = xs[i], y = ys[j];
     if (f > c + hx(i, j) + 1e-9) continue;
     const gs = goalAt.get(node);
     if (gs) gs.forEach(g => { const t = c + (d === g.d ? 0 : BEND) + g.c; if (t < best) { best = t; bestSt = st; bestGoal = g; } });
     for (let nd = 0; nd < 4; nd++) {
-      if (((nd + 2) & 3) === d || G.blocked(i, j, nd)) continue;
-      const ni = i + DIRS[nd][0], nj = j + DIRS[nd][1];
-      const len = Math.abs(xs[ni] - xs[i]) + Math.abs(ys[nj] - ys[j]);
-      const nc = c + len + (nd === d ? 0 : BEND) + pen(xs[i], ys[j], xs[ni], ys[nj]);
-      const ns = (ni * ny + nj) * 4 + nd;
-      if (nc < dist[ns]) { dist[ns] = nc; prev[ns] = st; heapPush(heap, [nc + hx(ni, nj), ns]); }
+      if (((nd + 2) & 3) === d) continue;
+      const ni = i + DIRS[nd][0], nj = j + DIRS[nd][1]; if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) continue;
+      const k = node * 4 + nd, nix = xs[ni], njy = ys[nj], ns = (ni * ny + nj) * 4 + nd, c0 = c + (Math.abs(nix - x) + Math.abs(njy - y)) + (nd === d ? 0 : BEND);
+      if (c0 >= dist[ns] || blocked(k, x, y, nix, njy)) continue; // 벌점은 0보다 작지 않다 — 벌써 더 짧은 길이 있으면 막혔는지도 셀 것이 없다
+      const nc = c0 + (base(k, x, y, nix, njy) + (pen ? pen(x, y, nix, njy) : 0));
+      if (nc < dist[ns]) { dist[ns] = nc; prev[ns] = st; heapPush(nc + hx(ni, nj), ns); }
     }
   }
   if (bestSt < 0) return null;
@@ -867,19 +876,26 @@ function graph(spec, def, S0, P, wide, hl) {
     const border = b => [{x1: b.x, y1: b.y, x2: b.x + b.w, y2: b.y, h: true}, {x1: b.x, y1: b.y + b.h, x2: b.x + b.w, y2: b.y + b.h, h: true}, {x1: b.x, y1: b.y, x2: b.x, y2: b.y + b.h, h: false}, {x1: b.x + b.w, y1: b.y, x2: b.x + b.w, y2: b.y + b.h, h: false}];
     const gBorders = groups.reduce((a, g) => a.concat(border(g.box)), []).concat(lanes ? LN.reduce((a, l) => a.concat(flip ? border(l.box).slice(0, 2) : border(l.box).slice(2)), []) : []);
     const NEAR = Math.min(8 * S.p, M * .6), BEND = 34 * S.p, zones = [];
-    const penOf = (done, me) => (x1, y1, x2, y2) => {
+    const CROSS = def.ports ? 260 : 22;
+    const cost = (list, side, over, x1, y1, x2, y2) => { // 토막이 list의 선과 나란히 겹치면 side, 가로지르면 over만큼 벌점
       const h = Math.abs(y1 - y2) < .01, a1 = Math.min(h ? x1 : y1, h ? x2 : y2), a2 = Math.max(h ? x1 : y1, h ? x2 : y2), c = h ? y1 : x1; let p = 0;
-      const one = (s, own) => {
-        if (s.h === h) { const sc = h ? s.y1 : s.x1, s1 = h ? s.x1 : s.y1, s2 = h ? s.x2 : s.y2; if (Math.abs(sc - c) < NEAR && Math.min(a2, s2) - Math.max(a1, s1) > .5) p += own === 'bus' ? 0 : own === 'g' ? 320 : 460; }
-        else { const sc = h ? s.x1 : s.y1, s1 = h ? s.y1 : s.x1, s2 = h ? s.y2 : s.x2; if (sc > a1 + .01 && sc <= a2 + .01 && c > s1 - .01 && c < s2 + .01) p += own === 'g' ? (def.ports ? 260 : 22) : 30; }
-      };
-      gBorders.forEach(s => one(s, 'g'));
-      if (me) zones.forEach(z => { if (z.e !== me.i && Math.max(x1, x2) > z.x && Math.min(x1, x2) < z.x + z.w && Math.max(y1, y2) > z.y && Math.min(y1, y2) < z.y + z.h) p += 240; });   // 남의 끝 글(다중도 · 역할) 자리는 비켜 간다
-      done.forEach(d => d.segs.forEach(s => one(s, me && d.bus && d.bus.some(k => me.bus && me.bus.includes(k)) ? 'bus' : '')));
+      for (let k = 0; k < list.length; k++) { const s = list[k];
+        if (s.h === h) { const sc = h ? s.y1 : s.x1; if (Math.abs(sc - c) < NEAR) { const s1 = h ? s.x1 : s.y1, s2 = h ? s.x2 : s.y2; if (Math.min(a2, s2) - Math.max(a1, s1) > .5) p += side; } }
+        else { const sc = h ? s.x1 : s.y1; if (sc > a1 + .01 && sc <= a2 + .01) { const s1 = h ? s.y1 : s.x1, s2 = h ? s.y2 : s.x2; if (c > s1 - .01 && c < s2 + .01) p += over; } }
+      }
       return p;
     };
+    const still = (x1, y1, x2, y2) => cost(gBorders, 320, CROSS, x1, y1, x2, y2);
+    const penOf = (done, me) => { // 이미 놓은 선(같은 점에 모이는 선과는 겹쳐도 된다)과 남의 끝 글(다중도 · 역할) 자리는 비켜 간다
+      const bus = [], rest = [], zs = zones.filter(z => z.e !== me.i); done.forEach(d => (d.bus && d.bus.some(k => me.bus && me.bus.includes(k)) ? bus : rest).push(...d.segs));
+      return (x1, y1, x2, y2) => {
+        let p = cost(rest, 460, 30, x1, y1, x2, y2) + cost(bus, 0, 30, x1, y1, x2, y2);
+        for (let k = 0; k < zs.length; k++) { const z = zs[k]; if (Math.max(x1, x2) > z.x && Math.min(x1, x2) < z.x + z.w && Math.max(y1, y2) > z.y && Math.min(y1, y2) < z.y + z.h) p += 240; }
+        return p;
+      };
+    };
     const SIDES = ['r', 'b', 'l', 't'];
-    const G1 = makeGrid(baseX.concat(ends.map(v => v.box.x + v.box.w / 2)), baseY.concat(ends.map(v => v.box.y + v.box.h / 2), N.filter(n => n.shape === 'actor').map(n => n.y + n.ay)), obst);
+    const G1 = makeGrid(baseX.concat(ends.map(v => v.box.x + v.box.w / 2)), baseY.concat(ends.map(v => v.box.y + v.box.h / 2), N.filter(n => n.shape === 'actor').map(n => n.y + n.ay)), obst, still);
     const sideOk = (v, s, want) => (want ? want === s : !(v.bar && (flip ? s === 't' || s === 'b' : s === 'l' || s === 'r')));
     // 위에서 아래로 흐르는 그림(액티비티)은 아래로 나가 위로 들어오는 쪽을 먼저 고른다. 갈림 마디는 옆으로 나가도 같다
     const FW = flip ? 'r' : 'b', BK = flip ? 'l' : 't';   // 흐르는 쪽 · 거슬러 가는 쪽
@@ -891,7 +907,7 @@ function graph(spec, def, S0, P, wide, hl) {
       const A = e.A, B = e.B, taken = A.shape === 'diamond' ? (outSide[A.id] = outSide[A.id] || new Set()) : null;
       const starts = SIDES.filter(s => sideOk(A, s, e.from)).map(s => { const p = sidePt(A.box, s, 0, M); return {x: p.sx, y: p.sy, d: DIR_OF[s], c: bias(A, s, true) + (taken && taken.has(s) ? 600 * S.p : 0), s}; });
       const goals = SIDES.filter(s => sideOk(B, s, e.to)).map(s => { const p = sidePt(B.box, s, 0, M); return {x: p.sx, y: p.sy, d: (DIR_OF[s] + 2) & 3, c: bias(B, s, false), s}; });
-      const pth = findPath(G1, starts, goals, penOf([], null), BEND);
+      const pth = findPath(G1, starts, goals, null, BEND);
       if (pth) { e.sa = starts[pth.start].s; e.sb = goals[pth.goal].s; }
       else { e.sa = e.from || (def.flowDown ? 'b' : 'r'); e.sb = e.to || (def.flowDown ? 't' : 'l'); }
       if (taken) taken.add(e.sa);
@@ -920,7 +936,7 @@ function graph(spec, def, S0, P, wide, hl) {
     E.forEach(e => { e.pa = sidePt(e.A.box, e.sa, e.oa, reach(e, 'a', e.sa)); e.pb = sidePt(e.B.box, e.sb, e.ob, reach(e, 'b', e.sb)); e.bus = [e.za ? e.a + '|' + e.sa : null, e.zb ? e.b + '|' + e.sb : null].filter(Boolean);
       [['a', e.pa], ['b', e.pb]].forEach(([end, p]) => { const ts = e.ends.filter(t => t.end === end); if (!ts.length || e.loop) return; const k = ts[0].h + 7 * S.p, x0 = Math.min(p.x, p.sx), y0 = Math.min(p.y, p.sy); zones.push(p.side === 'l' || p.side === 'r' ? {e: e.i, x: x0, y: p.y - k, w: Math.abs(p.sx - p.x), h: 2 * k} : {e: e.i, x: p.x - Math.max(k, ...ts.map(t => t.w + 8 * S.p)), y: y0, w: 2 * Math.max(k, ...ts.map(t => t.w + 8 * S.p)), h: Math.abs(p.sy - p.y)}); }); });
     /* 3) 실제 길 — 짧은 선부터, 이미 놓은 선과 겹치지 않게 */
-    const G2 = makeGrid(baseX.concat(E.reduce((a, e) => a.concat([e.pa.sx, e.pb.sx]), [])), baseY.concat(E.reduce((a, e) => a.concat([e.pa.sy, e.pb.sy]), [])), obst);
+    const G2 = makeGrid(baseX.concat(E.reduce((a, e) => a.concat([e.pa.sx, e.pb.sx]), [])), baseY.concat(E.reduce((a, e) => a.concat([e.pa.sy, e.pb.sy]), [])), obst, still);
     const done = [];
     E.slice().sort((p, q) => (p.loop ? -1 : 0) - (q.loop ? -1 : 0) || (Math.abs(p.pa.sx - p.pb.sx) + Math.abs(p.pa.sy - p.pb.sy)) - (Math.abs(q.pa.sx - q.pb.sx) + Math.abs(q.pa.sy - q.pb.sy)) || p.i - q.i).forEach(e => {
       let pts;
