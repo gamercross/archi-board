@@ -10,8 +10,7 @@
  * MIT License */
 (() => {
 'use strict';
-const VERSION = '1.7.0';
-const BAR = (() => { try { const v = new URLSearchParams(location.search).get('bar'); return v === '1' || v === '2' ? v : ''; } catch (e) { return ''; } })(); // 위쪽 단추 정리 시안(?bar=1 · ?bar=2) — 이 방에서만, 2단계에서 걷어 낸다
+const VERSION = '1.8.0';
 { // 글꼴은 나중에 와도 된다 — 스크립트로 붙인 <link>는 화면 그리기를 막지 않는다. 오기 전에는 시스템 글꼴로 보인다
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'abFont';
   l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap';
@@ -184,50 +183,36 @@ const cardsOf = f => CARDS.filter(x => x.f === f.id);
 const cst = x => x.sl || ST[x.s] || '';
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
+// 보는 쪽 고르기 — 창 고르기 판의 머리와 더 보기, 두 곳에 같은 단추가 나온다
+const AUDHTML = HASV ? '<div class="aud" role="group" aria-label="누구를 위한 보기"><button class="btn" type="button" data-audm="view">처음 보는 사람</button><button class="btn" type="button" data-audm="build">만드는 사람</button></div>' : '';
+/* 화면 틀 — 엔진 1.8부터 위 띠가 없다. 보드가 화면을 다 쓰고 단추는 네 귀퉁이에 뜬다.
+   왼쪽 위: 이름(사이트가 제 로고를 싣는 칸 data-slot="brand") · 오른쪽 위: 더 보기 · 왼쪽 아래: 작은 지도 = 창 고르기 · 오른쪽 아래: 전체 보기 · 확대 · 흐름 따라가기.
+   늘 보일 까닭이 없는 단추(발표 모드 · 읽는 법 · 판단 · 순서 · 보는 쪽)는 더 보기 안에 산다. 사이트가 제 것을 싣는 칸은 data-slot="menu-top" · "menu-end"(ArchiBoard.slot(이름)).
+   언어 고르기(#abLang)는 자리만 있다 — 엔진 글을 옮긴 뒤 hidden을 떼고 [data-lang] 누름을 잇는다. */
 const SHELL = `<div class="app" id="app" data-mode="${AUDM}">
   <header class="top">
-    <div class="top-row">
-      <div class="brand"><h1>${esc(B.title || 'archi-board')}</h1><p>${esc(B.sub || '')}</p></div>
-      <div class="acts">
-${HASV ? `        <div class="aud" role="group" aria-label="누구를 위한 보기"><button class="btn" type="button" data-audm="view">처음 보는 사람</button><button class="btn" type="button" data-audm="build">만드는 사람</button></div>` : ''}
-        <button class="btn" id="bIns" type="button" data-aud="build">판단 · 차트</button>
-        <button class="btn" id="bUC" type="button" data-aud="build">순서 · 앱</button>
-        <button class="btn" id="bTour" type="button">흐름 따라가기</button>
-        <button class="btn" id="bPres" type="button">발표 모드</button>
-        <button class="btn" id="bFit" type="button">전체 보기</button>
-        <button class="btn" id="bLegend" type="button">읽는 법</button>
-      </div>
-    </div>
-    <nav class="chips" id="chips" aria-label="창으로 가기"></nav>
+    <div class="tb-brand" id="abBrand" data-slot="brand"><h1>${esc(B.title || 'archi-board')}</h1></div>
+    <span class="tb-sp"></span>
+    <button class="tb-b tb-more" id="bMore" type="button">더 보기<svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
   </header>
   <main class="board far" id="board" aria-label="작업 보드. 끌어서 움직이고, Ctrl 또는 ⌘와 휠로 확대합니다.">
-    <div class="world" id="world">
-      <div class="layer" id="frames"></div>
-      <svg class="layer" id="edges" aria-hidden="true"></svg>
-      <div class="layer" id="els"></div>
-      <div class="layer" id="seqs"></div>
-      <div class="layer" id="sums"></div>
-      <svg class="layer flows" id="flows" aria-hidden="true"></svg>
+    <div class="hud hud-bl">
+      <button class="hud-pick" id="bPick" type="button" aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"><span class="hud-mp"><svg id="miniSvg" aria-hidden="true"></svg></span><span class="hud-tx"><small><span class="hud-w">창 고르기 · </span><span id="pickCnt"></span></small><b id="pickNow"></b></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
     </div>
-    <div class="mini" id="mini" title="누르면 그 자리로 갑니다"><svg id="miniSvg"></svg></div>
-    <div class="hint" id="hint">끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명</div>
-    <div class="tcta" id="tourCta" hidden>
-      <span>처음 보시나요? 핵심 흐름부터 차례대로 짚어 드립니다</span>
-      <button class="btn pri" type="button" id="bCtaTour">차례로 보기</button>
-      <button class="x" type="button" id="bCtaX" aria-label="안내 배너 닫기">✕</button>
+    <div class="hud hud-br">
+      <button class="tb-b hud-fit" id="bFit" type="button">전체 보기</button>
+      <div class="zoom">
+        <button type="button" id="zOut" aria-label="축소">−</button>
+        <output id="zLv">100%</output>
+        <button type="button" id="zIn" aria-label="확대">+</button>
+      </div>
+      <button class="tb-b tb-cta" id="bTour" type="button" aria-label="흐름 따라가기"><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z"/></svg><span class="tb-w">흐름 따라가기</span><span class="tb-n" aria-hidden="true">따라가기</span></button>
     </div>
-    <div class="pnote" id="presNote" hidden><p id="pSay"></p></div>
-    <nav class="pres" id="presBar" hidden aria-label="발표 모드 제어">
-      <button class="btn" type="button" id="pPrev"></button>
-      <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
-      <button class="btn pri" type="button" id="pNext"></button>
-      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기 (Esc)"><span class="pw"><span class="pxl">발표 </span>끝내기<span class="pxl"> (Esc)</span></span><span class="pi" aria-hidden="true">✕</span></button>
-    </nav>
-    <div class="zoom">
-      <button type="button" id="zOut" aria-label="축소">−</button>
-      <output id="zLv">100%</output>
-      <button type="button" id="zIn" aria-label="확대">+</button>
+    <div class="coach" id="tourTip" hidden>
+      <p id="tourTipText">처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다</p>
+      <button class="x" type="button" id="bTipX" aria-label="안내 닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
     </div>
+    <!-- 옆 칸 · 따라가기 · 읽는 법은 보드 내용보다 앞에 둔다 — 귀퉁이 단추에서 Tab 몇 번이면 닿게 -->
     <aside class="panel" id="panel" hidden>
       <header><div class="ph"><div class="pk" id="pK"></div><h2 id="pT"></h2></div><button class="x" id="pX" type="button" aria-label="닫기">✕</button></header>
       <div class="pb" id="pB"></div>
@@ -244,7 +229,6 @@ ${HASV ? `        <div class="aud" role="group" aria-label="누구를 위한 보
         <button class="btn" id="tClose" type="button">닫기</button>
       </div>
     </section>
-    <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="화면 크게 보기"><img id="lbImg" alt=""><div id="lbDia" class="dg" hidden></div><p id="lbCap"></p></div>
     <section class="legend" id="legend" hidden aria-label="읽는 법">
       <button class="x" id="lX" type="button" aria-label="닫기">✕</button>
       <h2>읽는 법</h2>
@@ -265,7 +249,43 @@ ${HASV ? `        <div class="aud" role="group" aria-label="누구를 위한 보
       </div>
 ${arr(B.legend).map(t => `      <p>${md(t)}</p>`).join('\n')}
     </section>
+    <div class="world" id="world">
+      <div class="layer" id="frames"></div>
+      <svg class="layer" id="edges" aria-hidden="true"></svg>
+      <div class="layer" id="els"></div>
+      <div class="layer" id="seqs"></div>
+      <div class="layer" id="sums"></div>
+      <svg class="layer flows" id="flows" aria-hidden="true"></svg>
+    </div>
+    <div class="hint" id="hint">끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명</div>
+    <div class="pnote" id="presNote" hidden><p id="pSay"></p></div>
+    <nav class="pres" id="presBar" hidden aria-label="발표 모드 제어">
+      <button class="btn" type="button" id="pPrev"></button>
+      <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
+      <button class="btn pri" type="button" id="pNext"></button>
+      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기 (Esc)"><span class="pw"><span class="pxl">발표 </span>끝내기<span class="pxl"> (Esc)</span></span><span class="pi" aria-hidden="true">✕</span></button>
+    </nav>
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="화면 크게 보기"><img id="lbImg" alt=""><div id="lbDia" class="dg" hidden></div><p id="lbCap"></p></div>
   </main>
+  <div class="wp" id="wp" role="dialog" aria-label="창 고르기">
+    <header class="wp-h"><div class="wp-hd"><b>${esc(B.title || 'archi-board')}</b>${B.sub ? `<p>${esc(B.sub)}</p>` : ''}</div>${AUDHTML}<button class="x" type="button" data-px aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></header>
+    <div class="wp-b"><div class="wp-mw"><div class="wp-map" id="wpMap"></div><p class="wp-tip">창을 누르면 그 창으로, 빈 곳을 누르면 그 자리로 간다. Shift + ← →는 앞 · 다음 창</p></div><div class="wp-l" id="wpList"></div></div>
+  </div>
+  <div class="mm" id="mm" role="dialog" aria-label="더 보기">
+    <div class="mm-slot" data-slot="menu-top"></div>
+    <p class="mm-h">보기</p>
+    <button class="mm-i" id="bPres" type="button">발표 모드<small>창을 한 장씩 넘긴다</small></button>
+    <button class="mm-i mm-fit" type="button" data-do="bFit">전체 보기<small>모든 창을 한 화면에</small></button>
+    <button class="mm-i" id="bLegend" type="button">읽는 법<small>색 · 모양 · 선의 뜻</small></button>
+    <div class="mm-z"><p class="mm-h">크기</p><div class="mm-r"><button class="mm-i" type="button" data-do="zOut" data-keep>작게</button><button class="mm-i" type="button" data-do="zIn" data-keep>크게</button></div></div>
+    <div class="mm-g" data-aud="build"><p class="mm-h">만드는 사람</p>
+      <button class="mm-i" id="bIns" type="button">판단 · 차트<small>보드에서 센 값</small></button>
+      <button class="mm-i" id="bUC" type="button">순서 · 앱<small>유즈케이스와 앱 화면</small></button>
+    </div>
+${HASV ? `    <p class="mm-h">누구를 위한 보기</p>${AUDHTML}` : ''}
+    <div class="mm-lang" id="abLang" hidden><p class="mm-h">언어 · Language</p><div class="aud" role="group" aria-label="언어 · Language"><button class="btn" type="button" data-lang="ko" lang="ko" aria-pressed="true">한국어</button><button class="btn" type="button" data-lang="en" lang="en" aria-pressed="false">English</button></div></div>
+    <div class="mm-slot" data-slot="menu-end"></div>
+  </div>
 </div>
 
 `;
@@ -589,13 +609,6 @@ FRAMES.forEach(f => {
   s.innerHTML = `<span class="sk">${esc(f.kicker)}</span><span class="st">${esc(f.title)}</span>` + (f.h > 420 ? `<span class="ss">${esc(f.sub)}</span>` : '') + (vm ? meter(f.c, f.layout === 'time') + `<span class="sc">${countText(f.c, f.stl)}</span>` : '');
   s.addEventListener('click', () => { if (!moved) openFrame(f.id); });
   $('#sums').append(s); f.sum = s;
-
-  const ch = document.createElement('button');
-  ch.type = 'button'; ch.className = 'chipf' + (f.main ? ' main' : ''); ch.dataset.aud = AUD(f);
-  ch.innerHTML = `${esc(f.button || f.title)} ${vm ? meter(f.c, f.layout === 'time') : ''}`; // button: 칩에 쓰는 짧은 이름
-  if (f.button) ch.title = f.title;
-  ch.addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openFrame(f.id); });
-  $('#chips').append(ch); f.chip = ch;
 });
 
 // ArchiMate 표기 그림 — 상자 오른쪽 위의 작은 그림(행위자 · 서비스 · 프로세스 · 사건 · 구성요소 · 객체 · 노드 …)
@@ -1114,17 +1127,13 @@ function moving() {
   board.classList.add('moving');
   clearTimeout(idle); idle = setTimeout(() => { board.classList.remove('moving'); rk = 0; chipNow(); }, 180);
 }
-// 지금 보는 창의 칩을 진하게 — 화면 가운데에 있고 화면의 반쯤을 차지할 때만. 전체를 볼 때는 표시하지 않는다
-let nowF = null;
+// 지금 보는 창 — 화면 가운데에 있고 화면의 반쯤을 차지할 때만. 전체를 볼 때는 없다. 왼쪽 아래 단추의 이름과 창 고르기 판의 줄 · 지도가 따라 바뀐다
+let nowF = null, pickSync = () => {};
+function markNow(f) { if (f === nowF) return; nowF = f; pickSync(); }
 function chipNow() {
-  const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
-  const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h, f = (openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null;
-  if (f === nowF) return;
-  if (nowF) nowF.chip.removeAttribute('aria-current');
-  nowF = f; if (!f) return;
-  f.chip.setAttribute('aria-current', 'true');
-  const c = $('#chips'), l = f.chip.offsetLeft - c.offsetLeft;
-  if (l < c.scrollLeft || l + f.chip.offsetWidth > c.scrollLeft + c.clientWidth - 40) c.scrollTo({left: l - (c.clientWidth - f.chip.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth'});
+  const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 + v.t - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
+  const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h;
+  markNow((openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null);
 }
 function apply() {
   world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`;
@@ -1148,15 +1157,16 @@ function viewBox() {
   const wide = innerWidth > 720;
   const pw = !$('#panel').hidden && wide ? $('#panel').offsetWidth + 24 : 0;
   const ph = !$('#panel').hidden && !wide ? $('#panel').offsetHeight + 16 : 0;
-  const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : !$('#presBar').hidden ? $('#presBar').offsetHeight + 24 + ($('#presNote').hidden ? 0 : $('#presNote').offsetHeight + 10) : !$('#tourCta').hidden ? $('#tourCta').offsetHeight + 28 : 0; // 아래에 뜨는 안내 배너도 가리지 않게
-  const mh = innerWidth > 720 && $('#mini') && !$('#mini').hidden ? 76 : 0; // 왼쪽 아래 미니맵 · 오른쪽 아래 확대 단추가 내용을 가리지 않게
-  const tp = BAR === '2' ? 56 : 0; // 안 2: 위 귀퉁이 단추가 보드 위에 떠 있어 그만큼 내려서 맞춘다
+  const pres = !$('#presBar').hidden;
+  const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : pres ? $('#presBar').offsetHeight + 24 + ($('#presNote').hidden ? 0 : $('#presNote').offsetHeight + 10) : 0;
+  const mh = pres ? 0 : wide ? 82 : 66; // 아래 두 귀퉁이의 단추(작은 지도 · 확대 · 따라가기)가 내용을 가리지 않게
+  const tp = pres ? 0 : $('#bMore').getBoundingClientRect().bottom - board.getBoundingClientRect().top + 6; // 위 두 귀퉁이의 단추가 보드 위에 떠 있어 그만큼 내려서 맞춘다
   return {w: board.clientWidth - pw, h: board.clientHeight - Math.max(ph, th, mh) - tp, t: tp};
 }
 function camFor(r, pad, max) {
   const v = viewBox(); pad = pad == null ? 36 : pad;
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, max || KMAX);
-  return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k + (v.t || 0)};
+  return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k + v.t};
 }
 // 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
 let openF = null, openK = 0;
@@ -1167,8 +1177,8 @@ function setOpen(f, k) {
 function flyOpen(f, pad) {
   let t = camFor(fbox(f), pad);
   const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
-  if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + (v.t || 0) - f.y * k};
-  if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + (v.t || 0) - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
+  if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
   setOpen(f, t.k); fly(t);
 }
 function fly(t) {
@@ -1198,7 +1208,7 @@ const pts = new Map();
 let moved = false, start = null, pinch = null;
 const pinchOf = () => { const [a, b] = [...pts.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2}; };
 board.addEventListener('pointerdown', ev => {
-  if (ev.target.closest('.panel,.tour,.legend,.zoom,.mini,.tcta,.pres,.hud')) return;
+  if (ev.target.closest('.panel,.tour,.legend,.pres,.hud,.coach')) return;
   if (ev.pointerType === 'mouse' && ev.button !== 0) return;
   pts.set(ev.pointerId, {x: ev.clientX, y: ev.clientY});
   cancelAnimationFrame(anim);
@@ -1243,11 +1253,9 @@ board.addEventListener('click', ev => {
 $('#zIn').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1.35));
 $('#zOut').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1 / 1.35));
 $('#bFit').addEventListener('click', () => { stopTour(); clearFocus(); closePanel(); fitAll(); });
-$('#mini').addEventListener('click', ev => {
-  const p = mini.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
-  const w = p.matrixTransform(mini.getScreenCTM().inverse());
-  fly({k: cam.k, x: board.clientWidth / 2 - w.x * cam.k, y: board.clientHeight / 2 - w.y * cam.k});
-});
+// 창으로 가기 — 창 고르기 판의 줄 · 지도, Shift + ← →(또는 PageUp · PageDown)가 모두 여기로 온다
+function goFrame(f) { $('#legend').hidden = true; stopPres(); openFrame(f.id); markNow(f); }
+function stepFrame(d) { const l = shown(), c = openF || nowF, i = l.indexOf(c); if (l.length) goFrame(l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]); }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,textarea')) return;
   const c = {x: board.clientWidth / 2, y: board.clientHeight / 2};
@@ -1267,6 +1275,9 @@ addEventListener('keydown', ev => {
   else if (seqOn && ev.code === 'KeyN' && !ev.metaKey && !ev.ctrlKey) { sayOn = !sayOn; noteSync(); seqGo(presIdx); }
   else if (ust && !$('#panel').hidden && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
     ev.preventDefault(); openUStory(ust.u.id, ust.i + (ev.key === 'ArrowRight' ? 1 : -1));
+  }
+  else if ($('#presBar').hidden && !ev.metaKey && !ev.ctrlKey && !ev.altKey && (ev.shiftKey && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') || ev.key === 'PageUp' || ev.key === 'PageDown')) { // 앞 · 다음 창
+    ev.preventDefault(); if (!ev.repeat) stepFrame(ev.key === 'ArrowLeft' || ev.key === 'PageUp' ? -1 : 1);
   }
   else if (ev.key.startsWith('Arrow') && ev.target === document.body) {
     const s = 90; cam.x += ev.key === 'ArrowLeft' ? s : ev.key === 'ArrowRight' ? -s : 0; cam.y += ev.key === 'ArrowUp' ? s : ev.key === 'ArrowDown' ? -s : 0; apply();
@@ -1346,7 +1357,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   budgetFold($('#pB'));
 }
-function closePanel() { panel.hidden = true; panel.classList.remove('dgw'); }
+function closePanel() { const had = panel.contains(document.activeElement); panel.hidden = true; panel.classList.remove('dgw'); if (had) $('#bPick').focus({preventScroll: true}); } // 초점이 옆 칸 안에 있었으면 창 고르기 단추로 돌려준다
 $('#pX').addEventListener('click', () => { if (!$('#presBar').hidden) return presBack(); clearFocus(); endStory(); closePanel(); });
 
 const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="button" data-go="${x.id}">${esc(x.n)}${x.f === f ? '' : `<small>${esc(FR[x.f].title)}</small>`}</button>`; }; // f: 지금 창 — 같은 창이면 창 이름을 되풀이하지 않는다
@@ -2291,11 +2302,14 @@ function objStep(i) {
 
 $('#bUC').addEventListener('click', () => { $('#legend').hidden = true; openList(); });
 const TL = () => HASV && AUDM === 'view' ? TOUR.filter(s => s.f.every(id => AUD(FR[id]) === 'view')) : TOUR;
-let ctaOff = false, presIdx = 0;
-const syncCta = () => { $('#tourCta').hidden = ctaOff || !TL().length || !tour.hidden || !$('#presBar').hidden; };
+// 처음 온 사람에게 흐름 따라가기가 있다는 것을 한 번만 알린다 — 오른쪽 아래 단추 곁의 작은 말풍선. 닫거나 무엇이든 누르면 이 브라우저에서는 다시 뜨지 않는다
+const TIPKEY = 'archi-board:tip:tour';
+let ctaOff = (() => { try { return localStorage.getItem(TIPKEY) === '1'; } catch (e) { return false; } })(), presIdx = 0;
+const tipDone = () => { if (ctaOff) return; ctaOff = true; try { localStorage.setItem(TIPKEY, '1'); } catch (e) {} syncCta(); };
+const syncCta = () => { const off = ctaOff || !TL().length || !tour.hidden || !$('#presBar').hidden; $('#tourTip').hidden = off; if (off) $('#bTour').removeAttribute('aria-describedby'); else $('#bTour').setAttribute('aria-describedby', 'tourTipText'); };
 function showStep(i) {
   const TOUR = TL(); if (!TOUR.length) return;
-  ctaOff = true; stopPres();
+  tipDone(); stopPres();
   endUC(); endObj(); endStory(); mode = 'tour'; $('#tSeq').hidden = true;
   ti = (i + TOUR.length) % TOUR.length;
   const s = TOUR[ti], ids = new Set(s.ids), ei = new Set();
@@ -2309,7 +2323,7 @@ function showStep(i) {
   const cm = camFor(union(s.f.map(id => fbox(FR[id]))), 30);
   setOpen(s.f.length === 1 ? FR[s.f[0]] : null, cm.k); fly(cm);
 }
-function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { tour.hidden = true; clearFocus(); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
+function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { const had = tour.contains(document.activeElement); tour.hidden = true; clearFocus(); if (had) $('#bTour').focus({preventScroll: true}); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
 // 발표 중에 지금 창에 속한 것만 남기고, 글 크기의 바닥을 그 창의 확대에 맞춘다. 자리가 모자라면 설명을 먼저 감춘다(누르면 옆 칸에 나온다)
 function presMark(f) {
   if (seqOn) { $('#pNum').textContent = presIdx ? `${presIdx} / ${PRES.length - 1}` : '시작'; $('#pTitle').textContent = PRES[presIdx].line || PRES[presIdx].t; }
@@ -2386,6 +2400,7 @@ function stopPres() {
   delete $('#app').dataset.pres; delete $('#app').dataset.seq; $('#presBar').hidden = true; $('#presNote').hidden = true; $('#pTitle').classList.remove('line'); seqOn = false; seqSee = null;
   document.querySelectorAll('.nv').forEach(x => { x.classList.remove('nv'); x.disabled = false; });
   clearFocus(); syncCta(); dgwSync();
+  if (document.activeElement === document.body) $('#bMore').focus({preventScroll: true}); // 발표를 연 단추(더 보기)로 초점을 돌려준다
 }
 const presStep = d => seqOn ? seqGo(presIdx + d) : presShow(presIdx + d);
 const stepNext = () => mode === 'obj' && oc ? objStep(oc.i + 1) : mode === 'uc' && cur ? ucStep(cur.k + 1) : showStep(ti + 1);
@@ -2395,10 +2410,9 @@ $('#tSeq').addEventListener('click', () => {
   else if (mode === 'uc' && cur) playObj(cur.u.id, cur.k);
 });
 $('#bIns').addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openInsights(); });
-$('#bTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); });
-$('#bCtaTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); });
-$('#bCtaX').addEventListener('click', () => { ctaOff = true; syncCta(); });
-$('#app').addEventListener('click', ev => { if (!ctaOff && !ev.target.closest('.tcta')) { ctaOff = true; syncCta(); } }); // 무엇이든 한 번 누르면 안내는 할 일을 다 했다
+$('#bTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); if (!tour.hidden) $('#tNext').focus({preventScroll: true}); }); // 따라가는 동안 이 단추는 숨는다 — 초점을 판의 "다음"으로 옮긴다
+$('#bTipX').addEventListener('click', tipDone);
+$('#app').addEventListener('click', ev => { if (!ev.target.closest('.coach')) tipDone(); }); // 무엇이든 한 번 누르면 안내는 할 일을 다 했다
 $('#bPres').addEventListener('click', () => { if ($('#presBar').hidden) startPres(); else stopPres(); });
 $('#pPrev').addEventListener('click', () => presStep(-1));
 $('#pNext').addEventListener('click', () => presStep(1));
@@ -2419,7 +2433,7 @@ $('#lgV').innerHTML = [
   ['점선 화살표', '이루거나, 넘겨주거나, 읽고 쓴다'],
   ['귀퉁이의 말', '일부 · 아직 · 후보 · 뺌. 없으면 다 된 것'],
   ['상자를 누르면', '이어진 것만 밝게 남고 설명이 나온다'],
-  ['움직이기', '끌면 옮기고, Ctrl(⌘) + 휠로 키운다']
+  ['움직이기', '끌면 옮기고, Ctrl(⌘) + 휠로 키운다. Shift + ← →는 앞 · 다음 창']
 ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 $('#lgL').innerHTML = LAYERS.map(([k, ko, en]) => `<div><span class="sw" style="background:var(--l-${k})"></span><span>${ko} <small style="color:var(--mute)">${en}</small></span></div>`).join('') +
   `<div><span class="sw" style="background:var(--l-pla)"></span><span>이행의 단계 <small style="color:var(--mute)">Plateau</small></span></div>`;
@@ -2472,7 +2486,7 @@ function setMode(m, quiet) {
   document.querySelectorAll('[data-audm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.audm === m)));
   try { localStorage.setItem('archi-board:aud:' + (B.title || ''), m); } catch (e) {}
   $('#bTour').hidden = !TL().length;
-  miniFit(); syncCta();
+  miniFit(); syncCta(); pickSync();
   if (quiet) return;
   stopPres(); stopTour(); clearFocus(); closePanel(); $('#legend').hidden = true;
   const f = startFrame(); if (f) fly(camFor(fbox(f), 20)); else fitAll();
@@ -2491,83 +2505,46 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
 { const o = openDataMap; openDataMap = () => { need(FD); return o(); }; }
 { const o = playUC; playUC = (id, k) => { need(UCI[id] && FR[UCI[id].f]); return o(id, k); }; }
 { const o = showCard; showCard = id => { need(CI[id] && FR[CI[id].f]); return o(id); }; }
-/* ───────── 위쪽 단추 정리 시안 — ?bar=1 한 줄 + 큰 펼침 · ?bar=2 네 귀퉁이 (이 방에서만. 2단계에서 하나만 남기고 걷어 낸다) ─────────
-   있던 단추(#bTour · #bPres · … · 창 칩)는 그대로 두고 감추기만 한다. 새 단추는 그것을 대신 눌러 준다 — 하는 일은 한 곳에만 있다.
+/* ───────── 네 귀퉁이 — 창 고르기 판 · 더 보기 (엔진 1.8) ─────────
+   왼쪽 아래 작은 지도를 누르면 보드의 실제 자리를 그린 지도와 번호가 같은 목록이 뜬다. 늘 보일 까닭이 없는 단추는 오른쪽 위 더 보기에 있다.
    펼침은 popover(가볍게 닫힘 · Esc · 초점 돌려주기는 브라우저가 한다). 없는 브라우저에서는 hidden으로 같은 일을 한다. */
-if (BAR) (() => {
-  const app = $('#app'), topEl = app.querySelector('.top'), two = BAR === '2', native = 'popover' in HTMLElement.prototype;
-  app.dataset.bar = BAR;
-  // 언어 자리(더 보기 안). ?lang=en이면 위쪽 줄의 낱말만 임시 영어로 바꿔 길어져도 넘치지 않는지 본다 — 번역은 다음 일이고, 이 표는 그때 지운다
-  const EN = (() => { try { return new URLSearchParams(location.search).get('lang') === 'en'; } catch (e) { return false; } })();
-  const W = EN ? {pick: 'Choose a window', map: 'Choose a window on the map', tour: 'Follow the flow', tourS: 'Follow', more: 'More', pres: 'Presentation mode', fit: 'Fit all', legend: 'How to read', small: 'Smaller', big: 'Larger', view: 'First-time visitor', build: 'Builder', who: 'Who is viewing', ins: 'Insights · charts', uc: 'Sequences · app', vw: 'View', size: 'Size', maker: 'For builders', etc: 'Other windows', n: n => n + ' windows', now: 'now viewing', close: 'Close', tip: 'Click a window to open it, or an empty spot to move there'}
-    : {pick: '창 고르기', map: '지도에서 창 고르기', tour: '흐름 따라가기', tourS: '따라가기', more: '더 보기', pres: '발표 모드', fit: '전체 보기', legend: '읽는 법', small: '작게', big: '크게', view: '처음 보는 사람', build: '만드는 사람', who: '누구를 위한 보기', ins: '판단 · 차트', uc: '순서 · 앱', vw: '보기', size: '크기', maker: '만드는 사람', etc: '그 밖의 창', n: n => n + '개', now: '지금 보는 창', close: '닫기', tip: '창을 누르면 그 창으로, 빈 곳을 누르면 그 자리로 간다'};
-  if (EN) app.dataset.lang = 'en';
-  const chev = '<svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
-  const audHTML = HASV ? `<div class="aud" role="group" aria-label="${W.who}"><button class="btn" type="button" data-audm="view">${W.view}</button><button class="btn" type="button" data-audm="build">${W.build}</button></div>` : '';
-  const ctaHTML = `<button class="tb-b tb-cta" id="tbTour" type="button" aria-label="${W.tour}"><span class="tb-w">${W.tour}</span><span class="tb-n">${W.tourS}</span></button>`;
-
-  // 묶음은 창의 kicker 앞말에서 읽는다(' · ' 앞, 끝의 번호는 뗀다). 혼자인 것은 '그 밖의 창'으로 모은다 — 보드 내용 파일은 고치지 않는다
+{
+  const app = $('#app'), wp = $('#wp'), mm = $('#mm'), pick = $('#bPick'), more = $('#bMore'), map = $('#wpMap'), tt = document.createElement('span'), native = 'popover' in HTMLElement.prototype;
+  // 묶음은 창의 kicker 앞말에서 읽는다(' · ' 앞, 끝의 번호는 뗀다). 혼자인 것은 '그 밖의 창'으로 모은다
   const gk = f => String(f.kicker || '').split(' · ')[0].replace(/\s*\d+$/, '').trim();
   const gs = []; FRAMES.forEach(f => { const k = gk(f); let g = gs.find(x => x.k === k); if (!g) gs.push(g = {k, fs: []}); g.fs.push(f); });
   const many = gs.filter(g => g.k && g.fs.length > 1), solo = gs.filter(g => !g.k || g.fs.length < 2).flatMap(g => g.fs);
-  const GR = many.length ? [...many, ...(solo.length ? [{k: W.etc, fs: solo}] : [])] : [{k: '', fs: FRAMES}];
+  const GR = many.length ? [...many, ...(solo.length ? [{k: '그 밖의 창', fs: solo}] : [])] : [{k: '', fs: FRAMES}];
   const rest = f => { const p = String(f.kicker || '').split(' · '); return many.some(g => g.fs.includes(f)) ? p.slice(1).join(' · ') : f.kicker || ''; };
+  const row = f => `<button class="wp-c${f.main ? ' main' : ''}" type="button" data-aud="${AUD(f)}" data-wf="${esc(f.id)}"><i class="wp-n"></i><span class="wp-x">${rest(f) ? `<small>${esc(rest(f))}</small>` : ''}<b>${esc(f.title)}</b>${f.layout !== 'view' ? meter(f.c, f.layout === 'time') : ''}</span></button>`;
+  $('#wpList').innerHTML = GR.map(g => `<section class="wp-g">${g.k ? `<h2>${esc(g.k)}</h2>` : ''}<div class="wp-cs">${g.fs.map(row).join('')}</div></section>`).join('');
+  map.innerHTML = FRAMES.map(f => `<button class="wp-m${f.main ? ' main' : ''}" type="button" data-aud="${AUD(f)}" data-wf="${esc(f.id)}"><i></i><span>${esc(f.button || f.title)}</span></button>`).join('');
+  tt.className = 'wp-tt'; tt.hidden = true; tt.setAttribute('aria-hidden', 'true'); map.append(tt);
+  const each = fn => wp.querySelectorAll('[data-wf]').forEach(b => fn(b, FR[b.dataset.wf]));
 
-  // 작은 그림 — 창 안 상자의 실제 자리와 층 색. 상자가 없는 창(객체 · 데이터 · 카드 · 차트)은 그 꼴의 본을 그린다
-  const GEN = {
-    insight: [[14, 52, 24, 38], [48, 30, 24, 60], [82, 60, 24, 30], [116, 16, 24, 74]],
-    time: [[10, 18, 62, 14], [44, 43, 70, 14], [86, 68, 62, 14]],
-    matrix: [0, 1, 2, 3].flatMap(c => [0, 1, 2].map(r => [12 + c * 36, 14 + r * 26, 28, 18])),
-    grid: [0, 1, 2].flatMap(c => [0, 1].map(r => [10 + c * 48, 12 + r * 40, 40, 32]))
+  // 지도는 보이는 창만으로 채운다(보는 사람 쪽에서 빈 자리가 남지 않게). 번호는 보이는 창의 차례 — 목록 · 지도 · 왼쪽 아래 단추가 같은 번호를 쓴다
+  let U = union(FRAMES.map(fbox)), mapFor = null;
+  const pc = (v, of) => (v / of * 100).toFixed(2) + '%';
+  const layMap = () => {
+    const l = shown(); U = union(l.map(fbox)); map.style.setProperty('--ar', (U.w / U.h).toFixed(4));
+    each((b, f) => { const n = l.indexOf(f) + 1; b.querySelector('i').textContent = n || '';
+      if (b.classList.contains('wp-m')) { b.style.cssText = `left:${pc(f.x - U.x, U.w)};top:${pc(f.y - U.y, U.h)};width:${pc(f.w, U.w)};height:${pc(f.h, U.h)}`; b.setAttribute('aria-label', `${n}. ${f.button || f.title}`); } });
   };
-  const thumb = f => {
-    const its = f.items.filter(x => x.w > 0 && x.lx != null);
-    if (its.length) return `<svg viewBox="0 0 ${Math.round(f.w)} ${Math.round(Math.min(f.h, f.w * .68))}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${its.map(x => `<rect x="${Math.round(x.lx)}" y="${Math.round(x.ly)}" width="${Math.round(x.w)}" height="${Math.round(x.h)}" rx="12" style="fill:var(--l-${(TYPES[x.t] || [])[2] || 'app'})"/>`).join('')}</svg>`;
-    return `<svg viewBox="0 0 160 108" aria-hidden="true">${(GEN[f.layout] || GEN.grid).map(([x, y, w, h]) => `<rect class="tg" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/>`).join('')}</svg>`;
+  pickSync = () => {
+    const l = shown(), i = l.indexOf(nowF);
+    $('#pickNow').textContent = i >= 0 ? nowF.button || nowF.title : '보드 전체';
+    $('#pickCnt').textContent = i >= 0 ? `${i + 1} / ${l.length}` : `${l.length}개`;
+    if (mapFor !== AUDM) { mapFor = AUDM; layMap(); }
+    each((b, f) => { if (f === nowF) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   };
-  const card = f => `<button class="wp-c${f.main ? ' main' : ''}" type="button" data-aud="${AUD(f)}" data-wf="${esc(f.id)}"><span class="wp-th">${thumb(f)}</span><span class="wp-x"><i class="wp-n">${FRAMES.indexOf(f) + 1}</i>${rest(f) ? `<small>${esc(rest(f))}</small>` : ''}<b>${esc(f.title)}</b>${f.layout !== 'view' ? meter(f.c, f.layout === 'time') : ''}</span></button>`;
 
-  // 창 고르기 판 — 안 1: 그림 카드, 안 2: 보드의 실제 자리를 그린 지도 + 번호가 같은 목록
-  let U = union(FRAMES.map(fbox)); const pc = (v, of) => (v / of * 100).toFixed(2) + '%';
-  const layMap = () => { const mp = wp.querySelector('.wp-map'); if (!mp) return; U = union(shown().map(fbox)); mp.style.aspectRatio = `${Math.round(U.w)}/${Math.round(U.h)}`; mp.querySelectorAll('.wp-m').forEach(b => { const f = FR[b.dataset.wf]; b.style.cssText = `left:${pc(f.x - U.x, U.w)};top:${pc(f.y - U.y, U.h)};width:${pc(f.w, U.w)};height:${pc(f.h, U.h)}`; }); }; // 보이는 창만으로 지도를 채운다(보는 사람 쪽에서 빈 자리가 남지 않게)
-  const wp = document.createElement('div');
-  wp.className = 'wp' + (two ? ' wp2' : ''); wp.id = 'wp'; wp.setAttribute('role', 'dialog'); wp.setAttribute('aria-label', W.pick);
-  wp.innerHTML = `<header class="wp-h"><div class="wp-hd"><b>${esc(B.title || 'archi-board')}</b>${B.sub ? `<p>${esc(B.sub)}</p>` : ''}</div>${audHTML}<button class="x" type="button" data-px aria-label="${W.close}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></header><div class="wp-b">` +
-    (two ? `<div class="wp-mw"><div class="wp-map">${FRAMES.map((f, i) => `<button class="wp-m${f.main ? ' main' : ''}" type="button" data-aud="${AUD(f)}" data-wf="${esc(f.id)}" aria-label="${i + 1}. ${esc(f.button || f.title)}"><i>${i + 1}</i><span>${esc(f.button || f.title)}</span></button>`).join('')}</div><p class="wp-tip">${W.tip}</p></div>` : '') +
-    `<div class="wp-l">${GR.map(g => `<section class="wp-g">${g.k ? `<h2>${esc(g.k)}</h2>` : ''}<div class="wp-cs">${g.fs.map(card).join('')}</div></section>`).join('')}</div></div>`;
-
-  // 더 보기 — 늘 보일 까닭이 없는 단추가 여기로 온다. 사이트가 싣는 것은 #abMoreNav · #abMoreHost에
-  const mi = (id, t, s, keep) => $('#' + id) && !$('#' + id).hidden ? `<button class="mm-i" type="button" data-do="${id}"${keep ? ' data-keep="1"' : ''}>${t}${s ? `<small>${s}</small>` : ''}</button>` : '';
-  const mm = document.createElement('div');
-  mm.className = 'mm'; mm.id = 'mm'; mm.setAttribute('role', 'dialog'); mm.setAttribute('aria-label', W.more);
-  mm.innerHTML = `<div class="mm-nav" id="abMoreNav"></div><p class="mm-h">${W.vw}</p>${mi('bPres', W.pres, EN ? '' : '창을 한 장씩 넘긴다')}${mi('bFit', W.fit, EN ? '' : '모든 창을 한 화면에')}${mi('bLegend', W.legend, EN ? '' : '색 · 모양 · 선의 뜻')}` +
-    `<div class="mm-z"><p class="mm-h">${W.size}</p><div class="mm-r">${mi('zOut', W.small, '', 1)}${mi('zIn', W.big, '', 1)}</div></div>` +
-    (mi('bIns', 1) || mi('bUC', 1) ? `<div data-aud="build"><p class="mm-h">${W.maker}</p>${mi('bIns', W.ins, EN ? '' : '보드에서 센 값')}${mi('bUC', W.uc, EN ? '' : '유즈케이스와 앱 화면')}</div>` : '') +
-    (HASV ? `<p class="mm-h">${W.who}</p>${audHTML}` : '') +
-    `<p class="mm-h">언어 · Language</p><div class="aud mm-lang" role="group" aria-label="언어 · Language"><button class="btn" type="button" data-lang="ko" lang="ko" aria-pressed="${!EN}">한국어</button><button class="btn" type="button" data-lang="en" lang="en" aria-pressed="${EN}">English</button></div>` + '<div class="mm-host" id="abMoreHost"></div>';
-
-  // 한 줄(안 1) · 위 두 귀퉁이(안 2)
-  const tb = document.createElement('div');
-  tb.className = 'tb';
-  const pickHTML = '<button class="tb-b tb-pick" id="tbPick" type="button"><svg class="gi" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="1.5" width="5.5" height="5.5" rx="1.2"/><rect x="1.5" y="9" width="5.5" height="5.5" rx="1.2"/><rect x="9" y="9" width="5.5" height="5.5" rx="1.2"/></svg><span class="tb-sr">' + W.pick + ', ' + W.now + ': </span><b id="tbNow"></b><small id="tbCnt"></small>' + chev + '</button>';
-  tb.innerHTML = `<div class="tb-brand" id="abBrand"><h1>${esc(B.title || 'archi-board')}</h1></div><nav class="tb-host" id="abHost" aria-label="사이트" hidden></nav>${two ? '' : pickHTML}<span class="tb-sp"></span>${two ? '' : ctaHTML}<button class="tb-b tb-more" id="tbMore" type="button">${W.more}${chev}</button>`;
-  topEl.append(tb, wp, mm);
-  if (two) { // 아래 두 귀퉁이: 왼쪽은 작은 지도(누르면 창 고르기), 오른쪽은 보기 단추
-    const bl = document.createElement('button');
-    bl.type = 'button'; bl.className = 'hud hud-pick'; bl.id = 'tbPick';
-    bl.innerHTML = '<span class="hud-mp"></span><span class="hud-tx"><small>' + W.map + ' <span id="tbCnt"></span></small><b id="tbNow"></b></span>';
-    bl.querySelector('.hud-mp').append($('#miniSvg'));
-    const br = document.createElement('div');
-    br.className = 'hud hud-br';
-    br.innerHTML = '<button class="tb-b hud-fit" type="button" data-do="bFit">' + W.fit + '</button>' + ctaHTML;
-    br.insertBefore(app.querySelector('.zoom'), br.lastChild);
-    board.append(bl, br);
-    br.addEventListener('click', ev => { const b = ev.target.closest('[data-do]'); if (b) $('#' + b.dataset.do).click(); });
-  }
-  const pick = $('#tbPick'), more = $('#tbMore'), cta = $('#tbTour');
+  // 위 두 귀퉁이가 차지한 자리 — 더 보기 판이 뜰 높이, 폰에서 옆 칸이 떴을 때 창 고르기 단추가 올라갈 자리
+  const edge = () => { const a = $('#abBrand').getBoundingClientRect(), m = more.getBoundingClientRect(), r = app.getBoundingClientRect(); if (!r.width) return;
+    [['--tb-b', m.bottom], ['--tb-l', a.right - r.left], ['--tb-r', r.right - m.left]].forEach(([k, v]) => app.style.setProperty(k, Math.round(v) + 'px')); };
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(edge); [app, more, $('#abBrand')].forEach(x => ro.observe(x)); } else addEventListener('resize', edge);
+  edge();
 
   const pops = [];
-  const edge = () => app.style.setProperty('--tb-b', Math.round(two ? tb.getBoundingClientRect().bottom : topEl.getBoundingClientRect().bottom) + 'px');
   const pop = (el, btn, opened) => {
     btn.setAttribute('aria-controls', el.id); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-haspopup', 'dialog');
     const say = on => { btn.setAttribute('aria-expanded', String(on)); if (on && opened) opened(); };
@@ -2584,51 +2561,59 @@ if (BAR) (() => {
     pops.push(el);
   };
   // 펼치면 초점을 판 안으로: 창 고르기는 지금 보는 창(없으면 첫 창), 더 보기는 첫 줄. 닫히면 브라우저가 연 단추로 돌려준다
-  const into = (el, q) => () => { const l = [...el.querySelectorAll(q)].filter(x => x.offsetParent), t = l.find(x => x.hasAttribute('aria-current')) || l[0]; if (t) { t.focus({preventScroll: true}); t.scrollIntoView({block: 'nearest'}); } };
+  const seen = (el, q) => [...el.querySelectorAll(q)].filter(x => x.offsetParent);
+  const into = (el, q) => () => { const l = seen(el, q), t = l.find(x => x.hasAttribute('aria-current')) || l[0]; if (t) { t.focus({preventScroll: true}); t.scrollIntoView({block: 'nearest'}); } };
   pop(wp, pick, into(wp, '.wp-c'));
   pop(mm, more, into(mm, '.mm-i'));
   if (!native) document.addEventListener('pointerdown', ev => pops.forEach(p => { if (p.isOpen() && !p.contains(ev.target) && !ev.target.closest(`[aria-controls="${p.id}"]`)) p.shut(); }), true);
-  // Esc는 펼친 판만 닫는다 — 보드의 Esc(옆 칸 닫기 · 따라가기 끝내기)까지 가지 않게 먼저 받는다
-  addEventListener('keydown', ev => { if (ev.key !== 'Escape') return; const p = pops.find(x => x.isOpen()); if (!p) return; ev.stopPropagation(); if (!native) { p.shut(); $(`[aria-controls="${p.id}"]`).focus(); } }, true);
+  // Esc는 펼친 판만 닫는다 — 보드의 Esc(옆 칸 닫기 · 따라가기 끝내기)까지 가지 않게 먼저 받는다. 판 안에서 ↑ ↓는 줄(지도에서는 창) 사이를 옮긴다
+  addEventListener('keydown', ev => {
+    const p = pops.find(x => x.isOpen()); if (!p) return;
+    if (ev.key === 'Escape') { ev.stopPropagation(); if (!native) { p.shut(); $(`[aria-controls="${p.id}"]`).focus(); } return; }
+    const d = ev.shiftKey ? 0 : ev.key === 'ArrowDown' ? 1 : ev.key === 'ArrowUp' ? -1 : 0, at = d && ev.target.closest && ev.target.closest('.wp-c,.wp-m,.mm-i'); if (!at) return;
+    const l = seen(p, '.' + at.classList[0]), t = l[(l.indexOf(at) + d + l.length) % l.length];
+    ev.preventDefault(); ev.stopPropagation(); if (t) t.focus();
+  }, true);
 
-  if (cta) cta.addEventListener('click', () => $('#bTour').click());
-  mm.addEventListener('click', ev => { const l = ev.target.closest('[data-lang]'); if (l) { const q = new URLSearchParams(location.search); if (l.dataset.lang === 'en') q.set('lang', 'en'); else q.delete('lang'); location.search = q.toString(); return; }
-    const b = ev.target.closest('[data-do]'); if (!b) return; if (!b.dataset.keep) mm.shut(); $('#' + b.dataset.do).click(); });
+  mm.addEventListener('click', ev => {
+    const d = ev.target.closest('[data-do]'), b = ev.target.closest('.mm-i,[data-audm]');
+    if (d) $('#' + d.dataset.do).click();
+    if (b && !b.hasAttribute('data-keep')) mm.shut();
+  });
   wp.addEventListener('click', ev => {
     if (ev.target.closest('[data-px]')) return wp.shut();
-    const b = ev.target.closest('[data-wf]'), mp = ev.target.closest('.wp-map');
-    if (b) { wp.shut(); pick.focus({preventScroll: true}); FR[b.dataset.wf].chip.click(); }
-    else if (mp) { const r = mp.getBoundingClientRect(), wx = U.x + (ev.clientX - r.left) / r.width * U.w, wy = U.y + (ev.clientY - r.top) / r.height * U.h; wp.shut(); fly({k: cam.k, x: board.clientWidth / 2 - wx * cam.k, y: board.clientHeight / 2 - wy * cam.k}); }
+    const b = ev.target.closest('[data-wf]');
+    if (b) { wp.shut(); pick.focus({preventScroll: true}); goFrame(FR[b.dataset.wf]); }
+    else if (ev.target.closest('.wp-map')) { const r = map.getBoundingClientRect(), wx = U.x + (ev.clientX - r.left) / r.width * U.w, wy = U.y + (ev.clientY - r.top) / r.height * U.h, v = viewBox(); wp.shut(); setOpen(null); fly({k: cam.k, x: v.w / 2 - wx * cam.k, y: v.h / 2 + v.t - wy * cam.k}); }
   });
-  if (two) { // 지도와 목록에서 같은 창을 함께 밝힌다
-    const hl = ev => { const b = ev.target.closest && ev.target.closest('[data-wf]'), on = ev.type === 'pointerover' || ev.type === 'focusin'; wp.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); if (b && on) wp.querySelectorAll(`[data-wf="${b.dataset.wf}"]`).forEach(x => x.classList.add('hl')); };
-    ['pointerover', 'pointerout', 'focusin', 'focusout'].forEach(k => wp.addEventListener(k, hl));
-  }
-
-  // 지금 보는 창 · 보이는 창 수 · 따라가기가 있는지 — 엔진이 칩과 #app에 적는 것을 그대로 읽는다
-  let mapFor = '';
-  const sync = () => {
-    const f = FRAMES.find(x => x.chip.hasAttribute('aria-current')) || null, n = shown().length;
-    $('#tbNow').textContent = f ? f.button || f.title : W.pick;
-    $('#tbCnt').textContent = two ? `· ${W.n(n)}` : n;
-    if (mapFor !== AUDM) { mapFor = AUDM; layMap(); } // 지도는 보는 쪽이 바뀔 때만 다시 놓는다
-    wp.querySelectorAll('[data-wf]').forEach(b => { if (f && b.dataset.wf === f.id) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
-    if (cta) cta.hidden = $('#bTour').hidden;
+  // 지도와 목록이 서로를 비춘다 — 한쪽에 올리거나 초점이 가면 다른 쪽의 같은 창이 밝아지고, 지도 위에 그 창의 이름이 뜬다(작은 창에는 번호만 들어가므로)
+  const lit = b => {
+    wp.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); tt.hidden = true; if (!b) return;
+    const f = FR[b.dataset.wf], m = map.querySelector(`[data-wf="${CSS.escape(f.id)}"]`), r = wp.querySelector(`.wp-c[data-wf="${CSS.escape(f.id)}"]`);
+    [m, r].forEach(x => x.classList.add('hl'));
+    if (b === m && r.offsetParent) r.scrollIntoView({block: 'nearest'});
+    const sp = m.querySelector('span'), whole = sp.getClientRects().length && sp.scrollHeight <= sp.clientHeight + 1 && sp.scrollWidth <= sp.clientWidth + 1 && (f.button || f.title) === f.title;
+    if (!m.offsetParent || whole) return; // 창 안에 긴 이름이 다 보이면 띄우지 않는다
+    tt.textContent = `${m.querySelector('i').textContent} · ${f.title}`; tt.hidden = false;
+    const w = tt.offsetWidth, x = clamp(m.offsetLeft + m.offsetWidth / 2, w / 2, Math.max(w / 2, map.clientWidth - w / 2)), up = m.offsetTop > tt.offsetHeight + 4;
+    tt.style.left = x + 'px'; tt.style.top = (up ? m.offsetTop - 6 : m.offsetTop + m.offsetHeight + 6) + 'px'; tt.classList.toggle('dn', !up);
   };
-  new MutationObserver(sync).observe($('#chips'), {subtree: true, attributes: true, attributeFilter: ['aria-current']});
-  new MutationObserver(sync).observe(app, {attributes: true, attributeFilter: ['data-mode']});
-  new MutationObserver(sync).observe($('#bTour'), {attributes: true, attributeFilter: ['hidden']});
-  sync();
-})();
+  wp.addEventListener('pointerover', ev => lit(ev.target.closest('[data-wf]')));
+  wp.addEventListener('pointerleave', () => lit(wp.contains(document.activeElement) ? document.activeElement.closest('[data-wf]') : null));
+  wp.addEventListener('focusin', ev => lit(ev.target.closest('[data-wf]')));
+  wp.addEventListener('focusout', () => lit(null));
+
+  const g = mm.querySelector('.mm-g'); g.hidden = [...g.querySelectorAll('.mm-i')].every(b => b.hidden); // 판단 · 순서가 둘 다 없는 보드에는 묶음 제목도 없다
+  pickSync();
+}
 document.querySelectorAll('[data-audm]').forEach(b => b.addEventListener('click', () => setMode(b.dataset.audm)));
 if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
 if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
-const edgeFade = el => { const f = () => el.classList.toggle('fade', el.scrollWidth - el.clientWidth - el.scrollLeft > 4); el.addEventListener('scroll', f, {passive: true}); addEventListener('resize', f); f(); setTimeout(f, 400); };
-document.querySelectorAll('.acts,.chips').forEach(edgeFade);
 const mainF = FRAMES.find(f => f.main);
 if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
+Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
 })();

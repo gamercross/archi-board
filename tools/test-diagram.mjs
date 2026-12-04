@@ -3,9 +3,10 @@
 //   · 글자가 제 마디 안에 드는지 · 글자끼리 겹치지 않는지 · 선이 남의 마디를 뚫거나 글자 위를 지나지 않는지
 //   · 같은 입력이면 같은 그림인지 · 표준 표기(빈 삼각 · 마름모 · 점선)가 그려지는지 · 점검이 잘못을 잡는지
 //   · 보드에서 저절로 나오는 그림(of · from)이 원천과 어긋나지 않는지
+//   · 엔진 화면 틀(1.8 네 귀퉁이) — 늘 보이는 단추 수(1440에서 7 이하 · 390에서 4 이하)와 위쪽 높이. 글로 세고, playwright-cli가 있으면 열어서도 센다
 //   · 영어(lang: 'en') — 같은 검사에 더해 끊긴 낱말 · 남은 한글이 없는지, 그리개의 한국어 표와 영어 표가 짝이 맞는지
 // 견본: docs/board/diagrams.js(아키보드 자기 자신) + 메모 앱 보드 + 안내 글(references/diagrams.md)의 예 + 아래 작은 견본. 보통 글자 · 발표 칸(큰 글자 · 눕힘) · 크게 보기(큰 글자 · 세움) 셋 다 본다.
-// 쓰는 법: node tools/test-diagram.mjs
+// 쓰는 법: node tools/test-diagram.mjs [--no-browser]
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -297,5 +298,65 @@ for (const [id0, spec, B, lang] of RUN) {
   [{ type: 'nope' }, { type: 'timing' }, { type: 'class', of: 'x' }, { type: 'class', nodes: [{ id: 'a', k: 'q', row: -1 }], edges: [['a', 'z', 'q', '', { a: '1.*', from: 'x' }]] }, { type: 'sequence', lifelines: [], msgs: [['a', 'b', '']] }].forEach(s => { const c = A.check(s, EN, { lang: 'en' }); if (!c.errs.length || HAN.test(c.errs.concat(c.warns).join() + A.svg(s, { board: EN, lang: 'en' }))) bad('영어 점검', `${s.type}: 잘못을 영어로 말하지 않는다 — ${c.errs.join(' | ')}`); });
 }
 
+// ───────── 엔진 화면 틀(1.8 네 귀퉁이) — 늘 보이는 단추 수 · 위쪽 높이 ─────────
+// 위 띠를 없앤 까닭이 "단추가 너무 많다"였다. 다시 늘지 않게 센다: 1440에서 7 이하 · 390에서 4 이하, 위쪽은 56px 이하.
+//   · 글로 세기(브라우저 없이, CI에서도 돈다): 엔진의 화면 틀(SHELL)에서 위 두 귀퉁이와 아래 두 귀퉁이에 든 단추를 세고, 폰에서 감추는 CSS 줄이 있는지 본다. 사이트가 왼쪽 위 칸에 싣는 로고 1을 더한 값이다.
+//   · 열어서 세기(playwright-cli가 있을 때만 · --no-browser로 건너뜀): 메모 앱 보드와 쇼케이스를 1440 · 390으로 열어 실제로 보이는 단추, 위쪽 높이, 44px에 못 미치는 단추, 옆으로 넘침을 잰다.
+let hudNote = '';
+{
+  const js = read('engine/v1/board.js'), css = read('engine/v1/board.css');
+  const shell = js.slice(js.indexOf('const SHELL = `'), js.indexOf('/* ───────── 배치')), top = shell.slice(shell.indexOf('<header class="top">'), shell.indexOf('<div class="coach"'));
+  const n = s => (s.match(/<button\b/g) || []).length, zoom = (top.match(/<div class="zoom">[\s\S]*?<\/div>/) || [''])[0];
+  const wide = n(top) + 1, phone = wide - n(zoom) - (/class="[^"]*\bhud-fit\b/.test(top) ? 1 : 0);
+  if (!top || !zoom) bad('화면 틀', '엔진의 SHELL에서 위 귀퉁이(.top)나 확대 묶음(.zoom)을 찾지 못했다');
+  if (wide > 7) bad('화면 틀', `1440에서 늘 보이는 단추가 ${wide}개다(7 이하) — 새 단추는 더 보기(#mm)에 넣는다`);
+  if (phone > 4) bad('화면 틀', `390에서 늘 보이는 단추가 ${phone}개다(4 이하)`);
+  const m720 = css.split('@media (max-width:720px){').slice(1).join('\n');
+  if (!/\.hud-br :is\(\.zoom,\.hud-fit\)\{display:none\}/.test(m720)) bad('화면 틀', '폰(720px 아래)에서 전체 보기 · 확대를 감추는 줄이 없다 — 390에서 단추가 4개를 넘는다');
+  const h = +(css.match(/\.tb-b\{[^}]*?height:(\d+)px/) || [])[1], t = +(css.match(/--hud-t:max\((\d+)px/) || [])[1];
+  if (!(h >= 44) || !(h + t <= 56)) bad('화면 틀', `위쪽 높이가 ${h + t}px이다(단추 ${h}px + 틈 ${t}px, 단추는 44 이상 · 합은 56 이하)`);
+  if (/top-row|class="chips"|chipf|[?&]bar=|data-bar/.test(js + css)) bad('화면 틀', '옛 위 띠(.top-row · .chips)나 시안 갈래(?bar)가 엔진에 남아 있다');
+  if (!/id="abLang" hidden/.test(shell)) bad('화면 틀', '언어 고르기 자리(#abLang)는 아직 숨겨 둔다');
+  hudNote = `화면 틀: 글로 센 단추 1440에서 ${wide} · 390에서 ${phone}, 위쪽 ${h + t}px`;
+
+  let cli = !process.argv.includes('--no-browser');
+  if (cli) try { (await import('node:child_process')).execFileSync('playwright-cli', ['--version'], { stdio: 'ignore' }); } catch (e) { cli = false; }
+  if (!cli) hudNote += ' (열어서 세기는 건너뜀 — playwright-cli가 없거나 --no-browser)';
+  else {
+    const http = await import('node:http'), os = await import('node:os'), { execFile } = await import('node:child_process');
+    const TYPE = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml' };
+    const server = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!f.startsWith(root + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': (TYPE[path.extname(f)] || 'application/octet-stream') + '; charset=utf-8' }); fs.createReadStream(f).pipe(r); });
+    await new Promise(ok => server.listen(0, '127.0.0.1', ok));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-hud-')), run = args => new Promise((ok, no) => execFile('playwright-cli', ['-s=archi-board-hud', ...args], { encoding: 'utf8', cwd: tmp, maxBuffer: 1 << 24 }, (e, out, err) => (e ? no(new Error((err || out || e.message).toString())) : ok(out))));
+    // 아래 함수는 글로 바뀌어 브라우저 쪽에서 돈다 — 바깥 변수는 못 쓰고 __BASE__ 자리만 채워진다
+    const inPage = async page => {
+      const out = [];
+      for (const url of ['examples/memo/index.html', 'index.html']) for (const [w, h] of [[1440, 900], [390, 844]]) {
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('__BASE__' + url);
+        await page.waitForFunction(() => window.ArchiBoard && document.querySelectorAll('section.fr').length > 0);
+        await page.waitForTimeout(500);
+        out.push(await page.evaluate(url => {
+          const vis = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null && r.bottom > 0 && r.top < innerHeight && r.right > .5 && r.left < innerWidth - .5; };
+          const all = [...document.querySelectorAll('a[href],button,summary')].filter(el => vis(el) && !el.closest('#world,.panel,.tour,.legend,.lightbox,.wp,.mm,.pres,.coach,#studioView,#docsView'));
+          return { url, w: innerWidth, n: all.length, top: Math.round(Math.max(...[...document.querySelectorAll('.top > *:not(.tb-sp)')].filter(vis).map(el => el.getBoundingClientRect().bottom))), small: all.filter(el => { const r = el.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).length, over: document.documentElement.scrollWidth > innerWidth };
+        }, url));
+      }
+      return 'HUD' + JSON.stringify(out) + 'HUD';
+    };
+    const code = path.join(tmp, 'hud.js'); fs.writeFileSync(code, inPage.toString().replace('__BASE__', `http://127.0.0.1:${server.address().port}/`));
+    try {
+      await run(['open', 'about:blank']);
+      const res = JSON.parse((await run(['run-code', '--filename=' + code])).split('HUD')[1].replace(/\\"/g, '"'));
+      res.forEach(r => { const max = r.w > 720 ? 7 : 4, at = `${r.url} ${r.w}px`;
+        if (r.n > max) bad('화면 틀', `${at}: 늘 보이는 단추 ${r.n}개(${max} 이하)`); if (r.top > 56) bad('화면 틀', `${at}: 위쪽 높이 ${r.top}px(56 이하)`);
+        if (r.small) bad('화면 틀', `${at}: 44px에 못 미치는 단추 ${r.small}개`); if (r.over) bad('화면 틀', `${at}: 화면이 옆으로 넘친다`); });
+      hudNote += ` · 열어서 센 값 ${res.map(r => `${r.url.split('/')[0] === 'index.html' ? '쇼케이스' : '메모 앱'} ${r.w}: 단추 ${r.n} · 위 ${r.top}px`).join(' / ')}`;
+    } catch (e) { bad('화면 틀', '브라우저로 세지 못했다 — ' + e.message.split('\n')[0]); }
+    finally { try { await run(['close']); } catch (e) {} server.close(); fs.rmSync(tmp, { recursive: true, force: true }); }
+  }
+}
+
 if (fails.length) { fails.forEach(f => console.error('  ✗ ' + f)); console.error(`다이어그램 시험: 잘못 ${fails.length}개`); process.exit(1); }
 console.log(`다이어그램 시험: 그림 ${count}장(보통 · 발표 칸 · 크게 보기) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다. 그 가운데 영어 그림은 끊긴 낱말 0 · 남은 한글 0`);
+console.log(hudNote);
