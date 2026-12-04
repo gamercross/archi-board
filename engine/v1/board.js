@@ -538,8 +538,8 @@ const words = T => (s, ...v) => {
 /* ───────── 글꼴은 보이는 만큼 (1.8.1 · 가볍게 여는 쪽에서만) ─────────
    IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(30KB쯤) ② 처음 만질 때 이 보드에 나올 수 있는 나머지 글자를 받는다.
    글자 모양은 같다 — 같은 글꼴에서 그 글자만 잘라 준다. 받은 것은 모아서 한 번에, 만지는 중이면 손을 뗀 뒤에 넣는다(넣을 때마다 보이는 글을 다시 셈하므로).
-   고정폭 글꼴은 코드가 보일 때 받는다. 못 받으면 전처럼 글꼴 파일을 통째로 부른다. */
-const FAM = {s: ['IBM Plex Sans KR', 'IBM+Plex+Sans+KR'], m: ['IBM Plex Mono', 'IBM+Plex+Mono']}, GOT = {}; // GOT: 글꼴 · 굵기마다 이미 부른 글자
+   고정폭 글꼴은 코드가 보일 때 받는다. 첫 화면 글자나 나머지 글자를 못 받으면 전처럼 글꼴 파일을 통째로 부른다. 그 뒤에 더 부른 작은 묶음을 못 받으면 그 글자만 시스템 글꼴로 보인다. */
+const FAM = {s: ['IBM Plex Sans KR', 'IBM+Plex+Sans+KR'], m: ['IBM Plex Mono', 'IBM+Plex+Mono']}, GOT = {}, BLANK = /[\p{Cc}\p{Cf}\p{Cs}]/u; // GOT: 글꼴 · 굵기마다 이미 부른 글자. BLANK: 모양이 없는 글자(낱말 잇기 U+2060 따위) — 이것만 부르면 글꼴 서버가 400으로 거절한다
 const faceOf = c => { const w = parseInt(c.fontWeight) || 400, m = /^["']?IBM Plex Mono/.test(c.fontFamily); return m ? 'm' + (w > 450 ? 500 : 400) : /^["']?IBM Plex Sans/.test(c.fontFamily) ? 's' + (w <= 450 ? 400 : w <= 500 ? 500 : w <= 600 ? 600 : 700) : ''; };
 function seenText(root) { // 지금 화면에 보이는 글자를 글꼴 · 굵기로 나눠 모은다
   const out = {}, go = el => {
@@ -555,40 +555,42 @@ function seenText(root) { // 지금 화면에 보이는 글자를 글꼴 · 굵�
 async function fontGet(want, hold) {
   const jobs = [];
   Object.entries(want).forEach(([k, t]) => {
-    const have = GOT[k] || (GOT[k] = new Set()), l = [...new Set(t)].filter(c => c >= ' ' && !have.has(c)).sort(); l.forEach(c => have.add(c));
+    const have = GOT[k] || (GOT[k] = new Set()), l = [...new Set(t)].filter(c => !BLANK.test(c) && !have.has(c)).sort(); l.forEach(c => have.add(c));
     for (let i = 0; i < l.length; i += 400) jobs.push([k, l.slice(i, i + 400)]); // 주소가 너무 길면 조각 백 개로 답한다
   });
   if (!jobs.length) return;
-  const faces = (await Promise.all(jobs.map(async ([k, l]) => {
-    const r = await fetch(`https://fonts.googleapis.com/css2?family=${FAM[k[0]][1]}:wght@${k.slice(1)}&display=swap&text=${encodeURIComponent(l.join(''))}`); if (!r.ok) throw new Error(r.status);
+  let bad = null; // 하나를 못 받아도 같이 부른 다른 것은 쓴다
+  const faces = (await Promise.all(jobs.map(async ([k, l]) => { try {
+    const r = await fetch(`https://fonts.googleapis.com/css2?family=${FAM[k[0]][1]}:wght@${k.slice(1)}&display=swap&text=${encodeURIComponent(l.join(''))}`); if (!r.ok) throw Object.assign(new Error('글꼴 ' + r.status), {no: r.status === 400});
     return Promise.all([...(await r.text()).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, b]) => {
       const src = b.match(/url\([^)]*\)[^;]*/), rng = b.match(/unicode-range:\s*([^;]+)/);
       return new FontFace(FAM[k[0]][0], src[0], {weight: k.slice(1), unicodeRange: rng ? rng[1].trim() : l.map(c => 'U+' + c.codePointAt(0).toString(16)).join()}).load();
     }));
-  }))).flat();
+  } catch (e) { if (!e.no) l.forEach(c => GOT[k].delete(c)); bad = e; return []; } }))).flat(); // 끊겨서 못 받은 글자는 다음에 다시 부른다. 거절된 글자는 다시 부르지 않는다
   while (hold()) await new Promise(ok => setTimeout(ok, 120));
   faces.forEach(f => document.fonts.add(f));
+  if (bad) throw bad;
 }
-function lightLater(B, start, LANG, hold, dia) {
-  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = () => fontAll();
+function lightLater(B, LANG, hold, dia) {
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = e => { console.warn('archi-board:', e); fontAll(); }, skip = () => {};
   const see = () => fontGet(seenText(document.body), hold);
   const rest = () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
-    const t = JSON.stringify(B) + (LANG === 'en' ? JSON.stringify([TEXT_EN, MODEL_EN]) : start.toString().replace(/^\s*\/\/.*$/gm, '')) + [...document.querySelectorAll('body > :not(script)')].map(x => x.textContent).join('');
+    const t = JSON.stringify(B) + (LANG === 'en' ? JSON.stringify([TEXT_EN, MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, '')) + [...document.querySelectorAll('body > :not(script)')].map(x => x.textContent).join('');
     return fontGet({s400: t, s600: t, s700: t, s500: t}, hold);
   };
   let first = null, all = null, late = 0;
   const EV = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
   const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(rest).catch(lost); };
-  const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(see).catch(lost); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
+  const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(see).catch(skip); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
   const begin = () => requestAnimationFrame(() => setTimeout(() => {
-    if (SEEN) { first = see().catch(lost); setTimeout(() => { if (!all) first = first.then(see).catch(lost); }, 1200); /* 그사이 바뀐 글 */ ['click', 'keyup', 'input'].forEach(e => addEventListener(e, again, {passive: true, capture: true})); }
+    if (SEEN) { first = see().catch(lost); setTimeout(() => { if (!all) first = first.then(see).catch(skip); }, 1200); /* 그사이 바뀐 글 */ ['click', 'keyup', 'input'].forEach(e => addEventListener(e, again, {passive: true, capture: true})); }
     (first || Promise.resolve()).then(() => idle(dia));
     EV.forEach(e => addEventListener(e, touched, {passive: true, capture: true})); LIGHT.touch = touched;
   }));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
 }
 
-const start = LANG => {
+const boot = LANG => { // 이름이 start였을 때 안쪽의 끌기 시작 자리(let start)에 가려, lightLater에 함수 대신 null이 넘어갔다
 const EN = LANG === 'en';
 const tr = words(EN ? TEXT_EN : null), cap1 = s => EN ? String(s).replace(/^[a-z]/, c => c.toUpperCase()) : s; // 표 머리 · 그림 이름은 영어에서 첫 글자를 크게
 const plural = (n, w) => n === 1 ? w : w + 's';
@@ -3257,16 +3259,16 @@ if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가�
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
-if (LIGHT) lightLater(B, start, LANG, () => pts.size > 0 || board.classList.contains('moving'), () => { ready = true; askDia(); });
+if (LIGHT) lightLater(B, LANG, () => pts.size > 0 || board.classList.contains('moving'), () => { ready = true; askDia(); });
 Object.assign(window.ArchiBoard, {lang: LANG, langs: [...LANGS], setLang, words, model: {TYPES, LAYERS, RELS}}); // 지금 말 · 고를 수 있는 말 · 바꾸기, 사이트가 제 글을 옮길 때 쓰는 것(글 표로 tr 만들기 · 지금 말로 된 종류 이름)
 };
 
 /* ───────── 켜기 ───────── */
 const want = wantLang();
 const files = [].concat(FILES[want] || []);
-if (!files.length || tableOf(want)) start(want);
+if (!files.length || tableOf(want)) boot(want);
 else { // 글 표는 그 말로 볼 때만 받는다. 못 받으면 보드의 말로 연다
-  const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return start(want); LANGS = [BASE]; start(BASE); };
+  const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return boot(want); LANGS = [BASE]; boot(BASE); };
   if (document.readyState === 'loading' && HERE && !HERE.async && !HERE.defer) { // 쪽을 읽는 중이면 바로 뒤에 끼워 넣어 차례를 지킨다 — 엔진 다음 줄에서 ArchiBoard를 부르는 쪽도 그대로 돈다
     window.__archiBoardGo = go;
     document.write(files.map(f => `<script src="${String(f).replace(/"/g, '%22')}"><\/script>`).join('') + '<script>window.__archiBoardGo()<\/script>');

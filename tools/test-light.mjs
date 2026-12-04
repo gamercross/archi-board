@@ -6,6 +6,7 @@
 //   4) 한 파일 — 내려받은 것이 터미널에서 묶은 것과 같은 글이다. 인터넷을 끊고 file://로 열어 보드 · 발표 · 스튜디오 · 가이드 · 메모 앱 · 어두운 화면 · 두 말이 된다
 //   5) 영어 링크 en/ — ?와 # 뒤를 이어 같은 보드가 영어로 · 스크립트를 꺼도 링크 한 줄
 //   6) 폰 — 첫 창이 위 단추 바로 아래에서 열린다(처음 · 창 고르기) · 발표 모드의 옆 칸이 화면 안 · 객체 지도에 없는 줄이 든 순서도를 따라가도 오류 0
+//   7) 처음 만진 뒤의 글꼴 — 나머지 글자만 30번 안으로, 발표를 끝까지 넘겨도 5번까지, 통째로 부르지 않는다(크롬 · 있으면 WebKit, 두 말). 나중 묶음을 못 받아도 그대로
 // 쓰는 법: node tools/test-light.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -20,8 +21,9 @@ const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=600' }); r.end(fs.readFileSync(f)); }); // Pages와 같은 캐시
 await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 const at = `http://127.0.0.1:${srv.address().port}`, b = await pw.chromium.launch({ channel: 'chrome' }).catch(() => pw.chromium.launch());
+const wk = await pw.webkit.launch().catch(() => null); if (!wk) console.log('WebKit이 없어 처음 만진 뒤의 글꼴은 크롬에서만 본다');
 const open = async (url, o = {}) => {
-  const c = await b.newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, locale: o.locale || 'ko-KR', colorScheme: o.dark ? 'dark' : 'light', reducedMotion: 'reduce', offline: !!o.offline, acceptDownloads: true }), p = await c.newPage(), got = [], errs = [];
+  const c = await (o.br || b).newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, locale: o.locale || 'ko-KR', colorScheme: o.dark ? 'dark' : 'light', reducedMotion: 'reduce', offline: !!o.offline, acceptDownloads: true }), p = await c.newPage(), got = [], errs = [];
   if (o.block) await p.route(o.block, r => r.abort());
   p.on('request', r => { if (!r.url().startsWith('data:')) got.push(r.url().replace(at, '')); }); p.on('pageerror', e => errs.push(e.message));
   await p.goto(/^file:/.test(url) ? url : at + url); await p.waitForFunction(() => window.ArchiBoard && ArchiBoard.lang); await p.waitForTimeout(o.wait || 900);
@@ -88,6 +90,21 @@ for (const w of [320, 360, 390, 430]) { // 6) 폰
   await p.evaluate(() => ArchiBoard.startPres()); let over = 0; for (let i = 0; i < B.pres.length; i++) { await p.waitForTimeout(40); over = Math.max(over, await p.evaluate(() => { const x = document.querySelector('#panel'), r = x.getBoundingClientRect(); return x.hidden ? 0 : Math.max(r.right - innerWidth, -r.left); })); await p.evaluate(() => document.querySelector('#pNext').click()); } need(over <= 0, `${w}: 발표 모드의 옆 칸이 ${Math.round(over)}px 나간다`); await close();
 }
 { const { p, close } = await open('/'); need(await p.evaluate(() => { const q = s => document.querySelector(s); ArchiBoard.setMode('build'); let n = 0; for (const u of BOARD.usecases) { ArchiBoard.openStory(u.id, -1); q('#pB [data-uc]').click(); q('#tSeq').click(); for (let i = document.querySelectorAll('#tD i').length; i--; n++) q('#tNext').click(); q('#tClose').click(); } return n; }) > 10, '순서도를 객체 지도에서 따라가지 못했다'); await close(); }
-await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true });
+for (const [eng, br] of [['크롬', b], ['WebKit', wk]]) for (const lang of br ? ['ko', 'en'] : []) { // 7) 처음 만진 뒤의 글꼴
+  const at7 = `${eng} ${lang}: `, { p, got, close } = await open(`/?lang=${lang}`, { w: 360, h: 740, br }), fonts = () => got.filter(u => /gstatic|googleapis/.test(u)), whole = () => p.evaluate(() => !!document.querySelector('#abFont'));
+  const quiet = async () => { for (let n = -1, same = 0; same < 4;) { await p.waitForTimeout(400); same = fonts().length === n ? same + 1 : 0; n = fonts().length; } };
+  await quiet(); const n0 = fonts().length; await p.mouse.click(180, 300); await quiet(); const n1 = fonts().length;
+  need(n1 > n0, `${at7}보드를 만졌는데 나머지 글자를 안 불렀다`); need(!await whole(), `${at7}보드를 처음 만지자 글꼴을 통째로 불렀다`); need(n1 - n0 <= 30, `${at7}처음 만진 뒤 글꼴을 ${n1 - n0}번 불렀다(30번까지)`);
+  await p.evaluate(() => ArchiBoard.startPres()); for (let i = 0; i < B.pres.length; i++) { await p.waitForTimeout(500); await p.evaluate(() => document.querySelector('#pNext').click()); } await quiet();
+  const late = fonts().slice(n1), txt = late.filter(u => /text=/.test(u)).map(u => decodeURIComponent(u.split('text=')[1])); need(late.length <= 5, `${at7}발표를 넘기는 동안 글꼴을 ${late.length}번 더 불렀다(5번까지) — ${txt.join(' / ').slice(0, 120)}`); need(!await whole(), `${at7}발표를 넘기다 글꼴을 통째로 불렀다`);
+  const odd = fonts().filter(u => /text=/.test(u) && /[\p{Cc}\p{Cf}]/u.test(decodeURIComponent(u.split('text=')[1]))); need(!odd.length, `${at7}모양이 없는 글자의 글꼴을 불렀다`); await close();
+}
+for (const how of ['거절', '끊김']) { // 나중에 부른 작은 묶음을 못 받아도 통째로 부르지 않는다 · 첫 화면 것을 못 받으면 통째로 부른다
+  const { p, got, close } = await open('/', { w: 360, h: 740 }); await p.waitForTimeout(1500); await p.mouse.click(180, 300); await p.waitForTimeout(4000);
+  let hit = 0; await p.route(/googleapis/, r => { hit++; return how === '거절' ? r.fulfill({ status: 400, body: '' }) : r.abort(); }); await p.evaluate(() => { document.querySelector('#abBrand').append('鑿'); }); await p.mouse.click(180, 320); await p.waitForTimeout(1200);
+  need(hit > 0, '새로 나온 글자의 글꼴을 안 불렀다'); need(!await p.evaluate(() => document.querySelector('#abFont')), `작은 묶음 하나가 ${how}되자 글꼴을 통째로 불렀다`); await close();
+  const o = await open('/', { w: 360, h: 740, block: /googleapis|gstatic/ }); await o.p.mouse.click(180, 300); await o.p.waitForTimeout(800); need(await o.p.evaluate(() => !!document.querySelector('#abFont')), '첫 화면 글꼴을 못 받았는데 통째로 부르지 않았다'); await o.close();
+}
+await b.close(); if (wk) await wk.close(); srv.close(); fs.rmSync(tmp, { recursive: true });
 if (fails.length) { console.error([...new Set(fails)].join('\n')); console.error(`가벼운 쪽 시험: 걸린 것 ${fails.length}`); process.exit(1); }
 console.log('가벼운 쪽 시험: 걸린 것 0');
