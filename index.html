@@ -1053,7 +1053,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 @media screen{.app[data-light]:not([data-pres]) :is(.fr,.el,.cd,.scr,.seq,.ob,.dmc,.sum){content-visibility:auto}}
 /* 못 받은 그림 */
 img.lost{display:none!important}
-.lostp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;height:100%;min-height:96px;padding:16px;font-size:14px;line-height:1.5;text-align:center;color:var(--mute);background:var(--soft)}
+.lostp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;height:100%;min-height:96px;padding:16px;font-size:max(14px,calc(var(--rp,14px) - 3px));line-height:1.5;text-align:center;color:var(--mute);background:var(--soft)}
 .lostp small{font-size:12px} .lightbox .lostp{width:auto;height:auto;min-height:0;padding:40px 56px;border-radius:10px}
 
 /* 영어 — 같은 말이 길다. 한국어 화면에는 닿지 않는다(#app에 lang="en"이 있을 때만) */
@@ -6109,7 +6109,7 @@ function lightLater(B, start, LANG, hold, dia) {
   const begin = () => requestAnimationFrame(() => setTimeout(() => {
     if (SEEN) { first = see().catch(lost); setTimeout(() => { if (!all) first = first.then(see).catch(lost); }, 1200); /* 그사이 바뀐 글 */ ['click', 'keyup', 'input'].forEach(e => addEventListener(e, again, {passive: true, capture: true})); }
     (first || Promise.resolve()).then(() => idle(dia));
-    EV.forEach(e => addEventListener(e, touched, {passive: true, capture: true}));
+    EV.forEach(e => addEventListener(e, touched, {passive: true, capture: true})); LIGHT.touch = touched;
   }));
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
 }
@@ -6921,9 +6921,10 @@ const lb = $('#lightbox');
 $('#app').addEventListener('error', ev => {
   const i = ev.target; if (!i || i.tagName !== 'IMG' || !i.getAttribute('src')) return;
   i.classList.add('lost'); if (i.parentElement.querySelector('.lostp')) return;
-  i.insertAdjacentHTML('afterend', `<span class="lostp">${tr`그림을 못 받았다`}${i.alt && i.id !== 'lbImg' ? `<small>${esc(i.alt)}</small>` : ''}</span>`);
+  const b = i.closest('button[aria-label]'); if (b && !b.dataset.was) { b.dataset.was = b.getAttribute('aria-label'); b.setAttribute('aria-label', `${b.dataset.was} · ${tr('그림을 못 받았다')}`); } // 단추 이름이 안쪽 글을 덮어 읽으므로 이름에도 적는다
+  i.insertAdjacentHTML('afterend', `<span class="lostp">${tr`그림을 못 받았다`}${i.alt && i.id !== 'lbImg' && !(i.closest('figure') || lb).querySelector('figcaption') ? `<small>${esc(i.alt)}</small>` : ''}</span>`);
 }, true);
-$('#app').addEventListener('load', ev => { const i = ev.target; if (i && i.tagName === 'IMG' && i.classList.contains('lost')) { i.classList.remove('lost'); const p = i.parentElement.querySelector('.lostp'); if (p) p.remove(); } }, true);
+$('#app').addEventListener('load', ev => { const i = ev.target; if (i && i.tagName === 'IMG' && i.classList.contains('lost')) { i.classList.remove('lost'); const p = i.parentElement.querySelector('.lostp'); if (p) p.remove(); const b = i.closest('button[data-was]'); if (b) { b.setAttribute('aria-label', b.dataset.was); delete b.dataset.was; } } }, true);
 function openCardShot(id) { const x = CI[id]; openImg(x.img ? imgNow(x.img) : '', cardName(id), x.dia, x.hl); }
 function openShot(i) { const x = SCR[i]; openImg(IMG[x.img] || x.img, `${i + 1}. ${x.t}`); }
 lb.addEventListener('click', () => { lb.hidden = true; });
@@ -7310,6 +7311,7 @@ function flyOpen(f, pad) {
   setOpen(f, t.k); fly(t);
 }
 function fly(t) {
+  if (LIGHT && LIGHT.touch) LIGHT.touch(); // 손대지 않고 움직이는 때(ArchiBoard.present · 저절로 넘기기)도 나머지 글꼴을 부른다
   cancelAnimationFrame(anim);
   if (reduce) { cam = t; apply(); return; }
   const s = {...cam}, t0 = performance.now(), D = 700;
@@ -7934,7 +7936,7 @@ function openUCInfo(id) {
   OIDS.forEach(o => OBJ[o].dom.classList.toggle('on', objs.includes(o)));
   const used = new Set(u.steps.filter(s => !s.r).map(s => L2O(s.a) + '>' + L2O(s.b)));
   OE.forEach(e => { const on = used.has(e.a + '>' + e.b); e.dom.classList.toggle('on', on); e.lab.classList.toggle('on', on); });
-  fly(camFor(union(objs.map(o => rectOf(OBJ[o]))), 50));
+  const have = objs.filter(o => OBJ[o] && OBJ[o].dom); if (have.length) fly(camFor(union(have.map(o => rectOf(OBJ[o]))), 50)); // 객체 지도에 없는 줄은 글로만 보인다
 }
 
 /* ───────── 객체 안 (엔진 1.7) — 객체를 누르면 글 → 안쪽 그림 → 표 셋(가진 것 · 하는 일 · 이어진 것) → 원본. 부품을 누르면 한 단계 더 ───────── */
@@ -8631,12 +8633,12 @@ function setMode(m, quiet) {
 }
 // 보는 사람 쪽에서 만드는 사람용 창 · 상자를 열려고 하면 그쪽으로 넘어간다
 const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setMode('build', true); if (f && !$('#presBar').hidden) presMark(f); }; // 발표 중에 다른 창의 것을 열면 그 창이 지금 창이 된다
-{ const o = openFrame; openFrame = id => { need(FR[id]); return o(id); }; }
-{ const o = openObj; openObj = id => { need(FO); return o(id); }; }
+{ const o = openFrame; openFrame = id => { if (!FR[id]) return; need(FR[id]); return o(id); }; } // 없는 창을 가리키는 단추(유즈케이스 행렬 · 앱 화면이 없는 보드)는 아무 일도 하지 않는다. 아래 상자 · 객체도 같다
+{ const o = openObj; openObj = id => { if (!OBJ[id] || !OBJ[id].dom) return; need(FO); return o(id); }; }
 { const o = openData; openData = id => { need(FD); return o(id); }; }
 { const o = openObjects; openObjects = () => { need(FO); return o(); }; }
 { const o = openDataMap; openDataMap = () => { need(FD); return o(); }; }
-{ const o = select; select = (id, fl) => { need(byId[id] && FR[byId[id].f]); return o(id, fl); }; }
+{ const o = select; select = (id, fl) => { if (!byId[id]) return; need(FR[byId[id].f]); return o(id, fl); }; }
 { const o = openObj; openObj = id => { need(FO); return o(id); }; }
 { const o = openObjects; openObjects = () => { need(FO); return o(); }; }
 { const o = openData; openData = id => { need(FD); return o(id); }; }

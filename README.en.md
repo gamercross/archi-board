@@ -111,7 +111,12 @@ If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it a
 
 A board can be read in English or Korean. Choose one under More, or add `?lang=en` to the address ([open in English](https://gamercross.github.io/archi-board/en/)). To write a board in English from the start, set `lang: 'en'`; to show one board in both languages, add a text table with `texts`.
 
-The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection; the English text is fetched from the files next to it when you read in English) and you can publish it as a claude.ai artifact. Switch boards from **More** at the top right. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
+The showcase in this repository comes in two forms.
+
+- **The public page** (`index.html` at the root) is light. Only the engine, the styles and the first board are inside (about 220KB compressed). Screenshots, the diagram renderer, the memo app board and the English text are fetched from the files next to it when they are used. Fonts load only the characters on screen first. Each of those addresses ends with a short tag made from the content (`?v=`), so old and new files never mix after an update.
+- **The single file** is a copy with everything inside. Get it from **More → Download as one file** at the top right. Both boards, presentation mode, the studio and the guide open without internet in both languages, and you can publish it as a claude.ai artifact. In a terminal, `node tools/build-showcase.mjs --single place.html` makes the same file.
+
+More is also where you switch boards. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
 
 ## Generate a plan from the board
 
@@ -129,8 +134,9 @@ It does not make up cells the board lacks (team meetings · people's names · da
 ## Structure
 
 ```
-index.html                          the one-file showcase — engine, styles and two boards inside (made by tools/build-showcase.mjs)
-showcase/index.src.html             the source shell of index.html (site bar · studio · guide) — its English is in showcase/text.en.js
+index.html                          the public page — engine, styles and the first board inside, the rest fetched when used (made by tools/build-showcase.mjs)
+en/index.html                       the English link — its preview is in English and it opens the same board in English
+showcase/index.src.html             the source shell of index.html (site bar · studio · guide) — its English is in showcase/text.en.js, and showcase/single.js packs everything into one file
 docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html; its English is in board-text.en.js, built from text/en.tsv)
 tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
 engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
@@ -150,6 +156,8 @@ examples/memo/                      a sample board (a small memo app)
   - `node --check engine/v1/board.js`
   - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (for the skill's own board, `docs/board/board-data.js`)
   - If you changed the engine or board data, remake the root `index.html` with `node tools/build-showcase.mjs` (CI compares it with `--check`)
+  - If you changed the public page (`showcase/`, fonts, pictures, or what the engine fetches late), run `node tools/test-light.mjs` (in a browser: what the first screen fetches, pictures, studio, single file, phones) and `node tools/measure.mjs` (when a slow phone can press the board). CI runs `--size` too: it fails when `index.html` is over 300KB compressed
+  - If a screen shown in the board changed, retake the English photos: `node docs/board/models/src/shoot-en.mjs`
   - If you added Korean text to the engine, the site or a board, add its English too. `node tools/test-english.mjs` lists what is missing
   - If you changed board data or `plan.mjs`, rewrite the plan samples (`docs/board/plan/`) with `node tools/test-plan.mjs --write` (CI compares them). If board pictures changed, first retake the shots with `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <frames used in the samples>`
   - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
