@@ -4,6 +4,7 @@ mod check;
 mod drift;
 mod impact;
 mod scan;
+mod text;
 mod trace;
 mod value;
 
@@ -17,7 +18,10 @@ const HELP: &str = "ab — archi-board 보조 도구
   ab impact <board-data.js> <id>        상자(보통 요구) 하나가 바뀌면 다시 볼 상자 · 객체 · 데이터 · 유즈케이스 · 시험 · 코드
   ab check <board-data.js>              id · 연결 점검 (글자 한도 · 종류 표는 node check.mjs가 맡는다)
   ab drift <board-data.js> [--root 폴더] 보드가 근거로 단 파일 · 줄이 코드에 있는지, 보드 뒤에 코드가 바뀌었는지
-  ab scan  <폴더>                       코드베이스를 훑어 보드 재료를 모은다 (언어 · 경로 · 표 · 환경 변수 · 많이 불리는 파일)";
+  ab scan  <폴더>                       코드베이스를 훑어 보드 재료를 모은다 (언어 · 경로 · 표 · 환경 변수 · 많이 불리는 파일)
+  ab text list  <board-data.js> [더 …]   보드에 든 한국어 글귀를 `번호<탭>자리<탭>한국어`로 (서로 다른 것만)
+  ab text build <board-data.js> [더 …] --table en.tsv --out board-text.en.js   번역표로 브라우저가 읽는 글 표를 만든다
+  ab text check <board-data.js> [더 …] --table en.tsv   안 옮긴 것 · 옛 것 · 한글이 남은 것 · 숫자나 코드가 사라진 것을 센다";
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
@@ -77,6 +81,14 @@ fn main() {
             }
         }
         "scan" => scan::run(&PathBuf::from(a.get(1).map(|s| s.as_str()).unwrap_or("."))),
+        "text" => match text::run(&a[1..]) {
+            Ok(true) => {}
+            Ok(false) => exit(1),
+            Err(e) => {
+                eprintln!("{}", e);
+                exit(2)
+            }
+        },
         _ => {
             eprintln!("{}", HELP);
             exit(2)
