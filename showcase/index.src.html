@@ -38,6 +38,10 @@
   }
   /* 엔진이 발표 모드를 켜면(#app에 data-pres) 이 띠도 숨는다 — CSS라서 엔진이 그림 크기를 잴 때 이미 빠져 있다 */
   body:has(.app[data-pres="1"]) .sc-bar { display: none; }
+  /* 위쪽 단추 정리 시안(?bar=1 · ?bar=2): 보드 화면에서는 이 띠 대신 엔진의 한 줄에 이름 · 화면 고르기를 싣는다. 스튜디오 · 가이드에서는 이 띠가 그대로 나온다 */
+  body.bar-on:has(#app:not([hidden])) .sc-bar { display: none; }
+  .tb-brand .io-logo { height: 44px; min-width: 44px; box-sizing: border-box; justify-content: center; padding-inline: 4px 10px; border-radius: 10px; }
+  @media (max-width: 720px) { .app[data-bar="1"] .tb-brand .io-logo { padding-inline: 0; } .app[data-bar="1"] .tb-brand .io-logo span { display: none; } }
   .io-logo { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--ink); text-decoration: none; white-space: nowrap; }
   .io-logo svg { display: block; width: 24px; height: 24px; }
   .io-nav { display: flex; gap: 4px; }
@@ -765,6 +769,37 @@ ${guard(engineJsText)}
       studioLoadedOnce = false;
       setView('studio');
     });
+
+    // ───────── 위쪽 단추 정리 시안(?bar=1 · ?bar=2) — 이 방에서만. 사이트 띠의 것을 엔진의 한 줄과 더 보기에 싣는다 ─────────
+    const barQ = params.get('bar');
+    if ((barQ === '1' || barQ === '2') && document.getElementById('abBrand')) {
+      document.body.classList.add('bar-on');
+      document.querySelectorAll('#scBar a[href^="?"]').forEach(a => { a.setAttribute('href', a.getAttribute('href') + '&bar=' + barQ); }); // 다른 보드로 가도 시안이 남게
+      const brand = document.getElementById('abBrand');
+      brand.querySelector('h1').classList.add('sr'); // 보드 이름은 창 고르기 판의 머리에 나온다 — 이름이 두 번 나오지 않게
+      const logo = document.querySelector('.io-logo').cloneNode(true); logo.setAttribute('aria-label', '아키보드 처음으로'); brand.prepend(logo);
+      const EN = params.get('lang') === 'en', en = {보드: 'Board', 스튜디오: 'Studio', 가이드: 'Guide'}; // 넘침을 보려는 임시 낱말 — 번역은 다음 일
+      if (EN) document.querySelectorAll('#scBar a[href^="?"]').forEach(a => { a.setAttribute('href', a.getAttribute('href') + '&lang=en'); });
+      const shut = () => { const m = document.getElementById('mm'); if (m && m.shut) m.shut(); };
+      [[document.getElementById('abHost'), 'tb-b'], [document.getElementById('abMoreNav'), 'mm-i']].forEach(([box, cls]) => {
+        navBtns.forEach(b => {
+          const c = document.createElement('button');
+          c.type = 'button'; c.className = cls; c.textContent = EN ? en[b.textContent] || b.textContent : b.textContent;
+          if (b.dataset.view === 'board') c.setAttribute('aria-current', 'page');
+          c.addEventListener('click', () => { shut(); setView(b.dataset.view); });
+          box.append(c);
+        });
+        box.hidden = false;
+      });
+      const host = document.getElementById('abMoreHost');
+      document.querySelectorAll('.more-pop > *').forEach(n => {
+        const c = n.cloneNode(true), id = c.id; c.removeAttribute('id');
+        if (c.classList.contains('more-h')) c.className = 'mm-h'; else if (c.classList.contains('more-i')) c.className = 'mm-i' + (c.getAttribute('aria-current') ? ' on' : '');
+        if (id === 'scCopy') c.addEventListener('click', () => copyText(INSTALL_CMD, c));
+        else if (id === 'btnEditCurrent') c.addEventListener('click', () => { shut(); document.getElementById(id).click(); });
+        host.append(c);
+      });
+    }
 
     const initView = params.get('view') || 'board';
     setView(['board', 'studio', 'docs'].includes(initView) ? initView : 'board');
