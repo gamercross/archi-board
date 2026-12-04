@@ -61,7 +61,7 @@ x81b0v	It shows a new teammate where to stop, and what not to do, when making or
 fnw4y0	Design map · from requirements to screens
 px8iya	From a requirement to a full design
 l3zg8k	Design map
-lc34g4	Requirements
+lc34g4	Requirement
 852elt	Functions
 ok3s9x	Static
 sa7by9	Dynamic
@@ -93,7 +93,7 @@ x3wzn0	What lives where
 e1c6ay	What lives where
 evahv2	My computer
 5h2o3z	Maintainer
-3p8itr	Public repository
+3p8itr	Public repo
 d9ro7f	Public URL
 11klvu	How to read
 u5anqm	One group box is one place. Color and dotted lines show who touches it
@@ -235,7 +235,7 @@ a8oi2j	3~6 steps inside one step frame
 84gtkq	Box names up to 22 characters, with no code/paths/issue numbers
 v6z2gw	How we verify
 5l0tm7	What is this, and who does it help? In what order do you use it?
-sp6zh8	Automatic check
+sp6zh8	CI checks
 3mac1g	Plain-word regex check
 k04q2b	Method 3 · process & user story
 1fp9ng	BPMN × ArchiMate × user story together
@@ -355,9 +355,9 @@ cn8fa4	Functional model · use case
 8w98eu	A builder says one sentence and a board appears. Making one always includes the check; if errors remain, they are fixed and checked again.
 u82lko	It reads the guide, writes the content file, and opens it in the browser once the check finds 0 errors.
 560pbg	Check it. node <this skill folder>/scripts/check.mjs <place>/board-data.js — fix until there are 0 errors. Tell the user about warnings
-8t40th	Board-drawing guide · Making a new one, no. 6
+8t40th	Drawing guide · Making a new one, no. 6
 at7hdq	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EC%83%88%EB%A1%9C-%EB%A7%8C%EB%93%A4-%EB%95%8C
-n4mhf0	Follow and understand
+n4mhf0	Learn by following
 izbrwo	Use case · newcomers
 nadbe6	Real screen: the one-page front you first see when you open the link
 xmhq50	This keeps a newcomer who opens the link from getting lost. The first front frame opens first, and the guided tour lights up the frames in order.
@@ -365,7 +365,7 @@ vkl2jw	People who don't know the code don't know where to start.
 upr5em	Each step lists the frames to light up, the boxes to turn on, and one or two sentences of explanation.
 0d0agg	Keeping these people from getting lost on the first screen is the reason the board's front (layout: view) exists.
 286a0y	Object card on the board · newcomers
-xn5i8d	Find places to recheck
+xn5i8d	Find what to recheck
 ym91p2	Use case · evaluator
 0iflp8	Real screen: when a requirement changes, only the places to recheck stay bright
 ctcanh	Click a requirement to see the cells that fill it. If it changes, only the cells to recheck stay bright.
@@ -380,7 +380,7 @@ j47tfj	It generates drafts of the requirements analysis and the project manageme
 3u8pr0	It avoids writing the same content twice, in pictures and in documents.
 8tjqss	It checks first, takes frame shots, then reads the set board cell for each item and copies it over.
 srtz7i	It never invents cells the board lacks (team meetings · people's names · dates · hardware specs · risk responses and so on)
-ktvplo	Board-drawing guide · Generating a plan, no. 4
+ktvplo	Drawing guide · Generating a plan, no. 4
 18e1x2	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EA%B3%84%ED%9A%8D%EC%84%9C-%EB%BD%91%EA%B8%B0
 04m9sd	Board · frame · box · line
 hp71y3	Static diagram (class)
@@ -498,12 +498,12 @@ uy9852	Sequence · state diagrams
 csg0lf	State diagram: H means closing returns you to the side you were on
 c5v998	open the board
 3r9xi1	Front view
-ft6bqu	builders
+ft6bqu	Builders
 k0dwuu	Back view
-0uy7df	newcomers
+0uy7df	Newcomers
 5co9as	Viewing
 yh9ots	box clicked
-wp3247	only linked stays bright
+wp3247	Only linked stays bright
 tgw25g	open the side panel
 mg185q	Box lit
 v1edha	another box
@@ -528,7 +528,7 @@ p6fxls	Generation steps
 8yp6jg	It checks first, so nothing is generated from a board with errors. Then it takes frame shots, generates both documents, and reports every line left as [TBD].
 jl0a32	If you generate from a board with errors, those errors move into the documents.
 s44enk	It reads the static pictures, dynamic pictures, data flows and requirement boxes on the board and writes markdown drafts in the item order of the two documents.
-cr1a94	Board-drawing guide · Generating a plan
+cr1a94	Drawing guide · Generating a plan
 amo6is	Shell · engine · content
 zgsngy	Three layers
 7rwuio	Architecture design · layers
@@ -589,7 +589,7 @@ bm7ygh	Saves one picture per frame
 6arbvl	Write documents
 yjuy8m	Copies board cells into document items
 juivuz	Check first: node <this skill folder>/scripts/check.mjs <place>/board-data.js — don't generate from a board with errors.
-tm8gat	Board-drawing guide · Generating a plan, no. 1
+tm8gat	Drawing guide · Generating a plan, no. 1
 sgu5es	Line table
 nmtdsv	Resolves many-to-many
 oq0vw4	Data design · ER
@@ -678,7 +678,7 @@ ajrtup	Pressed button = newcomers' side
 6twblg	It responds right away when you click
 ryjrxd	Only connected lines and boxes stay bright
 v1xold	The newcomers / builders switch in the top bar separates the two (engine 1.2).
-x6wzsl	Board-drawing guide · Top
+x6wzsl	Drawing guide · Top
 apn0uc	One-page front
 4d0lwv	The screen that opens first
 b2jfui	Real screen: the one-page front
@@ -817,7 +817,7 @@ bu1jgd	Outside a project folder there is no code to read
 gzl5c0	Then, in the project folder, say "Make an architecture board for this project". The result appears in docs/board/.
 wc1wex	README · Install
 omiqmq	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%84%A4%EC%B9%98--claude-code%EC%97%90%EC%84%9C-%EB%91%90-%EC%A4%84
-g6sw2n	Code or requirement changed
+g6sw2n	Code or needs changed
 jforlv	Fix · hook note
 ljwfbn	Fix · start
 j03y7p	Fixing starts when code or a requirement changes. A person can say "Update the board", or the hook may speak up first.
@@ -858,13 +858,13 @@ cdse7a	Hook · the line that checks for a board
 h64sq7	Make · task
 9425ip	A board already exists, so it moves to the fix trunk instead of making a new one.
 euqf5s	In fixing, it reads the current board first and fixes only what differs from the code.
-xznlys	The drawing AI
+xznlys	Drawing AI
 yok642	The existing content file
 ycwe1t	Reads the current board and finds what differs
 rdreks	A list of cells to fix
 nirdkk	If the board has no front, suggest adding the two front pictures first
 xbiify	If code changed, reread only the changed parts, data and steps, fix those cells, and run check 6 again.
-s4lo8j	Board-drawing guide · When fixing
+s4lo8j	Drawing guide · When fixing
 yw6oqv	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EA%B3%A0%EC%B9%A0-%EB%95%8C
 hndtag	Did a requirement change?
 2kj99t	Fix · branch
@@ -906,7 +906,7 @@ a51uan	The empty shell inside the plugin
 c5r2kq	An index.html with only the title changed
 n7yfw9	If you name another place, it uses that
 au9c82	Pick the place. If the user didn't say, tell them you will use the project's docs/board/ and go on.
-g1fji9	Board-drawing guide · Making a new one, no. 1
+g1fji9	Drawing guide · Making a new one, no. 1
 nwjlbi	Don't · edit engine files
 d5ei9i	Only at the shared URL
 yjwb72	Make · don't
@@ -936,10 +936,10 @@ bdm557	It doesn't touch the engine part, because the tool puts in the current en
 y1znl3	The unpacked content file
 k3jsbr	Fixes only changed cells. To switch only the engine, it fixes nothing
 fq5oi3	If you only have a bundled board (such as HTML from an artifact read) and want a new engine or new data, unpack it first
-hhvmw4	Board-drawing guide · Without internet
+hhvmw4	Drawing guide · Without internet
 be3l9a	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EC%9D%B8%ED%84%B0%EB%84%B7-%EC%97%86%EC%9D%B4--claudeai-%EC%95%84%ED%8B%B0%ED%8C%A9%ED%8A%B8%EB%A1%9C-%EC%98%AC%EB%A6%B4-%EB%95%8C
 45mcyw	Write front, then back
-vqk5hg	One page · steps → objects
+vqk5hg	One page → objects
 kn07r9	This is the order for writing content. Write the front for newcomers first, and then the back for builders.
 b8ajl0	If you start from the back, part names climb up to the front and become hard words. If you write the front first, the big picture stands first, in everyday words.
 3qebsu	Boxes on the front link to detailed cells on the back.
@@ -1013,8 +1013,8 @@ q1zknd	It fixes the cells the error finder pointed to and checks again.
 skre2n	If the board was bundled long ago, there may be more check rules now, and warnings appear that weren't there before. Warnings don't block, so it tells people about them.
 gv6s6t	Fixes the cells it pointed to
 6jpfzc	Warnings (empty descriptions and so on) don't block the finish.
-cpu9kg	Open it, 5-second test
-fdgc5i	End · people decide if it passes
+cpu9kg	Open, do the 5-second test
+fdgc5i	End · people judge it
 lxko8e	Make · end
 rbgo8n	Open the board in a browser, show it to one newcomer for just 5 seconds, then hide the screen.
 l6eyok	Then ask two things: "What is this, and who does it help?" and "In what order do people use it?" It passes if they answer both in their own words.
@@ -1038,7 +1038,7 @@ wmv1sm	A list for people to confirm
 8qsv31	Don't change a status without evidence
 z8hdw6	When you change a status, give the evidence (file · commit) in the conversation.
 qrgjm4	Rebundle to the same URL
-fs8my1	End · does not update itself
+fs8my1	End · no self-update
 ibdlxn	Unpack · end
 1ewk3m	It bundles the fixed content and the current engine into one file again and publishes it at the URL used before.
 wfen9n	A bundle has the engine inside, so it does not change by itself. When a new engine comes out, bundle it again with the same command.
@@ -1056,7 +1056,7 @@ yiycj5	Notes written on the board's cards are tied to the published URL. If you 
 avpvpf	Notes are tied to the URL used before
 dx6d58	The notes don't show on the new board. Publish to the same URL
 mtdbmi	When you publish to an artifact again, use the same URL (features such as the notes db carry on).
-fwpek8	Board-drawing guide · Exchange with other tools
+fwpek8	Drawing guide · Exchange with other tools
 qtel7q	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EB%8B%A4%EB%A5%B8-%EB%8F%84%EA%B5%AC%EC%99%80-%EC%A3%BC%EA%B3%A0%EB%B0%9B%EA%B8%B0
 yh83em	Users · planners
 ijh9bo	Wants to know what it is and who it helps, without knowing code.
@@ -1157,7 +1157,7 @@ f860gq	Open docs/board/index.html in a browser (you need internet to get the eng
 eb0cno	Installing it turns on both the skill and the "Recheck the board too" hook.
 nqxprq	A package you install in Claude Code. It includes the guide, the error finder, and a hook that speaks up when you change code.
 c0bq34	If you got them separately, the guide could be new while the error finder is old. So they come in one package, installed with two lines.
-gcn4q2	The board-drawing guide
+gcn4q2	Drawing guide
 uwc8d9	Check · bundle · unpack tools
 7zldne	Hook (hooks/hooks.json)
 e6nc36	The maintainer edits it; users only receive it
@@ -1216,7 +1216,7 @@ j4jl9x	diagram.js — code that draws diagrams
 pw4j74	The maintainer. They never change the meaning of a field in use
 bom1te	The engine/v1/ folder in the repository. Boards get it from the shared URL
 0y9dl0	The format is format: 1. It pairs with v1 in the engine URL.
-7736kd	Board-drawing guide · What we protect
+7736kd	Drawing guide · What we protect
 v3r1cg	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#%EC%A7%80%ED%82%A4%EB%8A%94-%EA%B2%83
 lwt3at	Checks two boards on every push
 e12d28	Checks that run by themselves on GitHub each time you push to the repository.
@@ -1336,7 +1336,7 @@ twy9kd	Not copied to the board
 dy4ilm	Keys · tokens · passwords · server addresses · people's names
 t9zisa	Never write keys, tokens, passwords, server addresses or people's names on the board. For environment variables, only the name.
 pngrmo	Requirements document
-o9dylp	Requirement numbers in the PRD · README
+o9dylp	Numbers in the PRD · README
 un3rnd	A document that says what must be made. Sentences and numbers come from the requirements document (also called a PRD) or the feature list in the README.
 3qcyv6	Once requirements are boxes on the board, lines can show which part fills which requirement. When one changes, the places to recheck are found along those lines.
 se6mgd	What it takes
@@ -1360,7 +1360,7 @@ dwx4nn	Every field comes back
 swzr4l	Only boxes and lines come
 5l4xr5	If this skill exported the file, every field comes back; if another tool did, only boxes and lines come.
 s2cqky	Reads and fills cells
-eezpc4	Read only · reports errors and warnings
+eezpc4	Read only · reports problems
 zg6vh1	Reads and draws
 28czza	Export · import
 mug44p	Diagram files · plan drafts
@@ -1384,7 +1384,7 @@ koivs8	Export tool · top
 f1k69a	board-data.js · the only place written
 9slpq9	html with the engine inside
 8rgdq5	Remembered view
-r5xvty	Keeps your side in this browser only
+r5xvty	Your side, in this browser only
 dnqfs4	Data · what stays
 bbrtqs	What this browser remembers about which side you viewed. Only the last side you picked, newcomers or builders, is kept.
 czqdwx	It is kept so you don't have to pick each time. It does not go to other people or other computers.
@@ -1396,7 +1396,7 @@ yox0ml	The one side you picked (newcomers · builders)
 mnn7si	When you clear the browser's stored data
 e9glyx	Drawing engine · the line that saves the side you picked
 qcq0j4	Exported files
-n3dnln	Diagrams · exchange file · plan drafts
+n3dnln	Diagrams · exchange file · plans
 97qsuo	Plan drafts include frame shots, and cells missing from the board stay as "not yet".
 0cmwe5	12/1 · added drafts of the plan · analysis and frame shots
 fesg7a	Files generated from the board: diagrams for markdown, an exchange file for other tools, and drafts of the plan and the analysis.
@@ -1789,7 +1789,7 @@ z68ybz	Bundle and publish one file
 i69cbo	Opens without internet too
 x934i1	Bundles the engine and content into one file. It opens without internet or on claude.ai.
 qmish6	Person who asks
-izyctr	Asks in words and views the finished board
+izyctr	Asks, then views the board
 fzf07d	The person who asks for a board, then looks around it and presents with it.
 8x785r	Reads code, writes and checks
 puqw7p	Claude, which follows the guide to read code and to write and fix the board content.
@@ -1802,24 +1802,24 @@ sk448o	Five steps, start to finish
 uwwg0t	Five steps, from installing and asking to fixing the board over time.
 9am968	A board is not done after one making. When code changes the picture gets old, so the last step is showing it to people and fixing only the changed cells.
 1rneiy	After a fix, it goes through the check again and opens in the same place.
-mixq33	Pick the viewers, front first
-ctstf9	Gather parts · paths · data
+mixq33	Pick viewers, front first
+ctstf9	Find parts, paths, data
 wgryh4	Object map · flowcharts · data map
 x0oyxr	The drawing AI · error finder
-utr62t	Open on the web or as one file
+utr62t	Open on web or as a file
 tbigh8	A board that opens
-avz7wm	5-second test · fix only changed cells
+avz7wm	5-second test, fix cells
 42bc0o	Newcomer · the drawing AI
 snphpr	What to fix and the "changed" mark
 kyoq3x	Start with two front pictures + object map + data map + 2~3 use cases, and set start to the one-page picture.
-e99w4r	Board-drawing guide · Making a new one, no. 5
+e99w4r	Drawing guide · Making a new one, no. 5
 9tcl1j	When code changes, say "Update the board".
 ipxcix	Decides in one line who will view it, then draws the one-page and step pictures first, in plain words.
 inub3x	From the starting point, finds parts, message order and where data sits, all in the code.
 goho2y	Gets the engine from the shared URL and opens, or bundles one file that opens without internet.
 hs45ph	Shows it to a newcomer for 5 seconds, and when code changes, fixes only those cells.
 llm1kc	Newcomer welcome
-qz2tjg	Says what it is, gives the install command
+qz2tjg	Says what it is, how to install
 3awb65	Tells first-time visitors to the public board how to use it.
 fgdmwf	Follow in order
 bg41y8	Points to frames one by one
@@ -2023,7 +2023,7 @@ g733zw	Write what is not in the code
 5cz4jx	Decide the 5-second test for people
 wkwkrd	Content — the only file the skill writes and edits
 m37v28	1. Audience · front design
-3omjg3	Defines who will view it, and first lays out the front that answers four questions (one-page picture · step picture) in plain words.
+3omjg3	Defines who will view it, then lays out the front that answers four questions (one page · steps) in plain words.
 mh1eim	Work · first step
 tbb49l	The step that decides in one line who will view it, and first draws the picture newcomers will see.
 i2mp3u	If you draw the part map first, only builders understand the board. So it starts with pictures that answer four questions: what is this, who does it help, in what order is it used, and what supports it.
@@ -2082,9 +2082,9 @@ re1kps	Opens it in a browser and shows it to a newcomer
 b1ujck	The board on the screen
 ij8cvk	If there is no internet to get the engine, bundle one file and open it
 35uebs	Show it. Tell them to open <place>/index.html in a browser (Mac: open, Windows: start). It needs internet to get the engine.
-fpcj5q	Board-drawing guide · Making a new one, no. 7
+fpcj5q	Drawing guide · Making a new one, no. 7
 qy74kr	6. Update what changed
-c19vtk	When code changes, it doesn't rewrite everything; it finds only the changed part, data and front cells and fixes them with evidence.
+c19vtk	When code changes, it finds only the changed part, data and front cells and fixes them with evidence.
 gt0rut	Work · fix
 k5k41a	The step that fixes the board to follow a change in code or requirements.
 9c8peb	Remaking from scratch takes long and loses text people polished. So it rereads only the changed parts, data and steps and fixes only those cells.
@@ -2185,7 +2185,7 @@ e74b49	The two engine URL lines in the board shell
 sbfdzs	Board shell
 kqb0gk	Inside v1, only add fields.
 zyppmw	Self-serve onboarding
-uiy75q	The ability for a first-time outside user to understand and adopt the skill right away through the showcase and the guided tour.
+uiy75q	Lets a first-time outside user understand and adopt the skill right away through the showcase and the guided tour.
 s6e6kw	People who open the link can understand and try it on their own, with no one explaining beside them.
 6o2r4z	To spread a tool you must get people to install it, but they hesitate if they don't know what it is. So they can view a board and edit content in the studio before they install.
 af02bg	Newcomers don't know what it is or how to use it
@@ -2222,7 +2222,7 @@ gcn6dc	"Make an architecture board" · "Draw the structure on one page"
 mjv3s5	README · Things you can say
 amc2yy	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%9D%B4%EB%A0%87%EA%B2%8C-%EB%A7%90%ED%95%98%EB%A9%B4-%EC%93%B0%EC%9D%B8%EB%8B%A4
 2zfnxl	See structure in 5 seconds
-z1b6cp	A service that tells you at once, in bands from top to bottom, who uses it · the help they get · the work · the base technology.
+z1b6cp	Tells you at once, in bands from top to bottom, who uses it · the help they get · the work · the base technology.
 ckj9y1	Help people get
 00bkty	It lets a person who opened the board skim it and learn what it is, who uses it and in what order.
 o9u9b1	The one-page picture answers four questions from top to bottom. You don't stop to search; the order your eyes go down is the reading order.
@@ -2249,7 +2249,7 @@ adnqru	Header · front/back switch · jump to frames.
 0epzfx	Side panel and tour
 vd9tco	The right panel, the tour buttons below, how to read.
 a5svh7	Showcase welcome header
-ht7vgc	Gives outside visitors a summary of the skill's value, one-click copy of the install command, and tabs to switch examples.
+ht7vgc	Gives outside visitors a summary of the skill, one-click copy of the install command, and tabs to switch examples.
 rmj06e	The thin bar above the board that people meet first when they come in through the public URL.
 jznmpv	Newcomers don't know what this is or how to install it. So this bar gathers buttons to the board · studio · guide, and a button that copies the install command.
 g210qs	The guide has three steps: install, ask and open. In the studio you can edit board content without installing.
@@ -2276,7 +2276,7 @@ xlfvx7	docs/board/board-data.js — tour (text of the steps)
 9xtv2m	First time here? Let's go through the main flow in order
 kzzd0z	Drawing engine · hint at the bottom of the first screen
 jyesva	Presentation mode
-md1skw	A view mode that hides the top chips and the minimap and moves between frames with the arrow keys, like a slide deck (#presBar).
+md1skw	Hides the top chips and the minimap and moves between frames with the arrow keys, like a slide deck (#presBar).
 mf9ja5	A screen for presenting with the board itself. It starts from an empty design, each click fills the next cell, and cells to show large open by themselves.
 w4wsp6	If you make slides separately, they easily drift from the board. So the presentation order is in the board's content file, and the board moves in that order.
 vvogar	You don't have to go only in order. You can click cells that have already appeared, and N shows what to say at that step.
@@ -2448,7 +2448,7 @@ j7tr2x	If you viewed the builders' side last time
 e4els6	You can switch again in the top bar
 hlg0oh	Match requirements
 x9rdjh	An evaluator matches course requirements to cells
-otdznq	The Course requirement button in the top bar leads to the matching table, which shows the cells that fill each requirement and the places to recheck.
+otdznq	From Course requirement in the top bar, see the cells that fill each requirement and what to recheck.
 s0n7w2	Clicks "Course requirement" in the top bar
 q36iu8	Goes to the plan matching frame
 gp5m9f	Clicks a requirement box
@@ -2496,7 +2496,7 @@ xw7aue	Open it in the browser
 315stx	If errors appear
 voyjwb	Fix and check again
 pa8mu1	Repeat until there are 0
-fvcd7l	Onboarding · explore
+fvcd7l	Onboard · explore UX
 s410od	2. Outside users open the board and explore both sides
 motgqb	The sequence of showcase onboarding, guided tour, front/back switch, detail panels and charts.
 7rdpig	Opens a shared board link or the demo page
@@ -2572,8 +2572,8 @@ on11kd	Automatic upgrade done
 2fvan2	It must improve for every board user at once
 um2j7g	Fix the engine, keeping it backward compatible
 p2gdxl	On push, CI checks the syntax and the samples
-tcg9gn	See if bundle · unpack · bundle gives the same file
-ip3g3j	If it passes, it deploys and boards get the new engine
+tcg9gn	See if bundle · unpack · bundle stays the same
+ip3g3j	If it passes, it deploys and boards get it
 s6g14n	Existing boards open with the new engine
 gr3vs6	If it doesn't pass
 i9dfcf	Don't deploy
@@ -2625,7 +2625,7 @@ aln5zo	It keeps only the frames and buttons for that side
 b1xr2f	It saves the side in this browser and shows it next time
 oe5q14	Picked side: newcomers or builders
 d1wkby	Frame name row: frames visible on this side
-o5rsdu	switchSide(picked side): frames and buttons of that side
+o5rsdu	switchSide(picked side): its frames and buttons
 7pz9vh	goToFrame(frame name): that frame shows large
 vs0wrk	If you add a button, also decide who sees it
 quw85o	Switches between the newcomers' and builders' sides
@@ -2641,7 +2641,7 @@ ee372d	Click a name to go to that frame
 jt1jtv	Only at the public URL. Switches board · studio · guide
 lvfl2v	switchView(board · studio · guide): the picked view
 jdoj0u	copyInstall(clicked button): two lines to paste
-dc984s	Remembered side
+dc984s	Saved side
 ytyvlc	frame name
 hszvp6	several boards
 n3t8f2	frames to show
@@ -2696,7 +2696,7 @@ kq0zgm	Click a flowchart: who does what, scene by scene
 ox7aur	Click the tour: frames and boxes light up in order
 fgbonc	Current step: which step of the tour
 c16kxe	Step being followed: which step of which flowchart
-zpv6pg	showDetails(clicked item): text · picture · table · source
+zpv6pg	showDetails(item): text · picture · table · source
 r2sril	tour(step number): boxes to light and one line
 krcn8t	present(): frames shown large, one by one
 dape16	If a scene says what the user sees, write the evidence too
@@ -2736,7 +2736,7 @@ nzh51i	Seven steps to make a new one
 ewqg89	The order for fixing
 orb5e8	What must not be written: keys · passwords · server addresses · people's names
 vtxgcl	makeNew(project folder): one board
-vvr8ck	fix(changed code): a board with only changed cells fixed
+vvr8ck	fix(changed code): a board with those cells fixed
 ufkv95	generatePlan(board): drafts of the plan and analysis
 65q0bh	When fixing a board with no front, suggest adding the two front pictures first
 xm2m8w	When generating a plan, cells the board lacks are not made up; they stay "not yet"
@@ -2858,18 +2858,18 @@ ye5xcf	Line list: from which box to which box
 2ic4ay	Decides where frames and boxes go
 1kbzcu	placeInFrame(one frame): position and size of each box
 r20mt8	arrangeFrames(order): position of each frame on the board
-comsy5	Place one-page picture
+comsy5	Place one-page view
 2wx8ln	Places bands from top to bottom and lines up boxes in them
 qionwn	place(frame): box positions and frame height
-yqgku6	Place the object map
+yqgku6	Place object map
 slvyl3	Places groups row by row and cards inside them
 09ufey	place(frame): card positions and frame height
-z027ee	Place the data map
+z027ee	Place data map
 2zekhy	Makes one section per place and stacks data cards in it
-p0nlx7	Place the timeline
+p0nlx7	Place timeline
 t36gqw	Places periods across and work below them as bars
 ny41da	place(frame): bar positions and frame height
-5vh80o	Place chart frames
+5vh80o	Place charts
 qxd3jr	Draws it once and measures the height
 0yt8rg	measure(frame): chart positions and frame height
 6p8kc2	Arrange frames
@@ -2908,13 +2908,13 @@ rpnmsd	Puts together the inner picture and three tables; click a part to go deep
 5kgtaz	Path in: object → part → inside the part
 ufcidv	goIn(object, part): inner picture and tables
 m8jgtl	goOut(): one level back
-3ut5gp	Find places to recheck
+3ut5gp	Find what to recheck
 o1ooen	Gathers what connects, up to two steps away
 71pkm7	gather(box): boxes · objects · data · flowcharts · tests to recheck
 j57fnl	Open the side panel
 mdzp5x	Puts the text in the right panel and connects its buttons
 gm6adv	open(title, text): the opened side panel
-e3dknl	composed text
+e3dknl	report text
 1cgq1y	inner picture and tables
 6yq9mt	recheck list
 cgfdfe	Guide in order
@@ -3075,7 +3075,7 @@ uagz8k	This is the first requirement. It was a burden to write separate document
 ilbnsz	The hardest requirement
 30d818	This was the hardest requirement. A newcomer must know within 5 seconds what this is and who it helps. If I just wrote that it must be easy, I could not verify it, so I also set the method: show it for 5 seconds, hide the screen, then ask. There is no record of testing it with people yet.
 p4986p	Four functions
-9gm3va	Four functions came from the six requirements: make a board, follow and understand, find places to recheck, and generate the analysis. Follow a line up and you see which requirement a function came from. Let's follow the first function to the end.
+9gm3va	Four functions came from the six requirements: make a board, learn by following, find what to recheck, and generate the analysis. Follow a line up and you see which requirement a function came from. Let's follow the first function to the end.
 jjh45x	This is the use case Make a board. The main actor is the builder, and it starts with one sentence. Making must include the check, so I linked it with an include relation. I also set a branch: if there are errors, fix them and check again.
 jmtxy6	Make a board · order of work
 tnpu53	Drawn as the order of work, the same function becomes an activity diagram. The path splits at the check. If there are errors, it fixes them and comes back; if not, it opens the board.
@@ -3085,7 +3085,7 @@ p82al5	From here on it is design. I split it into three layers by what each is i
 37bp8k	This is the data design. One box connects to many boxes and the reverse is also true, so it is a many-to-many relation. I put a line table in the middle, with the from box and the to box as foreign keys, and resolved it into two one-to-many relations.
 64ywe5	This is the screen people meet. I kept two principles. Visibility means you can see the current state: the pressed button tells you which side you are on. Feedback means it responds right away: click a box and only what it connects to stays bright.
 0hxw5h	The last one is verification. When the check finds 0 errors, I merge; when I merge, it deploys to the public URL. I also turned on a rule that merges only when the checks are green. I have merged more than thirty PRs and deployed more than thirty times. The trunk of the first function is now filled to the end.
-f7qaz5	Follow and understand · screen states
+f7qaz5	Learn by following · screen states
 9vx5xd	I fill the second function along the same path. It keeps newcomers from getting lost. Open the link and the one-page front comes first, and the tour lights up the frames in order. In this function the screen changes with each click, so I drew a state diagram too. The 5-second test in the verification cell is not done yet.
 qiz3s7	The third function finds the places to recheck when a requirement changes. It makes no new data; it follows the line table we just saw, backward. Click a requirement and only the cells to recheck keep their color. An automated test verifies that they are gathered by the rule.
 52i5nx	The fourth function generates the requirements analysis from the models we have seen so far. I set which cell each document item reads. Cells the board lacks are not made up; they stay marked as not yet, so people can fill them.
@@ -3102,11 +3102,11 @@ bw9o9m	Flowchart steps — the number of steps the part sends or receives
 n9yugv	The most connected — fix it and every board changes
 edwfgl	Counted from lines (relations) and flowcharts (usecases) each time the board opens
 0ctc7y	How much is built
-2uvc6o	boxes
+2uvc6o	 boxes
 315smq	A count of boxes that have a status.
 nlvvuq	Counted from box status (s) each time the board opens
 mgugod	Who hands work to whom
-327nld	times
+327nld	×
 70gs42	A count of requests in the flowcharts. Replies and requests that go backward are left out.
 d25a75	Counts flowchart (usecases) steps that are not replies, each time the board opens
 qn31zb	Only those that go top to bottom and left to right on the object map
@@ -3168,17 +3168,17 @@ wujx2u	All classes of archi-board
 0tbjhz	The four function diagrams are picked from this one, with types added
 n2z0yv	Make a board — board · frame · box · line
 9yxskb	One frame has 0 or more boxes (0..*), and one line links two boxes (2). A box can hold other boxes as steps (reflexive association)
-b5u6qx	Follow and understand — step · frame · box
+b5u6qx	Learn by following — step · frame · box
 usz1ms	Each step lights up at least one frame (1..*); it may turn on no boxes (0..*)
 zj34uc	while there are more frames
-glgyz4	Find places to recheck — requirement · box · line
+glgyz4	Find what to recheck — requirement · box · line
 6ex80g	A hollow triangle is generalization: a requirement is a kind of box. A dotted arrow is a dependency: it follows lines and gathers
 3rr44y	Generate the analysis — board · document · frame shot
 4cil7b	A name in italics is an abstract class: both documents come from the same template. Cells the board lacks are not made up; they stay [TBD]
 gdoj1h	What you do with archi-board
 xr00pz	Take frame shots
 legqlk	«include» is work that must happen; «extend» is added only when a condition is met
-94okbv	Follow and understand — screen states
+94okbv	Learn by following — screen states
 pegbpu	entry / only linked stays bright
 w27yh4	entry / open the side panel
 d949o2	entry / go to the step's frame
@@ -3202,10 +3202,10 @@ n8iq79	bundles and publishes
 d8r5ug	A 3D box is a place, a rectangle with a paper mark is a file placed there, and a dotted border is something that doesn't exist yet
 0a46lx	Make a board — shell · engine · content
 qttsce	calls
-vwcs0z	Follow and understand — switch bar · tour · camera
+vwcs0z	Learn by following — switch bar · tour · camera
 6c0094	frame to show
 bc61ei	A ball is an offer and a half circle is a use: the switch bar and the tour pass the frame to show, and the camera moves to it
-3rnqzh	Find places to recheck — gather · light up · terminal tool
+3rnqzh	Find what to recheck — gather · light up · terminal tool
 5vvudv	same rule
 gwqrdf	There is one rule for gathering. The board (light up) and the terminal tool answer by the same rule
 2f7ksx	Generate the analysis — check · take shots · write documents
@@ -3217,7 +3217,7 @@ dtr633	sends
 8bezvy	FK to box id
 u96t74	receives
 zul744	One line table resolves the many-to-many (M:N) between boxes into two one-to-many (1:M) relations. FK is a foreign key, PK a primary key
-hjtsjh	Follow and understand — last side viewed
+hjtsjh	Learn by following — last side viewed
 s6lq1b	switch button : Top bar
 l837qs	last side viewed : Storage
 l2olnm	key = board name
@@ -3227,10 +3227,10 @@ hzyhcp	browser : The viewer's browser
 dvqn35	writes on click
 2lbyhj	reads when the board opens
 03l7wm	One key per board name; the value is either newcomers or builders. It does not keep who viewed it
-ifkomv	Find places to recheck — one line row
-z9th5w	Find places to recheck : Box
+ifkomv	Find what to recheck — one line row
+z9th5w	Find what to recheck : Box
 fdqrni	one line row : Line
-taqxej	from box = Find places to recheck
+taqxej	from box = Find what to recheck
 k9cs1j	to box = Show what to recheck
 iw27wt	relation = realizes
 57cffe	Show what to recheck : Requirement
@@ -3248,7 +3248,7 @@ oj203b	[errors found]
 e7uny3	[0 errors]
 o3qw31	[green]
 s8fxf8	It merges into main only when the CI checks are green (no exceptions). More than thirty PRs merged, more than thirty deploys
-15bnzr	Follow and understand — 5-second test (planned steps)
+15bnzr	Learn by following — 5-second test (planned steps)
 mxlyxn	Show it for 5 seconds
 2ztr53	Hide the screen
 00qotm	Ask: What is this, and who does it help?
@@ -3257,7 +3257,7 @@ jgslg3	Fix the picture that answers the stuck question first
 9onz44	[pass: both answered in their own words]
 vluoa7	[a question got stuck]
 3n1b83	Dotted lines mean it has not been done yet: only the method is set, and there is no record of testing it with people
-fdla3h	Find places to recheck — impact test
+fdla3h	Find what to recheck — impact test
 mh3h0d	A small board: seven boxes · six lines
 34dxu4	Gather the places to recheck
 zohds7	See that it follows connected boxes up to two steps

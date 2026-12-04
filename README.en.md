@@ -1,0 +1,158 @@
+# archi-board
+
+[한국어](README.md) · English
+
+archi-board is a Claude Code skill that reads your code and docs and draws **one infinite board**.
+You don't write separate documents about the structure. Say "Make an architecture board for this project" and you get a map you can drag and zoom in the browser.
+
+Sample board: https://gamercross.github.io/archi-board/
+
+## What gets drawn
+
+A board has a **front and a back**. Switch with **newcomers / builders** in the top bar (engine 1.2).
+
+| Front — newcomers (users · evaluators · new teammates) | What it shows |
+|---|---|
+| **One-page picture** | Who uses it → what they get → in what order → what supports it, one band each from top to bottom. Plain words, lines that are always visible, and an ArchiMate symbol in the corner of each box |
+| **Step picture** | From one start event, the steps inside a frame go left → right. The band below is the programs that help each step |
+
+| Back — builders | What it shows |
+|---|---|
+| **ArchiMate frames** | Boxes and lines split into motivation, strategy, business, application, technology and implementation layers. Each box has a status (done · partial · missing · candidate · dropped) and its place in the code |
+| **Object map** | One card per part: its job, the order it runs in, its entry points, what happens on failure, promises it must keep, and files to look at when fixing it |
+| **Data map** | Where data sits (browser · file · database …), and for each piece of data, the parts that write it, the parts that read it, its limits and when it goes away |
+| **Use case flowcharts** | The order in which people and parts talk. Follow it one step at a time, and see the same flow as dots on the object map |
+| **User stories** | Click a flowchart card and you first see who wants what and which scenes they pass through. As you follow the scenes, the flowchart moves with you. What the user sees comes with evidence |
+| **Requirements · places to recheck** | Each requirement (one line of the PRD) has a number, acceptance criteria, a verification method and tests. Click a requirement, then "If this requirement changes", and the boxes, objects, data, flowcharts and tests to recheck all stay bright. Changed boxes get a "changed" mark (engine 1.6) |
+| **Inside an object** | Click an object to see its inner parts, what it has, what it does, what it connects to and its source. Click a part to go one level deeper; go back with the path at the top or Esc. Clicking a box on the front shows the same inside (engine 1.7) |
+| **Fourteen kinds of diagram** | Use case · activity · data flow · class · object · package · component · deployment · composite structure · sequence · communication · state · ER · requirement. You write only the content, and the engine draws it in standard notation |
+| **Report** | Click a box and the side panel shows text → picture → table → source. Requirement, function, person, step and CRC tables are made from board fields (engine 1.7) |
+| **Judgments · charts** | Values that a person or an AI scored after reading the code (heatmap · bar chart · sankey). Each value comes with evidence and a rubric |
+| **Card frames · screenshots** | Scene and step cards, screenshots, and an app × use case table |
+| **Design map · presenting** | Requirement → function → static · dynamic · structure · data · screens · verification, one trunk per function. In **presentation mode** you start from an empty map, fill it one cell at a time, and press N to see what to say (engine 1.7) |
+| **Guided tour** | Leads from the big picture to the details, in order |
+
+Start with **two front pictures + object map + data map + 2–3 use cases**, and add ArchiMate frames and charts if you need them. How to make the front: [audience.md](skills/archi-board/references/audience.md).
+
+## How it works
+
+A board is **two files**.
+
+```
+docs/board/
+├── index.html       the shell (don't edit)
+└── board-data.js    the content — the only file the skill writes and edits
+```
+
+1. **It reads the code.** In the order parts → paths → data → (if any) purpose and plan, it gathers only what the code confirms. Unknown fields stay blank; it does not make things up.
+2. **It writes `board-data.js`.** The format is in [`data-format.md`](skills/archi-board/references/data-format.md), and how it reads code is in [`reading-code.md`](skills/archi-board/references/reading-code.md).
+3. **It checks.** `check.mjs` finds missing ids, wrong kinds, numbers out of range and missing evidence, without a browser.
+4. **The engine draws.** `index.html` loads the engine from a shared URL (`engine/v1/`) and draws the data. When the engine improves, the board changes and you don't remake the data.
+
+When code changes, say "Update the board". It rereads only the changed parts, data and steps, and fixes only those cells. When it changes a status, it gives the evidence (file · commit) in the conversation.
+If a requirement changed, fix the requirement box first, then gather the places to recheck with "If this requirement changes" (`ab impact` in the terminal). Add `ch` to fixed boxes to show the "changed" mark. Installing the plugin also turns on a Claude Code hook (`hooks/hooks.json`). When Claude edits a file the board uses as evidence, the hook leaves Claude a note: "Recheck the board too". It does not block, and it speaks once per file per session.
+
+### Diagrams
+
+Say "Draw a class diagram" or "Draw a sequence diagram". The skill writes only **what exists and what connects** in `diagrams`, and the engine draws it in UML, SysML, ER or DFD notation. Sequence, communication and activity diagrams come from flowcharts you already have; composite structure and package diagrams come from the object map; requirement diagrams come from requirement boxes.
+If you don't name a kind, the default is one class diagram of the whole system and one sequence diagram per function. Which kind answers which question, a short example of each, and the notation table are in [diagrams.md](skills/archi-board/references/diagrams.md). The "Standard diagrams" frame on the sample board has one of each. It cannot draw timing or interaction overview diagrams yet.
+
+### User stories
+
+Click a flowchart card (the small flowchart inside an object card, or ▶ on a flowchart under a frame) and its story opens.
+Who, what and why come first. As you follow the scenes one by one, "What the user sees", "What happens inside" and "If it fails" in the right panel move together with the flowchart on the board. At the end you see what is left, the branches, and the objects and data it touched.
+Add a `story` field to `usecases`; without it, the fields you already have become the scenes. `sees` (what the user sees) needs evidence (`basis`), like judgments and charts. If it is missing, the check warns.
+
+### Judgments · charts
+
+Some values don't come from code as numbers: risk, complexity, progress, the size of a flow. A person or an AI judges them and writes them in `insights`.
+The engine draws heatmaps, bar charts and sankeys, and links them in the frame, box, object and data panels too. With a `layout: 'insight'` frame, you see these **on the board** without opening a panel: the chart, ① the rubric, ② the evidence for each cell, ③ the place in the code, and "how the values were made" (rubric → value → evidence → picture).
+So that scores for the same code don't differ, **write the rubric (`rubric`) first and give evidence (`basis`) for each value.** If evidence is missing, the check warns and the panel says "no evidence".
+
+### Things you can say
+
+- "Make an architecture board" · "Draw the structure on one page"
+- "Draw an object map and a data map" · "Draw it in ArchiMate"
+- "Draw a class diagram" · "Draw a sequence diagram" · "Draw this function as an activity diagram"
+- "Draw a design map" · "Let me present with this board"
+- "Update the board" · "Fix board-data.js"
+- "Show the risk of each part as a heatmap"
+
+### What we protect
+
+- Keys, tokens, passwords, server addresses and people's names never go on a board. For environment variables, only the **name**.
+- Don't copy engine files into your project and edit them. If you need a feature the engine lacks, open an issue in this repository.
+
+## Install — two lines in Claude Code
+
+```
+/plugin marketplace add gamercross/archi-board
+/plugin install archi-board@archi-board
+```
+
+Then, in your project folder, say "Make an architecture board for this project". The result appears in `docs/board/`.
+Open `docs/board/index.html` in a browser (you need internet to get the engine). The check scripts need Node 18 or later.
+
+## Two places that update themselves
+
+| What | How |
+|---|---|
+| **Boards you already made** | A board loads the engine from `https://gamercross.github.io/archi-board/engine/v1/`. When the engine improves, the board changes without being made again. |
+| **The skill** | Turn on `/plugin` → Marketplaces → `archi-board` → **Enable auto-update** once. For other people's marketplaces, the default is off. To update by hand, run `/plugin marketplace update archi-board`, then `/reload-plugins`. |
+
+`version` is left empty on purpose. So every push to this repository counts as a new version.
+
+## Without internet · as a claude.ai artifact
+
+`board.single.html` is a one-file copy with the engine inside. Use it to open a board without internet or to publish it as a claude.ai artifact.
+The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
+If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it and bundle it again.
+
+The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection) and you can publish it as a claude.ai artifact. Switch boards from **More** in the top bar. The picture you see when you send the link is `showcase/og.png`, a real board screen.
+
+## Generate a plan from the board
+
+It reads the static pictures, dynamic pictures, data flows and requirement boxes on the board and writes **drafts of a project management plan and a requirements analysis** (markdown). Tell the skill "Make a plan from the board", or run it yourself.
+
+```
+node skills/archi-board/scripts/shots.mjs docs/board out/shots       # frame shots (if you have playwright-cli)
+node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan out/plan.md --req out/analysis.md --shots out/shots --html
+```
+
+If there are frame shots, each picture slot gets the shot of its frame. `--html` also writes an A4 document you can print to PDF.
+
+It does not make up cells the board lacks (team meetings · people's names · dates · hardware specs · risk responses and so on). They stay as `[아직]` ("not yet") and are listed at the end of the document and in the terminal. People fill those cells. Where each item is read from is in [plan.md](skills/archi-board/references/plan.md), and samples generated from this repository's board are in [docs/board/plan/](docs/board/plan/).
+
+## Structure
+
+```
+index.html                          the one-file showcase — engine, styles and two boards inside (made by tools/build-showcase.mjs)
+showcase/index.src.html             the source shell of index.html (top bar · studio · guide)
+docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html)
+tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
+engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
+skills/archi-board/SKILL.md         the procedure Claude follows
+skills/archi-board/references/      data format · how to read code · diagrams (diagrams.md) · design map and presenting (design-map.md)
+skills/archi-board/assets/          the board shell (index.html)
+skills/archi-board/scripts/         check.mjs (check) · inline.mjs (bundle into one file) · unpack.mjs (take data out of a bundle) · plan.mjs (generate a plan) · shots.mjs (take frame shots)
+docs/board/plan/                    sample plan and analysis generated from this repository's board, with frame shots (shots/) (written by tools/test-plan.mjs --write)
+examples/memo/                      a sample board (a small memo app)
+```
+
+## When changing the engine (maintainer)
+
+- **Inside v1, only add fields.** If you change the meaning of an existing field or remove it, everyone's boards break.
+- If a change must break the format, make a new `engine/v2/` and give the data `format: 2`. Leave `v1` as it is meanwhile.
+- Check before you push:
+  - `node --check engine/v1/board.js`
+  - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (for the skill's own board, `docs/board/board-data.js`)
+  - If you changed the engine or board data, remake the root `index.html` with `node tools/build-showcase.mjs` (CI compares it with `--check`)
+  - If you changed board data or `plan.mjs`, rewrite the plan samples (`docs/board/plan/`) with `node tools/test-plan.mjs --write` (CI compares them). If board pictures changed, first retake the shots with `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <frames used in the samples>`
+  - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
+  - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
+  - Open the sample board in a browser once
+  - CI (`.github/workflows/check.yml`) runs the same things.
+
+## License
+
+MIT

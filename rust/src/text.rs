@@ -100,7 +100,7 @@ pub fn parse_table(src: &str) -> Result<Table, String> {
         if !seen.insert(id) {
             return Err(format!("번역표 {}줄: 번호 {}가 두 번 나온다", i + 1, id));
         }
-        out.push((id.to_string(), unesc(en.trim())));
+        out.push((id.to_string(), unesc(en)));
     }
     Ok(out)
 }
@@ -128,7 +128,7 @@ pub fn build(items: &[Item], table: &Table, lang: &str) -> String {
     let t: HashMap<&str, &str> = table.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let rows: Vec<String> = items
         .iter()
-        .filter_map(|x| t.get(x.id.as_str()).filter(|e| !e.is_empty()).map(|e| format!("  {}: {}", js(&x.ko), js(e))))
+        .filter_map(|x| t.get(x.id.as_str()).filter(|e| !e.trim().is_empty()).map(|e| format!("  {}: {}", js(&x.ko), js(e))))
         .collect();
     format!(
         "// 보드 글 표 — ab text build가 만든다. 손으로 고치지 않고 text/{0}.tsv를 고친 뒤 다시 만든다.\nwindow.BOARD_TEXT = window.BOARD_TEXT || {{}};\nwindow.BOARD_TEXT.{0} = {{\n{1}\n}};\n",
@@ -219,7 +219,7 @@ pub fn check(items: &[Item], table: &Table) -> Report {
     let t: HashMap<&str, &str> = table.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let mut r = Report::default();
     for x in items {
-        let Some(en) = t.get(x.id.as_str()).filter(|e| !e.is_empty()) else {
+        let Some(en) = t.get(x.id.as_str()).filter(|e| !e.trim().is_empty()) else {
             r.missing.push(format!("{}\t{}\t{}", x.id, x.at, esc(&x.ko)));
             continue;
         };
