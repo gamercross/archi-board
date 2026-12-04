@@ -7,6 +7,8 @@
 <title>아키보드 · 코드를 읽어 한 장으로 그린 지도</title>
 <meta name="description" content="프로젝트 코드를 읽어 무한 보드 한 장으로 그려 주는 Claude Code 스킬입니다. 처음 보는 사람이 알아보는 그림과 만드는 사람이 쓰는 지도를 함께 만듭니다.">
 <link rel="canonical" href="https://gamercross.github.io/archi-board/">
+<link rel="alternate" hreflang="ko" href="https://gamercross.github.io/archi-board/">
+<link rel="alternate" hreflang="en" href="https://gamercross.github.io/archi-board/en/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="아키보드">
@@ -1060,7 +1062,7 @@ img.lost{display:none!important}
 .app[lang="en"][data-pres="1"] .pres .pt b{white-space:normal;display:block;overflow:visible;line-height:1.25;text-wrap:balance}
 .app[lang="en"][data-pres="1"] .el.vw .chip{font-size:max(12px,calc(var(--pn)*.54*var(--fit,1)))}
 .app[lang="en"][data-pres="1"] .vf.mapf .vband span{left:8px;width:142px;font-size:clamp(19px,var(--pn),20px)} /* 줄 이름의 낱말(Requirement · Verification)이 끊기지 않는 크기 */
-@media (max-width:720px){.app[lang="en"][data-pres="1"] .panel.rep.dgw{width:auto}}
+@media (max-width:720px){.app[data-pres="1"] .panel.rep.dgw{width:auto}} /* 폰 발표: 그림이 든 옆 칸도 화면 폭 안에(두 말 모두) */
 @media (min-width:721px) and (max-width:1100px){ /* 옆 칸 곁에 발표 띠가 설 자리가 없다 — 띠를 화면 아래 한 줄로, 옆 칸은 그 위에서 끝난다 */
   .app[lang="en"][data-pres="1"] .board:has(>.panel:not([hidden]))>:is(.pres,.pnote){left:50%;max-width:calc(100% - 24px)}
   .app[lang="en"][data-pres="1"] .panel{bottom:92px}
@@ -1362,7 +1364,7 @@ node skills/archi-board/scripts/unpack.mjs board.single.html ./out</code></pre><
   </div>
 </main>
 
-<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=c4f22314","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=7ee37022","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=c89ab18e","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8"}};</script>
+<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"models/screen.en.webp":["docs/board/models/screen.en.webp?v=cb8fce8e",1600,648],"models/screen.dark.en.webp":["docs/board/models/screen.dark.en.webp?v=95de5006",1600,648],"models/scr-front.en.webp":["docs/board/models/scr-front.en.webp?v=488d7628",1600,690],"models/scr-front.dark.en.webp":["docs/board/models/scr-front.dark.en.webp?v=02127f10",1600,690],"models/scr-impact.en.webp":["docs/board/models/scr-impact.en.webp?v=d06f3eeb",1600,690],"models/scr-impact.dark.en.webp":["docs/board/models/scr-impact.dark.en.webp?v=b144dd53",1600,690],"models/scr-doc.en.webp":["docs/board/models/scr-doc.en.webp?v=7594295d",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=c4f22314","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=76270694","docs/board/board-pics.en.js":"docs/board/board-pics.en.js?v=2f87812b","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=c89ab18e","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8"}};</script>
 <script id="srcSelf">
 // archi-board 자체를 설명하는 아키텍처 · BPMN · 방법론 · UI/UX 확장 보드
 // 4계층(유저층 · 사용자 인터페이스 · 기능 · 인프라) × BPMN 프로세스 × 모범사례 · 방법론
@@ -5126,18 +5128,18 @@ window.BOARD = {
 `;
 
   // ───────── 말 — 고르는 것은 엔진이 한다(주소 → 전에 고른 것 → 브라우저). 영어 글은 영어로 볼 때만 받는다: 보드마다 제 글 표 + 이 사이트의 글(showcase/text.en.js)
-  const SITE_EN = 'showcase/text.en.js', TABLE = { self: 'docs/board/board-text.en.js', memo: 'examples/memo/board-text.en.js' };
+  const SITE_EN = 'showcase/text.en.js', TABLE = { self: ['docs/board/board-text.en.js', 'docs/board/board-pics.en.js'], memo: ['examples/memo/board-text.en.js'] }; // 글 표 · 그림 표
   const LINK_LANG = new URLSearchParams(location.search).get('lang');
   const withLang = q => LINK_LANG ? q + '&lang=' + encodeURIComponent(LINK_LANG) : q; // 말을 정해 보낸 링크로 왔으면 이 사이트 안에서도 그 말을 잇는다
   const isEn = () => !!(window.SITE_TEXT && window.ArchiBoard && ArchiBoard.lang === 'en');
   const S = (...a) => ArchiBoard.words(isEn() ? SITE_TEXT.say : null)(...a); // 스크립트가 쓰는 글
   const swapped = (v, T) => typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(x => swapped(x, T)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swapped(x, T)])) : v;
   const tables = {}; // 받아 둔 보드 글 표
-  const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : new Promise((ok, no) => {
-    const was = window.BOARD_TEXT.en, t = document.createElement('script'), here = inPage(TABLE[k]);
-    if (here) { (0, eval)(here); ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; return; }
-    t.src = url(TABLE[k]); t.onload = () => { ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; }; t.onerror = no; document.head.append(t);
-  }));
+  const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : (async () => {
+    const was = window.BOARD_TEXT.en;
+    for (const p of TABLE[k]) await new Promise((ok, no) => { const here = inPage(p); if (here) { (0, eval)(here); return ok(); } const t = document.createElement('script'); t.src = url(p); t.onload = ok; t.onerror = no; document.head.append(t); });
+    const now = window.BOARD_TEXT.en; window.BOARD_TEXT.en = was; return now;
+  })());
   // 스튜디오에 여는 보드 글(빈 보드 · 메모 앱 · 아키보드) — 영어로 볼 때는 같은 보드를 영어로 옮겨 lang: 'en'을 붙인다
   async function presetSrc(k) {
     const ko = await srcOf(k);
@@ -5161,7 +5163,7 @@ window.BOARD = {
   const boardKey = B[wantKey] ? wantKey : 'self'; // 메모 앱을 못 받으면 첫 보드를 연다
   const HOME_TITLE = document.title; // 엔진이 보드 제목으로 바꾸기 전의 이름
   window.BOARD = B[boardKey]; // 엔진이 읽는 자리
-  const enFiles = [TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]), SITE_EN].filter(Boolean);
+  const enFiles = [...(TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]) || []), SITE_EN];
   window.BOARD.texts = { en: enFiles.map(url) };
   if (L.one) { window.BOARD_TEXT = { en: {} }; enFiles.forEach(p => (0, eval)(inPage(p))); } // 한 파일은 글 표도 쪽 안에 있다
   if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
@@ -7251,6 +7253,7 @@ function moving() {
 let nowF = null, pickSync = () => {};
 function markNow(f) { if (f === nowF) return; nowF = f; pickSync(); }
 function chipNow() {
+  if (topAt && cam.k === topAt.k && cam.x === topAt.x && cam.y === topAt.y) return markNow(topAt.f);
   const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 + v.t - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
   const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h;
   markNow((openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null);
@@ -7289,6 +7292,9 @@ function camFor(r, pad, max) {
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, max || KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k + v.t};
 }
+// 세워 든 폰에서 창이 너비에 맞춰 열리면 위아래가 남는다. 가운데에 놓으면 위 절반이 비므로 위 귀퉁이 단추 바로 아래에 붙인다(1.8.1) — 처음 열 때와 창 고르기에서 고를 때만
+const toTop = (t, f) => { const v = viewBox(), y = v.t + 8 - f.y * t.k; if (!(innerWidth <= 720 && innerHeight > innerWidth && $('#presBar').hidden && t.y > y)) return t; topAt = {f, k: t.k, x: t.x, y}; return {k: t.k, x: t.x, y}; };
+let picked = false, topAt = null; // topAt: 위에 붙여 연 창과 그 자리 — 보드를 움직이기 전까지는 화면 가운데에 다른 창이 있어도 이 창이 지금 창이다
 // 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
 let openF = null, openK = 0;
 function setOpen(f, k) {
@@ -7300,6 +7306,7 @@ function flyOpen(f, pad) {
   const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
   if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
   if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  if (picked) t = toTop(t, f);
   setOpen(f, t.k); fly(t);
 }
 function fly(t) {
@@ -7375,7 +7382,7 @@ $('#zIn').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.cl
 $('#zOut').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1 / 1.35));
 $('#bFit').addEventListener('click', () => { stopTour(); clearFocus(); closePanel(); fitAll(); });
 // 창으로 가기 — 창 고르기 판의 줄 · 지도, Shift + ← →(또는 PageUp · PageDown)가 모두 여기로 온다
-function goFrame(f) { $('#legend').hidden = true; stopPres(); openFrame(f.id); markNow(f); }
+function goFrame(f) { $('#legend').hidden = true; stopPres(); picked = true; try { openFrame(f.id); } finally { picked = false; } markNow(f); }
 function stepFrame(d) { const l = shown(), c = openF || nowF, i = l.indexOf(c); if (l.length) goFrame(l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]); }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,textarea')) return;
@@ -8396,10 +8403,11 @@ function objStep(i) {
   OIDS.forEach(id => { const d = OBJ[id].dom; d.classList.toggle('on', id === A || id === B); d.classList.toggle('from', id === A); d.classList.toggle('to', id === B && A !== B); });
   OE.forEach(e => { e.dom.classList.remove('on', 'cur'); e.lab.classList.remove('on'); });
   if (oc.dot) { oc.dot.remove(); oc.dot = null; }
-  const r = union([A, B].map(id => rectOf(OBJ[id])));
-  let cm = camFor(r, 60);
-  if (cm.k > .75) cm = camAround(r, .75);
-  if (A !== B) {
+  const on = [A, B].filter(id => OBJ[id] && OBJ[id].dom), whole = on.length === 2; // 객체 지도에 없는 줄(사람 · 바깥 서비스)은 글로만 보이고, 있는 쪽만 비춘다
+  const r = on.length ? union(on.map(id => rectOf(OBJ[id]))) : null;
+  let cm = r ? camFor(r, 60) : cam;
+  if (r && cm.k > .75) cm = camAround(r, .75);
+  if (whole && A !== B) {
     let e = OEM.get(A + '>' + B), rev = false, d;
     if (!e) { e = OEM.get(B + '>' + A); rev = !!e; }
     if (e) { e.dom.classList.add('on', 'cur'); e.lab.classList.add('on'); d = e.d; }
@@ -8416,7 +8424,7 @@ function objStep(i) {
   $('#tN').textContent = `${oc.label ? oc.label + ' · ' : ''}${u.s} · ${k + 1} / ${u.steps.length}`;
   $('#tD').innerHTML = u.steps.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = A === B ? tr`${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? tr(' (답)') : ''}`;
-  $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
+  $('#tP').textContent = (whole ? '' : `${A === B ? inName(A) : `${inName(A)} → ${inName(B)}`}: `) + (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
   $('#tNext').textContent = i === n - 1 ? tr('처음부터') : tr('다음');
   $('#tSeq').hidden = false; $('#tSeq').textContent = tr('순서도에서 보기');
   fly(cm);
@@ -8764,9 +8772,9 @@ document.querySelectorAll('[data-audm]').forEach(b => b.addEventListener('click'
 if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
-if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
+if (first) { cam = toTop(camFor(fbox(first), 20), first); apply(); } else { apply(); fitAll(); }
 const mainF = FRAMES.find(f => f.main);
-if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
+if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = toTop(camFor(fbox(mainF), 12), mainF); apply(); }
 keepView();
 if (LIGHT) chipNow(); // 왼쪽 아래 이름을 먼저 정해 두고 글꼴을 고른다
 if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가까워질 때 셈한다(board.css)

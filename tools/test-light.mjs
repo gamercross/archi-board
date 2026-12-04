@@ -4,6 +4,8 @@
 //   2) 그림 — 발표 모드에서 지금 화면 색의 것만, 다음 걸음 것은 미리. 못 받으면 "그림을 못 받았다"와 캡션
 //   3) 스튜디오 — 편집기의 글이 원본 파일과 글자까지 같다. 고치기 → 저장 → 다시 열기, 저장한 파일에 그림이 들어 있다. 내 보드
 //   4) 한 파일 — 내려받은 것이 터미널에서 묶은 것과 같은 글이다. 인터넷을 끊고 file://로 열어 보드 · 발표 · 스튜디오 · 가이드 · 메모 앱 · 어두운 화면 · 두 말이 된다
+//   5) 영어 링크 en/ — ?와 # 뒤를 이어 같은 보드가 영어로 · 스크립트를 꺼도 링크 한 줄
+//   6) 폰 — 첫 창이 위 단추 바로 아래에서 열린다(처음 · 창 고르기) · 발표 모드의 옆 칸이 화면 안 · 객체 지도에 없는 줄이 든 순서도를 따라가도 오류 0
 // 쓰는 법: node tools/test-light.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -75,6 +77,17 @@ for (const u of ['/?board=memo', '/?board=memo&lang=en', '/?board=custom', '/?bo
     await q.evaluate(() => document.querySelector('#navDocs').click()); need(await q.locator('#docsView').isVisible(), '한 파일: 가이드가 안 열린다'); await q.goto(`file://${f}?board=memo&lang=${lang}`); await q.waitForFunction(() => window.ArchiBoard); need(/메모|memo/i.test(await q.evaluate(() => BOARD.title)), '한 파일: 메모 앱이 안 열린다'); await o.close();
   }
 }
+{ // 5) 영어 링크
+  for (const [u, want] of [['/en/', '/?lang=en'], ['/en/?board=memo#x', '/?board=memo&lang=en#x'], ['/en/?lang=ko', '/?lang=en']]) { const { p, close } = await open(u); need(p.url() === at + want && await p.evaluate(() => ArchiBoard.lang) === 'en', `${u}: ${p.url().replace(at, '')}로 갔다`); await close(); }
+  const c = await b.newContext({ javaScriptEnabled: false }), p = await c.newPage(); await p.goto(at + '/en/'); need(await p.getAttribute('a', 'href') === '../?lang=en' && !/[가-힣]/.test((await p.content()).replace(/<!--[\s\S]*?-->|<script[\s\S]*?<\/script>/g, '')), '스크립트를 끈 en/에 링크가 없거나 한글이 있다'); await c.close();
+}
+for (const w of [320, 360, 390, 430]) { // 6) 폰
+  const { p, close } = await open('/', { w, h: 780 }), top = id => p.evaluate(id => Math.round(document.querySelector(`.fr[data-fid="${id}"]`).getBoundingClientRect().top - Math.max(...['#abBrand', '#bMore'].map(q => document.querySelector(q).getBoundingClientRect().bottom))), id), now = () => p.textContent('#pickCnt');
+  const t0 = await top(B.start); need(t0 >= 4 && t0 <= 24 && /^1 /.test(await now()), `${w}: 첫 창이 위 단추 아래 ${t0}px · ${await now()}`);
+  await p.click('#bPick'); await p.waitForTimeout(250); await p.click('#wpList .wp-c >> nth=1'); await p.waitForTimeout(500); const id = await p.evaluate(() => document.querySelector('.wp-c[aria-current]').dataset.wf), t1 = await top(id); need(t1 >= 0 && t1 <= 24, `${w}: 고른 창(${id})이 위 단추 아래 ${t1}px`);
+  await p.evaluate(() => ArchiBoard.startPres()); let over = 0; for (let i = 0; i < B.pres.length; i++) { await p.waitForTimeout(40); over = Math.max(over, await p.evaluate(() => { const x = document.querySelector('#panel'), r = x.getBoundingClientRect(); return x.hidden ? 0 : Math.max(r.right - innerWidth, -r.left); })); await p.evaluate(() => document.querySelector('#pNext').click()); } need(over <= 0, `${w}: 발표 모드의 옆 칸이 ${Math.round(over)}px 나간다`); await close();
+}
+{ const { p, close } = await open('/'); need(await p.evaluate(() => { const q = s => document.querySelector(s); ArchiBoard.setMode('build'); let n = 0; for (const u of BOARD.usecases) { ArchiBoard.openStory(u.id, -1); q('#pB [data-uc]').click(); q('#tSeq').click(); for (let i = document.querySelectorAll('#tD i').length; i--; n++) q('#tNext').click(); q('#tClose').click(); } return n; }) > 10, '순서도를 객체 지도에서 따라가지 못했다'); await close(); }
 await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true });
 if (fails.length) { console.error([...new Set(fails)].join('\n')); console.error(`가벼운 쪽 시험: 걸린 것 ${fails.length}`); process.exit(1); }
 console.log('가벼운 쪽 시험: 걸린 것 0');

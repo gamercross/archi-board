@@ -1033,7 +1033,7 @@ img.lost{display:none!important}
 .app[lang="en"][data-pres="1"] .pres .pt b{white-space:normal;display:block;overflow:visible;line-height:1.25;text-wrap:balance}
 .app[lang="en"][data-pres="1"] .el.vw .chip{font-size:max(12px,calc(var(--pn)*.54*var(--fit,1)))}
 .app[lang="en"][data-pres="1"] .vf.mapf .vband span{left:8px;width:142px;font-size:clamp(19px,var(--pn),20px)} /* 줄 이름의 낱말(Requirement · Verification)이 끊기지 않는 크기 */
-@media (max-width:720px){.app[lang="en"][data-pres="1"] .panel.rep.dgw{width:auto}}
+@media (max-width:720px){.app[data-pres="1"] .panel.rep.dgw{width:auto}} /* 폰 발표: 그림이 든 옆 칸도 화면 폭 안에(두 말 모두) */
 @media (min-width:721px) and (max-width:1100px){ /* 옆 칸 곁에 발표 띠가 설 자리가 없다 — 띠를 화면 아래 한 줄로, 옆 칸은 그 위에서 끝난다 */
   .app[lang="en"][data-pres="1"] .board:has(>.panel:not([hidden]))>:is(.pres,.pnote){left:50%;max-width:calc(100% - 24px)}
   .app[lang="en"][data-pres="1"] .panel{bottom:92px}

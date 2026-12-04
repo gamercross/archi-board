@@ -377,7 +377,7 @@ window.BOARD_TEXT.en = {
   "README · 어떻게 동작하나": "README · How it works",
   "https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나": "https://github.com/gamercross/archi-board/blob/main/README.md#%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%99%EC%9E%91%ED%95%98%EB%82%98",
   "분석서를 뽑는다": "Generate the analysis",
-  "실제 화면: 이 보드에서 뽑은 요구사항 분석서": "Real screen: a requirements analysis generated from this board",
+  "실제 화면: 이 보드에서 뽑은 요구사항 분석서": "The requirements analysis generated from this board, its table shown in English",
   "지금까지 그린 모델로 요구사항 분석서와 프로젝트 관리 계획서의 초안을 뽑는 기능입니다. 보드에 없는 칸은 [아직]으로 남깁니다.": "It generates drafts of the requirements analysis and the project management plan from the models drawn so far. Cells missing from the board stay as [TBD].",
   "같은 내용을 그림과 문서에 두 번 쓰지 않으려는 것입니다.": "It avoids writing the same content twice, in pictures and in documents.",
   "먼저 점검하고, 창 사진을 찍고, 항목마다 정해 둔 보드 칸을 읽어 옮깁니다.": "It checks first, takes frame shots, then reads the set board cell for each item and copies it over.",

@@ -1727,6 +1727,7 @@ function moving() {
 let nowF = null, pickSync = () => {};
 function markNow(f) { if (f === nowF) return; nowF = f; pickSync(); }
 function chipNow() {
+  if (topAt && cam.k === topAt.k && cam.x === topAt.x && cam.y === topAt.y) return markNow(topAt.f);
   const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 + v.t - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
   const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h;
   markNow((openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null);
@@ -1765,6 +1766,9 @@ function camFor(r, pad, max) {
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, max || KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k + v.t};
 }
+// 세워 든 폰에서 창이 너비에 맞춰 열리면 위아래가 남는다. 가운데에 놓으면 위 절반이 비므로 위 귀퉁이 단추 바로 아래에 붙인다(1.8.1) — 처음 열 때와 창 고르기에서 고를 때만
+const toTop = (t, f) => { const v = viewBox(), y = v.t + 8 - f.y * t.k; if (!(innerWidth <= 720 && innerHeight > innerWidth && $('#presBar').hidden && t.y > y)) return t; topAt = {f, k: t.k, x: t.x, y}; return {k: t.k, x: t.x, y}; };
+let picked = false, topAt = null; // topAt: 위에 붙여 연 창과 그 자리 — 보드를 움직이기 전까지는 화면 가운데에 다른 창이 있어도 이 창이 지금 창이다
 // 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
 let openF = null, openK = 0;
 function setOpen(f, k) {
@@ -1776,6 +1780,7 @@ function flyOpen(f, pad) {
   const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
   if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
   if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  if (picked) t = toTop(t, f);
   setOpen(f, t.k); fly(t);
 }
 function fly(t) {
@@ -1851,7 +1856,7 @@ $('#zIn').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.cl
 $('#zOut').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1 / 1.35));
 $('#bFit').addEventListener('click', () => { stopTour(); clearFocus(); closePanel(); fitAll(); });
 // 창으로 가기 — 창 고르기 판의 줄 · 지도, Shift + ← →(또는 PageUp · PageDown)가 모두 여기로 온다
-function goFrame(f) { $('#legend').hidden = true; stopPres(); openFrame(f.id); markNow(f); }
+function goFrame(f) { $('#legend').hidden = true; stopPres(); picked = true; try { openFrame(f.id); } finally { picked = false; } markNow(f); }
 function stepFrame(d) { const l = shown(), c = openF || nowF, i = l.indexOf(c); if (l.length) goFrame(l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]); }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,textarea')) return;
@@ -2872,10 +2877,11 @@ function objStep(i) {
   OIDS.forEach(id => { const d = OBJ[id].dom; d.classList.toggle('on', id === A || id === B); d.classList.toggle('from', id === A); d.classList.toggle('to', id === B && A !== B); });
   OE.forEach(e => { e.dom.classList.remove('on', 'cur'); e.lab.classList.remove('on'); });
   if (oc.dot) { oc.dot.remove(); oc.dot = null; }
-  const r = union([A, B].map(id => rectOf(OBJ[id])));
-  let cm = camFor(r, 60);
-  if (cm.k > .75) cm = camAround(r, .75);
-  if (A !== B) {
+  const on = [A, B].filter(id => OBJ[id] && OBJ[id].dom), whole = on.length === 2; // 객체 지도에 없는 줄(사람 · 바깥 서비스)은 글로만 보이고, 있는 쪽만 비춘다
+  const r = on.length ? union(on.map(id => rectOf(OBJ[id]))) : null;
+  let cm = r ? camFor(r, 60) : cam;
+  if (r && cm.k > .75) cm = camAround(r, .75);
+  if (whole && A !== B) {
     let e = OEM.get(A + '>' + B), rev = false, d;
     if (!e) { e = OEM.get(B + '>' + A); rev = !!e; }
     if (e) { e.dom.classList.add('on', 'cur'); e.lab.classList.add('on'); d = e.d; }
@@ -2892,7 +2898,7 @@ function objStep(i) {
   $('#tN').textContent = `${oc.label ? oc.label + ' · ' : ''}${u.s} · ${k + 1} / ${u.steps.length}`;
   $('#tD').innerHTML = u.steps.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = A === B ? tr`${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? tr(' (답)') : ''}`;
-  $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
+  $('#tP').textContent = (whole ? '' : `${A === B ? inName(A) : `${inName(A)} → ${inName(B)}`}: `) + (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
   $('#tNext').textContent = i === n - 1 ? tr('처음부터') : tr('다음');
   $('#tSeq').hidden = false; $('#tSeq').textContent = tr('순서도에서 보기');
   fly(cm);
@@ -3240,9 +3246,9 @@ document.querySelectorAll('[data-audm]').forEach(b => b.addEventListener('click'
 if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
-if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
+if (first) { cam = toTop(camFor(fbox(first), 20), first); apply(); } else { apply(); fitAll(); }
 const mainF = FRAMES.find(f => f.main);
-if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
+if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = toTop(camFor(fbox(mainF), 12), mainF); apply(); }
 keepView();
 if (LIGHT) chipNow(); // 왼쪽 아래 이름을 먼저 정해 두고 글꼴을 고른다
 if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가까워질 때 셈한다(board.css)

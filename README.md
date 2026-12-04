@@ -109,7 +109,7 @@ docs/board/
 엔진이 안에 들어 있으므로 **저절로 바뀌지 않는다.** 스킬에게 "보드 다시 묶어줘"라고 하면 새 엔진으로 다시 묶는다.
 묶은 파일만 남아 있으면 `unpack.mjs`가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.
 
-보드는 한국어와 영어로 볼 수 있다. 더 보기에서 고르거나 주소에 `?lang=en`을 붙인다([영어로 열기](https://gamercross.github.io/archi-board/?lang=en)). 내 보드를 처음부터 영어로 쓰려면 `lang: 'en'`, 두 말로 보여 주려면 글 표 `texts`를 적는다([형식](skills/archi-board/references/data-format.md#texts--같은-보드를-두-말로)).
+보드는 한국어와 영어로 볼 수 있다. 더 보기에서 고르거나 주소에 `?lang=en`을 붙인다([영어로 열기](https://gamercross.github.io/archi-board/en/)). 내 보드를 처음부터 영어로 쓰려면 `lang: 'en'`, 두 말로 보여 주려면 글 표 `texts`를 적는다([형식](skills/archi-board/references/data-format.md#texts--같은-보드를-두-말로)).
 
 이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다. 영어 글은 영어로 볼 때 옆 파일에서 받는다), claude.ai 아티팩트로도 올릴 수 있다. 오른쪽 위 **더 보기**에서 보드를 바꾼다. 쇼케이스는 제 로고와 메뉴를 엔진이 내어 주는 칸에 싣는다 — `ArchiBoard.slot('brand')`(왼쪽 위) · `slot('menu-top')` · `slot('menu-end')`(더 보기의 맨 위 · 맨 아래), 줄의 꼴은 `.mm-i` · 묶음 제목은 `.mm-h`(엔진 1.8). 링크를 보낼 때 나오는 그림은 `showcase/og.png`(실제 보드 화면)다.
 

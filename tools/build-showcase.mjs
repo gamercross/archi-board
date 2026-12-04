@@ -28,9 +28,9 @@ function size(f) {
   if (k === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
   return [0, 0];
 }
-const FILES = ['examples/memo/board-data.js', 'docs/board/board-text.en.js', 'examples/memo/board-text.en.js', 'showcase/text.en.js', 'showcase/single.js', 'engine/v1/diagram.js'];
+const FILES = ['examples/memo/board-data.js', 'docs/board/board-text.en.js', 'docs/board/board-pics.en.js', 'examples/memo/board-text.en.js', 'showcase/text.en.js', 'showcase/single.js', 'engine/v1/diagram.js'];
 const img = {};
-for (const dir of Object.values(BOARDS)) for (const f of ['board-data.js', 'board-text.en.js']) for (const [, , p] of read(`${dir}/${f}`).matchAll(/(['"])((?!data:|https?:|\/\/)[^'"\n]+\.(?:png|jpe?g|webp|gif|svg))\1/gi)) {
+for (const dir of Object.values(BOARDS)) for (const f of ['board-data.js', 'board-pics.en.js'].filter(f => fs.existsSync(path.join(root, dir, f)))) for (const [, , p] of read(`${dir}/${f}`).matchAll(/(['"])((?!data:|https?:|\/\/)[^'"\n]+\.(?:png|jpe?g|webp|gif|svg))\1/gi)) {
   const full = path.join(dir, p); if (img[p] || !fs.existsSync(path.join(root, full))) continue; // 폴더에 없는 길(글 속에 나오는 파일 이름)은 그대로 둔다
   img[p] = [ver(full), ...size(full)];
 }

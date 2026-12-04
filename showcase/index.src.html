@@ -6,6 +6,8 @@
 <title>아키보드 · 코드를 읽어 한 장으로 그린 지도</title>
 <meta name="description" content="프로젝트 코드를 읽어 무한 보드 한 장으로 그려 주는 Claude Code 스킬입니다. 처음 보는 사람이 알아보는 그림과 만드는 사람이 쓰는 지도를 함께 만듭니다.">
 <link rel="canonical" href="https://gamercross.github.io/archi-board/">
+<link rel="alternate" hreflang="ko" href="https://gamercross.github.io/archi-board/">
+<link rel="alternate" hreflang="en" href="https://gamercross.github.io/archi-board/en/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:site_name" content="아키보드">
@@ -509,18 +511,18 @@ window.BOARD = {
 `;
 
   // ───────── 말 — 고르는 것은 엔진이 한다(주소 → 전에 고른 것 → 브라우저). 영어 글은 영어로 볼 때만 받는다: 보드마다 제 글 표 + 이 사이트의 글(showcase/text.en.js)
-  const SITE_EN = 'showcase/text.en.js', TABLE = { self: 'docs/board/board-text.en.js', memo: 'examples/memo/board-text.en.js' };
+  const SITE_EN = 'showcase/text.en.js', TABLE = { self: ['docs/board/board-text.en.js', 'docs/board/board-pics.en.js'], memo: ['examples/memo/board-text.en.js'] }; // 글 표 · 그림 표
   const LINK_LANG = new URLSearchParams(location.search).get('lang');
   const withLang = q => LINK_LANG ? q + '&lang=' + encodeURIComponent(LINK_LANG) : q; // 말을 정해 보낸 링크로 왔으면 이 사이트 안에서도 그 말을 잇는다
   const isEn = () => !!(window.SITE_TEXT && window.ArchiBoard && ArchiBoard.lang === 'en');
   const S = (...a) => ArchiBoard.words(isEn() ? SITE_TEXT.say : null)(...a); // 스크립트가 쓰는 글
   const swapped = (v, T) => typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(x => swapped(x, T)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swapped(x, T)])) : v;
   const tables = {}; // 받아 둔 보드 글 표
-  const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : new Promise((ok, no) => {
-    const was = window.BOARD_TEXT.en, t = document.createElement('script'), here = inPage(TABLE[k]);
-    if (here) { (0, eval)(here); ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; return; }
-    t.src = url(TABLE[k]); t.onload = () => { ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; }; t.onerror = no; document.head.append(t);
-  }));
+  const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : (async () => {
+    const was = window.BOARD_TEXT.en;
+    for (const p of TABLE[k]) await new Promise((ok, no) => { const here = inPage(p); if (here) { (0, eval)(here); return ok(); } const t = document.createElement('script'); t.src = url(p); t.onload = ok; t.onerror = no; document.head.append(t); });
+    const now = window.BOARD_TEXT.en; window.BOARD_TEXT.en = was; return now;
+  })());
   // 스튜디오에 여는 보드 글(빈 보드 · 메모 앱 · 아키보드) — 영어로 볼 때는 같은 보드를 영어로 옮겨 lang: 'en'을 붙인다
   async function presetSrc(k) {
     const ko = await srcOf(k);
@@ -544,7 +546,7 @@ window.BOARD = {
   const boardKey = B[wantKey] ? wantKey : 'self'; // 메모 앱을 못 받으면 첫 보드를 연다
   const HOME_TITLE = document.title; // 엔진이 보드 제목으로 바꾸기 전의 이름
   window.BOARD = B[boardKey]; // 엔진이 읽는 자리
-  const enFiles = [TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]), SITE_EN].filter(Boolean);
+  const enFiles = [...(TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]) || []), SITE_EN];
   window.BOARD.texts = { en: enFiles.map(url) };
   if (L.one) { window.BOARD_TEXT = { en: {} }; enFiles.forEach(p => (0, eval)(inPage(p))); } // 한 파일은 글 표도 쪽 안에 있다
   if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어

@@ -5,7 +5,7 @@
 archi-board is a Claude Code skill that reads your code and docs and draws **one infinite board**.
 You don't write separate documents about the structure. Say "Make an architecture board for this project" and you get a map you can drag and zoom in the browser.
 
-Sample board: https://gamercross.github.io/archi-board/
+Sample board: https://gamercross.github.io/archi-board/en/
 
 ## What gets drawn
 
@@ -109,7 +109,7 @@ Open `docs/board/index.html` in a browser (you need internet to get the engine).
 The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
 If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it and bundle it again.
 
-A board can be read in English or Korean. Choose one under More, or add `?lang=en` to the address ([open in English](https://gamercross.github.io/archi-board/?lang=en)). To write a board in English from the start, set `lang: 'en'`; to show one board in both languages, add a text table with `texts`.
+A board can be read in English or Korean. Choose one under More, or add `?lang=en` to the address ([open in English](https://gamercross.github.io/archi-board/en/)). To write a board in English from the start, set `lang: 'en'`; to show one board in both languages, add a text table with `texts`.
 
 The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection; the English text is fetched from the files next to it when you read in English) and you can publish it as a claude.ai artifact. Switch boards from **More** at the top right. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
 
