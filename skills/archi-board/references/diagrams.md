@@ -2,6 +2,7 @@
 
 `board-data.js`의 `diagrams`에 **무엇이 있고 무엇이 이어지나**만 적는다. 상자 모양 · 화살표 · 마름모 · 틀은 엔진(`engine/v1/diagram.js`)이 UML 2.5.1 · SysML · ER · DFD 표기로 그린다.
 SVG나 사진을 손으로 만들지 않는다. 밝은 화면 · 어두운 화면 · 발표용 큰 글자는 저절로 바뀐다.
+그리개를 직접 부를 때는 `ArchiDiagram.svg(그림, {board, lang: 'en'})`처럼 말을 넘긴다(안 넘기면 한국어). 그리개가 스스로 붙이는 글만 바뀐다. 이름과 말은 영어로 적은 보드를 넘긴다.
 
 아래 예는 모두 메모 앱 보드(`examples/memo/board-data.js`)에 그대로 넣으면 그려진다(시험이 그려 본다).
 그려진 모습은 [아키보드 보드](https://gamercross.github.io/archi-board/)의 "표준 그림" 창에 열네 종류가 한 장씩 있다.

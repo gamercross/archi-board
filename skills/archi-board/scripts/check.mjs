@@ -335,6 +335,15 @@ arr(B.cards).forEach(x => {
 frames.filter(f => f.notes && !f.notes.collection).forEach(f => err(`창 ${f.id}: notes에는 collection이 있어야 한다`));
 arr(B.matrixRows).forEach(id => { if (!eid.has(id)) err(`matrixRows: 없는 상자 ${id}`); });
 arr(B.arrange).forEach(col => arr(col).forEach(row => (Array.isArray(row) ? row : [row]).forEach(id => { if (!fid.has(id)) err(`arrange: 없는 창 ${id}`); })));
+if (B.lang !== undefined && !['ko', 'en'].includes(B.lang)) err(`lang: 모르는 말 ${B.lang} — ko · en 가운데 하나(없으면 ko)`);
+if (B.texts !== undefined) {
+  if (!B.texts || typeof B.texts !== 'object' || Array.isArray(B.texts)) err("texts: {en: 'board-text.en.js'} 꼴이어야 한다");
+  else Object.entries(B.texts).forEach(([k, t]) => {
+    if (!['ko', 'en'].includes(k)) err(`texts: 모르는 말 ${k} — ko · en 가운데 하나`);
+    else if (k === (B.lang || 'ko')) err(`texts.${k}: 보드의 말과 같다 — 글 표는 다른 말로 옮긴 것이다`);
+    else [].concat(t).filter(x => !/^(https?:|data:)/.test(x)).forEach(x => { if (!fs.existsSync(path.resolve(path.dirname(dataFile), String(x)))) warn(`texts.${k}: 글 표 파일이 없다 — ${x} (없으면 언어 단추가 안 나오고 보드의 말로 열린다)`); });
+  });
+}
 if (B.start && !fid.has(B.start)) err(`start: 없는 창 ${B.start}`);
 
 // 다이어그램(diagrams) — 그리개(engine/v1/diagram.js)의 점검을 그대로 쓴다: 없는 id · 모르는 종류 · 다중도 꼴 · 겹친 자리 · 한도. diagrams가 없는 보드는 여기를 지나친다

@@ -1,5 +1,7 @@
 # archi-board
 
+한국어 · [English](README.en.md)
+
 프로젝트 코드를 읽어 **무한 보드 한 장**으로 그려 주는 Claude Code 스킬이다.
 구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.
 
@@ -7,7 +9,7 @@
 
 ## 무엇이 그려지나
 
-보드는 **앞면과 뒷면**이 있다. 위 띠의 **처음 보는 사람 / 만드는 사람**으로 바꾼다(엔진 1.2).
+보드는 **앞면과 뒷면**이 있다. 오른쪽 위 **더 보기**의 **처음 보는 사람 / 만드는 사람**으로 바꾼다(엔진 1.2).
 
 | 앞면 — 처음 보는 사람(사용자 · 평가자 · 새 팀원) | 보여 주는 것 |
 |---|---|
@@ -29,6 +31,7 @@
 | **카드 창 · 화면 사진** | 장면 · 단계 카드, 화면 사진, 앱 × 유즈케이스 표 |
 | **설계 지도 · 발표** | 요구 → 기능 → 정적 · 동적 · 구조 · 데이터 · 화면 · 확인을 기능마다 한 줄기로. **발표 모드**를 누르면 빈 지도에서 시작해 한 칸씩 채워지고, N을 누르면 할 말이 나온다(엔진 1.7) |
 | **따라가기** | 큰 그림에서 세부로 안내하는 "흐름 따라가기" 차례 |
+| **네 귀퉁이** | 위 띠가 없다. 보드가 화면을 다 쓰고 단추는 귀퉁이에 뜬다 — 왼쪽 위 이름 · 오른쪽 위 **더 보기** · 왼쪽 아래 작은 지도(누르면 **창 고르기**: 보드의 실제 자리 지도 + 번호가 같은 목록) · 오른쪽 아래 전체 보기 · 확대 · **흐름 따라가기**. Shift + ← →로 앞 · 다음 창(엔진 1.8) |
 
 처음에는 **앞면 두 장 + 객체 지도 + 데이터 지도 + 유즈케이스 2~3개**로 시작하고, 필요하면 ArchiMate 창과 차트를 더한다. 앞면을 만드는 법은 [audience.md](skills/archi-board/references/audience.md).
 
@@ -106,7 +109,9 @@ docs/board/
 엔진이 안에 들어 있으므로 **저절로 바뀌지 않는다.** 스킬에게 "보드 다시 묶어줘"라고 하면 새 엔진으로 다시 묶는다.
 묶은 파일만 남아 있으면 `unpack.mjs`가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.
 
-이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다), claude.ai 아티팩트로도 올릴 수 있다. 위 띠의 **더 보기**에서 보드를 바꾼다. 링크를 보낼 때 나오는 그림은 `showcase/og.png`(실제 보드 화면)다.
+보드는 한국어와 영어로 볼 수 있다. 더 보기에서 고르거나 주소에 `?lang=en`을 붙인다([영어로 열기](https://gamercross.github.io/archi-board/?lang=en)). 내 보드를 처음부터 영어로 쓰려면 `lang: 'en'`, 두 말로 보여 주려면 글 표 `texts`를 적는다([형식](skills/archi-board/references/data-format.md#texts--같은-보드를-두-말로)).
+
+이 저장소의 쇼케이스(루트 `index.html`)도 같은 방식의 **한 파일**이다. 엔진 · 스타일 · 두 보드(스킬 아키텍처 · 작은 메모 앱)가 안에 들어 있어서 인터넷 없이도 열리고(글꼴만 온라인일 때 불러온다. 영어 글은 영어로 볼 때 옆 파일에서 받는다), claude.ai 아티팩트로도 올릴 수 있다. 오른쪽 위 **더 보기**에서 보드를 바꾼다. 쇼케이스는 제 로고와 메뉴를 엔진이 내어 주는 칸에 싣는다 — `ArchiBoard.slot('brand')`(왼쪽 위) · `slot('menu-top')` · `slot('menu-end')`(더 보기의 맨 위 · 맨 아래), 줄의 꼴은 `.mm-i` · 묶음 제목은 `.mm-h`(엔진 1.8). 링크를 보낼 때 나오는 그림은 `showcase/og.png`(실제 보드 화면)다.
 
 ## 보드에서 계획서 뽑기
 
@@ -125,8 +130,8 @@ node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan out/계
 
 ```
 index.html                          쇼케이스 한 파일 — 엔진 · 스타일 · 두 보드가 들어 있다 (tools/build-showcase.mjs가 만든다)
-showcase/index.src.html             index.html의 원본 틀 (위 띠 · 스튜디오 · 가이드)
-docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html)
+showcase/index.src.html             index.html의 원본 틀 (사이트 띠 · 스튜디오 · 가이드) — 영어 글은 showcase/text.en.js
+docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html, 영어 글은 text/en.tsv로 만든 board-text.en.js)
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
 engine/v1/board.js · board.css · diagram.js  그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
 skills/archi-board/SKILL.md         Claude가 따르는 절차
@@ -145,10 +150,12 @@ examples/memo/                      예시 보드 (작은 메모 앱)
   - `node --check engine/v1/board.js`
   - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (스킬 아키텍처 보드는 `docs/board/board-data.js`)
   - 엔진이나 보드 데이터를 고쳤다면 `node tools/build-showcase.mjs`로 루트 `index.html`을 다시 만든다 (CI가 `--check`로 같은지 본다)
+   - 엔진 · 사이트 · 보드에 한국어 글을 더했다면 영어도 같이 — `node tools/test-english.mjs`가 빠진 줄을 찾는다(`playwright-cli`가 있으면 모든 화면을 영어로 열어 한글과 잘린 글을 센다)
   - 보드 데이터나 `plan.mjs`를 고쳤다면 `node tools/test-plan.mjs --write`로 계획서 견본(`docs/board/plan/`)을 다시 쓴다 (CI가 같은지 본다). 보드 그림이 바뀌었으면 그 전에 `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <견본에 쓰는 창>`으로 사진도 다시 찍는다
   - 차트를 고쳤다면 예시 보드의 `판단 · 차트` 단추로 세 가지가 다 그려지는지 본다
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
+  - 화면 틀(귀퉁이 단추 · 창 고르기 · 더 보기)을 고쳤다면 `node tools/test-diagram.mjs` — 늘 보이는 단추가 1440에서 7개 · 390에서 4개를 넘지 않는지, 위쪽 높이가 56px 아래인지 센다(`playwright-cli`가 있으면 실제로 열어서도 센다). 새 단추는 더 보기에 넣는다
   - CI(`.github/workflows/check.yml`)도 같은 것을 돈다.
 
 ## 라이선스

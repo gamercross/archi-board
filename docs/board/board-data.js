@@ -5,6 +5,7 @@ window.BOARD = {
   title: '아키보드',
   sub: '코드를 읽어 한 장으로 그리는 도구를, 그 도구로 그린 보드',
   start: 'v_arch',
+  texts: {en: 'board-text.en.js'},   // 영어 글 표 — 영어로 볼 때만 받는다. 있으면 더 보기에 언어 단추가 생긴다
 
   // 실제 화면 사진과 화면 그림 — 밝은 화면용 · 어두운 화면용. 다이어그램은 사진이 아니라 diagrams.js에 내용만 적는다. screen의 원본은 models/src/screen.svg (색만 바꿔 두 벌로 뽑는다)
   images: {
@@ -470,13 +471,13 @@ window.BOARD = {
       id: 'c_ux_viewer',
       no: '8',
       k: 'UI/UX 모범사례 8 · 뷰어 경험',
-      n: '플로팅 투어 배너 · 발표 모드 · 코치마크',
+      n: '처음 한 번 말풍선 · 발표 모드 · 코치마크',
       tag: 'Viewer & Presentation UX',
       s: 'done',
       lead: '비개발자도 발표 자료나 인터랙티브 가이드처럼 보드를 편하게 탐색하게 돕는다.',
       sections: [
-        {h: '구현된 뷰어 UX (v1.3)', list: ['첫 진입 하단 플로팅 배너(#tourCta): "차례로 보기". 무엇이든 한 번 누르면 사라진다', '발표 모드(#bPres, #presBar): 상단 칩·미니맵을 숨기고 화살표 키로 창 간 슬라이드 이동', '3.5초 조작 코치마크(#hint): 드래그·휠·상자 클릭 안내 후 은은하게 투명도 전환']},
-        {h: '구현 위치', code: [['플로팅 배너 & 발표 모드', 'engine/v1/board.js'], ['스타일 정의', 'engine/v1/board.css']]}
+        {h: '구현된 뷰어 UX (v1.3)', list: ['처음 온 사람에게 한 번만 뜨는 말풍선(#tourTip): 흐름 따라가기 단추 곁. 닫거나 무엇이든 누르면 다시 뜨지 않는다', '발표 모드(#bPres, #presBar): 귀퉁이 단추를 숨기고 화살표 키로 창 간 슬라이드 이동', '3.5초 조작 코치마크(#hint): 드래그·휠·상자 클릭 안내 후 은은하게 투명도 전환']},
+        {h: '구현 위치', code: [['말풍선 & 발표 모드', 'engine/v1/board.js'], ['스타일 정의', 'engine/v1/board.css']]}
       ],
       els: ['ac_canvas', 'ac_panel', 'ui_pres']
     }
@@ -503,11 +504,11 @@ window.BOARD = {
     {f: 'v_design', id: 'fr2', t: 'requirement', n: '처음 보는 사람용과 만드는 사람용을 나눈다', sub: 'FR-2', s: 'done', row: 1, col: 1,
      no: 'FR-2', kind: 'func', accept: '전환 단추를 누르면 두 쪽이 바뀌고, 처음 보는 사람 쪽에는 앞면 창만 보인다.', verify: 'demonstration',
      rep: {dia: 'req_fr2', k: '요구분석 · 기능적 요구',
-      p: ['만드는 사람용 지도만 있어서 처음 보는 사람은 첫 화면에서 길을 잃었습니다. 그래서 보드를 앞면과 뒷면으로 나누기로 했습니다.', '창마다 누가 볼지 정해 두고, 위 띠의 단추로 앞면과 뒷면을 바꿉니다.'],
+      p: ['만드는 사람용 지도만 있어서 처음 보는 사람은 첫 화면에서 길을 잃었습니다. 그래서 보드를 앞면과 뒷면으로 나누기로 했습니다.', '창마다 누가 볼지 정해 두고, 더 보기의 단추로 앞면과 뒷면을 바꿉니다.'],
       rows: [
        ['불편했던 것', '처음 보는 사람이 첫 화면에서 길을 잃었다']
       ],
-      src: {t: '보드는 앞면과 뒷면이 있다. 위 띠의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '보드는 앞면과 뒷면이 있다. 오른쪽 위 더 보기의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'nf2', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'NFR-2', s: 'part', row: 1, col: 1,
      no: 'NFR-2', kind: 'nonfunc', accept: '5초 뒤에 무엇이고 누구를 돕는지, 어떤 차례로 쓰는지를 자기 말로 답한다.', verify: 'demonstration',
      rep: {dia: 'req_nfr2', cap: '요구 다이어그램: NFR-2와 여기서 나온 유스케이스', k: '요구분석 · 비기능적 요구',
@@ -641,7 +642,7 @@ window.BOARD = {
        ['따라가기', '걸음의 창과 상자를 차례로 비춘다', 'showStep'],
        ['카메라', '비출 창으로 옮겨 가고 크기를 맞춘다', 'fly · camFor']
       ],
-      src: {t: 'view 창이 하나라도 있으면 위 띠에 전환이 생기고, 처음 보는 사람 쪽에서는', at: '내용 파일 형식 · frames — 창', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#frames--창'}}},
+      src: {t: 'view 창이 하나라도 있으면 더 보기와 창 고르기 판에 전환이 생기고, 처음 보는 사람 쪽에서는', at: '내용 파일 형식 · frames — 창', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#frames--창'}}},
     {f: 'v_design', id: 'ar3', t: 'acomp', n: '영향 보기', sub: '맡는 곳 셋', s: 'done', row: 5, col: 2, see: 'ac_panel',
      rep: {dia: 'cmp_impact', k: '아키텍처 설계 · 맡은 일', table: 'layer',
       p: ['다시 볼 곳을 모으는 규칙은 하나이고, 보드와 터미널 두 곳에서 같은 규칙으로 씁니다.', '보드와 터미널의 답이 다르면 어느 쪽을 믿을지 알 수 없습니다.', '이어진 상자에서 시작해 객체 · 데이터 · 순서도 · 시험 차례로 모읍니다.'],
@@ -717,14 +718,14 @@ window.BOARD = {
        ['가시성', '지금 상태가 보인다', '눌린 단추 = 처음 보는 사람 쪽'],
        ['피드백', '누르면 바로 알려 준다', '이어진 선과 상자만 밝게 남는다']
       ],
-      src: {t: '위 띠의 처음 보는 사람 / 만드는 사람 전환이 둘을 나눈다(엔진 1.2).', at: '보드 그리는 절차서 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md'}}},
+      src: {t: '오른쪽 위 더 보기의 처음 보는 사람 / 만드는 사람 전환이 둘을 나눈다(엔진 1.2).', at: '보드 그리는 절차서 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md'}}},
     {f: 'v_design', id: 'ui2', t: 'aiface', n: '앞면 한 장 그림', sub: '처음 열리는 화면', s: 'done', row: 7, col: 1,
      rep: {k: 'UI 설계 · 화면', table: 'screen', img: 'scr-front', cap: '실제 화면: 앞면 한 장 그림',
       p: ['링크를 열면 이 화면부터 나옵니다. 왼쪽 줄 이름을 위에서 아래로 읽으면 누가 쓰고 무엇이 받쳐 주는지 보입니다.', '처음 보는 사람이 부품 지도부터 보면 길을 잃습니다.', '시작 창을 하나 정해 두고, 상자 이름은 쉬운 말로 짧게 씁니다.'],
       cols: ['보이는 것', '누르면'],
       rows: [
        ['왼쪽에 줄 이름, 줄마다 상자', '상자를 누르면 설명이 옆 칸에 열린다'],
-       ['위 띠의 보는 쪽 단추', '만드는 사람 쪽으로 바뀐다'],
+       ['더 보기의 보는 쪽 단추', '만드는 사람 쪽으로 바뀐다'],
        ['흐름 따라가기 단추', '창을 차례로 비추며 설명을 띄운다']
       ],
       src: {t: '누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
@@ -1102,7 +1103,7 @@ window.BOARD = {
      rep: {k: '사람 · 액터', of: 'vu_eval', dia: 'uc_all',
       p: ['발표나 과제를 평가하는 사람입니다. 요구한 항목마다 답이 어디에 있는지 하나씩 맞춰 봅니다.', '항목을 하나씩 찾아 헤매면 있는 것도 빠진 것으로 보입니다. 그래서 과목 요구와 답하는 칸을 나란히 놓은 대응표를 따로 두었습니다.', '답이 모자란 항목은 "일부"나 "아직"으로 드러나 있어 숨은 빈칸을 찾지 않아도 됩니다.'],
       rows: [
-       ['먼저 누를 곳', '위 띠의 "과목 요구" 단추']
+       ['먼저 누를 곳', '왼쪽 아래 창 고르기의 "과목 요구" 묶음']
       ],
       src: {t: '평가자가 과목에서 낸 계획서 항목과 보드를 하나씩 맞춰 볼 수 있게 하려고 둔다.', at: '이 보드의 내용 파일 · 대응표 창을 둔 까닭', href: 'https://github.com/gamercross/archi-board/blob/main/docs/board/board-data.js'}}},
     {f: 'v_usecase', id: 'vu_new', t: 'bactor', n: '새 팀원', sub: '이어받아 고칠 사람', d: '어디서부터 읽고 무엇을 하지 말아야 하는지 알고 싶다.', s: 'done', row: 1, col: 2, see: 'ba_builder',
@@ -1134,7 +1135,7 @@ window.BOARD = {
       p: ['보드를 열면 맨 먼저 나오는 창입니다. 지키는 것, 쓰는 사람, 보는 화면, 만드는 차례, 받쳐 주는 것을 위에서 아래로 놓았습니다.', '한 장에 다 담되 상자는 25개 안쪽으로 두어, 처음 보는 사람이 한눈에 훑을 수 있게 했습니다.'],
       rows: [
        ['보이는 것', ['띠 다섯 줄', '띠마다 상자 네 개 안팎', '상자 사이의 선']],
-       ['누르면 되는 것', ['상자를 누르면 이어진 것만 밝게 남고 설명이 나온다', '위 띠에서 다른 창으로 간다']],
+       ['누르면 되는 것', ['상자를 누르면 이어진 것만 밝게 남고 설명이 나온다', '왼쪽 아래 창 고르기에서 다른 창으로 간다']],
        ['어느 파일', ['docs/board/board-data.js — v_arch 창']]
       ],
       src: {t: '한 장에 상자 25개 안쪽(30개가 넘으면 점검이 경고한다). 넘치면 그림을 둘로 나눈다.', at: '앞면 만드는 법 · 그림 둘이 기본이다', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md#2-그림-둘이-기본이다'}}},
@@ -1373,7 +1374,7 @@ window.BOARD = {
       p: ['이 브라우저가 기억하는 "어느 쪽을 봤나"입니다. 처음 보는 사람 쪽과 만드는 사람 쪽 가운데 마지막에 고른 쪽 하나만 남습니다.', '열 때마다 다시 고르지 않게 하려고 남깁니다. 다른 사람이나 다른 컴퓨터로는 가지 않습니다.', '브라우저가 저장을 막아 두어도 보드는 열립니다. 그때는 처음 보는 사람 쪽부터 나옵니다.'],
       rows: [
        ['필드', '고른 쪽 하나 (처음 보는 사람 · 만드는 사람)'],
-       ['쓰는 곳', '위 띠의 전환 단추'],
+       ['쓰는 곳', '더 보기의 전환 단추'],
        ['읽는 곳', '보드를 열 때의 엔진'],
        ['언제 사라지나', '브라우저의 저장 내용을 지울 때']
       ],
@@ -1624,7 +1625,7 @@ window.BOARD = {
       src: {t: 'screens가 없으면 — 화면 사진', at: '계획서 뽑기 · 분석서 4가 비는 까닭', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/plan.md#분석서--항목마다-읽는-곳'}}},
     {f: 'v_course_req', id: 'cr_a5', t: 'aiface', n: '화면 띠 · 상세 부품', sub: '전환 띠 · 보드 · 옆 칸 · 화면 사진은 없음', s: 'part', row: 5, col: 1, span: 2, see: 'arch_4tier',
      rep: {k: '답하는 칸 · 분석서', table: 'ask',
-      p: ['첫 화면의 "무엇을 보나" 띠와, 만드는 사람 쪽의 화면 상자들이 답합니다. 위 띠, 보드, 옆 칸, 따라가기, 발표 모드가 있습니다.', '화면마다 보이는 것과 누르면 되는 것은 적었지만, 화면 사진을 모은 창은 없어서 "일부"입니다.'],
+      p: ['첫 화면의 "무엇을 보나" 띠와, 만드는 사람 쪽의 화면 상자들이 답합니다. 귀퉁이 단추, 보드, 옆 칸, 따라가기, 발표 모드가 있습니다.', '화면마다 보이는 것과 누르면 되는 것은 적었지만, 화면 사진을 모은 창은 없어서 "일부"입니다.'],
       rows: [
        ['과목이 묻는 것', '사람이 만나는 화면과 입구가 보이나'],
        ['답하는 칸', ['화면 상자', '부품 카드의 받는 입구']],
@@ -1686,8 +1687,8 @@ window.BOARD = {
       src: {t: '이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}}},
 
     // 띠 2: 2계층 · 사용자 인터페이스 (row: 2)
-    {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '보는 사람 고르기', sub: '처음 보는 사람 · 만드는 사람', d: '누가 보느냐에 따라 필요한 창과 단추만 보여 주는 위쪽 띠.', row: 2, col: 0, see: 'ac_shell'},
-    {f: 'v_arch', id: 'va_ui_cv', t: 'aiface', n: '끝없이 넓은 보드', sub: '끌어서 옮기고 키워서 본다', d: '멀리서는 창 제목이, 가까이서는 상자와 선이 보인다. 왼쪽 아래 작은 지도로 자리를 안다.', row: 2, col: 1, see: 'ac_canvas'},
+    {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '보는 사람 고르기', sub: '처음 보는 사람 · 만드는 사람', d: '누가 보느냐에 따라 필요한 창과 단추만 보여 주는 단추. 더 보기와 창 고르기 판에 있다.', row: 2, col: 0, see: 'ac_shell'},
+    {f: 'v_arch', id: 'va_ui_cv', t: 'aiface', n: '끝없이 넓은 보드', sub: '끌어서 옮기고 키워서 본다', d: '멀리서는 창 제목이, 가까이서는 상자와 선이 보인다. 왼쪽 아래 작은 지도로 자리를 알고, 누르면 창을 고른다.', row: 2, col: 1, see: 'ac_canvas'},
     {f: 'v_arch', id: 'va_ui_pn', t: 'aiface', n: '눌러서 자세히 보기', sub: '설명 · 순서 · 차트가 옆 칸에 나온다', d: '상자를 누르면 설명과 이어진 것이 나오고, 순서도를 한 칸씩 따라간다.', row: 2, col: 2, see: 'ac_panel'},
     {f: 'v_arch', id: 'va_ui_new', t: 'aiface', n: '발표하며 보여 주기', sub: '창을 한 장씩 넘긴다', d: '처음 온 사람을 차례로 안내하고, 발표할 때는 지금 창만 크게 보인다.', s: 'done', row: 2, col: 3, see: 'ui_pres'},
 
@@ -1982,7 +1983,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '부품 지도부터 보면 처음 보는 사람은 길을 잃는다'],
        ['그래서 정한 것', ['앞면과 뒷면으로 나눈다', '앞면 이름에는 파일 · 번호 · 함수 이름을 쓰지 않는다']],
-       ['지켜지는 곳', ['위 띠의 전환 단추', '앞면 이름에 코드 말이 있으면 나오는 경고']]
+       ['지켜지는 곳', ['더 보기의 전환 단추', '앞면 이름에 코드 말이 있으면 나오는 경고']]
       ],
       src: {t: '점검(check.mjs)이 이름에 주소 · 파일 · 번호 · 함수처럼 보이는 말이 있으면 경고한다.', at: '앞면 만드는 법 · 쉬운 말', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md#3-쉬운-말'}}},
     {f: 'arch_4tier', id: 'g_oneword', t: 'goal', n: '자연어 한마디로 살아있는 보드 생성', d: '"아키텍처 보드 만들어줘" 한마디로 앞뒷면을 갖춘 무한 보드 생성 및 유지.', c: 'README.md',
@@ -2000,7 +2001,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '부품부터 그리면 처음 보는 사람이 첫 화면에서 길을 잃었다'],
        ['그래서 정한 것', ['앞면을 먼저 만든다', '한 장에 상자 25개 안쪽', '이름은 22자 안, 코드 이름은 쓰지 않는다']],
-       ['지켜지는 곳', ['위 띠의 "처음 보는 사람 / 만드는 사람" 전환', '틀린 곳 찾는 도구가 상자 30개 · 이름 22자를 넘으면 경고한다']]
+       ['지켜지는 곳', ['더 보기의 "처음 보는 사람 / 만드는 사람" 전환', '틀린 곳 찾는 도구가 상자 30개 · 이름 22자를 넘으면 경고한다']]
       ],
       src: {t: '부품부터 그리면 사용자 · 평가자는 첫 화면에서 길을 잃는다.', at: '보드 그리는 절차서 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md'}}},
     {f: 'arch_4tier', id: 'pr_fact', t: 'principle', n: '원칙 2 · 코드 사실주의 & 비밀 보호', d: '코드에 확인된 것만 적고, 추측 금지·비밀정보 배제·판단 값 근거(basis) 필수를 지킨다.', c: 'skills/archi-board/references/reading-code.md',
@@ -2025,11 +2026,11 @@ window.BOARD = {
     // [전략 층 - str]
     {f: 'arch_4tier', id: 'cap_dualview', t: 'capability', n: '청중 적응형 이중 뷰포인트', d: '하나의 데이터(board-data.js)로 비전공자용 큰 그림과 개발자용 상세 지도를 동시에 제공.', c: 'engine/v1/board.js',
      rep: {k: '할 수 있는 것', table: 'why',
-      p: ['같은 내용 파일 하나로 두 사람에게 다른 보드를 보여 주는 성질입니다.', '파일을 둘로 나누면 한쪽만 고쳐져 서로 다른 말을 하게 됩니다. 그래서 창마다 누가 볼 것인지만 적어 두고, 위 띠의 단추가 그에 맞는 창만 보여 줍니다.', '한 번 고른 쪽은 그 브라우저가 기억해서 다음에 열 때 같은 쪽이 나옵니다.'],
+      p: ['같은 내용 파일 하나로 두 사람에게 다른 보드를 보여 주는 성질입니다.', '파일을 둘로 나누면 한쪽만 고쳐져 서로 다른 말을 하게 됩니다. 그래서 창마다 누가 볼 것인지만 적어 두고, 더 보기의 단추가 그에 맞는 창만 보여 줍니다.', '한 번 고른 쪽은 그 브라우저가 기억해서 다음에 열 때 같은 쪽이 나옵니다.'],
       rows: [
        ['불편했던 것', '개발자용 그림 하나로는 처음 보는 사람이 못 읽는다'],
        ['그래서 정한 것', ['창마다 보는 사람을 적는다', '앞면 상자는 뒷면의 자세한 칸으로 잇는다']],
-       ['지켜지는 곳', ['위 띠의 "처음 보는 사람 / 만드는 사람"', '뒷면 창은 처음 보는 사람 쪽에서 숨는다']]
+       ['지켜지는 곳', ['더 보기의 "처음 보는 사람 / 만드는 사람"', '뒷면 창은 처음 보는 사람 쪽에서 숨는다']]
       ],
       src: {t: '처음 보는 사람 쪽에서는 \'view\' 창 · 그 창들끼리의 흐름 · 그 창만 비추는 따라가기만 보인다(엔진 1.2).', at: '내용 파일 형식 · frames', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#frames--창'}}},
     {f: 'arch_4tier', id: 'cap_zeromaint', t: 'capability', n: 'CDN 기반 무중단 보드 진화', d: '엔진 업데이트만으로 이미 배포된 모든 프로젝트 보드의 UI와 기능이 자동 개선됨.', c: 'skills/archi-board/assets/board.html',
@@ -2050,7 +2051,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '처음 온 사람은 무엇인지도, 어떻게 쓰는지도 모른다'],
        ['그래서 정한 것', ['설치 없이 먼저 본다', '설치 명령은 눌러서 복사한다']],
-       ['지켜지는 곳', ['공개 화면의 위 띠', '가이드의 쓰는 법 세 걸음', '스튜디오']]
+       ['지켜지는 곳', ['공개 화면의 로고와 더 보기', '가이드의 쓰는 법 세 걸음', '스튜디오']]
       ],
       src: {t: '고치면 바로 바뀝니다', at: '공개 화면의 원본 · 스튜디오', href: 'https://github.com/gamercross/archi-board/blob/main/showcase/index.src.html'}}},
 
@@ -2090,7 +2091,7 @@ window.BOARD = {
      rep: {k: '받는 도움', dia: 'act_follow', table: 'work',
       p: ['보드를 연 사람이 무엇이고 누가 쓰고 어떤 차례인지 훑어 알게 해 주는 도움입니다.', '한 장 그림이 위에서 아래로 네 질문에 차례로 답합니다. 멈춰서 찾지 않아도 눈이 내려가는 순서가 곧 읽는 순서입니다.', '5초 안에 되는지 사람에게 재 본 기록은 아직 없습니다.'],
       rows: [
-       ['누가', '위 띠 · 보드 화면'],
+       ['누가', '귀퉁이 단추 · 보드 화면'],
        ['받는 것', '보드 링크'],
        ['하는 일', '앞면 첫 창을 화면에 맞춰 보여 준다'],
        ['넘기는 것', '무엇 · 누구 · 차례 · 받쳐 주는 것'],
@@ -2110,7 +2111,7 @@ window.BOARD = {
       src: {t: '엔진이 열지도 · 막대 · 흐름도로 그리고, 창 · 상자 · 객체 · 데이터 패널에서도 연결해 보여 준다.', at: 'README · 판단 · 차트', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#판단--차트'}}},
 
     // [프로그램 층 - app : 2계층 사용자 인터페이스(UI) & 3계층 기능(Function)]
-    {f: 'arch_4tier', id: 'ac_shell', t: 'aiface', n: '위쪽 띠', d: '머리글 · 앞면/뒷면 전환 · 창 바로가기.', s: 'done', c: 'engine/v1/board.js'},
+    {f: 'arch_4tier', id: 'ac_shell', t: 'aiface', n: '귀퉁이 단추', d: '이름 · 더 보기 · 창 고르기(작은 지도) · 전체 보기 · 확대 · 흐름 따라가기. 위 띠 없이 보드 위에 뜬다(엔진 1.8).', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ac_canvas', t: 'aiface', n: '보드 화면', d: '끌기 · 확대, 멀리서는 요약 · 가까이서는 상자.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ac_panel', t: 'aiface', n: '옆 칸과 따라가기', d: '오른쪽 패널, 아래 따라가기 단추, 읽는 법.', s: 'done', c: 'engine/v1/board.js'},
     {f: 'arch_4tier', id: 'ui_showcase', t: 'aiface', n: '쇼케이스 웰컴 헤더', d: '외부 방문자에게 스킬 가치 요약, 원클릭 설치 명령어 복사, 도메인별 예시 전환 탭을 제공.', s: 'done', c: 'index.html',
@@ -2130,8 +2131,8 @@ window.BOARD = {
        ['누르면 되는 것', ['다음 · 이전', '자동으로 넘기기', '닫기 (Esc도 같다)']],
        ['어느 파일', ['engine/v1/board.js — showStep · stopTour', 'docs/board/board-data.js — tour (걸음의 글)']]
       ],
-      src: {t: '처음 보시나요? 핵심 흐름부터 차례대로 짚어 드립니다', at: '그림을 그려 주는 엔진 · 첫 화면 아래 안내', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}},
-    {f: 'arch_4tier', id: 'ui_pres', t: 'aiface', n: '발표 모드', d: '상단 칩과 미니맵을 숨기고 키보드 화살표로 프레임 간을 프레젠테이션처럼 이동하는 뷰 모드(#presBar).', s: 'done', c: 'engine/v1/board.js',
+      src: {t: '처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다', at: '그림을 그려 주는 엔진 · 따라가기 단추 곁의 말풍선', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}},
+    {f: 'arch_4tier', id: 'ui_pres', t: 'aiface', n: '발표 모드', d: '귀퉁이 단추를 숨기고 키보드 화살표로 프레임 간을 프레젠테이션처럼 이동하는 뷰 모드(#presBar).', s: 'done', c: 'engine/v1/board.js',
      rep: {k: '화면', table: 'screen',
       p: ['보드를 그대로 띄워 놓고 발표하는 화면입니다. 빈 설계도에서 시작해, 누를 때마다 다음 칸이 채워지고 크게 볼 칸은 저절로 열립니다.', '발표 자료를 따로 만들면 보드와 내용이 달라지기 쉽습니다. 그래서 보드의 내용 파일에 발표 차례를 적어 두고 보드가 그 차례로 움직이게 했습니다.', '차례대로만 갈 필요는 없습니다. 이미 나온 칸은 직접 눌러 열 수 있고, N을 누르면 그 걸음에서 할 말이 아래에 나옵니다.'],
       rows: [
@@ -2177,7 +2178,7 @@ window.BOARD = {
       rows: [
        ['그때 들어간 것', ['무엇인지 알리는 위 띠', '설치 명령 복사', '보드 바꿔 보기']],
        ['왜', '처음 온 사람이 정체와 설치법을 알기 어려웠다'],
-       ['어디서 보나', '공개 주소의 맨 위 띠']
+       ['어디서 보나', '공개 주소의 로고와 더 보기']
       ],
       src: {t: '데모 진입 시 곧바로 메모 앱 캔버스가 열려, 비개발자나 첫 방문자가 이 도구의 정체와 설치법을 한눈에 알기 어렵던 문제를 해결했다.', at: '이 보드의 내용 파일 · 모범사례 카드 7', href: 'https://github.com/gamercross/archi-board/blob/main/docs/board/board-data.js'}}},
     {f: 'roadmap', id: 'pl_ux2', t: 'plateau', n: '3단계 · 발표 (v1.3)', d: '투어 배너 · 조작 안내 · 발표 모드', s: 'done', col: 2,
@@ -2186,7 +2187,7 @@ window.BOARD = {
       rows: [
        ['그때 들어간 것', ['흐름 따라가기 안내', '조작 안내 한 줄', '발표 모드', '유저 스토리']],
        ['왜', '처음 온 사람과 발표를 듣는 사람이 길을 잃지 않게'],
-       ['어디서 보나', '화면 아래 안내와 위 띠의 "발표 모드"']
+       ['어디서 보나', '오른쪽 아래 말풍선과 더 보기의 "발표 모드"']
       ],
       src: {t: '1.3: 유저 스토리(story)와 첫 화면 플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크.', at: '그림을 그려 주는 엔진 · 첫머리의 바뀐 것', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}},
     {f: 'roadmap', id: 'wp_core', t: 'wp', n: '엔진 v1.0 & 객체·데이터·순서도', s: 'done', col: 0, when: '완료', who: '코어팀', c: 'engine/v1/board.js',
@@ -2209,13 +2210,13 @@ window.BOARD = {
       src: {t: 'insights — 판단 · 차트 (엔진 1.1 이상)', at: '내용 파일 형식 · insights', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md'}}},
     {f: 'roadmap', id: 'wp_aud', t: 'wp', n: '앞면 · 뒷면 전환 (v1.2)', s: 'done', col: 0, when: '완료', who: '코어팀', c: 'engine/v1/board.js',
      rep: {k: '만든 일', table: 'step',
-      p: ['보드를 앞면과 뒷면으로 나누고 위 띠에서 바꾸게 한 일입니다.', '만드는 사람용 지도만 있을 때는 처음 보는 사람이 첫 화면에서 막혔습니다. 이때부터 보드를 열면 쉬운 말로 된 앞면이 먼저 나옵니다.'],
+      p: ['보드를 앞면과 뒷면으로 나누고 단추로 바꾸게 한 일입니다.', '만드는 사람용 지도만 있을 때는 처음 보는 사람이 첫 화면에서 막혔습니다. 이때부터 보드를 열면 쉬운 말로 된 앞면이 먼저 나옵니다.'],
       rows: [
-       ['그때 들어간 것', ['한 장 그림 · 차례 그림', '위 띠의 전환 단추']],
+       ['그때 들어간 것', ['한 장 그림 · 차례 그림', '더 보기의 전환 단추']],
        ['왜', '부품부터 보이면 처음 보는 사람이 길을 잃는다'],
-       ['어디서 보나', '위 띠의 "처음 보는 사람 / 만드는 사람"']
+       ['어디서 보나', '더 보기의 "처음 보는 사람 / 만드는 사람"']
       ],
-      src: {t: '엔진 1.2부터 위 띠에 처음 보는 사람 / 만드는 사람 전환이 있고', at: '앞면 만드는 법 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md'}}},
+      src: {t: '엔진 1.2부터 처음 보는 사람 / 만드는 사람 전환이 있고', at: '앞면 만드는 법 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md'}}},
     {f: 'roadmap', id: 'wp_show', t: 'wp', n: '쇼케이스 웰컴 헤더 & 원클릭 설치 복사', s: 'done', col: 1, when: '11/03', who: 'UI/UX', c: 'index.html',
      rep: {k: '만든 일', table: 'step',
       p: ['공개 주소 맨 위에 이 도구가 무엇인지 알리는 띠와 설치 명령 복사 단추를 단 일입니다.', '설치 명령은 두 줄이라 손으로 치면 틀리기 쉽습니다. 누르면 복사되게 했습니다. 지금은 "더 보기" 안에 있습니다.'],
@@ -2233,23 +2234,23 @@ window.BOARD = {
        ['왜', '다른 프로젝트를 그린 모습도 보여 주려고'],
        ['어디서 보나', '공개 주소의 "더 보기"와 "가이드"']
       ],
-      src: {t: '위 띠의 더 보기에서 보드를 바꾼다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
+      src: {t: '오른쪽 위 더 보기에서 보드를 바꾼다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
     {f: 'roadmap', id: 'wp_cta', t: 'wp', n: '투어 배너 · 코치마크', s: 'done', col: 2, when: '11/03', who: '엔진 UX', c: 'engine/v1/board.js',
      rep: {k: '만든 일', table: 'step',
-      p: ['첫 화면 아래에 따라가기 안내를 띄우고, 보드를 움직이는 법을 한 줄로 알려 주는 일입니다.', '위 띠의 단추는 여럿 가운데 하나라 놓치기 쉽습니다. 그래서 눈이 가는 자리에 한 번 더 두었고, 무엇이든 한 번 누르면 사라집니다.'],
+      p: ['흐름 따라가기 단추 곁에 안내를 한 번 띄우고, 보드를 움직이는 법을 한 줄로 알려 주는 일입니다.', '따라가기는 처음 온 사람이 맨 먼저 누를 단추입니다. 그래서 오른쪽 아래에 늘 두고, 처음 한 번만 말풍선으로 알립니다. 닫거나 무엇이든 누르면 다시 뜨지 않습니다.'],
       rows: [
        ['그때 들어간 것', ['따라가기 안내', '움직이는 법 한 줄']],
        ['왜', '처음 온 사람이 어디부터 볼지 모른다'],
        ['어디서 보나', '보드를 처음 연 화면의 아래쪽']
       ],
-      src: {t: '처음 보시나요? 핵심 흐름부터 차례대로 짚어 드립니다', at: '그림을 그려 주는 엔진 · 첫 화면 아래 안내', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}},
+      src: {t: '처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다', at: '그림을 그려 주는 엔진 · 따라가기 단추 곁의 말풍선', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}},
     {f: 'roadmap', id: 'wp_pres', t: 'wp', n: '발표 모드', s: 'done', col: 2, when: '11/03', who: '엔진 UX', c: 'engine/v1/board.js',
      rep: {k: '만든 일', table: 'step',
       p: ['보드를 슬라이드처럼 한 창씩 넘기는 발표 모드를 만든 일입니다.', '발표 자료를 따로 만들면 보드와 자료가 달라집니다. 보드 자체로 발표하면 고칠 곳이 하나입니다.', '처음에는 창을 차례로 넘기기만 했고, 지금은 발표 차례를 적어 둔 보드라면 빈 설계도가 한 칸씩 채워집니다.'],
       rows: [
        ['그때 들어간 것', ['창을 크게 맞추기', '이전 · 다음 · 끝내기', '자판 화살표']],
        ['왜', '발표 자료를 따로 만들지 않으려고'],
-       ['어디서 보나', '위 띠의 "발표 모드"']
+       ['어디서 보나', '더 보기의 "발표 모드"']
       ],
       src: {t: 'else stopPres(); });', at: '그림을 그려 주는 엔진 · 발표 모드 단추', href: 'https://github.com/gamercross/archi-board/blob/main/engine/v1/board.js'}}}
   ],
@@ -2453,7 +2454,7 @@ window.BOARD = {
     viewer: ['처음 보는 사람', 'ba_viewer'],
     builder: ['만드는 사람', 'ba_builder'],
     agent: ['그리는 AI', 'ba_agent'],
-    showcase: ['위쪽 띠', 'ac_shell'],
+    showcase: ['귀퉁이 단추', 'ac_shell'],
     canvas: ['보드 화면', 'ac_canvas'],
     skill: ['보드 그리는 절차서', 'ac_skill'],
     checker: ['틀린 곳 찾는 도구', 'ac_check'],
@@ -2493,7 +2494,7 @@ window.BOARD = {
           {steps: [4], title: '흐름 따라가기를 누른다', sees: '화면 아래에 설명 띠가 뜬다', basis: ['engine/v1/board.js — showStep']},
           {steps: [5, 6], title: '창을 차례로 비춘다', sees: '켜진 상자와 설명 한두 문장', basis: ['engine/v1/board.js — showStep · focusOn']}
         ],
-        branches: [{at: 2, when: '지난번에 만드는 사람 쪽을 봤으면', then: '그쪽으로 열린다', end: '위 띠에서 다시 바꿀 수 있다'}]
+        branches: [{at: 2, when: '지난번에 만드는 사람 쪽을 봤으면', then: '그쪽으로 열린다', end: '더 보기에서 다시 바꿀 수 있다'}]
       }
     },
     {
@@ -2501,10 +2502,10 @@ window.BOARD = {
       f: 'v_usecase',
       s: '요구 맞춰 보기',
       t: '평가자가 과목 요구와 보드 칸을 맞춰 본다',
-      d: '위 띠의 과목 요구 단추로 대응표에 가서, 요구마다 채운 칸과 다시 볼 곳을 본다.',
+      d: '창 고르기의 과목 요구 묶음으로 대응표에 가서, 요구마다 채운 칸과 다시 볼 곳을 본다.',
       lanes: ['u_eval', 'showcase', 'canvas'],
       steps: [
-        ['u_eval', 'showcase', '위 띠의 "과목 요구" 단추를 누른다', 'button'],
+        ['u_eval', 'showcase', '창 고르기에서 "과목 요구" 창을 누른다', 'button'],
         ['showcase', 'canvas', '계획서 대응표 창으로 간다', 'v_course_plan'],
         ['u_eval', 'canvas', '요구 상자를 누른다', '요구 상자'],
         ['canvas', 'u_eval', '채운 칸과 일부 · 아직 표를 보여 준다', '옆 칸', {r: true}],
@@ -2565,7 +2566,7 @@ window.BOARD = {
         ['showcase', 'cdn', '공용 렌더링 엔진과 스타일을 불러온다', 'engine/v1/board.js · css'],
         ['cdn', 'engine', '최신 v1.2 엔진 스크립트 응답', '200 OK', {r: true}],
         ['engine', 'showcase', '처음 보는 사람 모드(view)를 기본으로 활성화한다', "AUDM = 'view'", {r: true}],
-        ['viewer', 'showcase', '흐름 따라가기(또는 플로팅 투어 배너)를 누른다', '#bTour click'],
+        ['viewer', 'showcase', '흐름 따라가기를 누른다', '#bTour click'],
         ['showcase', 'canvas', '앞면 창과 핵심 상자를 차례대로 줌인·점등한다', 'openTour() → focus'],
         ['viewer', 'showcase', '만드는 사람 모드로 전환하거나 상자의 자세히 보기를 누른다', 'data-audm="build" / see'],
         ['showcase', 'canvas', '객체 지도 · 데이터 지도 · 판단 차트 패널을 펼친다', 'openObj() · openInsight()', {r: true}]
@@ -2669,7 +2670,7 @@ window.BOARD = {
     repo: 'https://github.com/gamercross/archi-board/blob/main/',
     packages: [
       {id: 'p_user', row: 0, l: 'bus', n: '쓰는 사람', d: '보는 사람, 만드는 사람, 대신 그려 주는 AI.', ids: ['ba_viewer', 'ba_builder', 'ba_agent']},
-      {id: 'p_ui', row: 1, l: 'app', n: '보는 화면', d: '위쪽 띠로 고르고, 보드에서 누르고, 옆 칸에서 읽는다.', ids: ['ac_shell', 'ac_canvas', 'ac_panel']},
+      {id: 'p_ui', row: 1, l: 'app', n: '보는 화면', d: '귀퉁이 단추로 고르고, 보드에서 누르고, 옆 칸에서 읽는다.', ids: ['ac_shell', 'ac_canvas', 'ac_panel']},
       {id: 'p_func', row: 2, l: 'app', n: '만드는 도구', d: '보드를 적고, 틀린 곳을 찾고, 한 파일로 묶는다.', ids: ['ac_skill', 'ac_check', 'ac_bundle']},
       {id: 'p_infra', row: 3, l: 'tec', n: '받쳐 주는 것', d: '그림을 그려 주는 엔진과, 그것을 공개하는 곳.', ids: ['ac_engine', 'node_cdn']}
     ],
@@ -2708,19 +2709,19 @@ window.BOARD = {
         files: ['skills/archi-board/SKILL.md', 'skills/archi-board/references/reading-code.md']
       },
       ac_shell: {
-        name: '위쪽 띠', kind: '화면',
+        name: '귀퉁이 단추', kind: '화면',
         one: '누가 볼지 고르고, 가고 싶은 창으로 바로 간다',
-        what: '보드 맨 위의 두 줄입니다. 윗줄은 단추, 아랫줄은 창 이름입니다.',
+        what: '보드의 네 귀퉁이에 뜬 단추입니다. 위 띠가 없어서 보드가 화면을 다 씁니다. 왼쪽 아래 작은 지도를 누르면 창을 고릅니다.',
         why: '처음 보는 사람과 만드는 사람이 같은 보드에서 저마다 필요한 것만 보게 하려고 나눴다.',
         how: ['앞면 창이 있으면 보는 사람을 고르는 단추를 보인다', '고른 쪽에 맞는 창과 단추만 남긴다', '고른 쪽을 이 브라우저에 적어 두고 다음에 열 때 그대로 보인다'],
-        holds: ['고른 쪽: 처음 보는 사람 또는 만드는 사람', '창 이름 줄: 지금 쪽에 보이는 창들'],
-        api: ['쪽 바꾸기(고른 쪽): 그 쪽의 창과 단추', '창으로 가기(창 이름): 그 창이 크게 보인다'],
-        change: ['단추를 더하면 누구에게 보일지도 함께 정한다'],
+        holds: ['고른 쪽: 처음 보는 사람 또는 만드는 사람', '창 고르기 판: 지금 쪽에 보이는 창들의 지도와 목록', '지금 보는 창: 이름과 차례'],
+        api: ['쪽 바꾸기(고른 쪽): 그 쪽의 창과 단추', '창으로 가기(창 이름): 그 창이 크게 보인다', '앞 · 다음 창(방향): 차례로 옆 창'],
+        change: ['단추를 더하면 누구에게 보일지도 함께 정한다', '늘 보이는 단추는 일곱(폰은 넷)을 넘기지 않는다 — 새 단추는 더 보기에'],
         parts: [
           {id: 'mode', n: '보는 사람 고르기', d: '처음 보는 사람 쪽과 만드는 사람 쪽을 바꾼다', has: ['고른 쪽: 처음 보는 사람 또는 만드는 사람'], does: ['쪽 바꾸기(고른 쪽): 그 쪽에 보일 창과 단추'], fn: 'setMode()', file: 'engine/v1/board.js'},
-          {id: 'acts', n: '기능 단추', d: '지도 · 따라가기 · 발표 · 읽는 법을 연다', does: ['기능 열기(누른 단추): 그 지도나 칸'], fn: 'SHELL', file: 'engine/v1/board.js'},
-          {id: 'chips', n: '창 이름 줄', d: '이름을 누르면 그 창으로 간다', has: ['진행 막대: 있음 · 일부 · 없음이 차지하는 몫'], does: ['창 열기(창 이름): 그 창이 크게 보인다'], fn: 'openFrame()', file: 'engine/v1/board.js'},
-          {id: 'site', n: '공개 쪽 윗줄', d: '공개된 주소에만 있다. 보드 · 스튜디오 · 가이드를 바꾼다', does: ['화면 바꾸기(보드 · 스튜디오 · 가이드): 고른 화면', '설치 명령 복사(누른 단추): 붙여 넣을 두 줄'], fn: 'setView()', file: 'showcase/index.src.html'}
+          {id: 'acts', n: '더 보기와 따라가기', d: '오른쪽 아래 흐름 따라가기, 오른쪽 위 더 보기(발표 · 읽는 법 · 판단 · 순서)를 연다', does: ['기능 열기(누른 단추): 그 지도나 칸'], fn: 'SHELL', file: 'engine/v1/board.js'},
+          {id: 'chips', n: '창 고르기 판', d: '왼쪽 아래 작은 지도를 누르면 뜬다. 지도와 목록이 같은 번호를 쓰고 서로를 비춘다', has: ['지도: 보드의 실제 자리', '진행 막대: 있음 · 일부 · 없음이 차지하는 몫'], does: ['창 열기(창 이름): 그 창이 크게 보인다', '앞 · 다음 창(방향): 차례로 옆 창'], fn: 'goFrame()', file: 'engine/v1/board.js'},
+          {id: 'site', n: '공개 쪽 줄', d: '공개된 주소에만 있다. 엔진이 내어 주는 칸에 로고와 메뉴를 싣고 보드 · 스튜디오 · 가이드를 바꾼다', does: ['화면 바꾸기(보드 · 스튜디오 · 가이드): 고른 화면', '설치 명령 복사(누른 단추): 붙여 넣을 두 줄'], fn: 'setView()', file: 'showcase/index.src.html'}
         ],
         ports: [{id: 'in', n: '보드 내용', to: 'd_bdata'}, {id: 'pref', n: '보던 쪽 기억', to: 'd_aud_pref'}, {id: 'board', n: '보드 화면', to: 'ac_canvas'}, {id: 'side', n: '옆 칸', to: 'ac_panel'}],
         links: [['@in', 'chips', '창 이름'], ['@in', 'site', '보드 여럿'], ['mode', 'chips', '보일 창'], ['mode', 'acts', '보일 단추'], ['mode', '@pref', '고른 쪽'], ['@pref', 'mode', '지난번에 고른 쪽'], ['chips', '@board', '열 창'], ['acts', '@side', '열 칸']],
@@ -2740,7 +2741,7 @@ window.BOARD = {
           {id: 'lines', n: '선', d: '상자와 상자, 창과 창을 잇는다', fn: '#edges · #flows', file: 'engine/v1/board.js'},
           {id: 'cover', n: '멀리서 보는 제목', d: '작아져서 글이 안 보이면 창 제목을 크게 덮는다', has: ['바뀌는 때: 배율이 45%보다 작아질 때'], fn: 'apply()', file: 'engine/v1/board.js'},
           {id: 'hand', n: '끌고 키우는 손', d: '마우스와 손가락을 보는 자리로 바꾼다', has: ['보는 자리: 가로 · 세로 · 배율'], does: ['옮기기(끈 거리): 새로 보는 자리', '키우고 줄이기(누른 곳, 배수): 새 배율'], fn: 'zoomAt()', file: 'engine/v1/board.js'},
-          {id: 'mini', n: '작은 지도', d: '왼쪽 아래에서 지금 어디를 보는지 알려 준다', does: ['그 자리로 가기(누른 곳): 새로 보는 자리'], fn: 'miniFit()', file: 'engine/v1/board.js'}
+          {id: 'mini', n: '작은 지도', d: '왼쪽 아래에서 지금 어디를 보는지 알려 준다. 누르면 창 고르기 판이 뜬다', does: ['그 자리로 가기(판의 지도에서 누른 곳): 새로 보는 자리'], fn: 'miniFit()', file: 'engine/v1/board.js'}
         ],
         ports: [{id: 'in', n: '그린 것', to: 'ac_engine'}, {id: 'pick', n: '누른 것', to: 'ac_panel'}],
         links: [['@in', 'frames', '창 자리'], ['@in', 'boxes', '상자 자리'], ['@in', 'lines', '선 모양'], ['hand', 'cover', '배율'], ['hand', 'mini', '보는 자리'], ['mini', 'hand', '누른 곳'], ['frames', '@pick', '누른 창'], ['boxes', '@pick', '누른 상자']],
@@ -3125,7 +3126,7 @@ window.BOARD = {
     ba_viewer: '처음 보는 사람',
     ba_builder: '만드는 사람',
     ba_agent: '그리는 AI',
-    ac_shell: '위쪽 띠',
+    ac_shell: '귀퉁이 단추',
     ac_canvas: '보드 화면',
     ac_skill: '보드 그리는 절차서',
     ac_check: '틀린 곳 찾는 도구',

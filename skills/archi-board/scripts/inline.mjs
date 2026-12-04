@@ -3,6 +3,7 @@
 // 쓰는 법: node inline.mjs <보드 폴더> [나갈 파일]
 import fs from 'node:fs';
 import path from 'node:path';
+import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { inlineImages } from './lib-inline-images.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -21,8 +22,12 @@ const head = fs.existsSync(headFile) ? read(headFile).trimEnd() + '\n' : '';
 const diaFile = path.join(dir, 'diagrams.js'), diaData = fs.existsSync(diaFile) ? read(diaFile).trimEnd() : '';
 const hasDia = !!diaData || /\bdiagrams["']?\s*[:=]/.test(data);
 const diaHtml = (diaData ? `<script>\n/*@diagrams.js*/\n${guard(diaData)}\n</script>\n` : '') + (hasDia ? `<script>\n${guard(read(path.join(eng, 'diagram.js')))}\n</script>\n` : '');
+// 글 표(texts: {en: 'board-text.en.js'}) — 폴더 안에 있으면 함께 넣는다. 인터넷 없이도 말이 바뀌고, unpack.mjs가 같은 이름으로 꺼낸다
+const B = (() => { try { const w = {}; vm.runInNewContext(data, {window: w}); return w.BOARD || {}; } catch (e) { return {}; } })();
+const texts = [...new Set(Object.values(Object(B.texts)).flat())].filter(t => /^[\w.-]+\.js$/.test(t) && fs.existsSync(path.join(dir, t)));
+const textHtml = texts.map(t => `<script>\n/*@${t}*/\n${guard(read(path.join(dir, t)).trimEnd())}\n</script>\n`).join('');
 const html = `<!doctype html>
-<html lang="ko">
+<html lang="${B.lang === 'en' ? 'en' : 'ko'}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -35,11 +40,11 @@ ${read(path.join(eng, 'board.css'))}
 <script>
 ${guard(data)}
 </script>
-${diaHtml}<script>
+${textHtml}${diaHtml}<script>
 ${guard(read(path.join(eng, 'board.js')))}
 </script>
 </body>
 </html>
 `;
 fs.writeFileSync(out, html);
-console.log(`묶음: ${out} (${(html.length / 1024).toFixed(0)}KB${imgN ? ` · 사진 ${imgN}장` : ''}${hasDia ? ' · 다이어그램 그리개' : ''}) — 엔진이 새로 나오면 다시 묶는다`);
+console.log(`묶음: ${out} (${(html.length / 1024).toFixed(0)}KB${imgN ? ` · 사진 ${imgN}장` : ''}${hasDia ? ' · 다이어그램 그리개' : ''}${texts.length ? ` · 글 표 ${texts.length}개` : ''}) — 엔진이 새로 나오면 다시 묶는다`);

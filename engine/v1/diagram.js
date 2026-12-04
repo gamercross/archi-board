@@ -1,9 +1,10 @@
 /*! archi-board diagram v1.0.0 — MIT License */
 /* 다이어그램 그리개 — 내용(spec)만 적으면 표준 표기(UML 2.5.1 · DFD · ER)의 SVG를 돌려준다. 바깥 의존성이 없고 DOM 없이도 돈다(node 시험).
- *   window.ArchiDiagram = {version, types, check(spec, board), svg(spec, opt), layout(spec, opt), resolve(spec, board)}
+ *   window.ArchiDiagram = {version, types, check(spec, board, {lang}), svg(spec, opt), layout(spec, opt), resolve(spec, board, {lang}), text: {ko, en}}
  *   spec: {id, type, t, nodes: [{id, n, row, col, …}], edges: [[보내는, 받는, 종류, 말, {a: '1', b: '0..*'}]], groups, note}
  *         보드에 이미 있는 내용에서 저절로 — {type: 'sequence', of: '<유즈케이스 id>'} · {type: 'class', of: ['<객체 id>', …]}
- *   opt:  {hl: [마디 id] — 그 마디만 밝게(나머지는 흐리게, 테두리도 굵게), big: 발표용 큰 글자, theme: 'light' | 'dark'(없으면 엔진의 CSS 변수를 따른다), bg: false면 바탕 없음, board: 보드 데이터}
+ *   opt:  {hl: [마디 id] — 그 마디만 밝게(나머지는 흐리게, 테두리도 굵게), big: 발표용 큰 글자, theme: 'light' | 'dark'(없으면 엔진의 CSS 변수를 따른다), bg: false면 바탕 없음, board: 보드 데이터,
+ *         lang: 'ko' | 'en' — 그리개가 붙이는 글의 말(없으면 ko). 보드의 글은 부르는 쪽이 옮겨서 넘긴다}
  * 자리는 row · col로 정한다(같은 입력이면 늘 같은 그림). 선은 꺾은선으로 돌아가고 마디와 글자를 지나지 않는다.
  * 쓰는 법 · 표기 표: skills/archi-board/references/diagrams.md
  */
@@ -11,26 +12,174 @@
 'use strict';
 const VERSION = '1.0.0';
 
-/* ───────── 종류 — [이름, 갈래, 마디 한도, 선(메시지) 한도]. later는 목록에만 있고 아직 그리지 않는다 ───────── */
+/* ───────── 종류 — max: [마디 한도, 선(메시지) 한도]. 이름(ko · en) · 갈래(g)는 아래 글 표에서 채운다. later는 목록에만 있고 아직 그리지 않는다 ───────── */
 const TYPES = {
-  usecase: {ko: '유스케이스 다이어그램', g: '기능', max: [12, 16]},
-  activity: {ko: '액티비티 다이어그램', g: '기능', max: [16, 20]},
-  dfd: {ko: '자료 흐름도(DFD)', g: '기능', max: [10, 14]},
-  class: {ko: '클래스 다이어그램', g: '정적', max: [12, 18]},
-  object: {ko: '객체 다이어그램', g: '정적', max: [8, 10]},
-  package: {ko: '패키지 다이어그램', g: '정적', max: [10, 12]},
-  component: {ko: '컴포넌트 다이어그램', g: '정적', max: [10, 12]},
-  deployment: {ko: '배치 다이어그램', g: '정적', max: [10, 12]},
-  sequence: {ko: '시퀀스 다이어그램', g: '동적', max: [7, 12]},
-  communication: {ko: '커뮤니케이션 다이어그램', g: '동적', max: [7, 12]},
-  state: {ko: '상태 다이어그램', g: '동적', max: [10, 14]},
-  er: {ko: 'ER 다이어그램', g: '데이터', max: [8, 10]},
-  requirement: {ko: '요구 다이어그램', g: '요구', max: [8, 10]},
-  timing: {ko: '타이밍 다이어그램', g: '동적', later: true},
-  overview: {ko: '인터랙션 개요 다이어그램', g: '동적', later: true},
-  composite: {ko: '복합 구조 다이어그램(객체 안쪽)', g: '정적', max: [14, 18]},
-  context: {ko: '이어진 것', g: '보드', max: [9, 10]}
+  usecase: {max: [12, 16]},
+  activity: {max: [16, 20]},
+  dfd: {max: [10, 14]},
+  class: {max: [12, 18]},
+  object: {max: [8, 10]},
+  package: {max: [10, 12]},
+  component: {max: [10, 12]},
+  deployment: {max: [10, 12]},
+  sequence: {max: [7, 12]},
+  communication: {max: [7, 12]},
+  state: {max: [10, 14]},
+  er: {max: [8, 10]},
+  requirement: {max: [8, 10]},
+  timing: {later: true},
+  overview: {later: true},
+  composite: {max: [14, 18]},
+  context: {max: [9, 10]}
 };
+
+/* ───────── 글 — 그리개가 스스로 붙이는 글은 모두 여기. 말 하나가 표 하나이고 열쇠는 같다(시험이 본다). 안 넘기면 ko ───────── */
+const TEXT = {
+  ko: {
+    // 되풀이를 빠져나가는 갈래 — "…가 될 때까지"를 "…면"으로
+    until: g => { const m = g.match(/^(.*?)(이|가)?\s*될\s*때까지$/); return m && m[1].trim() ? `${m[1].trim()}면` : ''; },
+    types: {
+      usecase: ['유스케이스 다이어그램', '기능'], activity: ['액티비티 다이어그램', '기능'], dfd: ['자료 흐름도(DFD)', '기능'], class: ['클래스 다이어그램', '정적'], object: ['객체 다이어그램', '정적'], package: ['패키지 다이어그램', '정적'], component: ['컴포넌트 다이어그램', '정적'],
+      deployment: ['배치 다이어그램', '정적'], sequence: ['시퀀스 다이어그램', '동적'], communication: ['커뮤니케이션 다이어그램', '동적'], state: ['상태 다이어그램', '동적'], er: ['ER 다이어그램', '데이터'], requirement: ['요구 다이어그램', '요구'], timing: ['타이밍 다이어그램', '동적'],
+      overview: ['인터랙션 개요 다이어그램', '동적'], composite: ['복합 구조 다이어그램(객체 안쪽)', '정적'], context: ['이어진 것', '보드']
+    },
+    // 보드의 관계 이름 — 엔진(board.js)의 RELS와 같은 말
+    rels: {realization: '실현한다', serving: '지원한다', assignment: '맡는다', access: '읽고 쓴다', flow: '넘겨준다', triggering: '다음으로 이어진다', influence: '영향을 준다', composition: '품는다', aggregation: '묶는다', association: '관련된다'},
+    rkind: {func: '기능적 요구', nonfunc: '비기능적 요구'}, rver: {test: '시험', inspection: '검사', analysis: '분석', demonstration: '시연'},
+    board: '보드', dia: '다이어그램', diaWord: '다이어그램', node: '마디', lifeline: '라이프라인', none: '(없음)', cond: '조건', again: '되풀이', other: '아니면', reqText: '글', reqKind: '종류', reqAccept: '인수 기준', reqVerify: '확인 방법',
+    cellMoved: (id, r, c) => `마디 ${id}: 자리(row ${r} · col ${c})가 다른 마디와 겹친다 — 옆 빈 칸으로 옮겨 그렸다`,
+    groupStray: (g, n) => `묶음 ${g}: 안에 들지 않는 마디 ${n}가 묶음 자리 안에 놓였다 — row · col을 묶음 밖으로 옮긴다`,
+    noRoute: (a, b) => `선 ${a} → ${b}: 돌아갈 길을 찾지 못했다 — 마디 자리를 벌린다`,
+    clsFar: (a, b, c) => `선 ${a} → ${b}: 연관 클래스 ${c}를 선에 곧게 매달 수 없다 — 그 클래스를 선의 바로 위 · 아래 · 옆 칸에 둔다`,
+    clsCross: (a, b, c) => `선 ${a} → ${b}: 연관 클래스 ${c}로 가는 점선이 다른 마디를 지난다`,
+    endTight: (a, b, s) => `선 ${a} → ${b}: 끝 글 "${s}"가 놓일 자리가 좁다`,
+    labelTight: (a, b, s) => `선 ${a} → ${b}: 말 "${s}"가 놓일 자리가 좁다 — 칸을 벌리거나 말을 줄인다`,
+    tooWide: (w, max) => `그림 폭이 ${w}이다 — ${max}을 넘으면 폭 840 칸에서 글자가 작아진다. 마디를 줄이거나 그림을 둘로 나눈다`,
+    noFlow: id => `of의 ${id}를 보드의 순서도(usecases)나 시퀀스 다이어그램에서 찾을 수 없다`,
+    noObject: id => `of의 객체 ${id}를 보드의 objectMap에서 찾을 수 없다`,
+    noPart: (p, id) => `of의 부품 ${p}를 객체 ${id} 안에서 찾을 수 없다`,
+    noParts: ref => `${ref}: 안에 든 부품(parts)이 없다`,
+    noBox: id => `of의 상자 ${id}를 보드에서 찾을 수 없다`,
+    noReq: id => `of의 요구 ${id}를 보드에서 찾을 수 없다`,
+    noPackages: '보드의 objectMap에 묶음(packages)이 없다',
+    noFrom: id => `from의 다이어그램 ${id}를 찾을 수 없다`,
+    noPick: (id, from) => `pick의 ${id}가 ${from}의 마디에 없다`,
+    noUsecase: id => `of의 유즈케이스 ${id}를 보드에서 찾을 수 없다`,
+    tInside: n => `${n} — 안쪽 구조`,
+    tContext: n => `${n} — 이어진 것`,
+    tPackages: n => `${n} — 패키지 구조`,
+    more: n => `그 밖에 ${n}개`,
+    commNote: g => `번호는 차례, *는 되풀이: ${g}`,
+    laterPic: t => `${t} — 아직 그리지 못한다`,
+    unknownPic: t => `모르는 종류: ${t}`,
+    empty: w => `${w}: 내용이 없다`,
+    unknownType: (w, t, all) => `${w}: 모르는 종류 ${t} (${all})`,
+    later: (w, n, t) => `${w}: ${n}(${t})은 아직 그리지 못한다`,
+    dupId: (w, what, id) => `${w}: ${what} id가 겹친다: ${id}`,
+    noLifelines: w => `${w}: lifelines(라이프라인)가 비었다`,
+    msgLife: (w, i, k) => `${w} 메시지 ${i}: 없는 라이프라인 ${k}`,
+    msgEmpty: (w, i) => `${w} 메시지 ${i}: 말이 비었다`,
+    frameKind: (w, i, k) => `${w} 틀 ${i}: 모르는 틀 ${k} (loop · alt · opt)`,
+    frameRange: (w, i, n) => `${w} 틀 ${i}: from ~ to가 메시지 차례(0 ~ ${n}) 밖이다`,
+    frameElse: (w, i) => `${w} 틀 ${i}: else의 at은 틀 안의 메시지 차례여야 한다`,
+    manyLife: (w, n, max) => `${w}: 라이프라인이 ${n}개 — ${max}개를 넘으면 글자가 작아진다. 그림을 둘로 나눈다`,
+    manyMsgs: (w, n, max) => `${w}: 메시지가 ${n}개 — ${max}개를 넘으면 한눈에 안 들어온다. pick으로 줄이거나 그림을 둘로 나눈다`,
+    detail: w => `${w}: detail은 name(이름만) · concept(이름과 대표 칸만) · spec(타입까지)`,
+    lanesOnly: w => `${w}: lanes(스윔레인)는 액티비티에서만 그려진다`,
+    noNodes: w => `${w}: nodes(마디)가 비었다`,
+    noId: w => `${w}: id가 없는 마디가 있다`,
+    noName: (w, id) => `${w} 마디 ${id}: 이름(n)이 없다`,
+    badKind: (w, id, k, all) => `${w} 마디 ${id}: 모르는 모양 ${k} (${all})`,
+    badLane: (w, id, l) => `${w} 마디 ${id}: lane ${l}가 lanes에 없다`,
+    badColor: (w, id, l, all) => `${w} 마디 ${id}: 모르는 색 ${l} (${all})`,
+    badCell: (w, id, k) => `${w} 마디 ${id}: ${k}는 0 이상의 숫자`,
+    sameCell: (w, a, b, r, c) => `${w}: 마디 ${a}와 ${b}의 자리(row ${r} · col ${c})가 겹친다`,
+    groupId: (w, g, id) => `${w} 묶음 ${g}: ids의 ${id}가 마디에 없다`,
+    edgeId: (w, a, b, k) => `${w} 선 ${a} → ${b}: ${k}가 마디에 없다`,
+    edgeCls: (w, a, b, c) => `${w} 선 ${a} → ${b}: 연관 클래스 ${c}가 마디에 없다`,
+    edgeKind: (w, a, b, k, all) => `${w} 선 ${a} → ${b}: 이 종류에서 쓸 수 없는 선 ${k} (${all})`,
+    badMult: (w, a, b, v) => `${w} 선 ${a} → ${b}: 다중도 "${v}"의 꼴이 틀렸다 (1 · 0..1 · 0..* · 1..* · 2..4)`,
+    badSide: (w, a, b, k) => `${w} 선 ${a} → ${b}: ${k}는 l · r · t · b 가운데 하나`,
+    manyNodes: (w, n, max) => `${w}: 마디가 ${n}개 — ${max}개를 넘으면 글자가 작아진다. 그림을 둘로 나눈다`,
+    manyEdges: (w, n, max) => `${w}: 선이 ${n}개 — ${max}개를 넘으면 선이 엉킨다. 그림을 둘로 나눈다`,
+    crashed: (w, e) => `${w}: 그리다 멈췄다 — ${e}`
+  },
+  en: {
+    whole: true,   // 낱말을 글자에서 끊지 않는다 — 가장 긴 낱말이 들어갈 만큼 칸을 넓힌다
+    // until there are 0 errors → no errors · until it passes → it passes
+    until: g => { const m = g.match(/^until\s+(.+)$/i); return m ? m[1].trim().replace(/^there (?:are|is) (?:0|no)\s+/i, 'no ') : ''; },
+    types: {
+      usecase: ['Use case diagram', 'function'], activity: ['Activity diagram', 'function'], dfd: ['Data flow diagram (DFD)', 'function'], class: ['Class diagram', 'static'], object: ['Object diagram', 'static'],
+      package: ['Package diagram', 'static'], component: ['Component diagram', 'static'], deployment: ['Deployment diagram', 'static'], sequence: ['Sequence diagram', 'dynamic'], communication: ['Communication diagram', 'dynamic'],
+      state: ['State machine diagram', 'dynamic'], er: ['ER diagram', 'data'], requirement: ['Requirement diagram', 'requirements'], timing: ['Timing diagram', 'dynamic'], overview: ['Interaction overview diagram', 'dynamic'],
+      composite: ['Composite structure diagram', 'static'], context: ['Connections', 'board']
+    },
+    // 보드의 관계 이름
+    rels: {realization: 'realizes', serving: 'serves', assignment: 'is assigned to', access: 'reads · writes', flow: 'passes to', triggering: 'leads to', influence: 'influences', composition: 'contains', aggregation: 'groups', association: 'relates to'},
+    rkind: {func: 'functional requirement', nonfunc: 'non-functional requirement'}, rver: {test: 'test', inspection: 'inspection', analysis: 'analysis', demonstration: 'demonstration'},
+    board: 'Board', dia: 'Diagram', diaWord: 'diagram', node: 'node', lifeline: 'lifeline', none: '(none)', cond: 'condition', again: 'repeat', other: 'else', reqText: 'text', reqKind: 'kind', reqAccept: 'acceptance criteria',
+    reqVerify: 'verification method',
+    cellMoved: (id, r, c) => `node ${id}: its place (row ${r} · col ${c}) is taken by another node — drawn in the next free cell`,
+    groupStray: (g, n) => `group ${g}: node ${n} is not a member but sits inside it — move its row · col outside the group`,
+    noRoute: (a, b) => `line ${a} → ${b}: no way around the nodes — spread the nodes out`,
+    clsFar: (a, b, c) => `line ${a} → ${b}: association class ${c} cannot hang straight off the line — put it in the cell right above, below or beside the line`,
+    clsCross: (a, b, c) => `line ${a} → ${b}: the dashed line to association class ${c} crosses another node`,
+    endTight: (a, b, s) => `line ${a} → ${b}: not enough room for the end label "${s}"`,
+    labelTight: (a, b, s) => `line ${a} → ${b}: not enough room for the label "${s}" — spread the cells or shorten it`,
+    tooWide: (w, max) => `the diagram is ${w} wide — past ${max} the text gets small in an 840-wide cell. Use fewer nodes or split the diagram in two`,
+    noFlow: id => `of: ${id} is not in the board's flowcharts (usecases) or sequence diagrams`,
+    noObject: id => `of: object ${id} is not in the board's objectMap`,
+    noPart: (p, id) => `of: part ${p} is not inside object ${id}`,
+    noParts: ref => `${ref}: it has no parts`,
+    noBox: id => `of: box ${id} is not on the board`,
+    noReq: id => `of: requirement ${id} is not on the board`,
+    noPackages: `the board's objectMap has no packages`,
+    noFrom: id => `from: diagram ${id} not found`,
+    noPick: (id, from) => `pick: ${id} is not a node of ${from}`,
+    noUsecase: id => `of: use case ${id} is not on the board`,
+    tInside: n => `${n} — inner structure`,
+    tContext: n => `${n} — connections`,
+    tPackages: n => `${n} — package structure`,
+    more: n => `and ${n} more`,
+    commNote: g => `Numbers give the order, * repeats: ${g}`,
+    laterPic: t => `${t} — cannot be drawn yet`,
+    unknownPic: t => `unknown type: ${t}`,
+    empty: w => `${w}: it is empty`,
+    unknownType: (w, t, all) => `${w}: unknown type ${t} (${all})`,
+    later: (w, n, t) => `${w}: ${n} (${t}) cannot be drawn yet`,
+    dupId: (w, what, id) => `${w}: duplicate ${what} id: ${id}`,
+    noLifelines: w => `${w}: lifelines is empty`,
+    msgLife: (w, i, k) => `${w} message ${i}: no such lifeline ${k}`,
+    msgEmpty: (w, i) => `${w} message ${i}: it has no text`,
+    frameKind: (w, i, k) => `${w} fragment ${i}: unknown fragment ${k} (loop · alt · opt)`,
+    frameRange: (w, i, n) => `${w} fragment ${i}: from ~ to is outside the messages (0 ~ ${n})`,
+    frameElse: (w, i) => `${w} fragment ${i}: at in else must be a message inside the fragment`,
+    manyLife: (w, n, max) => `${w}: ${n} lifelines — past ${max} the text gets small. Split the diagram in two`,
+    manyMsgs: (w, n, max) => `${w}: ${n} messages — past ${max} it is hard to take in. Trim it with pick or split the diagram in two`,
+    detail: w => `${w}: detail is name (names only) · concept (names and main fields) · spec (with types)`,
+    lanesOnly: w => `${w}: lanes (swimlanes) are drawn only in activity diagrams`,
+    noNodes: w => `${w}: nodes is empty`,
+    noId: w => `${w}: a node has no id`,
+    noName: (w, id) => `${w} node ${id}: it has no name (n)`,
+    badKind: (w, id, k, all) => `${w} node ${id}: unknown shape ${k} (${all})`,
+    badLane: (w, id, l) => `${w} node ${id}: lane ${l} is not in lanes`,
+    badColor: (w, id, l, all) => `${w} node ${id}: unknown color ${l} (${all})`,
+    badCell: (w, id, k) => `${w} node ${id}: ${k} must be a number, 0 or more`,
+    sameCell: (w, a, b, r, c) => `${w}: nodes ${a} and ${b} share one place (row ${r} · col ${c})`,
+    groupId: (w, g, id) => `${w} group ${g}: ${id} in ids is not a node`,
+    edgeId: (w, a, b, k) => `${w} line ${a} → ${b}: ${k} is not a node`,
+    edgeCls: (w, a, b, c) => `${w} line ${a} → ${b}: association class ${c} is not a node`,
+    edgeKind: (w, a, b, k, all) => `${w} line ${a} → ${b}: line ${k} cannot be used in this type (${all})`,
+    badMult: (w, a, b, v) => `${w} line ${a} → ${b}: multiplicity "${v}" is malformed (1 · 0..1 · 0..* · 1..* · 2..4)`,
+    badSide: (w, a, b, k) => `${w} line ${a} → ${b}: ${k} is one of l · r · t · b`,
+    manyNodes: (w, n, max) => `${w}: ${n} nodes — past ${max} the text gets small. Split the diagram in two`,
+    manyEdges: (w, n, max) => `${w}: ${n} lines — past ${max} they tangle. Split the diagram in two`,
+    crashed: (w, e) => `${w}: drawing stopped — ${e}`
+  }
+};
+Object.keys(TYPES).forEach(k => { [TYPES[k].ko, TYPES[k].g] = TEXT.ko.types[k]; TYPES[k].en = TEXT.en.types[k][0]; });
+let TX = TEXT.ko;   // 지금 그리는 말 — 부르는 동안만 바꾸고 되돌린다
+const inLang = (lang, f) => { const was = TX, k = String(lang || 'ko').slice(0, 2); TX = Object.prototype.hasOwnProperty.call(TEXT, k) ? TEXT[k] : TEXT.ko; try { return f(); } finally { TX = was; } };
 
 /* ───────── 작은 도구 ───────── */
 const arr = v => (Array.isArray(v) ? v : v == null ? [] : [v]);
@@ -54,8 +203,10 @@ function chw(ch) {
   return .68;
 }
 const tw = (s, fs, bold) => { let w = 0; for (const ch of String(s)) w += chw(ch); return w * fs * (bold ? 1.06 : 1.02); };
-/* 줄바꿈 — 낱말 단위. 낱말 하나가 칸보다 길 때만 글자에서 끊는다 */
+const wordW = (s, fs, bold) => Math.max(0, ...String(s == null ? '' : s).split(/\s+/).map(w => tw(w, fs, bold)));   // 가장 긴 낱말의 폭
+/* 줄바꿈 — 낱말 단위. 낱말 하나가 칸보다 길 때만 글자에서 끊는다(whole인 말은 끊지 않고 칸을 넓힌다) */
 function wrap(s, max, fs, bold) {
+  if (TX.whole) max = Math.max(max, wordW(s, fs, bold));
   const out = []; let cur = '';
   const hard = () => { while (tw(cur, fs, bold) > max && [...cur].length > 1) { const cs = [...cur]; let k = cs.length - 1; while (k > 1 && tw(cs.slice(0, k).join(''), fs, bold) > max) k--; out.push(cs.slice(0, k).join('')); cur = cs.slice(k).join(''); } };
   String(s == null ? '' : s).split(/\s+/).filter(Boolean).forEach(word => {
@@ -152,19 +303,20 @@ const KIND = {
       const wl = ls => ls.map(l => wrap(l, max - pad * 2, S.body));
       const A = wl(at), O = wl(op), flat = x => x.reduce((a, b) => a.concat(b.map((l, i) => (i ? '  ' : '') + l)), []);
       const al = flat(A), ol = flat(O);
-      const w = Math.max(132 * S.f, tw(n.n, S.name, true) + pad * 2, st ? tw(st, S.small) + pad * 2 : 0, linesW(al, S.body) + pad * 2, linesW(ol, S.body) + pad * 2);
-      const nameOnly = ctx && ctx.detail === 'name', hn = Math.max((st ? S.small * S.lh : 0) + S.name * 1.5 + pad * .9, nameOnly ? 62 * S.f : 0) /* 이름만 남길 때도 변에 선 셋은 나란히 댈 수 있게 */, cmp = ls => (ls.length ? blockH(ls.length, S.body, S) + pad * 1.1 : 0);
+      const nl = TX.whole ? wrapBal(n.n, 160 * S.f, S.name, true) : [n.n];   // 이름 — 한국어는 한 줄, 영어는 길면 낱말에서 줄을 바꾼다
+      const w = Math.max(132 * S.f, linesW(nl, S.name, true) + pad * 2, st ? tw(st, S.small) + pad * 2 : 0, linesW(al, S.body) + pad * 2, linesW(ol, S.body) + pad * 2);
+      const nameOnly = ctx && ctx.detail === 'name', hn = Math.max((st ? S.small * S.lh : 0) + S.name * 1.5 * nl.length + pad * .9, nameOnly ? 62 * S.f : 0) /* 이름만 남길 때도 변에 선 셋은 나란히 댈 수 있게 */, cmp = ls => (ls.length ? blockH(ls.length, S.body, S) + pad * 1.1 : 0);
       const both = al.length || ol.length, ha = both ? Math.max(cmp(al), pad * 1.3) : 0, ho = both ? Math.max(cmp(ol), pad * 1.3) : 0;
-      return {w, h: hn + ha + ho, shape: 'rect', hn, ha, ho, al, ol, st};
+      return {w, h: hn + ha + ho, shape: 'rect', hn, ha, ho, al, ol, st, nl};
     },
     draw(P, n, b, S) {
       const m = n.m, l = n.l || this.l, cx = b.x + b.w / 2, pad = S.pad;
       P.rect(b.x, b.y, b.w, m.hn, fill(l));
       if (m.ha) P.rect(b.x, b.y + m.hn, b.w, m.ha, fill(l, 1));
       if (m.ho) P.rect(b.x, b.y + m.hn + m.ha, b.w, m.ho, fill(l, 2));
-      let y = b.y + (m.hn - (m.st ? S.small * S.lh : 0) - S.name * 1.5) / 2;
+      let y = b.y + (m.hn - (m.st ? S.small * S.lh : 0) - S.name * 1.5 * m.nl.length) / 2;
       if (m.st) { P.lines([m.st], cx, y, {fs: S.small, a: 'middle', own: n.id}); y += S.small * S.lh; }
-      P.text(cx, y + S.name * 1.5 / 2 + S.name * .35, n.n, {fs: S.name, b: 700, a: 'middle', own: n.id, i: n.abstract || n.st === 'abstract' || n.st === 'interface'});
+      m.nl.forEach((t, i) => P.text(cx, y + i * S.name * 1.5 + S.name * 1.5 / 2 + S.name * .35, t, {fs: S.name, b: 700, a: 'middle', own: n.id, i: n.abstract || n.st === 'abstract' || n.st === 'interface'}));
       if (m.al.length) P.lines(m.al, b.x + pad, b.y + m.hn + pad * .55, {own: n.id});
       if (m.ol.length) P.lines(m.ol, b.x + pad, b.y + m.hn + m.ha + pad * .55, {own: n.id});
     }
@@ -439,13 +591,9 @@ DEF.communication = {dir: 'LR', kinds: ['life'], edges: ['link'], group: 'frame'
 DEF.er = {dir: 'LR', kinds: ['entity', 'rel'], edges: ['rel'], group: 'frame'};
 DEF.object = {dir: 'LR', kinds: ['obj'], edges: ['link'], group: 'frame'};
 DEF.dfd = {dir: 'LR', kinds: ['process', 'store', 'ext'], edges: ['dflow'], group: 'frame'};
-// 요구의 낱말 — 엔진(board.js)의 표와 같은 말
-const RKIND = {func: '기능적 요구', nonfunc: '비기능적 요구'}, RVER = {test: '시험', inspection: '검사', analysis: '분석', demonstration: '시연'};
 // 객체 안쪽(복합 구조) — 위에서 아래로. 포트는 객체 테두리 위에 놓는다. 이어진 것 — 들어오는 것은 왼쪽, 나가는 것은 오른쪽
 DEF.composite = {dir: 'TB', kinds: ['part', 'port'], edges: ['flow', 'link'], group: 'object', flowDown: true, noFlip: true, ports: true, M: 12, gx: 28, gy: 58, labMax: 96, margin: 10};
 DEF.context = {dir: 'LR', kinds: ['box'], edges: ['flow'], group: 'frame', hub: true, M: 12, gx: 44, gy: 14, margin: 10};
-// 보드의 관계 이름 — 엔진(board.js)의 RELS와 같은 말
-const RELS = {realization: '실현한다', serving: '지원한다', assignment: '맡는다', access: '읽고 쓴다', flow: '넘겨준다', triggering: '다음으로 이어진다', influence: '영향을 준다', composition: '품는다', aggregation: '묶는다', association: '관련된다'};
 const MULT = /^(\*|\d+|[nNmM])(\.\.(\*|\d+|[nNmM]))?$/;
 
 /* 선 한 줄을 같은 꼴로 — [보내는, 받는, 종류, 말, {a, b, from, to, …}] 또는 {a, b, k, t, …} */
@@ -468,7 +616,7 @@ function place(N, E, def, warns) {
     if (a < b && rank[b] < rank[a] + 1) rank[b] = rank[a] + 1;     // 앞에 적은 마디에서 뒤에 적은 마디로 가는 선만 센다(돌아오는 선은 빼서 끝이 난다)
   });
   const used = new Set(), key = (r, c) => r + ',' + c;
-  N.forEach(n => { if (Number.isFinite(n.row) && Number.isFinite(n.col)) { if (used.has(key(n.row, n.col))) { warns.push(`마디 ${n.id}: 자리(row ${n.row} · col ${n.col})가 다른 마디와 겹친다 — 옆 빈 칸으로 옮겨 그렸다`); n.col = undefined; n.clash = true; } else used.add(key(n.row, n.col)); } });
+  N.forEach(n => { if (Number.isFinite(n.row) && Number.isFinite(n.col)) { if (used.has(key(n.row, n.col))) { warns.push(TX.cellMoved(n.id, n.row, n.col)); n.col = undefined; n.clash = true; } else used.add(key(n.row, n.col)); } });
   N.forEach((n, i) => {
     if (Number.isFinite(n.row) && Number.isFinite(n.col)) return;
     const lr = def.dir === 'LR';
@@ -601,7 +749,7 @@ function graph(spec, def, S0, P, wide, hl) {
   groups.forEach(g => { g.r0 = Math.min(...g.leaves.map(n => n.ri)); g.r1 = Math.max(...g.leaves.map(n => n.ri)); g.c0 = Math.min(...g.leaves.map(n => n.ci)); g.c1 = Math.max(...g.leaves.map(n => n.ci)); });
   if (def.ports && groups[0]) N.forEach(n => { if (n.k === 'port') { groups[0].c0 = Math.min(groups[0].c0, n.ci); groups[0].c1 = Math.max(groups[0].c1, n.ci); } });   // 포트가 놓인 칸까지 객체 상자에 든다
   N.forEach(n => { n.r0 = n.r1 = n.ri; n.c0 = n.c1 = n.ci; });
-  groups.forEach(g => N.forEach(n => { if (!g.leaves.includes(n) && n.ri >= g.r0 && n.ri <= g.r1 && n.ci >= g.c0 && n.ci <= g.c1) warns.push(`묶음 ${g.id}: 안에 들지 않는 마디 ${n.id}가 묶음 자리 안에 놓였다 — row · col을 묶음 밖으로 옮긴다`); }));
+  groups.forEach(g => N.forEach(n => { if (!g.leaves.includes(n) && n.ri >= g.r0 && n.ri <= g.r1 && n.ci >= g.c0 && n.ci <= g.c1) warns.push(TX.groupStray(g.id, n.id)); }));
   // 말(선 가운데 글) · 끝 글(다중도 · 역할)의 크기. 다중도는 선의 한쪽, 역할 이름은 반대쪽에 놓아 겹치지 않게 한다
   const has = v => v != null && v !== '', LOOP = 30 * S.p;
   E.forEach(e => {
@@ -780,7 +928,7 @@ function graph(spec, def, S0, P, wide, hl) {
       else {
         const pth = findPath(G2, [{x: e.pa.sx, y: e.pa.sy, d: DIR_OF[e.sa], c: 0}], [{x: e.pb.sx, y: e.pb.sy, d: (DIR_OF[e.sb] + 2) & 3, c: 0}], penOf(done, e), BEND);
         if (pth) pts = [[e.pa.x, e.pa.y]].concat(pth.pts, [[e.pb.x, e.pb.y]]);
-        else { pts = [[e.pa.x, e.pa.y], [e.pa.sx, e.pa.sy], [e.pb.sx, e.pa.sy], [e.pb.sx, e.pb.sy], [e.pb.x, e.pb.y]]; lw.push(`선 ${e.a} → ${e.b}: 돌아갈 길을 찾지 못했다 — 마디 자리를 벌린다`); }
+        else { pts = [[e.pa.x, e.pa.y], [e.pa.sx, e.pa.sy], [e.pb.sx, e.pa.sy], [e.pb.sx, e.pb.sy], [e.pb.x, e.pb.y]]; lw.push(TX.noRoute(e.a, e.b)); }
       }
       e.pts = tidy(pts); e.segs = segsOf(e.pts);
       done.push(e);
@@ -794,9 +942,9 @@ function graph(spec, def, S0, P, wide, hl) {
         if (s.h) { if (s.x2 - s.x1 < 12 || (s.y1 > C.y && s.y1 < C.y + C.h)) return; const px = clamp(cx, s.x1 + 6, s.x2 - 6); if (Math.abs(px - cx) > C.w / 2 - 10) return; const y0 = s.y1 < C.y ? C.y : C.y + C.h, d = Math.abs(y0 - s.y1); if (!best || d < best.d) best = {d, pts: [[px, y0], [px, s.y1]]}; }
         else { if (s.y2 - s.y1 < 12 || (s.x1 > C.x && s.x1 < C.x + C.w)) return; const py = clamp(cy, s.y1 + 6, s.y2 - 6); if (Math.abs(py - cy) > C.h / 2 - 10) return; const x0 = s.x1 < C.x ? C.x : C.x + C.w, d = Math.abs(x0 - s.x1); if (!best || d < best.d) best = {d, pts: [[x0, py], [s.x1, py]]}; }
       });
-      if (!best) { lw.push(`선 ${e.a} → ${e.b}: 연관 클래스 ${e.cls}를 선에 곧게 매달 수 없다 — 그 클래스를 선의 바로 위 · 아래 · 옆 칸에 둔다`); return; }
+      if (!best) { lw.push(TX.clsFar(e.a, e.b, e.cls)); return; }
       e.link = best.pts; e.linkSegs = segsOf(best.pts);
-      if (N.some(n => n !== cn && overlap(segBox(e.linkSegs[0], 0), n.box, -1))) lw.push(`선 ${e.a} → ${e.b}: 연관 클래스 ${e.cls}로 가는 점선이 다른 마디를 지난다`);
+      if (N.some(n => n !== cn && overlap(segBox(e.linkSegs[0], 0), n.box, -1))) lw.push(TX.clsCross(e.a, e.b, e.cls));
     });
     /* 4) 말 놓기 — 선의 긴 토막 옆, 마디 · 다른 말 · 다른 선과 겹치지 않는 곳 */
     const placed = [], nodeBoxes = N.map(n => ({x: n.x, y: n.y, w: n.w, h: n.h})).concat(titles);
@@ -813,7 +961,7 @@ function graph(spec, def, S0, P, wide, hl) {
         cands = order(two(d0)).concat(order(two(d0 + (p.side === 'l' || p.side === 'r' ? 10 * S.p : t.h * .5))));   // 마디 바로 옆이 막히면 선을 따라 조금 더 나가서
         let pick = null, sc = Infinity;
         cands.some(c => { const b = {x: c.x, y: c.y, w: t.w, h: t.h}, v = clash(b, 2); if (v < sc) { sc = v; pick = b; } return v === 0; });
-        if (sc > 0) { bad++; lw.push(`선 ${e.a} → ${e.b}: 끝 글 "${t.s}"가 놓일 자리가 좁다`); }
+        if (sc > 0) { bad++; lw.push(TX.endTight(e.a, e.b, t.s)); }
         t.box = pick; placed.push(pick);
       });
       if (!e.lab) return;
@@ -833,7 +981,7 @@ function graph(spec, def, S0, P, wide, hl) {
       });
       let pick = null, sc = Infinity;
       cands.some(c => { const b = {x: c.x, y: c.y, w: L.w, h: L.h, a: c.a, k: c.k}, v = clash(b); if (v < sc) { sc = v; pick = b; } return v === 0; });
-      if (sc > 0) { bad++; lw.push(`선 ${e.a} → ${e.b}: 말 "${e.t}"가 놓일 자리가 좁다 — 칸을 벌리거나 말을 줄인다`); }
+      if (sc > 0) { bad++; lw.push(TX.labelTight(e.a, e.b, e.t)); }
       L.box = pick; placed.push(pick);
     });
     return {bad, warns: lw, grow};
@@ -1028,7 +1176,7 @@ function flowOf(spec, B, errs, seen) {
     return {lanes: arr(r.spec.lifelines), steps: arr(r.spec.msgs).map(msgOf), frames: arr(r.spec.frames), t: r.spec.t};
   }
   const u = arr(B.usecases).find(u => u.id === id);
-  if (!u) { errs.push(`of의 ${id}를 보드의 순서도(usecases)나 시퀀스 다이어그램에서 찾을 수 없다`); return null; }
+  if (!u) { errs.push(TX.noFlow(id)); return null; }
   const els = {}; arr(B.elements).forEach(x => { const o = Array.isArray(x) ? {id: x[1], t: x[2], n: x[3]} : x; els[o.id] = o; });
   const LN = B.lanes || {}, pick = spec.pick ? arr(spec.pick) : arr(u.steps).map((x, i) => i), say = spec.say || {}, names = spec.names || {};
   const steps = pick.map(i => ({i, st: arr(u.steps)[i]})).filter(x => x.st).map(({i, st}) => Object.assign({a: st[0], b: st[1], t: say[i] != null ? say[i] : st[2], no: i + 1}, st[4] && st[4].r ? {r: true} : {}, st[4] && st[4].alt ? {alt: st[4].alt} : {}, st[4] && st[4].loop ? {loop: st[4].loop} : {}));
@@ -1037,8 +1185,8 @@ function flowOf(spec, B, errs, seen) {
 }
 /* 차례 → 액티비티: 칸마다 액션(보내는 쪽 레인), opt 틀은 선택 · 병합 마디, loop 틀은 되돌아가는 흐름.
  * loop 안에 opt가 있으면 그 opt가 되풀이의 조건이다 — opt 갈래의 끝에서 loop의 처음으로 돌아간다 */
-// loop를 빠져나가는 갈래의 말 — 틀에 exit를 적었으면 그것, "…가 될 때까지"면 "…면"으로 바꿔 쓴다. 없을 때만 [아니면]
-const exitOf = f => { const g = String(f.guard || ''), m = g.match(/^(.*?)(이|가)?\s*될\s*때까지$/); return f.exit ? `[${f.exit}]` : m && m[1].trim() ? `[${m[1].trim()}면]` : ''; };
+// loop를 빠져나가는 갈래의 말 — 틀에 exit를 적었으면 그것, "…가 될 때까지"면 "…면"으로 바꿔 쓴다(말마다 다르다 — TEXT의 until). 없을 때만 [아니면]
+const exitOf = f => { const t = f.exit || TX.until(String(f.guard || '')); return t ? `[${t}]` : ''; };
 function activityOf(F, frames) {
   const nodes = [], edges = [], st = F.steps, n = st.length, laneL = {}; F.lanes.forEach(l => { laneL[l.id] = l.l; });
   let row = 0, cur = null, lab = '', k = 0;
@@ -1050,16 +1198,16 @@ function activityOf(F, frames) {
   st.forEach((s, i) => {
     FR.filter(f => f.from === i).sort((p, q) => size(q) - size(p) || p.i - q.i).forEach(f => {
       if (f.k === 'loop') { f.m = add({id: 'm' + (++k), k: 'merge'}, s.a); link(f.m); }
-      else { f.d = add({id: 'd' + (++k), k: 'decision'}, s.a); link(f.d); lab = `[${f.guard || '조건'}]`; f.tails = []; }
+      else { f.d = add({id: 'd' + (++k), k: 'decision'}, s.a); link(f.d); lab = `[${f.guard || TX.cond}]`; f.tails = []; }
     });
-    FR.forEach(f => arr(f.else).forEach(el => { if (f.d && el.at === i && i > f.from && i <= f.to) { f.tails.push(cur); cur = f.d; lab = `[${el.guard || '아니면'}]`; f.hasElse = true; } }));
+    FR.forEach(f => arr(f.else).forEach(el => { if (f.d && el.at === i && i > f.from && i <= f.to) { f.tails.push(cur); cur = f.d; lab = `[${el.guard || TX.other}]`; f.hasElse = true; } }));
     link(add({id: 's' + (s.no != null ? s.no : i + 1), n: s.t}, s.a));
     FR.filter(f => f.to === i).sort((p, q) => size(p) - size(q) || q.i - p.i).forEach(f => {
-      if (f.k === 'loop') { if (f.driven) return; const d = add({id: 'd' + (++k), k: 'decision'}, s.a), out = exitOf(f); link(d); edges.push([d, f.m, 'flow', out ? '[아니면]' : `[${f.guard || '되풀이'}]`]); cur = d; lab = out || '[아니면]'; return; }
+      if (f.k === 'loop') { if (f.driven) return; const d = add({id: 'd' + (++k), k: 'decision'}, s.a), out = exitOf(f); link(d); edges.push([d, f.m, 'flow', out ? `[${TX.other}]` : `[${f.guard || TX.again}]`]); cur = d; lab = out || `[${TX.other}]`; return; }
       const lp = FR.filter(g => g.k === 'loop' && !g.driven && g.m && g.from <= f.from && g.to >= f.to).sort((p, q) => size(p) - size(q))[0];
-      if (lp && !f.hasElse) { edges.push([cur, lp.m, 'flow']); lp.driven = true; cur = f.d; lab = exitOf(lp) || '[아니면]'; return; }
+      if (lp && !f.hasElse) { edges.push([cur, lp.m, 'flow']); lp.driven = true; cur = f.d; lab = exitOf(lp) || `[${TX.other}]`; return; }
       const mm = add({id: 'm' + (++k), k: 'merge'}, s.a); link(mm);
-      if (f.hasElse) f.tails.forEach(t => edges.push([t, mm, 'flow'])); else edges.push([f.d, mm, 'flow', '[아니면]']);
+      if (f.hasElse) f.tails.forEach(t => edges.push([t, mm, 'flow'])); else edges.push([f.d, mm, 'flow', `[${TX.other}]`]);
     });
   });
   if (n) link(add({id: 'end', k: 'end'}, st[n - 1].a));
@@ -1069,10 +1217,10 @@ function activityOf(F, frames) {
  * 부품은 선을 따라 위에서 아래로 놓고(돌아오는 선은 빼고 센다), 밖에서 들어오는 포트는 위 테두리, 밖으로 나가는 포트는 아래 테두리에 둔다 */
 function compositeOf(spec, B, errs) {
   const [id, ...path] = String(arr(spec.of)[0]).split('/'), OB = (B.objectMap && B.objectMap.objects) || {}, o = OB[id];
-  if (!o) { errs.push(`of의 객체 ${id}를 보드의 objectMap에서 찾을 수 없다`); return null; }
-  let node = o; for (const k of path) { node = arr(node && node.parts).find(p => p && p.id === k); if (!node) { errs.push(`of의 부품 ${path.join('/')}를 객체 ${id} 안에서 찾을 수 없다`); return null; } }
+  if (!o) { errs.push(TX.noObject(id)); return null; }
+  let node = o; for (const k of path) { node = arr(node && node.parts).find(p => p && p.id === k); if (!node) { errs.push(TX.noPart(path.join('/'), id)); return null; } }
   const parts = arr(node.parts).filter(p => p && p.id), links = arr(node.links).filter(l => Array.isArray(l)), ports = arr(node.ports).filter(p => p && p.id), ref = [id, ...path].join('/');
-  if (!parts.length) { errs.push(`${ref}: 안에 든 부품(parts)이 없다`); return null; }
+  if (!parts.length) { errs.push(TX.noParts(ref)); return null; }
   const layer = (arr(B.objectMap.packages).find(p => arr(p.ids).includes(id)) || {}).l || 'app', n = parts.length, ix = new Map(parts.map((p, i) => [p.id, i]));
   // 층 — 선을 따라 내려간다. 돌아오는 선(깊이 우선으로 찾은 뒤쪽 선)은 빼고 가장 긴 길로 센다
   const adj = parts.map(() => []), st = parts.map(() => 0), back = new Set(), rank = parts.map(() => 0);
@@ -1098,34 +1246,34 @@ function compositeOf(spec, B, errs) {
     .concat(used.map(p => ({id: '@' + p.id, k: 'port', n: p.n || p.id, side: side['@' + p.id], row: side['@' + p.id] === 't' ? 0 : last, col: pcol['@' + p.id]})));
   const has = new Set(nodes.map(x => x.id)), pname = Object.fromEntries(used.map(p => ['@' + p.id, p.n]));
   const edges = links.filter(l => has.has(l[0]) && has.has(l[1])).map(([a, b, t]) => [a, b, 'flow', t && t !== pname[a] && t !== pname[b] ? t : '', Object.assign({}, side[a] ? {from: side[a] === 't' ? 'b' : 't'} : {}, side[b] ? {to: side[b] === 't' ? 'b' : 't'} : {})]);
-  return {type: 'composite', t: `${path.length ? node.n : o.name || id} — 안쪽 구조`, nodes, edges, groups: [{id: ref, n: path.length ? node.n || ref : o.name || id, ids: parts.map(p => p.id), xb: used.some(p => side['@' + p.id] === 'b') ? 46 : 0}]};
+  return {type: 'composite', t: TX.tInside(path.length ? node.n : o.name || id), nodes, edges, groups: [{id: ref, n: path.length ? node.n || ref : o.name || id, ids: parts.map(p => p.id), xb: used.some(p => side['@' + p.id] === 'b') ? 46 : 0}]};
 }
 /* 이어진 것 — 보드의 선(relations)에서. 그 상자가 가운데, 들어오는 것은 왼쪽, 나가는 것은 오른쪽. 여덟을 넘으면 선이 많은 것부터 여덟만 그리고 "그 밖에 n개" */
 function contextOf(spec, B, errs) {
   const id = String(arr(spec.of)[0]), els = {}, max = spec.max || 8;
   arr(B.elements).forEach(x => { const o = Array.isArray(x) ? Object.assign({id: x[1], t: x[2], n: x[3]}, x[7] || {}) : x; els[o.id] = o; });
-  const c = els[id]; if (!c) { errs.push(`of의 상자 ${id}를 보드에서 찾을 수 없다`); return null; }
+  const c = els[id]; if (!c) { errs.push(TX.noBox(id)); return null; }
   const vin = (Object.values(els).find(x => arr(x.kids).includes(id)) || {}).id, R0 = arr(B.relations).map(r => (Array.isArray(r) ? r : [r.from, r.to, r.type])), deg = {};
   R0.forEach(([a, b]) => { deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1; });
   const list = [];   // {id, dir: 'in' | 'out', says: [관계 말]}
-  R0.forEach(([a, b, t]) => { const o = a === id ? b : b === id ? a : null, dir = a === id ? 'out' : 'in'; if (!o || o === id || !els[o] || o === vin) return; let x = list.find(y => y.id === o && y.dir === dir); if (!x) list.push(x = {id: o, dir, says: [], i: list.length}); const w = RELS[t] || ''; if (w && !x.says.includes(w)) x.says.push(w); });
+  R0.forEach(([a, b, t]) => { const o = a === id ? b : b === id ? a : null, dir = a === id ? 'out' : 'in'; if (!o || o === id || !els[o] || o === vin) return; let x = list.find(y => y.id === o && y.dir === dir); if (!x) list.push(x = {id: o, dir, says: [], i: list.length}); const w = TX.rels[t] || ''; if (w && !x.says.includes(w)) x.says.push(w); });
   const keep = list.slice().sort((p, q) => (deg[q.id] || 0) - (deg[p.id] || 0) || p.i - q.i).slice(0, max).sort((p, q) => p.i - q.i), rest = list.length - keep.length;
   const inn = keep.filter(x => x.dir === 'in'), out = keep.filter(x => x.dir === 'out'), tall = Math.max(inn.length, out.length, 1), lay = t => LAYER_OF(t || 'acomp');
   const nodes = [{id, n: c.n, l: lay(c.t), k: 'box', center: true, row: Math.floor((tall - 1) / 2), col: 1, }];
   const edges = [];
   inn.forEach((x, i) => { nodes.push({id: x.id, n: els[x.id].n, l: lay(els[x.id].t), row: i + Math.floor((tall - inn.length) / 2), col: 0}); edges.push([x.id, id, 'flow', x.says.join(' · '), {from: 'r', to: 'l'}]); });
   out.forEach((x, i) => { const nid = inn.some(y => y.id === x.id) ? x.id + '#out' : x.id; nodes.push({id: nid, dn: x.id, n: els[x.id].n, l: lay(els[x.id].t), row: i + Math.floor((tall - out.length) / 2), col: 2}); edges.push([id, nid, 'flow', x.says.join(' · '), {from: 'r', to: 'l'}]); });
-  return {type: 'context', t: `${c.n} — 이어진 것`, nodes, edges, note: rest > 0 ? `그 밖에 ${rest}개` : ''};
+  return {type: 'context', t: TX.tContext(c.n), nodes, edges, note: rest > 0 ? TX.more(rest) : ''};
 }
 /* 요구 다이어그램 — 보드의 요구 상자(번호 · 글 · 종류 · 인수 기준 · 확인 방법)와 그 요구에서 나온 것(realization 선)에서.
  * 기능(유스케이스)은 «refine», 그 밖의 채우는 상자는 «satisfy», 시험 파일은 «verify»로 잇는다 */
 function requirementOf(spec, B, errs) {
   const id = String(arr(spec.of)[0]), els = {};
   arr(B.elements).forEach(x => { const o = Array.isArray(x) ? Object.assign({id: x[1], t: x[2], n: x[3]}, x[7] || {}) : x; els[o.id] = o; });
-  const c = els[id]; if (!c || (c.t !== 'requirement' && c.t !== 'constraint')) { errs.push(`of의 요구 ${id}를 보드에서 찾을 수 없다`); return null; }
+  const c = els[id]; if (!c || (c.t !== 'requirement' && c.t !== 'constraint')) { errs.push(TX.noReq(id)); return null; }
   const by = arr(B.relations).map(r => (Array.isArray(r) ? r : [r.from, r.to, r.type])).filter(([a, b, t]) => b === id && t === 'realization' && els[a]).map(r => r[0]), tests = arr(c.tests);
   const isFn = t => ['bservice', 'bfunction', 'bprocess', 'aservice'].includes(t), side = by.length + tests.length;
-  const nodes = [{id, k: 'req', n: c.no || c.n, row: Math.max(0, Math.floor((side - 1) / 2)), col: 0, rows: [['글', c.no ? c.n : ''], ['종류', RKIND[c.kind] || ''], ['인수 기준', c.accept || ''], ['확인 방법', RVER[c.verify] || '']]}], edges = [];
+  const nodes = [{id, k: 'req', n: c.no || c.n, row: Math.max(0, Math.floor((side - 1) / 2)), col: 0, rows: [[TX.reqText, c.no ? c.n : ''], [TX.reqKind, TX.rkind[c.kind] || ''], [TX.reqAccept, c.accept || ''], [TX.reqVerify, TX.rver[c.verify] || '']]}], edges = [];
   by.forEach((a, i) => { nodes.push(isFn(els[a].t) ? {id: a, k: 'uc', n: els[a].n, row: i, col: 1} : {id: a, k: 'box', n: els[a].n, l: LAYER_OF(els[a].t), row: i, col: 1}); edges.push([a, id, isFn(els[a].t) ? 'refine' : 'satisfy', '', {from: 'l', to: 'r'}]); });
   tests.forEach((t, i) => { nodes.push({id: 'test' + i, k: 'tb', st: 'testCase', n: String(t), row: by.length + i, col: 1}); edges.push(['test' + i, id, 'verify', '', {from: 'l', to: 'r'}]); });
   return {nodes, edges, t: `${c.no ? c.no + ' ' : ''}${c.n}`};
@@ -1133,7 +1281,7 @@ function requirementOf(spec, B, errs) {
 /* 패키지 다이어그램 — 보드의 객체 지도 묶음(objectMap.packages)과 순서도 · extra 선에서 저절로 */
 function packageOf(spec, B, errs) {
   const OM = B.objectMap || {}, pk = arr(OM.packages), OB = OM.objects || {}, LN = B.lanes || {};
-  if (!pk.length) { errs.push('보드의 objectMap에 묶음(packages)이 없다'); return null; }
+  if (!pk.length) { errs.push(TX.noPackages); return null; }
   const ofObj = {}; pk.forEach(p => arr(p.ids).forEach(id => { ofObj[id] = p.id; }));
   const L2O = k => (OM.laneMap || {})[k] || (LN[k] ? LN[k][1] : k);
   const nodes = pk.map((p, i) => ({id: p.id, k: 'pkg', n: p.n || p.id, l: p.l || 'app', sub: arr(p.ids).map(id => (OB[id] && OB[id].name) || id).join(' · '), row: p.row != null ? p.row : i}));
@@ -1141,7 +1289,7 @@ function packageOf(spec, B, errs) {
   const add = (a, b) => { const pa = ofObj[a], pb = ofObj[b]; if (pa && pb && pa !== pb && !seen.has(pa + '>' + pb)) { seen.add(pa + '>' + pb); edges.push([pa, pb, 'dep']); } };
   arr(B.usecases).filter(u => !u.prop).forEach(u => arr(u.steps).forEach(s => { const o = Array.isArray(s) ? s[4] : s; if (!(o && o.r)) add(L2O(Array.isArray(s) ? s[0] : s.a), L2O(Array.isArray(s) ? s[1] : s.b)); }));
   arr(OM.extra).forEach(([a, b]) => add(a, b));
-  return {nodes, edges, t: `${B.title || '보드'} — 패키지 구조`};
+  return {nodes, edges, t: TX.tPackages(B.title || TX.board)};
 }
 /* 커뮤니케이션 다이어그램 — 라이프라인과 메시지를 공간 위 참여자(life)와 링크(번호 · 방향 화살표)로 바꾼다 */
 function commSpecOf(spec, wide) {
@@ -1207,10 +1355,10 @@ function resolve(spec, board, seen) {
   // from — 다른 다이어그램의 마디 · 선을 골라 쓴다(같은 클래스를 두 번 적지 않게). pick: 쓸 마디, drop: 뺄 마디 · 선('a>b'), at: 자리
   if (spec.from != null) {
     const base0 = diaOf(B, spec.from);
-    if (!base0 || seen.includes(spec.from)) { errs.push(`from의 다이어그램 ${spec.from}를 찾을 수 없다`); return {spec: s, errs}; }
+    if (!base0 || seen.includes(spec.from)) { errs.push(TX.noFrom(spec.from)); return {spec: s, errs}; }
     const rb = resolve(base0, B, seen.concat(spec.from)), base = rb.spec, pick = spec.pick ? arr(spec.pick) : null, drop = arr(spec.drop);
     rb.errs.forEach(e => errs.push(e));
-    arr(spec.pick).forEach(id => { if (!arr(base.nodes).some(n => n.id === id)) errs.push(`pick의 ${id}가 ${spec.from}의 마디에 없다`); });
+    arr(spec.pick).forEach(id => { if (!arr(base.nodes).some(n => n.id === id)) errs.push(TX.noPick(id, spec.from)); });
     const nodes = arr(base.nodes).filter(n => (!pick || pick.includes(n.id)) && !drop.includes(n.id)).map(n => { const o = Object.assign({}, n); if (pick || spec.at) { delete o.row; delete o.col; } return o; });
     if (pick) nodes.sort((a, b) => pick.indexOf(a.id) - pick.indexOf(b.id));
     const keep = new Set(nodes.map(n => n.id).concat(arr(spec.nodes).map(n => n.id)));
@@ -1238,14 +1386,14 @@ function resolve(spec, board, seen) {
       s.msgs = F.steps.map(st => [st.a, st.b, st.t, Object.assign({no: st.no}, st.r ? {r: true} : {}, st.async ? {async: true} : {}, st.alt ? {alt: st.alt} : {}, st.loop ? {loop: st.loop} : {})]).concat(arr(spec.msgs));
       if (!spec.frames) s.frames = F.frames;
       // 커뮤니케이션 — 번호 뒤의 *는 되풀이. 언제까지인지는 그림 아래 한 줄로 적는다(발표 칸에서는 wide: {note: ''}로 뺀다)
-      if (spec.type === 'communication' && s.note == null) { const g = [...new Set(F.frames.filter(f => f.k === 'loop' && f.guard).map(f => f.guard))]; if (g.length) s.note = `번호는 차례, *는 되풀이: ${g.join(' · ')}`; }
+      if (spec.type === 'communication' && s.note == null) { const g = [...new Set(F.frames.filter(f => f.k === 'loop' && f.guard).map(f => f.guard))]; if (g.length) s.note = TX.commNote(g.join(' · ')); }
     }
     if (!s.t) s.t = F.t;
   } else if (spec.type === 'usecase') {
     const nodes = [], edges = [], LN = B.lanes || {}, seenA = {}, els = {}; arr(B.elements).forEach(x => { const o = Array.isArray(x) ? {id: x[1], t: x[2], n: x[3]} : x; els[o.id] = o; });
     arr(spec.of).forEach(id => {
       const u = arr(B.usecases).find(u => u.id === id);
-      if (!u) { errs.push(`of의 유즈케이스 ${id}를 보드에서 찾을 수 없다`); return; }
+      if (!u) { errs.push(TX.noUsecase(id)); return; }
       const lane = (arr(u.steps)[0] || [])[0], el = els[(LN[lane] || [])[1]] || {}, aid = 'actor_' + ((LN[lane] || [])[1] || lane);
       if (!seenA[aid]) { seenA[aid] = 1; nodes.push({id: aid, k: 'actor', n: (LN[lane] || [el.n || lane])[0]}); }
       nodes.push({id: u.id, n: u.s || u.t}); edges.push([aid, u.id, 'assoc']);
@@ -1255,7 +1403,7 @@ function resolve(spec, board, seen) {
     const OB = (B.objectMap && B.objectMap.objects) || {}, pk = arr(B.objectMap && B.objectMap.packages), ids = arr(spec.of), max = spec.max || 4, nodes = [], edges = [];
     const cutN = list => (list.length > max ? list.slice(0, max).concat('…') : list);
     ids.forEach(id => {
-      const o = OB[id]; if (!o) { errs.push(`of의 객체 ${id}를 보드의 objectMap에서 찾을 수 없다`); return; }
+      const o = OB[id]; if (!o) { errs.push(TX.noObject(id)); return; }
       nodes.push({id, n: o.name || id, l: (pk.find(p => arr(p.ids).includes(id)) || {}).l || 'app', attrs: cutN(arr(o.holds).map(head)), ops: cutN(arr(o.api).map(head))});
       arr(o.calls).forEach(c => { const nm = head(c), to = ids.find(t => t !== id && OB[t] && (OB[t].name === nm || String(OB[t].name).split(/\s*·\s*/).includes(nm) || String(OB[t].name).includes(nm))); if (to && !edges.some(e => e[0] === id && e[1] === to)) edges.push([id, to, 'dep']); });
     });
@@ -1282,7 +1430,7 @@ function build(spec0, opt) {
   const rs = resolve(spec0, board, typeof spec0.id === 'string' ? [spec0.id] : []), spec = rs.spec, S = sizes(opt.big), P = pen(S), T = TYPES[spec.type];
   if (spec.at && Array.isArray(spec.nodes)) spec.nodes = spec.nodes.map(n => (spec.at[n.id] ? Object.assign({}, n, {row: spec.at[n.id][0], col: spec.at[n.id][1]}) : n));   // at — 마디 자리를 한곳에서 바꾼다(눕힐 때 쓴다)
   let L;
-  if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? `${T.ko} — 아직 그리지 못한다` : `모르는 종류: ${spec.type || '(없음)'}`, {fs: S.name, b: 700}); }
+  if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? TX.laterPic(TX.types[spec.type][0]) : TX.unknownPic(spec.type || TX.none), {fs: S.name, b: 700}); }
   else if (spec.type === 'sequence') L = sequence(spec, S, P, wide);
   else if (spec.type === 'communication' && !arr(spec.nodes).length) L = graph(commSpecOf(spec, wide), DEF.communication, S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   else L = graph(spec, DEF[spec.type], S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
@@ -1297,13 +1445,13 @@ function build(spec0, opt) {
   if (spec.note) { const ls = wrap(spec.note, Math.max(x1 - x0, 320), S.body, true); P.lines(ls, x0, y1 + 16 * S.p, {fs: S.body, b: 600, role: 'note'}); y1 += 16 * S.p + blockH(ls.length, S.body, S); x1 = Math.max(x1, x0 + linesW(ls, S.body, true)); }
   const m = wide ? 10 * S.p : DEF[spec.type] && DEF[spec.type].margin ? DEF[spec.type].margin * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
   const limit = opt.big ? 1640 : 1200;
-  if (w > limit) L.warns.push(`그림 폭이 ${Math.round(w)}이다 — ${limit}을 넘으면 폭 840 칸에서 글자가 작아진다. 마디를 줄이거나 그림을 둘로 나눈다`);
+  if (w > limit) L.warns.push(TX.tooWide(Math.round(w), limit));
   return {spec, S, P, L, box: {x: vx, y: vy, w, h}, type: T};
 }
 function svg(spec, opt) {
   opt = opt || {};
   const {spec: s, S, P, box, type} = build(spec, opt), theme = opt.theme === 'light' || opt.theme === 'dark' ? opt.theme : '';
-  const title = s.t || (type && type.ko) || '다이어그램';
+  const title = s.t || (type && TX.types[s.type][0]) || TX.dia;
   return `<svg xmlns="http://www.w3.org/2000/svg" class="adg${theme ? ' adg-' + theme : ''}" data-type="${esc(s.type || '')}" viewBox="${R(box.x)} ${R(box.y)} ${R(box.w)} ${R(box.h)}" width="${R(box.w)}" height="${R(box.h)}" style="${DEF[s.type] && DEF[s.type].margin && !opt.big ? `max-width:min(100%,${R(box.w * 1.3)}px);margin-inline:auto` : 'max-width:100%'};height:auto" role="img" aria-label="${esc(title)}">` +
     `<title>${esc(title)}</title><style>${css(theme, S)}</style>` + (opt.bg === false ? '' : `<rect x="${R(box.x)}" y="${R(box.y)}" width="${R(box.w)}" height="${R(box.h)}" class="g-bg"/>`) + (s.todo ? '<g class="g-todo">' : '') + P.o.join('') + (s.todo ? '</g>' : '') + '</svg>';
 }
@@ -1315,53 +1463,55 @@ function layout(spec, opt) {
 
 /* ───────── 점검 — 없는 id · 모르는 종류 · 다중도 꼴 · 겹친 자리 · 한도. {errs, warns} ───────── */
 function check(spec0, board) {
-  const errs = [], warns = [], w = spec0 && spec0.id ? `다이어그램 ${spec0.id}` : '다이어그램';
-  if (!spec0 || typeof spec0 !== 'object') return {errs: [`${w}: 내용이 없다`], warns};
+  const errs = [], warns = [], w = spec0 && spec0.id ? `${TX.diaWord} ${spec0.id}` : TX.diaWord;
+  if (!spec0 || typeof spec0 !== 'object') return {errs: [TX.empty(w)], warns};
   const T = TYPES[spec0.type];
-  if (!T) return {errs: [`${w}: 모르는 종류 ${spec0.type} (${Object.keys(TYPES).filter(k => !TYPES[k].later).join(' · ')})`], warns};
-  if (T.later) return {errs: [`${w}: ${T.ko}(${spec0.type})은 아직 그리지 못한다`], warns};
+  if (!T) return {errs: [TX.unknownType(w, spec0.type, Object.keys(TYPES).filter(k => !TYPES[k].later).join(' · '))], warns};
+  if (T.later) return {errs: [TX.later(w, TX.types[spec0.type][0], spec0.type)], warns};
   const B0 = board || root.BOARD || null, rs = resolve(spec0, B0, typeof spec0.id === 'string' ? [spec0.id] : []), spec = rs.spec;
   rs.errs.forEach(e => errs.push(`${w}: ${e}`));
-  const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) errs.push(`${w}: ${what} id가 겹친다: ${id}`); s.add(id); }); return s; };
+  const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) errs.push(TX.dupId(w, what, id)); s.add(id); }); return s; };
   if (spec.type === 'sequence' || (spec.type === 'communication' && !arr(spec.nodes).length)) {
-    const ids = dup(arr(spec.lifelines).map(l => l.id), '라이프라인'), n = arr(spec.msgs).length;
-    if (!ids.size) errs.push(`${w}: lifelines(라이프라인)가 비었다`);
-    arr(spec.msgs).forEach((m, i) => { const [a, b, t] = Array.isArray(m) ? m : [m.a, m.b, m.t]; [a, b].forEach(k => { if (!ids.has(k)) errs.push(`${w} 메시지 ${i + 1}: 없는 라이프라인 ${k}`); }); if (!t) warns.push(`${w} 메시지 ${i + 1}: 말이 비었다`); });
-    arr(spec.frames).forEach((f, i) => { if (!['loop', 'alt', 'opt', 'par', 'break', 'ref'].includes(f.k || 'opt')) errs.push(`${w} 틀 ${i + 1}: 모르는 틀 ${f.k} (loop · alt · opt)`); if (!(f.from >= 0 && (f.to == null ? f.from : f.to) < n && (f.to == null || f.to >= f.from))) errs.push(`${w} 틀 ${i + 1}: from ~ to가 메시지 차례(0 ~ ${n - 1}) 밖이다`); arr(f.else).forEach(el => { if (!(el.at > f.from && el.at <= (f.to == null ? f.from : f.to))) errs.push(`${w} 틀 ${i + 1}: else의 at은 틀 안의 메시지 차례여야 한다`); }); });
-    if (ids.size > T.max[0]) warns.push(`${w}: 라이프라인이 ${ids.size}개 — ${T.max[0]}개를 넘으면 글자가 작아진다. 그림을 둘로 나눈다`);
-    if (n > T.max[1]) warns.push(`${w}: 메시지가 ${n}개 — ${T.max[1]}개를 넘으면 한눈에 안 들어온다. pick으로 줄이거나 그림을 둘로 나눈다`);
+    const ids = dup(arr(spec.lifelines).map(l => l.id), TX.lifeline), n = arr(spec.msgs).length;
+    if (!ids.size) errs.push(TX.noLifelines(w));
+    arr(spec.msgs).forEach((m, i) => { const [a, b, t] = Array.isArray(m) ? m : [m.a, m.b, m.t]; [a, b].forEach(k => { if (!ids.has(k)) errs.push(TX.msgLife(w, i + 1, k)); }); if (!t) warns.push(TX.msgEmpty(w, i + 1)); });
+    arr(spec.frames).forEach((f, i) => { if (!['loop', 'alt', 'opt', 'par', 'break', 'ref'].includes(f.k || 'opt')) errs.push(TX.frameKind(w, i + 1, f.k)); if (!(f.from >= 0 && (f.to == null ? f.from : f.to) < n && (f.to == null || f.to >= f.from))) errs.push(TX.frameRange(w, i + 1, n - 1)); arr(f.else).forEach(el => { if (!(el.at > f.from && el.at <= (f.to == null ? f.from : f.to))) errs.push(TX.frameElse(w, i + 1)); }); });
+    if (ids.size > T.max[0]) warns.push(TX.manyLife(w, ids.size, T.max[0]));
+    if (n > T.max[1]) warns.push(TX.manyMsgs(w, n, T.max[1]));
   } else {
-    const def = DEF[spec.type], nodes = arr(spec.nodes), ids = dup(nodes.map(n => n.id).concat(arr(spec.groups).map(g => g.id)), '마디'), lane = new Set(arr(spec.lanes).map(l => l.id));
-    if (spec.detail != null && !['name', 'concept', 'spec'].includes(spec.detail)) errs.push(`${w}: detail은 name(이름만) · concept(이름과 대표 칸만) · spec(타입까지)`);
-    if (spec.lanes && !def.flowDown) warns.push(`${w}: lanes(스윔레인)는 액티비티에서만 그려진다`);
-    if (!nodes.length) errs.push(`${w}: nodes(마디)가 비었다`);
+    const def = DEF[spec.type], nodes = arr(spec.nodes), ids = dup(nodes.map(n => n.id).concat(arr(spec.groups).map(g => g.id)), TX.node), lane = new Set(arr(spec.lanes).map(l => l.id));
+    if (spec.detail != null && !['name', 'concept', 'spec'].includes(spec.detail)) errs.push(TX.detail(w));
+    if (spec.lanes && !def.flowDown) warns.push(TX.lanesOnly(w));
+    if (!nodes.length) errs.push(TX.noNodes(w));
     const cell = {};
     nodes.forEach(n => {
-      if (n.id == null) errs.push(`${w}: id가 없는 마디가 있다`);
-      if (!n.n && !['start', 'end', 'history', 'choice', 'flowend', 'decision', 'merge', 'fork', 'join'].includes(n.k)) errs.push(`${w} 마디 ${n.id}: 이름(n)이 없다`);
-      if (n.k != null && !def.kinds.includes(n.k)) errs.push(`${w} 마디 ${n.id}: 모르는 모양 ${n.k} (${def.kinds.join(' · ')})`);
-      if (lane.size && !lane.has(n.lane)) errs.push(`${w} 마디 ${n.id}: lane ${n.lane}가 lanes에 없다`);
-      if (n.l != null && !LAYER.includes(n.l)) errs.push(`${w} 마디 ${n.id}: 모르는 색 ${n.l} (${LAYER.join(' · ')})`);
-      ['row', 'col'].forEach(k => { if (n[k] != null && !(Number.isFinite(n[k]) && n[k] >= 0)) errs.push(`${w} 마디 ${n.id}: ${k}는 0 이상의 숫자`); });
-      if (Number.isFinite(n.row) && Number.isFinite(n.col)) { const k = n.row + ',' + n.col; if (cell[k]) errs.push(`${w}: 마디 ${cell[k]}와 ${n.id}의 자리(row ${n.row} · col ${n.col})가 겹친다`); else cell[k] = n.id; }
+      if (n.id == null) errs.push(TX.noId(w));
+      if (!n.n && !['start', 'end', 'history', 'choice', 'flowend', 'decision', 'merge', 'fork', 'join'].includes(n.k)) errs.push(TX.noName(w, n.id));
+      if (n.k != null && !def.kinds.includes(n.k)) errs.push(TX.badKind(w, n.id, n.k, def.kinds.join(' · ')));
+      if (lane.size && !lane.has(n.lane)) errs.push(TX.badLane(w, n.id, n.lane));
+      if (n.l != null && !LAYER.includes(n.l)) errs.push(TX.badColor(w, n.id, n.l, LAYER.join(' · ')));
+      ['row', 'col'].forEach(k => { if (n[k] != null && !(Number.isFinite(n[k]) && n[k] >= 0)) errs.push(TX.badCell(w, n.id, k)); });
+      if (Number.isFinite(n.row) && Number.isFinite(n.col)) { const k = n.row + ',' + n.col; if (cell[k]) errs.push(TX.sameCell(w, cell[k], n.id, n.row, n.col)); else cell[k] = n.id; }
     });
-    arr(spec.groups).forEach(g => arr(g.ids).forEach(id => { if (!ids.has(id)) errs.push(`${w} 묶음 ${g.id}: ids의 ${id}가 마디에 없다`); }));
+    arr(spec.groups).forEach(g => arr(g.ids).forEach(id => { if (!ids.has(id)) errs.push(TX.groupId(w, g.id, id)); }));
     arr(spec.edges).forEach((e, i) => {
       const x = edgeOf(e, def);
-      [x.a, x.b].forEach(k => { if (!ids.has(k)) errs.push(`${w} 선 ${x.a} → ${x.b}: ${k}가 마디에 없다`); });
-      if (x.cls != null && !ids.has(x.cls)) errs.push(`${w} 선 ${x.a} → ${x.b}: 연관 클래스 ${x.cls}가 마디에 없다`);
-      if (!def.edges.includes(x.k)) errs.push(`${w} 선 ${x.a} → ${x.b}: 이 종류에서 쓸 수 없는 선 ${x.k} (${def.edges.join(' · ')})`);
-      ['ma', 'mb'].forEach(k => { if (x[k] != null && x[k] !== '' && !MULT.test(String(x[k]))) errs.push(`${w} 선 ${x.a} → ${x.b}: 다중도 "${x[k]}"의 꼴이 틀렸다 (1 · 0..1 · 0..* · 1..* · 2..4)`); });
-      ['from', 'to', 'side'].forEach(k => { if (x[k] != null && !OUT[x[k]]) errs.push(`${w} 선 ${x.a} → ${x.b}: ${k}는 l · r · t · b 가운데 하나`); });
+      [x.a, x.b].forEach(k => { if (!ids.has(k)) errs.push(TX.edgeId(w, x.a, x.b, k)); });
+      if (x.cls != null && !ids.has(x.cls)) errs.push(TX.edgeCls(w, x.a, x.b, x.cls));
+      if (!def.edges.includes(x.k)) errs.push(TX.edgeKind(w, x.a, x.b, x.k, def.edges.join(' · ')));
+      ['ma', 'mb'].forEach(k => { if (x[k] != null && x[k] !== '' && !MULT.test(String(x[k]))) errs.push(TX.badMult(w, x.a, x.b, x[k])); });
+      ['from', 'to', 'side'].forEach(k => { if (x[k] != null && !OUT[x[k]]) errs.push(TX.badSide(w, x.a, x.b, k)); });
     });
-    if (!spec0.model && nodes.length > T.max[0]) warns.push(`${w}: 마디가 ${nodes.length}개 — ${T.max[0]}개를 넘으면 글자가 작아진다. 그림을 둘로 나눈다`);
-    if (!spec0.model && arr(spec.edges).length > T.max[1]) warns.push(`${w}: 선이 ${arr(spec.edges).length}개 — ${T.max[1]}개를 넘으면 선이 엉킨다. 그림을 둘로 나눈다`);
+    if (!spec0.model && nodes.length > T.max[0]) warns.push(TX.manyNodes(w, nodes.length, T.max[0]));
+    if (!spec0.model && arr(spec.edges).length > T.max[1]) warns.push(TX.manyEdges(w, arr(spec.edges).length, T.max[1]));
   }
-  if (!errs.length && !spec0.model) { try { build(spec0, {board: B0}).L.warns.forEach(t => { if (!warns.includes(`${w}: ${t}`)) warns.push(`${w}: ${t}`); }); } catch (e) { errs.push(`${w}: 그리다 멈췄다 — ${e.message}`); } }
+  if (!errs.length && !spec0.model) { try { build(spec0, {board: B0}).L.warns.forEach(t => { if (!warns.includes(`${w}: ${t}`)) warns.push(`${w}: ${t}`); }); } catch (e) { errs.push(TX.crashed(w, e.message)); } }
   return {errs, warns};
 }
 
-const API = {version: VERSION, rels: RELS, rkind: RKIND, rver: RVER, types: TYPES, check, svg, layout, resolve: (s, b) => resolve(s, b || root.BOARD || null).spec, measure: tw};
+const API = {version: VERSION, rels: TEXT.ko.rels, rkind: TEXT.ko.rkind, rver: TEXT.ko.rver, types: TYPES, text: TEXT, measure: tw,
+  svg: (s, o) => inLang(o && o.lang, () => svg(s, o)), layout: (s, o) => inLang(o && o.lang, () => layout(s, o)),
+  check: (s, b, o) => inLang(o && o.lang, () => check(s, b)), resolve: (s, b, o) => inLang(o && o.lang, () => resolve(s, b || root.BOARD || null).spec)};
 root.ArchiDiagram = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);

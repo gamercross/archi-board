@@ -1,0 +1,434 @@
+# 메모 앱 보드 영어 글 — 번호<탭>영어. 번호는 ab text list가 한국어 글귀에서 셈한다
+2xyo48	Memo app board
+90es1x	Example · a small web app to write, save and find memos
+mmtj4u	For newcomers
+39kpgt	Memo app overview
+cmh38a	Who uses it · what they get · in what order · what supports it
+tyxoix	Read it top to bottom: who uses it, the help they get, the order of the work in the middle, then the application, data and technology that support it.
+t4bo8l	It comes first so a newcomer can say what this is and how it works within 30 seconds.
+1gzz3m	For newcomers · judgments
+8psbvc	How judgments are made
+b37fxs	Write the rubric → assign values → attach evidence per cell → draw
+3zezos	Values assigned by reading the code, drawn as a heatmap, a bar chart and a sankey. Every value carries its rubric and evidence.
+idj78x	You need the evidence to check it again.
+kfk6v6	For newcomers · steps
+gvu58k	Saved within 3 seconds
+4m972h	One pass, from the moment a thought comes up until it is saved
+e0m5mw	Start at the event (a thought comes up) and go through four steps from left to right. The lower row is what the application does to help.
+okhiqy	It shows, in one line, the order people actually go through.
+l3zg8k	Design map
+cmfmkg	From requirements to verification
+lc34g4	Requirement
+852elt	Functions
+ok3s9x	Static
+sa7by9	Dynamic
+s3yxty	Structure
+3qbpt8	Data
+xqqj6y	Screens
+gl91ig	Verification
+c99m72	Click a cell for its thread, with text, pictures and tables
+bnpkc0	Read it top to bottom. Requirements lead to functions, and each function is analyzed, designed and then verified. Cells not decided yet say so.
+r95zj7	It shows on one page which design each requirement led to. Presentation mode fills this frame one cell at a time.
+943zg9	Motivation
+a5ulzh	Why we build it
+o0u0dr	Who has trouble and why · the principles to keep
+z4nx3y	Someone who keeps losing their thoughts can leave a memo within 3 seconds. The requirements are at the top of the design map.
+7a3ivh	Every frame points to this goal and these principles.
+jid82i	Main flow
+fdmxaj	One full cycle of a memo
+5heqbv	Write → save → sync → find
+zpckyq	The four steps one memo goes through.
+9k7r3z	The center of the product, so it is the biggest.
+8i8nq0	Added the find step
+rydymh	Application
+lngxm6	Screen · server · storage
+z6z67k	The parts a memo passes through
+c6s1ao	The page in the browser asks the API server to save, and the server writes to the database.
+bw5hhp	The frame you open most when changing things.
+o1g4qk	Implementation
+kjykg4	Build order
+gz4cn2	Now → next
+fw29yk	What is built now, and what comes next.
+9kzcly	The plan stays small.
+e8upqe	On one page
+kw24j9	Object map
+vwfzie	Four parts as cards
+1lbrx5	Each part of the program is one card.
+z6kady	The map to open first for maintenance.
+s2tgdn	On one page · data
+k0se53	Data map
+52ivr8	Where it lives and who uses it
+c7b7cp	Three places where data lives, and who writes and reads each piece.
+vqmtal	It sits right below the object map.
+t54xgu	First-use path
+cyob4y	The first minute · three scenes
+htgiyq	First minute
+enmnmz	From opening the app to leaving the first memo
+3yol53	One card is one scene: what you see, what you do, and the boxes it connects to.
+h6jj9u	Look here when you change the first-use path.
+8wzmad	Empty screen
+0m15ji	Start
+bw0sve	What you see
+xz3u76	One input field and an empty list.
+bj2p6q	Words on the screen
+4ap9gd	Write your first memo.
+m3wn93	Write one line
+e3qq9a	Write
+17eqls	Does
+utgjme	Write one line. A draft is kept while you type.
+dpk52n	How to build it
+yc32ip	Saves the draft
+h7v57d	Save · list
+vpa2up	Save
+05ef0j	Press Save and it appears at the top of the list.
+bu2j4p	To add
+jdnar0	Show a “Saved” mark for a moment
+qwffjk	Busy person
+cpzr4b	Often forgets a passing thought
+vhv6yv	A thought comes up, but it is gone before they find a place to write it.
+yin795	Write it down right away
+lmizm7	Within 3 seconds
+lktl5o	3 seconds from opening the app to saving.
+ur9zyg	Find it again
+k1pndk	With one word
+u9chha	Finds past memos by a word.
+eo7wl5	A thought comes up
+rn2gl1	Leave a memo
+nprdol	Write
+5a86ml	Text goes into the draft as soon as you type it.
+eputjy	Save
+vye4uc	Press Save to send it to the server. If you were offline, it goes up when you are back.
+puh16m	Find
+fywryc	Memo page
+2nd3ol	Where you write and read
+hnxlqs	The page that runs in the browser.
+ooowo5	Memo server
+v2el9o	Handles save · find
+w2djae	Takes requests from the page, and keeps and fetches memos.
+012bta	Memo
+y3c733	text · written at
+ylyhjp	Database
+cay935	Keeps memos for a long time
+h7c4wu	A passing thought
+40fr55	Open the app
+8tdwxq	Write one line
+p5sro7	Press Save
+6905ld	Kept on the server
+l8r2yu	Draft kept
+xl8ymw	Nothing is lost offline
+piwxba	Takes the save
+206frs	The server receives and keeps it
+71gahu	Saved within 3 seconds
+w4blau	Works offline
+z3cb5v	You can write without a network, and it goes up when you are back online.
+en6yig	Text survives losing the connection
+ns1ein	A memo written without a network does not disappear; it goes up to the server when you are back online.
+zfn3t2	A memo written in airplane mode is on the server after reconnecting.
+u1qqg5	Requirements analysis · functional requirement
+ykljc5	Memos written on the subway kept disappearing. So we decided that text must survive losing the connection.
+zjtr8w	A draft is kept in this browser even before you press Save.
+2oyi1k	The pain point
+xbbigz	Text was lost when the connection dropped
+mas00h	3 seconds to save
+exkjra	Within 3 seconds, from opening the app until the save is done.
+a9762u	On an ordinary phone, within 3 seconds from opening to saved.
+0biiow	10/23 · changed from 2 to 3 seconds — recheck the save steps
+m1g5z4	Requirements analysis · non-functional requirement
+ww15ad	People forget a thought while looking for a place to write it. This says how fast it must be, not what it does, so it is a non-functional requirement.
+mio152	It is “Partial” because it has not been timed on a real phone yet.
+tap595	Forgets while looking for a place to write
+mmxlhp	Find a memo written earlier
+bay6he	Type one word from a memo and that memo shows up in the list.
+v9e7uz	As memos pile up, you can't find where you wrote something. So we decided one word should be enough.
+pcqi95	Not built yet.
+975q5x	Can't find where it was written
+ho4fl2	Save a memo
+y1l3bz	Use case · user
+cn8fa4	Functional model · use case
+rv8whm	Save screen
+lrliwe	Write some text and press Save, and it stays on the server.
+mm1xgh	The draft is kept before anything is sent, so the text survives even if the server does not answer.
+w6sj8t	Find a memo
+xb4xgk	Type a word and it shows the memos that contain it. The steps are decided; it is not built yet.
+avndvx	User · Draft · Memo
+rtxtt6	Static · three classes
+hp71y3	Static diagram (class)
+g60daj	Three classes cover everything saving deals with.
+ltw5yn	A draft is deleted once it is saved, so it is kept apart from the memo.
+qxmr35	User
+1f0m61	name
+3i73xb	pressSave()
+rp9r71	writes a Memo (1 to 0..*)
+1qbsiw	has a Draft (1 to 0..1)
+qj591n	Text
+tsqlf5	author
+0n1ech	written at
+66h572	User writes it (1 to 0..*)
+58ld9e	Draft
+3rc7xl	last edited
+t2xzuj	resume()
+2lz8wr	User has it (1 to 0..1)
+0cw7tr	Search words · memo
+5jk1gr	Not decided yet
+v1usby	We have not decided whether to keep search words, or whether to mark memos.
+k224jv	To decide
+60ugrx	Do we remember search words?
+qgd8pe	Do memos get a separate title?
+xhprab	Steps after pressing Save
+s6ma0m	Dynamic · sequence
+nkas3w	Dynamic model · sequence
+3e6lit	This sets what the page, the server and the database exchange after you press Save.
+3vadvz	Keeping the draft comes before sending it to the server. This is where FR-1 is met.
+ixabua	Steps after typing a word
+m4fytp	The word goes through the server to the database, and comes back as a list.
+zgsngy	Three layers
+7rwuio	Architecture design · layers
+zeakrc	Split into three by what each one does.
+06msn4	The server sits in between so the page never touches the database directly.
+xrtntn	Part in charge
+7jb5x8	In charge of
+e3495t	file
+tzolpl	Web page
+60vpmg	Writes and shows
+lpt1p0	API server
+y48hh1	Checks login and length, then saves
+fuonup	The server that handles find
+i0g3ez	Same server as save
+eztyrk	Architecture design · roles
+qtuvtj	No new part: the server that takes saves will take searches too.
+vslame	Memo table
+bz3r7t	One table
+qzaskn	Data design · table
+f8cdbe	Saved memos live in one table.
+3751go	It has an author column, so other people's memos can be hidden.
+qlsywe	A column for faster search
+6qbvrl	With many memos, finding by word gets slow. Which column to add is not decided yet.
+kpvdzs	Now
+1zmrox	Reads the text column from the start
+0y0en6	Measure at how many memos it gets slow
+2mm3jf	Input field and list
+aj17o6	UI design · screen
+ykjuol	The input field is at the top so you can write as soon as it opens.
+qelo8b	What you see
+o3x7fa	When you click
+r0zlv9	Input field
+12blqi	Write right away
+1uy30k	Save button
+vm7ogn	Goes to the server and appears at the top of the list
+v1j5ob	Resend button
+kc1aju	Shown only when offline; sends the draft again
+srjkhy	Search field
+d65cws	Not built yet
+ho5h6g	The plan is one search field above the list. Not built yet.
+loygly	What you get
+6es8uo	Type a word and the list changes
+761c9c	“Nothing found”
+banyjy	Shown when nothing matches
+i3m5p9	Draft test
+1e8ssy	Automated test
+ircvod	Verification · automated test
+txsuwf	The acceptance criteria of FR-1, turned into a test.
+tcp3jf	How
+qmprx8	Disconnect, write some text, then reconnect
+ckq1xj	Pass
+yilb80	The text is on the server
+6ky096	Find demo
+vrn75g	Not done yet
+mud4jn	Verification · demonstration
+70dz12	To be verified once find is built.
+hrjtro	Write three memos and search for one word
+ry0s3k	Only the memos with that word show up
+sjk305	Not yet — not built
+5t64yp	Press Save to send it to the server.
+zgyyg7	Sync
+8iyz9y	Sends the memos written while offline.
+o6inek	Find
+fjbkv4	Where you write and read memos.
+t2cvj2	Takes save · find requests.
+e55wtm	id · text · written at.
+nun222	Keeps memos for a long time.
+h5da0n	Write · save
+oufor3	Next
+7zou22	Sync · find
+wwq0z4	Save API
+36c8dg	Me
+oups96	Find screen
+4a6ups	Parts do the work
+01ljc9	Reaches the goal
+g247pn	Built in this order
+azg710	Data the parts write and read
+vabxcp	The memo app on one page
+2pyl3m	The busy person at the top gets two kinds of help: writing it down right away, and finding it again. The steps in the middle (write → save → find) make that happen.
+9ozyz0	Saved within 3 seconds, step by step
+dwfa0q	Four steps, from the thought coming up to being kept on the server. The draft survives even offline.
+maliax	One full cycle
+ztibxr	Each memo goes through write → save → sync → find.
+3b1ecq	Parts
+gz2hrk	The page asks the server, and the server writes to the database.
+g5rioy	If a requirement changes
+o0n14a	Click a requirement, then “If this requirement changes”. The boxes, objects, data and tests to recheck all stay bright.
+fl1fxj	One card per part. Click a card for details.
+i10lxi	Empty map
+r3bk3o	This is a memo app for writing a thought down right away. Let's fill an empty design map, starting from the requirements.
+t50tna	Three requirements
+fmaz59	Three requirements came from what was inconvenient. The first two are about saving, the last one about finding.
+qav43u	The first requirement: text must survive losing the connection. Airplane mode tells us whether it is done.
+x9adgr	Two functions
+hhyqp3	The requirements led to two functions. Let's follow saving to the end.
+sbns43	When you press Save, the draft is kept first and then sent to the server. So the text survives even offline.
+b4rbz5	We split the page, the server and the storage, and put the memos in one table. The draft test verifies it.
+t1wow9	For find, only the steps are decided; the rest is not yet. Instead of leaving unknown cells blank, we wrote “not yet”.
+wt958c	The design so far
+wf2nfn	If a requirement changes, start again from the top
+9z94qz	We started from the requirements and came this far. If a requirement changes, we follow it again from the top.
+smapl4	Classes of the memo app
+tr7elr	name: String
+yyopqn	text: String
+6ftqdp	author: String
+c9c7uy	written at: Date
+mm2rf4	last edited: Date
+xcnxx2	has
+f3cr9h	Until the text is in the database.
+x3c608	Writes text and presses Save
+7t4qvb	Keeps a draft in this browser first
+qi7apg	Sends the memo
+ct7msl	Inserts one row
+zcv53z	new id
+4yv4yj	Saved
+o5ouo8	Shows it at the top of the list
+8qdxhd	A busy person writes text and presses Save. The draft is kept first, the server inserts one row into the database, and “Saved” comes back with the memo at the top of the list.
+gqhsy8	Text in the field, a Save button
+g3xv75	web/app.js — input field and Save button
+4la2g4	The screen stays the same
+pht2ck	The memo goes to the server
+p66bvy	Nothing changes on the screen yet. The text is already in the draft
+wodxv8	One row goes into the database
+46hpsk	The new id comes back
+7pg5a7	It answers that the memo was saved
+zffsyd	A “Saved” mark
+rdy4t9	web/app.js — on a 201 reply
+nnwaop	The memo just written is at the top
+szrygr	web/app.js — draws the list
+b57pra	If not logged in
+wukiqo	The server refuses, and the draft stays
+m2fzhe	If the text is too long
+oa2w23	Find a past memo
+8b2gsp	With one word.
+ygp12l	Types a word
+jf8bp9	Asks to find it
+hensud	Memos whose text has the word
+o046sz	List of memos
+98d0bf	50 at most
+seka4m	Find a past memo with one word
+uv2nlu	To get back a memo written earlier
+0e2c0t	A word in the search field
+hgns5c	web/app.js — search field
+z0wy44	The server finds memos whose text has the word
+eljcnm	The list of memos comes back
+45ntfp	Up to 50 in the list
+vupc5y	server/api.js — up to 50
+rgertq	If nothing matches
+28uuxz	Shows “Nothing found”
+792px7	People
+tn0z2i	The person who writes memos.
+hzor92	Browser
+0cwb7t	Where the page runs.
+b755da	Server
+gxcpto	Where requests are handled.
+rod54z	Where things are kept for a long time.
+hgnp0b	actor
+8xkoun	Writes and finds memos
+dl9rya	A user of this app.
+9xws90	Everything starts here.
+43kg2v	Writes and shows memos
+xxozjz	The server decides; the page only shows.
+1u4mi5	Keeps a draft as you type
+e0arcu	Sends it to the server when you press Save
+xcmv8u	Redraws the list when the reply comes
+c05zi8	Draft — localStorage memo:draft
+t6jwe4	Save button — blocked when the text is empty
+tp92co	If the server does not accept it, the draft stays and a Resend button appears
+clyzgd	Button labels are all in web/text.js
+u9ukkh	Takes save · find requests
+wclqva	A small web server.
+htp4pt	So that the page never touches the database directly.
+1vyb0l	Checks the login
+9g2y57	Checks the length (up to 10,000 characters)
+jrpt2i	Writes to the database
+9w7j9b	POST /api/notes — saves one memo
+7zdkul	GET /api/notes?q= — finds by word
+ue407r	401 if not logged in
+caemw8	413 if the text is too long
+5xrdkh	Other people's memos are hidden with a 404
+800aao	Check who it is
+wn8my0	Checks that the person is logged in.
+n0frr7	check(login token): user number
+5nducp	Take a memo
+kajm6c	Checks the length, then saves.
+ezu7xu	length limit: 10,000 characters
+pv5j7j	save(user number, text): the saved memo
+ydinee	Find memos
+cda6pf	Picks the memos that contain the word.
+tydrum	results at a time: up to 50
+z8vktg	find(user number, word): list of memos
+fb782z	request
+55i4gv	user number
+ix21a4	new memo
+xvlgxv	matching memos
+n7yqg0	storage
+rcfso1	One table (notes).
+zx22bb	It has to survive a server restart.
+mts5mj	Nightly backup
+eluhix	When Save is pressed.
+2uau9t	One row in the database, one memo at the top of the list.
+gjmnkl	If the server does not accept it, the draft stays.
+b5m45t	When a word is typed in the search field.
+6ss5dm	Up to 50 memos.
+j5xr2z	If nothing matches, it shows “Nothing found”.
+6rdvzg	In this browser only
+o6ouew	The page writes and reads it by itself.
+rutweb	Until deleted
+kqznr2	Only the server writes and reads it.
+vxizek	Text before it is saved
+bvghnt	text — what you were writing
+g24o3c	at — last edited
+9gvz31	On every keystroke
+wpld51	Picks up where you left off
+z1z3dr	Deleted once saved.
+as7l45	Login information.
+hxi83i	All saved memos
+w42yfq	owner — who wrote it
+6o25aw	text — up to 10,000 characters
+cokwvq	10,000 per person.
+xkf0m4	Until deleted.
+4wd4y4	If you add a column, change schema.sql and api.js together.
+oasbkf	Keeps the draft
+nro55h	In this browser
+ieu7x7	The server writes
+9exu25	One row in the database
+jztjga	Redraws the list
+muvzdh	The draft is deleted
+uymno2	How worrying each part is
+o7bcr0	Assigned to decide where to look before changing anything.
+su1e1e	Security
+xhdr52	tests
+jfnvp0	Coupling
+ttgy79	Low
+nu2mms	Medium
+85d5ba	High
+1051rz	1 — Low: protection and tests are in place
+h8ix8i	2 — Medium: only partly there
+ouxm3c	3 — High: missing, or not confirmed in the code
+9ztjuk	Could not find in the code whether any path opens without a login
+tzkzly	No test checks schema.sql
+t4bn6i	server/api.js — checks length and login, but has no rate limit
+cicqit	tests/ — only api.test.js and draft.test.js
+wmclwl	Status of the boxes on the board
+2uvc6o	 boxes
+lomy2g	A count of the statuses written on the boxes.
+rih0v0	Counted from s in elements
+d1v00e	Paths in the flowcharts (requests only)
+tpzjba	 steps
+lhojdx	How many steps the request arrows take in the use case flowcharts.
+ujccjd	Steps of usecases save · find that are not replies (r), counted from sender to receiver
+dmced4	Steps inside the same row (keeping the draft) count toward the data
