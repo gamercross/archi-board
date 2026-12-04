@@ -3,6 +3,7 @@ window.BOARD = {
   images: {save: 'shots/save.svg'},   // 패널 안 사진 — 경로는 이 파일 기준. 한 파일로 묶으면 data: 주소로 들어간다
   format: 1,
   title: '메모 앱 보드',
+  texts: {en: 'board-text.en.js'},   // 영어 글 표 — 영어로 볼 때만 받는다(ab text build가 text/en.tsv로 만든다)
   sub: '예시 · 메모를 쓰고 저장하고 찾는 작은 웹 앱',
   start: 'big',   // 처음 보는 사람용 한 장 그림부터. '만드는 사람'으로 바꾸면 객체 지도부터
 

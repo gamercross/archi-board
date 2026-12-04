@@ -316,7 +316,7 @@ let hudNote = '';
   const h = +(css.match(/\.tb-b\{[^}]*?height:(\d+)px/) || [])[1], t = +(css.match(/--hud-t:max\((\d+)px/) || [])[1];
   if (!(h >= 44) || !(h + t <= 56)) bad('화면 틀', `위쪽 높이가 ${h + t}px이다(단추 ${h}px + 틈 ${t}px, 단추는 44 이상 · 합은 56 이하)`);
   if (/top-row|class="chips"|chipf|[?&]bar=|data-bar/.test(js + css)) bad('화면 틀', '옛 위 띠(.top-row · .chips)나 시안 갈래(?bar)가 엔진에 남아 있다');
-  if (!/id="abLang" hidden/.test(shell)) bad('화면 틀', '언어 고르기 자리(#abLang)는 아직 숨겨 둔다');
+  if (!shell.includes(`id="abLang"\${LANGS.length > 1 ? '' : ' hidden'}`)) bad('화면 틀', '언어 고르기(#abLang)는 볼 수 있는 말이 둘일 때만 보인다');
   hudNote = `화면 틀: 글로 센 단추 1440에서 ${wide} · 390에서 ${phone}, 위쪽 ${h + t}px`;
 
   let cli = !process.argv.includes('--no-browser');

@@ -44,7 +44,7 @@ const server = http.createServer((q, r) => {
   fs.createReadStream(file).pipe(r);
 });
 await new Promise(ok => server.listen(0, '127.0.0.1', ok));
-const url = `http://127.0.0.1:${server.address().port}/`;
+const url = `http://127.0.0.1:${server.address().port}/?lang=${/^\s*lang\s*:\s*['"]en['"]/m.test(fs.readFileSync(dataFile, 'utf8')) ? 'en' : 'ko'}`; // 글 표가 있는 보드도 보드의 말로 찍는다
 
 // 브라우저 안에서 도는 차례. 아래 함수는 글로 바뀌어 playwright-cli run-code에 넘어간다 — 바깥 변수는 못 쓰고 __ARGS__ 자리만 채워진다
 const inPage = async page => {

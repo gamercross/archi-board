@@ -5,6 +5,7 @@ window.BOARD = {
   title: '아키보드',
   sub: '코드를 읽어 한 장으로 그리는 도구를, 그 도구로 그린 보드',
   start: 'v_arch',
+  texts: {en: 'board-text.en.js'},   // 영어 글 표 — 영어로 볼 때만 받는다. 있으면 더 보기에 언어 단추가 생긴다
 
   // 실제 화면 사진과 화면 그림 — 밝은 화면용 · 어두운 화면용. 다이어그램은 사진이 아니라 diagrams.js에 내용만 적는다. screen의 원본은 models/src/screen.svg (색만 바꿔 두 벌로 뽑는다)
   images: {

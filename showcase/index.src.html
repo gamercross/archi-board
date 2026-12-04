@@ -69,6 +69,9 @@
   .more-i small { display: block; font-size: 13px; font-weight: 400; color: var(--mute); }
   .more-i:hover { background: var(--soft); }
   .more-i.on { background: var(--acc-soft); color: var(--acc-ink); }
+  .more-lr { display: flex; gap: 6px; padding: 2px 12px 4px; }
+  .more-lr .st-btn { flex: 1; min-height: 44px; }
+  .more-lr .st-btn[aria-pressed="true"] { background: var(--acc-soft); color: var(--acc-ink); }
   .more-foot { margin: 8px 12px 4px; font-size: 13px; color: var(--mute); }
 
   .io-logo:focus-visible, .io-nav-btn:focus-visible, .more > summary:focus-visible, .more-i:focus-visible,
@@ -193,6 +196,7 @@
       <p class="more-h">내 프로젝트에 쓰기</p>
       <button class="more-i" type="button" id="scCopy">설치 명령 복사<small>Claude Code에 붙여 넣는 두 줄</small></button>
       <a class="more-i" href="https://github.com/gamercross/archi-board" target="_blank" rel="noopener">GitHub에서 보기<small>새 창으로 엽니다</small></a>
+      <div class="more-l"><p class="more-h" id="moreLang">언어 · Language</p><div class="more-lr" role="group" aria-labelledby="moreLang"><button class="st-btn" type="button" data-lang="ko" lang="ko">한국어</button><button class="st-btn" type="button" data-lang="en" lang="en">English</button></div></div>
       <p class="more-foot" id="engVer">MIT License</p>
     </div>
   </details>
@@ -461,17 +465,38 @@ window.BOARD = {
 };
 `;
 
+  // ───────── 말 — 고르는 것은 엔진이 한다(주소 → 전에 고른 것 → 브라우저). 영어 글은 영어로 볼 때만 받는다: 보드마다 제 글 표 + 이 사이트의 글(showcase/text.en.js)
+  const SITE_EN = 'showcase/text.en.js', TABLE = { self: 'docs/board/board-text.en.js', memo: 'examples/memo/board-text.en.js' };
+  const LINK_LANG = new URLSearchParams(location.search).get('lang');
+  const withLang = q => LINK_LANG ? q + '&lang=' + encodeURIComponent(LINK_LANG) : q; // 말을 정해 보낸 링크로 왔으면 이 사이트 안에서도 그 말을 잇는다
+  const isEn = () => !!(window.SITE_TEXT && window.ArchiBoard && ArchiBoard.lang === 'en');
+  const S = (...a) => ArchiBoard.words(isEn() ? SITE_TEXT.say : null)(...a); // 스크립트가 쓰는 글
+  const swapped = (v, T) => typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(x => swapped(x, T)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swapped(x, T)])) : v;
+  const tables = {}; // 받아 둔 보드 글 표
+  const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : new Promise((ok, no) => {
+    const was = window.BOARD_TEXT.en, t = document.createElement('script'); t.src = TABLE[k]; t.onload = () => { ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; }; t.onerror = no; document.head.append(t);
+  }));
+  // 스튜디오에 여는 보드 글(빈 보드 · 메모 앱 · 아키보드) — 영어로 볼 때는 같은 보드를 영어로 옮겨 lang: 'en'을 붙인다
+  async function presetSrc(k) {
+    const ko = k === 'starter' ? STARTER_SRC : B_SRC[k] || STARTER_SRC;
+    if (!isEn()) return ko;
+    if (k === 'starter') return ko.replace(/^\/\/.*\n/, SITE_TEXT.starterHead + '\n').replace("  format: 1,\n", "  format: 1,\n  lang: 'en',   // the engine's own words: 'ko' or 'en'\n").replace(/'((?:[^'\\\n]|\\.)*)'/g, (m, t) => Object.hasOwn(SITE_TEXT.starter, t) ? "'" + SITE_TEXT.starter[t].replace(/'/g, "\\'") + "'" : m);
+    try { const { texts, ...b } = swapped(evalBoardSrc(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
+  }
+
   // custom 보드 로드 (localStorage에 있으면 복원)
   function evalBoardSrc(src) {
     const win = {};
     const fn = new Function('window', src + '\n;return window.BOARD;');
     return fn(win);
   }
+  // 스튜디오에서 연 보드를 고치지 않았으면 무엇을 열었는지만 기억한다(:preset) — 말을 바꾸면 그 보드를 그 말로 다시 연다
+  let PRESET = 'starter', SAVED = '';
+  try { SAVED = localStorage.getItem(LS_KEY) || ''; PRESET = SAVED ? localStorage.getItem(LS_KEY + ':preset') || '' : 'starter'; } catch (_) {}
   try {
-    const saved = localStorage.getItem(LS_KEY);
-    B.custom = evalBoardSrc(saved || STARTER_SRC);
+    B.custom = evalBoardSrc(PRESET ? (PRESET === 'starter' ? STARTER_SRC : B_SRC[PRESET] || SAVED) : SAVED);
   } catch (_) {
-    B.custom = evalBoardSrc(STARTER_SRC);
+    B.custom = evalBoardSrc(STARTER_SRC); PRESET = 'starter';
   }
 
   const params = new URLSearchParams(location.search);
@@ -479,6 +504,8 @@ window.BOARD = {
   const boardKey = B[qBoard] ? qBoard : 'self';
   const HOME_TITLE = document.title; // 엔진이 보드 제목으로 바꾸기 전의 이름
   window.BOARD = B[boardKey]; // 엔진이 읽는 자리
+  window.BOARD.texts = { en: [TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]), SITE_EN].filter(Boolean) };
+  if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
 
   const tabMap = { self: 'tabSelf', memo: 'tabMemo', custom: 'tabCustom' };
   const activeTabEl = document.getElementById(tabMap[boardKey] || 'tabSelf');
@@ -490,8 +517,8 @@ window.BOARD = {
     if (btn.dataset.busy) return;
     const orig = btn.innerHTML;
     try { await navigator.clipboard.writeText(text); }
-    catch (_) { prompt('아래 내용을 복사하세요', text); return; }
-    btn.dataset.busy = '1'; btn.textContent = '복사했습니다'; sayEl.textContent = '복사했습니다';
+    catch (_) { prompt(S('아래 내용을 복사하세요'), text); return; }
+    btn.dataset.busy = '1'; btn.textContent = sayEl.textContent = S('복사했습니다');
     setTimeout(() => { btn.innerHTML = orig; delete btn.dataset.busy; sayEl.textContent = ''; }, 1800);
   }
 
@@ -505,8 +532,22 @@ window.BOARD = {
   moreEl.addEventListener('keydown', e => { if (e.key === 'Escape' && moreEl.open) { e.stopPropagation(); moreEl.open = false; moreEl.querySelector('summary').focus(); } });
   moreEl.addEventListener('focusout', e => { if (e.relatedTarget && !moreEl.contains(e.relatedTarget)) moreEl.open = false; });
 
+  // 이 쪽에 적힌 한국어를 영어로 — 글 조각의 열쇠는 그 자리의 HTML 그대로다(tools/test-english.mjs가 빠진 것을 찾는다)
+  function toEnglish() {
+    const T = SITE_TEXT.html, has = t => Object.hasOwn(T, t);
+    document.querySelectorAll('#scBar, #scBar *, #studioView *, #docsView *').forEach(el => {
+      ['aria-label', 'title', 'data-copy'].forEach(a => { const v = el.getAttribute(a); if (v && has(v)) el.setAttribute(a, T[v]); });
+      if (!el.isConnected) return;
+      const h = el.innerHTML.trim(); if (has(h)) el.innerHTML = T[h];
+      else el.childNodes.forEach(n => { const t = n.nodeType === 3 ? n.data.trim() : ''; if (t && has(t)) n.data = n.data.replace(t, () => T[t]); });
+    });
+    document.querySelector('meta[name="description"]').content = SITE_TEXT.description;
+  }
+
   // 엔진이 렌더링된 뒤 Studio / Docs 뷰 제어 초기화
   window.addEventListener('DOMContentLoaded', () => {
+    if (isEn()) toEnglish();
+    if (LINK_LANG) document.querySelectorAll('a[href^="?"]').forEach(a => a.setAttribute('href', withLang(a.getAttribute('href'))));
     document.body.prepend(document.getElementById('scBar')); // 엔진이 보드를 맨 앞에 넣으므로, Tab 차례도 보이는 차례와 같게
     const appEl = document.getElementById('app');
     const studioEl = document.getElementById('studioView');
@@ -515,84 +556,83 @@ window.BOARD = {
     const navBtns = [...document.querySelectorAll('.io-nav-btn[data-view]')];
 
     const engineCssText = (document.querySelector('head > style') || {}).textContent || '';
-    const bodyScripts = [...document.querySelectorAll('body > script')];
-    const engineJsText = (bodyScripts[bodyScripts.length - 1] || {}).textContent || '';
+    const engineJsText = document.getElementById('archiEngine').textContent;
     const diagramJsText = (document.getElementById('archiDiagram') || {}).textContent || '';   // 다이어그램 그리개 — 보드에 diagrams가 있을 때만 함께 묶는다
 
-    // ───────── 상자 · 선 종류 — 사본을 두지 않고 이 쪽에 든 엔진의 MODEL 표를 읽는다(check.mjs와 같은 방법) ─────────
-    const modelText = engineJsText.match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//);
-    const { TYPES, LAYERS, RELS } = new Function(modelText[1] + '\nreturn { TYPES, LAYERS, RELS };')();
-    if (window.ArchiBoard) document.getElementById('engVer').textContent = `엔진 ${ArchiBoard.version} · MIT License`;
+    // ───────── 상자 · 선 종류 — 사본을 두지 않고 엔진의 표를 쓴다(이름은 지금 말로 되어 있다) ─────────
+    const { TYPES, LAYERS, RELS } = ArchiBoard.model;
+    document.getElementById('engVer').textContent = S`엔진 ${ArchiBoard.version} · MIT License`;
 
     // 가이드의 표
-    document.getElementById('docTypeN').textContent = `${Object.keys(TYPES).length}가지`;
-    document.getElementById('docRelN').textContent = `${Object.keys(RELS).length}가지`;
+    document.getElementById('docTypeN').textContent = S`${Object.keys(TYPES).length}가지`;
+    document.getElementById('docRelN').textContent = S`${Object.keys(RELS).length}가지`;
     const typeGrid = document.getElementById('docTypeGrid');
     typeGrid.innerHTML = LAYERS.map(([l, ko]) => `<p class="type-l">${ko}</p><div class="type-grid">` +
       Object.entries(TYPES).filter(([, t]) => t[2] === l).map(([k, t]) => `<button class="type-pill" type="button" data-l="${l}" data-type="${k}">${t[0]}<code>${k}</code></button>`).join('') + '</div>').join('');
     typeGrid.querySelectorAll('.type-pill').forEach(btn => btn.addEventListener('click', function () {
       const t = this.dataset.type;
-      copyText(`{f: 'big', id: '${t}_1', t: '${t}', n: '${TYPES[t][0]} 이름', d: '설명을 적는다.'}`, this);
+      copyText(`{f: 'big', id: '${t}_1', t: '${t}', n: '${S`${TYPES[t][0]} 이름`}', d: '${S('설명을 적는다.')}'}`, this);
     }));
     document.getElementById('docRelBody').innerHTML = Object.entries(RELS).map(([k, [ko]]) => `<tr><td>${ko}</td><td><code>${k}</code></td></tr>`).join('');
 
     function runCheckInBrowser(srcText) {
       let BD;
       try { BD = evalBoardSrc(srcText); }
-      catch (e) { return { ok: false, errs: [`문법 오류: ${e.message}`], warns: [], stats: '', board: null }; }
-      if (!BD || typeof BD !== 'object') return { ok: false, errs: ['window.BOARD = {…} 를 찾지 못했습니다.'], warns: [], stats: '', board: null };
+      catch (e) { return { ok: false, errs: [S`문법 오류: ${e.message}`], warns: [], stats: '', board: null }; }
+      if (!BD || typeof BD !== 'object') return { ok: false, errs: [S('window.BOARD = {…} 를 찾지 못했습니다.')], warns: [], stats: '', board: null };
 
       const errs = [], warns = [];
       const err = t => errs.push(t), warn = t => warns.push(t);
       const arr = v => (Array.isArray(v) ? v : []);
-      const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) err(`${what} id가 겹친다: ${id}`); s.add(id); }); return s; };
+      const dup = (list, what) => { const s = new Set(); list.forEach(id => { if (s.has(id)) err(S`${what} id가 겹친다: ${id}`); s.add(id); }); return s; };
 
-      if (BD.format && Math.floor(BD.format) !== 1) err(`format ${BD.format} — 형식 1용이다`);
+      if (BD.format && Math.floor(BD.format) !== 1) err(S`format ${BD.format} — 형식 1용이다`);
+      if (BD.lang && !['ko', 'en'].includes(BD.lang)) err(S`lang ${BD.lang} — ko나 en만 쓴다`);
       const LAYOUTS = /*@LAYOUTS*/; // 묶을 때 check.mjs의 목록이 들어간다
-      const frames = arr(BD.frames), fid = dup(frames.map(f => f.id), '창');
+      const frames = arr(BD.frames), fid = dup(frames.map(f => f.id), S('창'));
       frames.forEach(f => {
-        if (f.layout && !LAYOUTS.includes(f.layout)) err(`창 ${f.id}: 모르는 layout ${f.layout}`);
-        if (!f.title) warn(`창 ${f.id}: title이 없다`);
+        if (f.layout && !LAYOUTS.includes(f.layout)) err(S`창 ${f.id}: 모르는 layout ${f.layout}`);
+        if (!f.title) warn(S`창 ${f.id}: title이 없다`);
       });
       ['objects', 'datamap', 'matrix', 'ring', 'screens'].forEach(l => {
-        if (frames.filter(f => f.layout === l).length > 1) err(`layout '${l}' 창은 하나만 둘 수 있다`);
+        if (frames.filter(f => f.layout === l).length > 1) err(S`layout '${l}' 창은 하나만 둘 수 있다`);
       });
       const els = arr(BD.elements).map(x => Array.isArray(x) ? { f: x[0], id: x[1], t: x[2], n: x[3], d: x[4], s: x[5], ...(x[7] || {}) } : x);
-      const eid = dup(els.map(x => x.id), '상자');
+      const eid = dup(els.map(x => x.id), S('상자'));
       const ST = ['done', 'part', 'todo', 'cand', 'gone', 'rule', undefined, ''];
       els.forEach(x => {
-        if (!fid.has(x.f)) err(`상자 ${x.id}: 없는 창 ${x.f}`);
-        if (!TYPES[x.t]) err(`상자 ${x.id}: 모르는 종류 ${x.t}`);
-        if (!ST.includes(x.s)) err(`상자 ${x.id}: 모르는 상태 ${x.s}`);
-        if (!x.n) err(`상자 ${x.id}: 이름(n)이 없다`);
+        if (!fid.has(x.f)) err(S`상자 ${x.id}: 없는 창 ${x.f}`);
+        if (!TYPES[x.t]) err(S`상자 ${x.id}: 모르는 종류 ${x.t}`);
+        if (!ST.includes(x.s)) err(S`상자 ${x.id}: 모르는 상태 ${x.s}`);
+        if (!x.n) err(S`상자 ${x.id}: 이름(n)이 없다`);
       });
       const views = frames.filter(f => f.layout === 'view');
-      if (!views.length && !frames.some(f => f.aud === 'view')) warn(`처음 보는 사람용 그림(layout 'view')이 없다`);
+      if (!views.length && !frames.some(f => f.aud === 'view')) warn(S`처음 보는 사람용 그림(layout 'view')이 없다`);
       const CODEY = /\/api\/|#\d+|\b[A-Z]{1,3}-\d+\b|\.(js|mjs|ts|tsx|py|go|rs|java|json|md|ya?ml)\b|\b[a-z]+_[a-z_]+\b|\w+\(\)|=>|[{}<>]/;
       const OM = BD.objectMap;
       const objs = OM ? OM.objects || {} : {};
       views.forEach(f => {
         const its = els.filter(x => x.f === f.id);
-        if (its.length > 30) warn(`창 ${f.id}: 한 장 그림에 상자 ${its.length}개 (권장 25개 안쪽)`);
-        if (!f.desc) warn(`창 ${f.id}: desc(읽는 법)가 비었다`);
+        if (its.length > 30) warn(S`창 ${f.id}: 한 장 그림에 상자 ${its.length}개 (권장 25개 안쪽)`);
+        if (!f.desc) warn(S`창 ${f.id}: desc(읽는 법)가 비었다`);
         its.forEach(x => {
           arr(x.kids).forEach(k => {
             const y = els.find(e => e.id === k);
-            if (!y) err(`상자 ${x.id}: kids의 ${k}가 상자에 없다`);
-            else if (y.f !== x.f) err(`상자 ${x.id}: kids의 ${k}는 같은 창(${x.f})에 있어야 한다`);
+            if (!y) err(S`상자 ${x.id}: kids의 ${k}가 상자에 없다`);
+            else if (y.f !== x.f) err(S`상자 ${x.id}: kids의 ${k}는 같은 창(${x.f})에 있어야 한다`);
           });
-          if (CODEY.test(x.n || '')) warn(`상자 ${x.id}: 앞면 이름에 코드 식별자 의심 — "${x.n}"`);
-          if (x.see && !eid.has(x.see) && !fid.has(x.see) && !objs[x.see]) err(`상자 ${x.id}: see의 ${x.see}를 찾을 수 없다`);
+          if (CODEY.test(x.n || '')) warn(S`상자 ${x.id}: 앞면 이름에 코드 식별자 의심 — "${x.n}"`);
+          if (x.see && !eid.has(x.see) && !fid.has(x.see) && !objs[x.see]) err(S`상자 ${x.id}: see의 ${x.see}를 찾을 수 없다`);
         });
       });
       arr(BD.relations).forEach(r => {
         const [a, b, t] = Array.isArray(r) ? r : [r.from, r.to, r.type];
-        if (!eid.has(a)) err(`관계 ${a} → ${b}: ${a}가 상자에 없다`);
-        if (!eid.has(b)) err(`관계 ${a} → ${b}: ${b}가 상자에 없다`);
-        if (!RELS[t]) err(`관계 ${a} → ${b}: 모르는 관계 ${t}`);
+        if (!eid.has(a)) err(S`관계 ${a} → ${b}: ${a}가 상자에 없다`);
+        if (!eid.has(b)) err(S`관계 ${a} → ${b}: ${b}가 상자에 없다`);
+        if (!RELS[t]) err(S`관계 ${a} → ${b}: 모르는 관계 ${t}`);
       });
       const DMAP = BD.dataMap;
-      const stats = `창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(BD.relations).length} · 유즈케이스 ${arr(BD.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(BD.insights).length}`;
+      const stats = S`창 ${frames.length} · 상자 ${els.length} · 관계 ${arr(BD.relations).length} · 유즈케이스 ${arr(BD.usecases).length} · 객체 ${Object.keys(objs).length} · 데이터 ${DMAP ? arr(DMAP.data).length : 0} · 판단 ${arr(BD.insights).length}`;
       return { ok: errs.length === 0, errs, warns, stats, board: BD };
     }
 
@@ -605,8 +645,11 @@ window.BOARD = {
     const emptyEl = document.getElementById('stEmpty');
     const escText = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 
-    const initialSrc = localStorage.getItem(LS_KEY) || B_SRC[boardKey] || STARTER_SRC;
-    codeEl.value = initialSrc;
+    let opened = { k: '', src: '' }; // 지금 열어 둔 것이 고치지 않은 본보기면 그 이름과 글
+    const openPreset = async k => { const src = await presetSrc(k); opened = { k, src }; codeEl.value = src; };
+    let loading = null; // 스튜디오를 처음 열 때 채운다 — 보드만 보는 사람은 기다리지 않는다
+    const fillStudio = () => loading || (loading = PRESET && SAVED ? openPreset(PRESET) : SAVED ? Promise.resolve(codeEl.value = SAVED) : openPreset(B_SRC[boardKey] ? boardKey : 'starter'));
+    if (!isEn()) { const k = PRESET && SAVED ? PRESET : B_SRC[boardKey] ? boardKey : 'starter'; codeEl.value = SAVED && !PRESET ? SAVED : k === 'starter' ? STARTER_SRC : B_SRC[k]; if (!SAVED || PRESET) opened = { k, src: codeEl.value }; loading = Promise.resolve(); }
 
     function buildSingleHtml(dataSrc) {
       const titleMatch = dataSrc.match(/["']?title["']?\s*:\s*['"]([^'"]+)['"]/);
@@ -626,7 +669,7 @@ ${engineCssText}
 <script>
 ${guard(dataSrc)}
 <\/script>
-${diagramJsText && /\bdiagrams\b/.test(dataSrc) ? `<script>\n${guard(diagramJsText)}\n<\/script>\n` : ''}<script>
+${/\btexts\b/.test(dataSrc) ? '<script>delete window.BOARD.texts;<\/script>\n' : ''}${diagramJsText && /\bdiagrams\b/.test(dataSrc) ? `<script>\n${guard(diagramJsText)}\n<\/script>\n` : ''}<script>
 ${guard(engineJsText)}
 <\/script>
 </body>
@@ -642,12 +685,12 @@ ${guard(engineJsText)}
 
       const bad = res.errs.length, warn = res.warns.length;
       badgeEl.className = 'st-check-badge ' + (bad ? 'bad' : warn ? 'warn' : 'ok');
-      badgeEl.textContent = bad ? `틀린 곳 ${bad}` + (warn ? ` · 살펴볼 곳 ${warn}` : '') : warn ? `살펴볼 곳 ${warn}` : '틀린 곳 없음';
+      badgeEl.textContent = bad ? S`틀린 곳 ${bad}` + (warn ? ' · ' + S`살펴볼 곳 ${warn}` : '') : warn ? S`살펴볼 곳 ${warn}` : S('틀린 곳 없음');
       drawerEl.innerHTML = [...res.errs.map(e => ['err', e]), ...res.warns.map(w => ['warn', w])].map(([c, t]) => `<div class="st-diag-item ${c}">${escText(t)}</div>`).join('') ||
-        '<div class="st-diag-item ok">빠진 칸도 잘못 이은 선도 없습니다.</div>';
+        `<div class="st-diag-item ok">${S('빠진 칸도 잘못 이은 선도 없습니다.')}</div>`;
 
       if (res.ok && res.board) {
-        try { localStorage.setItem(LS_KEY, src); } catch (_) {}
+        try { localStorage.setItem(LS_KEY, src); if (opened.k && src === opened.src) localStorage.setItem(LS_KEY + ':preset', opened.k); else localStorage.removeItem(LS_KEY + ':preset'); } catch (_) {}
         B.custom = res.board;
         if (renderIframe) {
           previewEl.srcdoc = buildSingleHtml(src);
@@ -682,9 +725,8 @@ ${guard(engineJsText)}
 
     // 템플릿 프리셋 버튼
     document.querySelectorAll('[data-preset]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const k = btn.dataset.preset;
-        codeEl.value = k === 'starter' ? STARTER_SRC : (B_SRC[k] || STARTER_SRC);
+      btn.addEventListener('click', async () => {
+        await openPreset(btn.dataset.preset);
         updateStudio(true);
       });
     });
@@ -699,7 +741,7 @@ ${guard(engineJsText)}
     };
     document.querySelectorAll('[data-snip]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const snip = SNIPPETS[btn.dataset.snip] || '';
+        const snip = (isEn() ? SITE_TEXT.snip : SNIPPETS)[btn.dataset.snip] || '';
         const pos = codeEl.selectionStart || codeEl.value.length;
         codeEl.value = codeEl.value.slice(0, pos) + snip + codeEl.value.slice(pos);
         codeEl.focus();
@@ -716,7 +758,7 @@ ${guard(engineJsText)}
       if (/\.html?$/i.test(file.name)) {
         const scripts = [...text.matchAll(/<script>\n?([\s\S]*?)<\/script>/g)].map(m => m[1]);
         const data = scripts.find(s => /window\.BOARD\s*=/.test(s));
-        if (!data) { alert('이 파일에서 보드 내용을 찾지 못했습니다.'); return; }
+        if (!data) { alert(S('이 파일에서 보드 내용을 찾지 못했습니다.')); return; }
         codeEl.value = data.replace(/<\\\/script/gi, '</script').trimEnd() + '\n';
       } else {
         codeEl.value = text;
@@ -741,10 +783,11 @@ ${guard(engineJsText)}
     });
     document.getElementById('stOpenFull').addEventListener('click', () => {
       try { localStorage.setItem(LS_KEY, codeEl.value); } catch (_) {}
-      location.search = '?view=board&board=custom';
+      location.search = withLang('?view=board&board=custom');
     });
 
     // ───────── 뷰 전환 (Board / Studio / Docs) ─────────
+    let nowView = 'board';
     function setView(v) {
       navBtns.forEach(b => { const on = b.dataset.view === v; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
       if (appEl) appEl.hidden = (v !== 'board');
@@ -752,8 +795,9 @@ ${guard(engineJsText)}
       docsEl.hidden = (v !== 'docs');
       editBtn.hidden = (v !== 'board');
       moreEl.open = false;
-      document.title = v === 'studio' ? '스튜디오 · 아키보드' : v === 'docs' ? '가이드 · 아키보드' : boardKey === 'self' ? HOME_TITLE : `${window.BOARD.title} · 아키보드`;
-      if (v === 'studio' && !studioLoadedOnce) updateStudio(true);
+      document.title = v === 'studio' ? S('스튜디오 · 아키보드') : v === 'docs' ? S('가이드 · 아키보드') : boardKey === 'self' ? S(HOME_TITLE) : S`${window.BOARD.title} · 아키보드`;
+      nowView = v;
+      if (v === 'studio' && !studioLoadedOnce) fillStudio().then(() => updateStudio(true));
       if (v === 'board') dispatchEvent(new Event('resize'));
     }
 
@@ -762,9 +806,7 @@ ${guard(engineJsText)}
     });
 
     document.getElementById('btnEditCurrent').addEventListener('click', () => {
-      if (boardKey === 'self' || boardKey === 'memo') {
-        codeEl.value = B_SRC[boardKey] || codeEl.value;
-      }
+      if (boardKey === 'self' || boardKey === 'memo') loading = openPreset(boardKey);
       studioLoadedOnce = false;
       setView('studio');
     });
@@ -774,8 +816,8 @@ ${guard(engineJsText)}
     if (slot('brand')) {
       const brand = slot('brand');
       brand.querySelector('h1').classList.add('sr'); // 보드 이름은 창 고르기 판의 머리에 나온다 — 이름이 두 번 나오지 않게
-      const logo = document.querySelector('.io-logo').cloneNode(true); logo.setAttribute('aria-label', '아키보드 처음으로'); brand.prepend(logo);
-      const nav = document.createElement('nav'); nav.setAttribute('aria-label', '화면 고르기');
+      const logo = document.querySelector('.io-logo').cloneNode(true); logo.setAttribute('aria-label', S('아키보드 처음으로')); brand.prepend(logo);
+      const nav = document.createElement('nav'); nav.setAttribute('aria-label', S('화면 고르기'));
       navBtns.forEach(b => {
         const c = document.createElement('button');
         c.type = 'button'; c.className = 'mm-i'; c.textContent = b.textContent;
@@ -784,7 +826,7 @@ ${guard(engineJsText)}
         nav.append(c);
       });
       slot('menu-top').append(nav);
-      document.querySelectorAll('.more-pop > *').forEach(n => {
+      document.querySelectorAll('.more-pop > *:not(.more-l)').forEach(n => { // 언어 고르기는 엔진의 더 보기에 이미 있다
         const c = n.cloneNode(true), id = c.id; c.removeAttribute('id');
         if (c.classList.contains('more-h')) c.className = 'mm-h'; else if (c.classList.contains('more-i')) c.className = 'mm-i';
         if (id === 'scCopy') { c.dataset.keep = ''; c.addEventListener('click', () => copyText(INSTALL_CMD, c)); }
@@ -792,6 +834,13 @@ ${guard(engineJsText)}
         slot('menu-end').append(c);
       });
     }
+
+    // 언어 — 스튜디오 · 가이드에서도 바꾼다. 보던 화면으로 다시 열리게 주소에 화면 이름을 적어 둔다
+    document.querySelector('.more-l').hidden = ArchiBoard.langs.length < 2;
+    document.querySelectorAll('.more-l [data-lang]').forEach(b => {
+      b.setAttribute('aria-pressed', String(b.dataset.lang === ArchiBoard.lang));
+      b.addEventListener('click', ev => { const u = new URL(location.href); u.searchParams.set('view', nowView); try { history.replaceState(null, '', u); } catch (_) {} ArchiBoard.setLang(b.dataset.lang, ev.detail === 0); });
+    });
 
     const initView = params.get('view') || 'board';
     setView(['board', 'studio', 'docs'].includes(initView) ? initView : 'board');

@@ -50,6 +50,11 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 4. 발표도 원하면 **발표 차례**(`pres`)와 걸음마다 할 말을 쓴다. 주어진 시간을 묻고, 점검이 셈해 준 시간과 맞춘다.
 5. 점검하고(6번), 발표 모드를 처음부터 끝까지 눌러 본 뒤, "아직"으로 남은 칸을 사용자에게 알린다.
 
+## 영어 보드
+
+- 영어 보드를 만들려면 `board-data.js`의 맨 위에 `lang: 'en'`을 적고 내용을 영어로 쓴다 — 엔진이 붙이는 글도 모두 영어가 된다(글 표는 필요 없다).
+- 한국어 보드를 영어로도 보여 주려면 글 표 `board-text.en.js`를 만들고 `texts: {en: 'board-text.en.js'}`를 적는다 — 더 보기에 언어 단추가 생기고 `?lang=en` 주소로 바로 영어가 열린다. 만드는 법은 [data-format.md의 texts](references/data-format.md#texts--같은-보드를-두-말로).
+
 ## 고칠 때
 
 - 먼저 `ab brief <board-data.js>`로 보드를 한 화면으로 읽고, `ab drift <board-data.js>`로 근거 파일이 아직 있는지 · 보드 뒤에 바뀐 코드가 무엇인지 본다([ab](references/ab.md)). `ab`가 없으면 `board-data.js`를 읽는다.

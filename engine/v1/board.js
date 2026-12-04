@@ -19,7 +19,526 @@ const VERSION = '1.8.0';
   l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap';
   l.onload = l.onerror = () => { l.dataset.done = '1'; }; document.head.append(l);
 }
-if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', '<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>'); return; }
+if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>`); return; }
+/* ───────── 말(한국어 · 영어) ─────────
+   엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
+   영어 쪽의 {0}은 첫 값, {0|box|boxes}는 첫 값이 1이면 앞 · 아니면 뒤 낱말이다. 글을 고치거나 더하면 표도 같이 고친다 — tools/test-english.mjs가 빠진 줄 · 안 쓰는 줄을 찾는다.
+   보드의 글은 여기 없다. 보드마다 글 표(BOARD.texts = {en: 'board-text.en.js'})를 따로 두고, 그 말로 볼 때만 받는다. */
+const MODEL_EN = {
+  st: {done: 'Done', part: 'Partial', todo: 'Missing', cand: 'Candidate', gone: 'Dropped'},
+  wp: {done: 'Done', part: 'In progress', todo: 'To do', cand: 'Candidate', gone: 'Dropped'},
+  plateau: {done: 'Past', part: 'Now', todo: 'Later', cand: 'Candidate', gone: 'Dropped'},
+  insights: {heatmap: 'Heatmap', bar: 'Bar chart', sankey: 'Sankey'},
+  rkind: {func: 'Functional', nonfunc: 'Non-functional'},
+  rver: {test: 'Test', inspection: 'Inspection', analysis: 'Analysis', demonstration: 'Demonstration'},
+  layers: {mot: 'Motivation', str: 'Strategy', bus: 'Business', app: 'Application', tec: 'Technology', imp: 'Implementation', seq: 'Steps'},
+  rels: {realization: 'realizes', serving: 'serves', assignment: 'is assigned to', access: 'reads · writes', flow: 'passes to', triggering: 'leads to', influence: 'influences', composition: 'contains', aggregation: 'groups', association: 'relates to'}
+};
+const TEXT_EN = {
+  '[archi-board] 데이터 형식 {}은 이 엔진(v{})과 다릅니다. engine/v{}/를 쓰세요.': '[archi-board] Data format {0} does not match this engine (v{1}). Use engine/v{2}/.',
+  '다이어그램을 못 그렸다': 'Could not draw the diagram',
+  '보냄 {}': 'sends {0}',
+  '받음 {}': 'receives {0}',
+  '안에서 {}': 'internal {0}',
+  '쓴다': 'writes',
+  '읽는다': 'reads',
+  '거친다': 'passes through',
+  '누구를 위한 보기': 'Who this view is for',
+  '처음 보는 사람': 'Newcomers',
+  '만드는 사람': 'Builders',
+  '더 보기': 'More',
+  '작업 보드. 끌어서 움직이고, Ctrl 또는 ⌘와 휠로 확대합니다.': 'Board. Drag to move, Ctrl or ⌘ + wheel to zoom.',
+  '창 고르기': 'Frames',
+  '전체 보기': 'Fit all',
+  '축소': 'Zoom out',
+  '확대': 'Zoom in',
+  '흐름 따라가기': 'Guided tour',
+  '따라가기': 'Tour',
+  '처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다': 'New here? Start with this. It walks you through the main flow in order',
+  '안내 닫기': 'Close this tip',
+  '닫기': 'Close',
+  '순서도에서 보기': 'Show in flowchart',
+  '자동으로 넘기기': 'Auto-advance',
+  '이전': 'Back',
+  '다음': 'Next',
+  '읽는 법': 'How to read',
+  '상자 색 (층)': 'Box colors (layers)',
+  '상자 모양': 'Box shapes',
+  '상태': 'Status',
+  '선 (관계)': 'Lines (relations)',
+  '순서 (창 안의 유즈케이스)': 'Steps (use cases inside a frame)',
+  '객체 지도': 'Object map',
+  '데이터 지도': 'Data map',
+  '보드를 보는 법': 'How to read the board',
+  '보드 위의 창 하나가 일 하나다. <b>창이 클수록 중심</b>이고, 파란 테두리 창이 메인 흐름이다. 멀리서는 창 이름과 진행 막대만, 가까이 가면 창 안의 ArchiMate 상자가 보인다. 창 사이의 움직이는 선은 일이 넘어가는 방향이다. 상자를 누르면 이어진 상자가 다른 창에 있어도 함께 켜진다.': 'Each frame on the board is one piece of work. <b>The bigger the frame, the more central it is</b>, and the frame with a blue border is the main flow. From far away you see only frame names and progress bars; come closer and the ArchiMate boxes inside appear. The moving lines between frames show which way work is handed over. Click a box and everything linked to it lights up, even in other frames.',
+  '창 아래의 <b>순서</b> 칸은 사람과 앱 사이를 어떤 차례로 오가는지(유즈케이스)다. 세로 줄 하나가 사람이나 앱 하나이고, 위에서 아래로 시간이 흐른다. <b>▶ 따라가기</b>를 누르면 한 칸씩 짚어 준다.': 'The <b>steps</b> area at the bottom of a frame shows the order in which people and apps talk to each other (a use case). Each vertical line is one person or app, and time runs from top to bottom. Press <b>▶ Tour</b> to go through it one step at a time.',
+  '<b>객체 지도</b>는 프로그램을 이루는 부품 하나를 카드 하나로 그린 것이다. 카드를 누르면 맡은 일 · 안에서 도는 순서 · 실패할 때 · 고칠 때 볼 파일이 나온다. 카드 안의 작은 순서도를 누르면 카드 사이로 점이 움직이며 따라간다.': 'The <b>object map</b> draws each part of the program as one card. Click a card to see its job, how it runs inside, what happens when it fails, and which files to open when you change it. Click a small flowchart inside a card and a dot moves between the cards to walk you through it.',
+  '<b>데이터 지도</b>는 데이터가 놓이는 곳과, 데이터마다 어느 부품이 쓰고(→) 읽는지(←)를 카드로 그린 것이다. 카드를 누르면 모양 · 한도 · 언제 사라지나 · 남기지 않는 것 · 바꿀 때 같이 고칠 곳이 나온다.': 'The <b>data map</b> shows where data lives, and for each piece of data which parts write it (→) and read it (←). Click a card to see its shape, its limits, when it goes away, what is not kept, and what else to change with it.',
+  '끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명': 'Drag to move · Ctrl/⌘ + wheel to zoom · click a box for details',
+  '발표 모드 제어': 'Presentation controls',
+  '발표 끝내기 (Esc)': 'End presentation (Esc)',
+  '발표': '',
+  '끝내기': 'End',
+  '화면 크게 보기': 'Enlarged view',
+  '창을 누르면 그 창으로, 빈 곳을 누르면 그 자리로 간다. Shift + ← →는 앞 · 다음 창': 'Click a frame to go there, or an empty spot to move there. Shift + ← → for the previous · next frame',
+  '보기': 'View',
+  '발표 모드': 'Presentation mode',
+  '창을 한 장씩 넘긴다': 'One frame at a time',
+  '모든 창을 한 화면에': 'Every frame on one screen',
+  '색 · 모양 · 선의 뜻': 'What colors · shapes · lines mean',
+  '크기': 'Zoom',
+  '작게': 'Smaller',
+  '크게': 'Larger',
+  '판단 · 차트': 'Judgments · charts',
+  '보드에서 센 값': 'Values counted from the board',
+  '순서 · 앱': 'Steps · apps',
+  '유즈케이스와 앱 화면': 'Use cases and app screens',
+  '언어 · Language': 'Language',
+  '왜': 'Why',
+  '할 수 있게 되는 것': 'What becomes possible',
+  '만드는 순서': 'Build order',
+  '누가 쓰나': 'Who uses it',
+  '받는 도움': 'Help people get',
+  '하는 일': 'What it does',
+  '프로그램이 하는 일': 'What the application does',
+  '프로그램': 'Application',
+  '남는 것': 'Outputs',
+  '바탕 기술': 'Technology',
+  '돌아가는 곳': 'Where it runs',
+  '칸': 'cell',
+  '항목': 'item',
+  '흐름': 'flow',
+  '이 값을 만든 순서': 'How these values were made',
+  '기준을 먼저 쓴다': 'Write the rubric first',
+  '{}줄': '{0} {0|line|lines}',
+  '기준이 없다': 'No rubric',
+  '해당 없음': 'Not needed',
+  '값을 매긴다': 'Assign the values',
+  ' — 범위나 칸 수가 맞지 않다': ' — out of range, or the wrong number of cells',
+  '값이 없다': 'No values',
+  '근거를 단다': 'Attach evidence',
+  '근거 {}개': '{0} {0|source|sources}',
+  '칸마다 {}곳': 'notes on {0} {0|cell|cells}',
+  '근거가 없다': 'No evidence',
+  '그린다': 'Draw it',
+  '외 {}개 — "패널에서 크게 보기"에서': '{0} more — see "Open larger in panel"',
+  '값의 기준': 'Rubric',
+  '칸마다 붙은 근거': 'Evidence per cell',
+  '근거 · 코드 위치': 'Evidence · place in code',
+  '근거가 적혀 있지 않다 — 코드로 확인하기 전에는 믿지 않는다.': 'No evidence is written down. Don\'t trust it until you have checked the code.',
+  '패널에서 크게 보기': 'Open larger in panel',
+  '그 밖': 'Other',
+  '일부': 'Partial',
+  '아직': 'Not yet',
+  '후보': 'Candidate',
+  '뺌': 'Dropped',
+  '바뀜': 'Changed',
+  '유즈케이스 · {}칸': 'Use case · {0} {0|step|steps}',
+  '이야기로 따라가기': 'Follow as a story',
+  '{} 크게 보기': 'Enlarge {0}',
+  '움직이면 이렇게 보인다': 'What it looks like in motion',
+  '프론트 — 이어진 기능': 'Front end — connected features',
+  '백엔드 — 뒤에서 도는 길': 'Back end — what runs behind it',
+  '메모': 'Notes',
+  '한 줄로 적는다': 'Write one line',
+  '{}에 {}': '{1} on {0}',
+  '더하기': 'Add',
+  '불러오는 중…': 'Loading…',
+  '{} / {} 끝냄': '{0} / {1} done',
+  '지우기': 'Delete',
+  '끝냄': 'Done',
+  'claude.ai에서 열면 여기에 적을 수 있다.': 'Open this on claude.ai to write here.',
+  '아직 적은 것이 없다. 한 줄로 적고 더하기를 누른다.': 'Nothing here yet. Write one line and press Add.',
+  '읽기만 할 수 있다.': 'Read only.',
+  '적은 것을 불러오지 못했다. 다시 열어 본다.': 'Could not load the notes. Open the page again.',
+  '이 보드에 적을 권한이 없다. 읽기만 할 수 있다.': 'You can\'t write on this board. Read only.',
+  '저장하지 못했다. 잠시 뒤 다시 누른다.': 'Could not save. Try again in a moment.',
+  '지우지 못했다. 잠시 뒤 다시 누른다.': 'Could not delete. Try again in a moment.',
+  '바꾸지 못했다. 잠시 뒤 다시 누른다.': 'Could not change it. Try again in a moment.',
+  '카드 {}': 'Cards {0}',
+  '{}번 · {}': '{0}× · {1}',
+  '받는 일 · {}': 'Takes requests · {0}',
+  '가진 것': 'What it holds',
+  '나오는 순서도 · {}': 'Flowcharts it appears in · {0}',
+  '{} · {} — 누르면 이 순서의 이야기가 열린다': '{0} · {1} — click to open this as a story',
+  '순서도에는 나오지 않는다. 선은 코드에서 이어지는 길이다.': 'Not in any flowchart. Its lines are links found in the code.',
+  '순서도 {} · 받는 일 {}': 'Flowcharts {0} · requests {1}',
+  '사람': 'Person',
+  '한 줄 흐름': 'One-line flow',
+  '칸을 누르면 그 칸이 쓰고 읽는 데이터가 켜진다': 'Click a step to light up the data it writes and reads',
+  '{} · {}: 보냄 {} · 받음 {} · 안에서 {}': '{0} · {1}: sends {2} · receives {3} · internal {4}',
+  '더 보기 · {}개 항목': 'More · {0} {0|section|sections}',
+  '모두 보기 · {}줄': 'Show all · {0} {0|row|rows}',
+  '접기': 'Collapse',
+  '번호': 'Number',
+  '종류': 'Kind',
+  '{} 요구': '{0} requirement',
+  '인수 기준': 'Acceptance criteria',
+  '확인 방법': 'Verification method',
+  '요구': 'Requirement',
+  '이 요구를 확인하는 시험 · {}': 'Tests that verify this requirement · {0}',
+  '이 요구를 채우는 상자 · {}': 'Boxes that fulfill this requirement · {0}',
+  '아직 이 요구를 채우는 상자가 없다 — 채우는 상자에서 이 요구로 realization 선을 잇는다.': 'No box fulfills this requirement yet. Link one to it with a realization line.',
+  '이 요구가 바뀌면': 'If this requirement changes',
+  '이것이 바뀌면': 'If this changes',
+  '— 다시 볼 곳 비추기': '— highlight what to recheck',
+  '상자 · 객체 · 데이터 · 순서도 · 시험': 'Boxes · objects · data · flowcharts · tests',
+  '요구사항 명세': 'Requirement specification',
+  'ISO/IEC/IEEE 29148의 요구 항목(번호 · 까닭 · 확인 방법)을 따른다': 'Follows the requirement items of ISO/IEC/IEEE 29148 (number · rationale · verification)',
+  '유스케이스 설명': 'Use case description',
+  'UML 유스케이스(ISO/IEC 19505)를 글로 푼 표': 'A UML use case (ISO/IEC 19505) written out as a table',
+  '액터': 'Actor',
+  'UML 액터(ISO/IEC 19505): 시스템 밖에서 시스템을 쓰는 역할': 'UML actor (ISO/IEC 19505): a role outside the system that uses it',
+  '순서 표': 'Sequence table',
+  'UML 시퀀스 다이어그램(ISO/IEC 19505)의 메시지를 차례대로 적은 표': 'The messages of a UML sequence diagram (ISO/IEC 19505), in order',
+  '상태 표': 'State table',
+  'UML 상태 다이어그램(ISO/IEC 19505)의 전이를 적은 표': 'The transitions of a UML state machine diagram (ISO/IEC 19505)',
+  '클래스 표': 'Class table',
+  'UML 클래스 다이어그램(ISO/IEC 19505)의 클래스와 다중도를 적은 표': 'The classes and multiplicities of a UML class diagram (ISO/IEC 19505)',
+  'CRC 카드': 'CRC card',
+  '클래스 하나의 책임(Responsibility)과 협력(Collaborator)을 적는 카드': 'A card for one class: its responsibilities and collaborators',
+  '층과 맡은 일': 'Layers and their jobs',
+  'ArchiMate(The Open Group)의 층으로 나눈다': 'Split by the layers of ArchiMate (The Open Group)',
+  '테이블 정의': 'Table definition',
+  '데이터 사전: 필드 · 뜻 · 쓰는 곳': 'Data dictionary: field · meaning · where it is used',
+  '화면 설명': 'Screen description',
+  '보이는 것(가시성)과 누르면 되는 것(피드백)': 'What you see (visibility) and what happens on a click (feedback)',
+  '확인 기록': 'Verification record',
+  '요구마다 정한 확인 방법으로 본 것': 'Checked with the method set for each requirement',
+  '받는 것에서 넘기는 것까지 한 칸': 'One step, from what it gets to what it hands over',
+  '갈림길': 'Branches',
+  '답에 따라 가는 곳': 'Where each answer leads',
+  '하지 말 것': 'Don\'ts',
+  '까닭과 어겼을 때': 'Why, and what happens if you do',
+  '정한 까닭': 'Why we decided this',
+  '불편했던 것에서 정한 것까지': 'From the pain point to the decision',
+  '놓인 자리': 'Where it lives',
+  '무엇이 있고 누가 손대나': 'What is there and who changes it',
+  '묻는 것과 답': 'Questions and answers',
+  '밖에서 정한 항목과 답하는 칸': 'Items set by others, and the cell that answers each',
+  '만든 단계': 'Build stages',
+  '그때 들어간 것과 까닭': 'What went in at each stage, and why',
+  '알아 둘 것': 'Good to know',
+  '차례': 'Step',
+  '보내는 쪽 → 받는 쪽': 'From → to',
+  '조건': 'Condition',
+  '지금 상태': 'Current state',
+  '일어난 일': 'Event',
+  '다음 상태': 'Next state',
+  '클래스': 'Class',
+  '이어진 것': 'Connections',
+  ' 대 ': ' to ',
+  '{}의 한 종류': 'a kind of {0}',
+  '잇는다': 'links to',
+  '시작': 'Start',
+  '보던 쪽(H)': 'Last side (H)',
+  '끝': 'End',
+  '{}적 요구': '{0} requirement',
+  '불편했던 것': 'Pain point',
+  '나온 기능': 'Resulting functions',
+  '채우는 상자': 'Boxes that fulfill it',
+  '이름': 'Name',
+  '주 액터': 'Primary actor',
+  '포함 관계': 'Includes',
+  '기본 흐름': 'Basic flow',
+  '갈래': 'Branches',
+  '끝나면': 'Afterwards',
+  '안 될 때': 'When it fails',
+  '역할': 'Role',
+  '하고 싶은 일': 'What they want to do',
+  '쓰는 기능': 'Functions they use',
+  '만나는 화면': 'Screens they meet',
+  '나오는 순서': 'Flows it appears in',
+  '설명': 'Description',
+  '나오는 유스케이스': 'Use cases it appears in',
+  '책임': 'Responsibilities',
+  '협력': 'Collaborators',
+  '속성': 'Attributes',
+  '관계': 'Relations',
+  '무엇': 'What',
+  '필드': 'Fields',
+  '쓰는 곳': 'Written by',
+  '읽는 곳': 'Read by',
+  '한도': 'Limits',
+  '사라지는 때': 'When it goes away',
+  '표': 'Table',
+  '되풀이': 'repeat',
+  '되풀이: {}': 'repeat: {0}',
+  '스스로': 'self',
+  '응답': 'reply',
+  '요청': 'request',
+  '순서도에서 이 칸 켜기': 'Light up this step in the flowchart',
+  '유스케이스': 'Use case',
+  '액티비티': 'Activity',
+  '시퀀스': 'Sequence',
+  '커뮤니케이션': 'Communication',
+  '자료 흐름도': 'Data flow',
+  '컴포넌트': 'Component',
+  '안쪽 구조': 'Inner structure',
+  '배치': 'Deployment',
+  '패키지': 'Package',
+  '객체': 'Objects',
+  '그림': 'Picture',
+  '왜 · 어떻게': 'Why · how',
+  '그림 고르기': 'Choose a picture',
+  '원본 열기': 'Open source',
+  '원본': 'Source',
+  '다시 볼 곳 비추기 · 들어 있는 창 · 연결': 'What to recheck · its frame · connections',
+  '아래를 다시 본다. 보드에서 밝게 남은 곳이 그 자리다.': 'recheck the places below. They are the ones still bright on the board.',
+  '바로 이어진 상자': 'Directly linked boxes',
+  '한 번 더 건너 이어진 상자': 'Boxes one link further',
+  '데이터': 'Data',
+  '순서도': 'Flowcharts',
+  '시험 파일': 'Test files',
+  '코드 · 파일': 'Code · files',
+  '이어진 상자가 없다 — 선(relations)을 이으면 바뀔 때 흔들리는 곳이 보인다.': 'No linked boxes. Add lines (relations) to see what a change would affect.',
+  '바뀌면 다시 볼 곳': 'What to recheck after a change',
+  '바뀐 상자': 'Changed boxes',
+  '보드 전체': 'Whole board',
+  '바뀐 상자에는 \'바뀜\' 표시가 붙는다. 누르면 언제 무엇이 바뀌었는지와 그때 다시 볼 곳이 나온다.': 'Changed boxes carry a \'Changed\' tag. Click one to see when and what changed, and what to recheck.',
+  '언제': 'When',
+  '누가': 'Who',
+  '코드 · 파일 위치': 'Code · file location',
+  '이 단계가 들어 있는 일': 'The work this step belongs to',
+  '만드는 사람 쪽에서 자세히 보기': 'See details on the builders\' side',
+  '객체 지도에서 자세히 보기': 'See details on the object map',
+  '들어 있는 창': 'In this frame',
+  '이것에서 나가는 연결': 'Outgoing connections',
+  '이 상자가 나오는 순서': 'Flows this box appears in',
+  '이 상자가 오가는 방향 모두 보기': 'See everything this box sends and receives',
+  '이 상자가 보이는 화면': 'Screens that show this box',
+  '이 일을 실제로 돌리는 순서': 'Flows that carry out this work',
+  '이것으로 들어오는 연결': 'Incoming connections',
+  '{} · {} 층': '{0} · {1} layer',
+  '{} · {} · {} 층': '{0} · {1} · {2} layer',
+  '이 크기인 까닭': 'Why this size',
+  '상태가 없는 원칙 · 목표만 있다': 'Only principles and goals here; they carry no status',
+  '상태를 적은 상자가 없다': 'No box here has a status',
+  '최근 한 일': 'Recent work',
+  '바뀐 상자 · {}': 'Changed boxes · {0}',
+  '바뀐 곳 모두 비추기': 'Highlight all changes',
+  '{}칸': '{0} {0|step|steps}',
+  '이 창 안의 순서': 'Flows in this frame',
+  '유즈케이스 · 앱 목록 열기': 'Open the use case · app list',
+  '이어진 창': 'Linked frames',
+  '이 때에 든 일이 없다': 'Nothing planned for this period',
+  '{} 층 · {}': '{0} layer · {1}',
+  '{} 안에서': 'Inside {0}',
+  ' (답)': ' (reply)',
+  '처음부터': 'Start over',
+  '객체 지도에서 보기': 'Show on object map',
+  '이 상자가 유즈케이스마다 누구에게 보내고(→), 누구에게서 받고(←), 안에서 무엇을 하는지(⟳) 순서대로 모았다. 줄을 누르면 그 칸부터 따라간다.': 'For each use case, in order: what this box sends to others (→), receives from others (←) and does internally (⟳). Click a row to follow from that step.',
+  '보드에서 이 상자 보기': 'Show this box on the board',
+  '⟳ 안에서': '⟳ internal',
+  '이 상자가 나오는 순서는 아직 없다.': 'This box is not in any flow yet.',
+  '앱으로 보기 · 오가는 방향': 'By app · both directions',
+  '창마다 아래쪽 "순서" 칸에 그 창의 일이 사람과 앱 사이를 어떤 차례로 오가는지 그렸다. ▶를 누르면 한 칸씩 따라간다. 앱을 고르면 그 앱이 보내고 받는 방향만 모아 본다.': 'The "steps" area at the bottom of each frame shows the order in which people and apps talk to each other. Press ▶ to follow it step by step. Pick an app to see only what it sends and receives.',
+  '{} · {}칸': '{0} · {1} {1|step|steps}',
+  '유즈케이스 {}': 'Use cases {0}',
+  '유즈케이스 {} · 보냄 {} · 받음 {}': 'Use cases {0} · sends {1} · receives {2}',
+  '앱으로 보기': 'By app',
+  '앱 화면 {}': 'App screens {0}',
+  '앱 × 유즈케이스 표로 가기': 'Go to the app × use case table',
+  '앱 화면 창으로 가기': 'Go to the app screens frame',
+  '창 안의 순서': 'Flows inside frames',
+  '유즈케이스 · 앱': 'Use cases · apps',
+  '나머지 {}개 보기': 'Show {0} more',
+  '보낸다': 'sends',
+  '받는다': 'receives',
+  '이 객체가 보내는 곳 · {}': 'Sends to · {0}',
+  '이 객체로 들어오는 곳 · {}': 'Receives from · {0}',
+  '객체 · {}': 'Object · {0}',
+  '왜 따로 있나': 'Why it is separate',
+  '안에서 도는 순서': 'How it runs inside',
+  '이 화면 안의 부분 · {}': 'Parts of this screen · {0}',
+  '가진 것 · 기억하는 것': 'What it holds · remembers',
+  '받는 입구 · {}': 'Entry points · {0}',
+  '부르는 것': 'What it calls',
+  '유즈케이스에서 맡는 일 · {}': 'Its part in use cases · {0}',
+  '파란 세로 줄이 이 객체, 파란 화살표가 이 객체가 보내거나 받는 칸이다.': 'The blue vertical line is this object. Blue arrows are the steps it sends or receives.',
+  '이야기로': 'As a story',
+  '객체 지도에서 따라가기': 'Follow on object map',
+  '순서도에서': 'In flowchart',
+  '유즈케이스 설명': 'Use case details',
+  '실패하거나 막을 때': 'When it fails or blocks',
+  '꼭 지키는 약속': 'Rules it always keeps',
+  '고칠 때 볼 것': 'What to check when changing it',
+  '파일': 'Files',
+  '이 객체가 움직이는 화면 · {}': 'Screens where this object runs · {0}',
+  '보드의 상자': 'Box on the board',
+  '언제 시작하나': 'When it starts',
+  '끝나면 남는 것': 'What remains afterwards',
+  '순서도에서 따라가기': 'Follow in flowchart',
+  '나오는 객체 · {}': 'Objects involved · {0}',
+  '칸 · {}': 'Steps · {0}',
+  '이 순서가 보이는 화면': 'Screens that show this flow',
+  '준다': 'gives',
+  '{} 원본 열기': 'Open source of {0}',
+  '안에 든 부품 {}개 · 누르면 그 안으로 들어간다': '{0} {0|part|parts} inside · click one to go in',
+  '안쪽 구조(복합 구조 다이어그램) · 부품을 누르면 그 안으로 들어간다': 'Inner structure (composite structure diagram) · click a part to go in',
+  '이어진 것: 왼쪽에서 들어오고 오른쪽으로 나간다 · 누르면 그 상자로 간다': 'Connections: in from the left, out to the right · click one to go to that box',
+  '{} 안으로 들어가기': 'Go inside {0}',
+  '나간다 →': 'out →',
+  '→ 들어온다': '→ in',
+  '들어 있는 곳': 'contained in',
+  '안에 든 것': 'contains',
+  '「{}」의 차례. 밝은 줄이 이 상자가 나오는 칸이다': 'Steps of “{0}”. The bright rows are the ones with this box',
+  '선으로 이어진 상자와 그 뜻': 'Boxes linked by a line, and what the line means',
+  '상대': 'With',
+  '방향': 'Direction',
+  '뜻': 'Meaning',
+  '언제 {}': 'When: {0}',
+  '누가 {}': 'Who: {0}',
+  '{} 창 열기': 'Open frame: {0}',
+  '안쪽 · {}': 'Inside · {0}',
+  '속성 — 안에 들고 있는 값': 'Attributes: values it holds',
+  '오퍼레이션 — 부르면 해 주는 일': 'Operations: what it does when called',
+  '받는 것': 'Takes',
+  '주는 것': 'Returns',
+  '누구와 무엇을 주고받나': 'What it exchanges, and with whom',
+  '주고받는 것': 'What is exchanged',
+  '코드 위치': 'Location in code',
+  '더 알아보기': 'Learn more',
+  '왜 따로 있나 · 안에서 도는 순서 · 실패할 때 · 나오는 순서도': 'Why it is separate · how it runs · when it fails · its flowcharts',
+  '이 상자가 이어진 곳': 'Where this box is connected',
+  '한도 · 사라지는 때 · 바꿀 때': 'Limits · when it goes away · when you change it',
+  '데이터 · {}': 'Data · {0}',
+  '지금 들어온 길': 'Path so far',
+  '사진': 'Picture',
+  '{} · 누르면 닫힌다': '{0} · click to close',
+  '순서도만 보기': 'Flowchart only',
+  '유저 스토리 · {}장면': 'User story · {0} {0|scene|scenes}',
+  '무엇을': 'What',
+  '장면 · {}': 'Scenes · {0}',
+  '▶ 이야기로 따라가기': '▶ Follow as a story',
+  '장면 {} / {} · {}': 'Scene {0} / {1} · {2}',
+  '사용자가 보는 것': 'What the user sees',
+  '안에서 일어나는 일': 'What happens inside',
+  '이 장면에서 안 되면': 'If this scene fails',
+  '← 이전': '← Back',
+  '← 처음': '← Start',
+  '다음 · {}': 'Next · {0}',
+  '끝 →': 'End →',
+  '끝까지 건너뛰기 →': 'Skip to the end →',
+  '장면 목록 · {}': 'All scenes · {0}',
+  '장면 {} / {} · 끝': 'Scene {0} / {1} · end',
+  '이야기가 끝났다': 'End of the story',
+  '{}번 장면': 'Scene {0}',
+  '이 이야기가 닿은 곳': 'What this story touched',
+  '쓰고 읽은 데이터': 'Data written and read',
+  '처음부터 다시': 'Start over',
+  '다음 이야기 · {}': 'Next story · {0}',
+  '모양 · 무엇이 들어 있나': 'Shape · what is in it',
+  '거쳐 가는 곳': 'Passes through',
+  '객체 지도에서 쓰는 곳 · 읽는 곳 보기': 'See writers · readers on the object map',
+  '언제 사라지나': 'When it goes away',
+  '남기지 않는 것': 'What is not kept',
+  '바꿀 때 같이 고칠 것': 'What to change with it',
+  '지켜보는 시험': 'Tests that watch it',
+  '같은 곳의 다른 데이터': 'Other data in the same place',
+  '이 칸의 부품': 'The part behind this step',
+  '이 칸이 쓰고 읽는 데이터': 'Data this step writes and reads',
+  '한 줄 흐름 · {} / {}': 'One-line flow · {0} / {1}',
+  '이 자리인 까닭': 'Why it is here',
+  '판단 · 차트 {}': 'Judgments · charts {0}',
+  '그릴 흐름이 없다.': 'No flows to draw.',
+  '흐름 목록 · {}': 'Flows · {0}',
+  '근거 · {}': 'Evidence · {0}',
+  '근거': 'Evidence',
+  '근거가 적혀 있지 않다 — 이 값은 코드로 확인하기 전에는 믿지 않는다.': 'No evidence is written down. Don\'t trust this value until you have checked the code.',
+  '관련': 'Related',
+  '판단 · {}': 'Judgment · {0}',
+  '코드를 보고 매긴 값이다. 값마다 근거가 붙고, 근거가 없으면 그렇게 표시한다.': 'These values were assigned by reading the code. Each carries its evidence, and missing evidence is marked.',
+  '값 {}개': '{0} {0|value|values}',
+  '쓰고 읽는 데이터 · {}': 'Data it writes and reads · {0}',
+  '카드 하나가 객체 하나다. 카드 안의 작은 그림은 그 객체가 나오는 순서도이고, 파란 줄이 그 객체다. 카드 사이 선은 순서도에서 한쪽이 다른 쪽에게 보내는 화살표를 모아 센 것이라, 굵을수록 자주 오간다. 점선은 순서도에는 없지만 코드에서 이어지는 길이다.': 'Each card is one object. The small pictures inside are the flowcharts it appears in, and the blue line is that object. Lines between cards add up the arrows one side sends the other in the flowcharts: the thicker the line, the more often. Dashed lines are links found in the code but not in any flowchart.',
+  '전체 여정 따라가기 · {}칸': 'Follow the whole journey · {0} {0|step|steps}',
+  '따로': 'separate',
+  '{}칸 · 객체 {}': '{0} {0|step|steps} · {1} {1|object|objects}',
+  '여정 순서 · 유즈케이스 {}': 'Journey order · use cases {0}',
+  '전체 여정': 'Whole journey',
+  '발표 모드 · {} / {}': 'Presentation · {0} / {1}',
+  '이전 창': 'Previous frame',
+  '다음 창': 'Next frame',
+  '멈추기': 'Pause',
+  '상자 색': 'Box colors',
+  '까닭 · 요구': 'Reasons · requirements',
+  '할 수 있는 것': 'What it can do',
+  '사람 · 하는 일': 'People · work',
+  '실선 화살표': 'Solid arrow',
+  '다음으로 이어지거나, 돕는다': 'Leads to the next step, or supports it',
+  '점선 화살표': 'Dashed arrow',
+  '이루거나, 넘겨주거나, 읽고 쓴다': 'Realizes, passes on, or reads and writes',
+  '귀퉁이의 말': 'Corner tags',
+  '일부 · 아직 · 후보 · 뺌. 없으면 다 된 것': 'Partial · Not yet · Candidate · Dropped. No tag means done',
+  '상자를 누르면': 'Click a box',
+  '이어진 것만 밝게 남고 설명이 나온다': 'Only what it connects to stays bright, and details open',
+  '움직이기': 'Move around',
+  '끌면 옮기고, Ctrl(⌘) + 휠로 키운다. Shift + ← →는 앞 · 다음 창': 'Drag to move, Ctrl (⌘) + wheel to zoom. Shift + ← → for the previous · next frame',
+  '이행의 단계': 'Implementation stage',
+  '동기 (목표 · 원칙 · 제약)': 'Motivation (goals · principles · constraints)',
+  '능력 · 프로세스 · 작업 묶음': 'Capabilities · processes · work packages',
+  '서비스': 'Services',
+  '행위자 · 구성요소 · 객체 · 노드': 'Actors · components · objects · nodes',
+  '만들어서 돈다': 'Built and running',
+  '일부만 있다': 'Partly there',
+  '아직 없다 (점선)': 'Not there yet (dashed)',
+  '후보, 정하지 않음 (점선)': 'Candidate, not decided (dashed)',
+  '뺐다': 'Dropped',
+  '창 사이로 일이 넘어감': 'Work passing between frames',
+  '세로 줄: 사람이나 앱 하나': 'Vertical line: one person or app',
+  '보낸다 (부탁 · 요청)': 'Sends (a request)',
+  '돌려준다 (답)': 'Returns (a reply)',
+  '그 앱 안에서 한다': 'Done inside that app',
+  '아니요': 'No',
+  '갈래: 그 경우에만 지나는 칸': 'Branch: a step taken only in that case',
+  '움직이는 점: 순서가 흐르는 방향': 'Moving dot: the direction of the flow',
+  '카드: 부품(객체) 하나': 'Card: one part (object)',
+  '점선 칸: 같은 곳에서 도는 묶음': 'Dashed area: parts that run in the same place',
+  '선: 순서도에서 보내는 횟수, 굵을수록 자주': 'Line: how often it sends; thicker means more',
+  '점선: 순서도엔 없고 코드에서 이어짐': 'Dashed line: in the code, not in a flowchart',
+  '카드 안 작은 순서도: 파란 줄이 이 객체': 'Small flowchart in a card: the blue line is this object',
+  '따라가기 점: 보내는 쪽 → 받는 쪽': 'Tour dot: from sender to receiver',
+  '점선 칸: 데이터가 놓이는 곳': 'Dashed area: where the data lives',
+  '카드: 데이터 하나 (파랑은 화면 · 서버, 초록은 파일)': 'Card: one piece of data (blue: screen · server, green: file)',
+  '이 데이터를 만들거나 바꾸는 부품': 'Parts that create or change this data',
+  '이 데이터를 꺼내 쓰는 부품': 'Parts that read and use this data',
+  '저장 전에 가리는 등, 지나가며 손대는 부품': 'Parts that touch it on the way, such as masking before saving',
+  '프로그램이 아니라 사람이 직접 한다': 'Done by a person, not the program',
+  '그 밖의 창': 'Other frames',
+  '{}개': '{0} {0|frame|frames}'
+};
+// 어느 말로 볼까: 주소의 ?lang → 전에 고른 것 → 브라우저의 말(ko면 한국어, 아니면 영어) → 보드의 말. 글 표도 lang도 없는 보드는 늘 한국어이고 언어 단추가 없다
+const LKEY = 'archi-board:lang', HERE = document.currentScript, SRC = HERE && HERE.src || '';
+const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object(window.BOARD.texts), tableOf = k => Object(window.BOARD_TEXT)[k];
+let LANGS = ['ko', 'en'].filter(k => k === BASE || FILES[k] || tableOf(k));
+const wantLang = () => {
+  const has = v => { const k = String(v || '').slice(0, 2).toLowerCase(); return LANGS.includes(k) ? k : ''; };
+  let q = '', m = ''; try { q = new URLSearchParams(location.search).get('lang'); } catch (e) {} try { m = localStorage.getItem(LKEY); } catch (e) {}
+  const n = navigator.language || '';
+  return has(q) || has(m) || (n && has(/^ko\b/i.test(n) ? 'ko' : 'en')) || BASE;
+};
+// 말을 바꾼 뒤 다시 열렸을 때 이어 볼 자리 — 저장이 막힌 브라우저에서도 되게 방문 기록 칸(history.state)에 둔다
+const KEPT = (() => { try { const v = history.state && history.state.abView; if (v) history.replaceState(null, ''); return v || null; } catch (e) { return null; } })();
+
+// 표를 주면 tr을 만든다 — tr`상자 ${n}개` · tr('상자'). 표가 없거나 줄이 없으면 적힌 그대로
+const words = T => (s, ...v) => {
+  const one = typeof s === 'string', t = T ? T[one ? s : s.join('{}')] : undefined;
+  if (t === undefined) return one ? s : s.reduce((o, x, i) => o + v[i - 1] + x);
+  return t.replace(/\{(\d)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, i, a, b) => a === undefined ? v[i] : +v[i] === 1 ? a : b);
+};
+
+const start = LANG => {
+const EN = LANG === 'en';
+const tr = words(EN ? TEXT_EN : null), cap1 = s => EN ? String(s).replace(/^[a-z]/, c => c.toUpperCase()) : s; // 표 머리 · 그림 이름은 영어에서 첫 글자를 크게
+const plural = (n, w) => n === 1 ? w : w + 's';
+const chw = (t, w) => EN ? [...t].reduce((a, c) => a + (c.charCodeAt(0) > 0x2E80 ? w : w * .56), 0) : [...t].length * w; // 글자 수로 어림한 폭 — 영어 글자는 한글의 반쯤
+if (window.BOARD.lang || LANGS.length > 1) document.documentElement.lang = LANG;
+const AKEY = 'archi-board:aud:' + (window.BOARD.title || ''); // 보던 쪽 기억 — 제목을 옮기기 전에 잡아 두어 말을 바꿔도 같은 열쇠를 쓴다
+if (LANG !== BASE && tableOf(LANG)) { // 보드의 글: 글 표의 열쇠와 똑같은 글자열만 바꾼다. 칸 이름(열쇠)은 건드리지 않고, 표에 없는 글은 그대로 둔다
+  const T = tableOf(LANG), seen = new Set(), walk = o => { seen.add(o); Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'string') { if (Object.prototype.hasOwnProperty.call(T, v)) o[k] = T[v]; } else if (v && typeof v === 'object' && !seen.has(v)) walk(v); }); };
+  walk(window.BOARD);
+}
 const esc = s => String(s).replace(/ · /g, '\u00A0· ').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); // ' · ' 앞을 붙여 가운뎃점이 줄 첫머리에 오지 않게
 const brk = s => esc(s).replace(/\(?[\w/-]+\.[\w./-]+\)?/g, w => w.length < 19 ? `<span class="nw">${w}</span>` : w.replace(/[./_](?=\S)/g, '$&<wbr>')); // 파일 이름은 통째로 두고, 길면 점 · 빗금 · 밑줄 뒤에서만 줄을 바꾼다
 /*MODEL-START*/
@@ -68,18 +587,23 @@ function countIns(B, x) {
   return {...x, links: Object.entries(n).map(([k, v]) => [...k.split('\u0000'), v])};
 }
 /*MODEL-END*/
+if (EN) { // 종류는 표준 영어 이름을 그대로 쓴다
+  const M = MODEL_EN, put = (o, t) => Object.keys(t).forEach(k => { o[k] = t[k]; });
+  Object.values(TYPES).forEach(t => { t[0] = t[1]; }); LAYERS.forEach(l => { l[1] = M.layers[l[0]]; }); Object.keys(RELS).forEach(k => { RELS[k][0] = M.rels[k]; });
+  put(LK, M.layers); put(ST, M.st); put(TST.wp, M.wp); put(TST.plateau, M.plateau); put(INSIGHTS, M.insights); put(RKIND, M.rkind); put(RVER, M.rver);
+}
 
 /* ───────── 데이터 읽기 — board-data.js가 window.BOARD에 둔 것을 엔진이 쓰는 모양으로 ───────── */
 const B = window.BOARD || {};
 const FORMAT = 1;
-if (B.format && Math.floor(B.format) !== FORMAT) console.warn(`[archi-board] 데이터 형식 ${B.format}은 이 엔진(v${FORMAT})과 다릅니다. engine/v${Math.floor(B.format)}/를 쓰세요.`);
+if (B.format && Math.floor(B.format) !== FORMAT) console.warn(tr`[archi-board] 데이터 형식 ${B.format}은 이 엔진(v${FORMAT})과 다릅니다. engine/v${Math.floor(B.format)}/를 쓰세요.`);
 const arr = v => Array.isArray(v) ? v : [];
 const FRAMES = arr(B.frames).map(f => Object.assign({kicker: '', title: f.id, weight: 3, w: 900, layout: 'rows', sub: '', desc: '', why: '', recent: [], ring: [], center: []}, f));
 // 창마다 누구를 위한 것인가 — 'view' 처음 보는 사람(사용자 · 평가자 · 새 팀원), 'build' 만드는 사람. 한 장 그림은 기본이 view, 나머지는 build
 const AUD = f => (f && (f.aud === 'view' || f.aud === 'build')) ? f.aud : (f && f.layout === 'view' ? 'view' : 'build');
 const HASV = FRAMES.some(f => AUD(f) === 'view');
 let AUDM = 'build';
-if (HASV) { AUDM = 'view'; try { const m = localStorage.getItem('archi-board:aud:' + (B.title || '')); if (m === 'view' || m === 'build') AUDM = m; } catch (e) {} }
+if (HASV) { AUDM = 'view'; try { const m = localStorage.getItem(AKEY); if (m === 'view' || m === 'build') AUDM = m; } catch (e) {} if (KEPT && KEPT.a) AUDM = KEPT.a; }
 const E = arr(B.elements).map(x => Array.isArray(x)
   ? (([f, id, t, n, d, s, c, extra]) => Object.assign({f, id, t, n, d: d || '', s: s || 'rule', c: c || ''}, extra || {}))(x)
   : Object.assign({d: '', s: 'rule', c: ''}, x));
@@ -99,14 +623,14 @@ const IMG = B.images || {};
 const imgOf = k => { const v = IMG[k] || k; return v && typeof v === 'object' ? {light: v.light || v.dark || '', dark: v.dark || v.light || ''} : {light: v || '', dark: ''}; };
 const imgTag = (k, alt) => { const s = imgOf(k), one = (src, c) => `<img${c} src="${esc(src)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">`; return s.dark && s.dark !== s.light ? one(s.light, ' class="im-l"') + one(s.dark, ' class="im-d"') : one(s.light, ''); };
 // 다이어그램 그리개(engine/v1/diagram.js): 보드에 diagrams가 있을 때만 같은 자리에서 불러온다. 오기 전이거나 못 그리면 img를 쓴다
-const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DSRC = document.currentScript && document.currentScript.src || '';
+const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DSRC = SRC;
 const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
 // 발표 중에는 큰 글자 · 가로로 눕힌 그림(wide)을 쓴다. 평소의 "크게 보기"는 큰 글자 · 세운 그림(타입까지 다 보인다)
 const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
 const hlOf = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter(Boolean); // hl: 그림에서 밝게 둘 마디 id — 나머지는 흐려진다
-const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn('다이어그램을 못 그렸다', id, e); return ''; } };
+const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, lang: LANG, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn(tr('다이어그램을 못 그렸다'), id, e); return ''; } };
 // 카드 창의 fit: true — 큰 글자로, 눕힌 그림과 세운 그림 가운데 카드 자리(r = 높이 ÷ 폭)를 더 크게 채우는 쪽을 쓴다
-const diaFit = (id, r, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; let w = true; try { const k = v => { const L = window.ArchiDiagram.layout(DGM[id], {board: B, big: true, wide: v}); return Math.min(1 / L.w, r / L.h); }; w = k(true) >= k(false); } catch (e) { /* 못 그리면 diaSvg가 알린다 */ } return diaSvg(id, true, w, hl); };
+const diaFit = (id, r, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; let w = true; try { const k = v => { const L = window.ArchiDiagram.layout(DGM[id], {board: B, lang: LANG, big: true, wide: v}); return Math.min(1 / L.w, r / L.h); }; w = k(true) >= k(false); } catch (e) { /* 못 그리면 diaSvg가 알린다 */ } return diaSvg(id, true, w, hl); };
 const picTag = (dia, key, alt, hl, fit) => fit && DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}" data-fit="${fit}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaFit(dia, fit, hl) || (key ? imgTag(key, alt) : '')}</span>` : DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
 if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = x.dataset.fit ? diaFit(x.dataset.dia, +x.dataset.fit, x.dataset.hl) : diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
@@ -157,7 +681,7 @@ UC.forEach(u => !u.prop && u.steps.forEach((x, k) => {
 }));
 EXTRA.forEach(([a, b, t]) => { if (OBJ[a] && OBJ[b] && !OEM.has(a + '>' + b)) OEM.set(a + '>' + b, {a, b, n: 0, list: [], t}); });
 const OE = [...OEM.values()];
-function dirText(c) { return [c.o && `보냄 ${c.o}`, c.i && `받음 ${c.i}`, c.sf && `안에서 ${c.sf}`].filter(Boolean).join(' · '); }
+function dirText(c) { return [c.o && tr`보냄 ${c.o}`, c.i && tr`받음 ${c.i}`, c.sf && tr`안에서 ${c.sf}`].filter(Boolean).join(' · '); }
 // 데이터 지도
 const DMAP = B.dataMap || {};
 const DS = arr(DMAP.stores).map(s => Object.assign({l: 'app', life: '', d: ''}, s));
@@ -175,7 +699,7 @@ INS.forEach(x => { // 이 판단이 가리키는 모든 id — 상자 · 객체 
   x.refs = new Set(k.map(String));
 });
 const ODM = {};
-DM.forEach(x => [['w','쓴다'],['r','읽는다'],['v','거친다']].forEach(([k, verb]) => (x[k] || []).forEach(([o]) => { if (!o) return; (ODM[o] = ODM[o] || []).push({x, verb}); })));
+DM.forEach(x => [['w',tr('쓴다')],['r',tr('읽는다')],['v',tr('거친다')]].forEach(([k, verb]) => (x[k] || []).forEach(([o]) => { if (!o) return; (ODM[o] = ODM[o] || []).push({x, verb}); })));
 
 // 카드 창 — layout 'cards' 창마다 카드를 격자로 놓는다. 사진 · 칸 · 이어지는 카드 · 메모(claude.ai db)
 const CARDS = arr(B.cards).filter(x => FRAMES.some(f => f.id === x.f && f.layout === 'cards'))
@@ -187,37 +711,37 @@ const cst = x => x.sl || ST[x.s] || '';
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // 보는 쪽 고르기 — 창 고르기 판의 머리와 더 보기, 두 곳에 같은 단추가 나온다
-const AUDHTML = HASV ? '<div class="aud" role="group" aria-label="누구를 위한 보기"><button class="btn" type="button" data-audm="view">처음 보는 사람</button><button class="btn" type="button" data-audm="build">만드는 사람</button></div>' : '';
+const AUDHTML = HASV ? `<div class="aud" role="group" aria-label="${tr`누구를 위한 보기`}"><button class="btn" type="button" data-audm="view">${tr`처음 보는 사람`}</button><button class="btn" type="button" data-audm="build">${tr`만드는 사람`}</button></div>` : '';
 /* 화면 틀 — 엔진 1.8부터 위 띠가 없다. 보드가 화면을 다 쓰고 단추는 네 귀퉁이에 뜬다.
    왼쪽 위: 이름(사이트가 제 로고를 싣는 칸 data-slot="brand") · 오른쪽 위: 더 보기 · 왼쪽 아래: 작은 지도 = 창 고르기 · 오른쪽 아래: 전체 보기 · 확대 · 흐름 따라가기.
    늘 보일 까닭이 없는 단추(발표 모드 · 읽는 법 · 판단 · 순서 · 보는 쪽)는 더 보기 안에 산다. 사이트가 제 것을 싣는 칸은 data-slot="menu-top" · "menu-end"(ArchiBoard.slot(이름)).
-   언어 고르기(#abLang)는 자리만 있다 — 엔진 글을 옮긴 뒤 hidden을 떼고 [data-lang] 누름을 잇는다. */
-const SHELL = `<div class="app" id="app" data-mode="${AUDM}">
+   언어 고르기(#abLang)는 글 표가 있는 보드에서만 보인다 — 한 말뿐인 보드에는 고를 것이 없다. */
+const SHELL = `<div class="app" id="app" data-mode="${AUDM}"${EN ? ' lang="en"' : ''}>
   <header class="top">
     <div class="tb-brand" id="abBrand" data-slot="brand"><h1>${esc(B.title || 'archi-board')}</h1></div>
     <span class="tb-sp"></span>
-    <button class="tb-b tb-more" id="bMore" type="button">더 보기<svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+    <button class="tb-b tb-more" id="bMore" type="button">${tr`더 보기`}<svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
   </header>
-  <main class="board far" id="board" aria-label="작업 보드. 끌어서 움직이고, Ctrl 또는 ⌘와 휠로 확대합니다.">
+  <main class="board far" id="board" aria-label="${tr`작업 보드. 끌어서 움직이고, Ctrl 또는 ⌘와 휠로 확대합니다.`}">
     <div class="hud hud-bl">
-      <button class="hud-pick" id="bPick" type="button" aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"><span class="hud-mp"><svg id="miniSvg" aria-hidden="true"></svg></span><span class="hud-tx"><small><span class="hud-w">창 고르기 · </span><span id="pickCnt"></span></small><b id="pickNow"></b></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
+      <button class="hud-pick" id="bPick" type="button" aria-keyshortcuts="Shift+ArrowLeft Shift+ArrowRight"><span class="hud-mp"><svg id="miniSvg" aria-hidden="true"></svg></span><span class="hud-tx"><small><span class="hud-w">${tr`창 고르기`} · </span><span id="pickCnt"></span></small><b id="pickNow"></b></span><svg class="cv" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg></button>
     </div>
     <div class="hud hud-br">
-      <button class="tb-b hud-fit" id="bFit" type="button">전체 보기</button>
+      <button class="tb-b hud-fit" id="bFit" type="button">${tr`전체 보기`}</button>
       <div class="zoom">
-        <button type="button" id="zOut" aria-label="축소">−</button>
+        <button type="button" id="zOut" aria-label="${tr`축소`}">−</button>
         <output id="zLv">100%</output>
-        <button type="button" id="zIn" aria-label="확대">+</button>
+        <button type="button" id="zIn" aria-label="${tr`확대`}">+</button>
       </div>
-      <button class="tb-b tb-cta" id="bTour" type="button" aria-label="흐름 따라가기"><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z"/></svg><span class="tb-w">흐름 따라가기</span><span class="tb-n" aria-hidden="true">따라가기</span></button>
+      <button class="tb-b tb-cta" id="bTour" type="button" aria-label="${tr`흐름 따라가기`}"><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z"/></svg><span class="tb-w">${tr`흐름 따라가기`}</span><span class="tb-n" aria-hidden="true">${tr`따라가기`}</span></button>
     </div>
     <div class="coach" id="tourTip" hidden>
-      <p id="tourTipText">처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다</p>
-      <button class="x" type="button" id="bTipX" aria-label="안내 닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
+      <p id="tourTipText">${tr`처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다`}</p>
+      <button class="x" type="button" id="bTipX" aria-label="${tr`안내 닫기`}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
     </div>
     <!-- 옆 칸 · 따라가기 · 읽는 법은 보드 내용보다 앞에 둔다 — 귀퉁이 단추에서 Tab 몇 번이면 닿게 -->
     <aside class="panel" id="panel" hidden>
-      <header><div class="ph"><div class="pk" id="pK"></div><h2 id="pT"></h2></div><button class="x" id="pX" type="button" aria-label="닫기">✕</button></header>
+      <header><div class="ph"><div class="pk" id="pK"></div><h2 id="pT"></h2></div><button class="x" id="pX" type="button" aria-label="${tr`닫기`}">✕</button></header>
       <div class="pb" id="pB"></div>
     </aside>
     <section class="tour" id="tour" hidden aria-live="polite">
@@ -225,30 +749,30 @@ const SHELL = `<div class="app" id="app" data-mode="${AUDM}">
       <h2 id="tT"></h2>
       <p id="tP"></p>
       <div class="tb">
-        <button class="btn" id="tSeq" type="button" hidden>순서도에서 보기</button>
-        <button class="btn" id="tPlay" type="button">자동으로 넘기기</button>
-        <button class="btn" id="tPrev" type="button">이전</button>
-        <button class="btn pri" id="tNext" type="button">다음</button>
-        <button class="btn" id="tClose" type="button">닫기</button>
+        <button class="btn" id="tSeq" type="button" hidden>${tr`순서도에서 보기`}</button>
+        <button class="btn" id="tPlay" type="button">${tr`자동으로 넘기기`}</button>
+        <button class="btn" id="tPrev" type="button">${tr`이전`}</button>
+        <button class="btn pri" id="tNext" type="button">${tr`다음`}</button>
+        <button class="btn" id="tClose" type="button">${tr`닫기`}</button>
       </div>
     </section>
-    <section class="legend" id="legend" hidden aria-label="읽는 법">
-      <button class="x" id="lX" type="button" aria-label="닫기">✕</button>
-      <h2>읽는 법</h2>
+    <section class="legend" id="legend" hidden aria-label="${tr`읽는 법`}">
+      <button class="x" id="lX" type="button" aria-label="${tr`닫기`}">✕</button>
+      <h2>${tr`읽는 법`}</h2>
       <dl class="lgv" id="lgV"></dl>
       <div class="lgb" data-aud="build">
-      <h3>상자 색 (층)</h3><div class="lg" id="lgL"></div>
-      <h3>상자 모양</h3><div class="lg" id="lgS"></div>
-      <h3>상태</h3><div class="lg" id="lgT"></div>
-      <h3>선 (관계)</h3><div class="lg" id="lgR"></div>
-      <h3 data-sec="lgQ">순서 (창 안의 유즈케이스)</h3><div class="lg" id="lgQ" data-sec="lgQ"></div>
-      <h3 data-sec="lgO">객체 지도</h3><div class="lg" id="lgO" data-sec="lgO"></div>
-      <h3 data-sec="lgD">데이터 지도</h3><div class="lg" id="lgD" data-sec="lgD"></div>
-      <h3>보드를 보는 법</h3>
-      <p>보드 위의 창 하나가 일 하나다. <b>창이 클수록 중심</b>이고, 파란 테두리 창이 메인 흐름이다. 멀리서는 창 이름과 진행 막대만, 가까이 가면 창 안의 ArchiMate 상자가 보인다. 창 사이의 움직이는 선은 일이 넘어가는 방향이다. 상자를 누르면 이어진 상자가 다른 창에 있어도 함께 켜진다.</p>
-      <p data-sec="lgQ">창 아래의 <b>순서</b> 칸은 사람과 앱 사이를 어떤 차례로 오가는지(유즈케이스)다. 세로 줄 하나가 사람이나 앱 하나이고, 위에서 아래로 시간이 흐른다. <b>▶ 따라가기</b>를 누르면 한 칸씩 짚어 준다.</p>
-      <p data-sec="lgO"><b>객체 지도</b>는 프로그램을 이루는 부품 하나를 카드 하나로 그린 것이다. 카드를 누르면 맡은 일 · 안에서 도는 순서 · 실패할 때 · 고칠 때 볼 파일이 나온다. 카드 안의 작은 순서도를 누르면 카드 사이로 점이 움직이며 따라간다.</p>
-      <p data-sec="lgD"><b>데이터 지도</b>는 데이터가 놓이는 곳과, 데이터마다 어느 부품이 쓰고(→) 읽는지(←)를 카드로 그린 것이다. 카드를 누르면 모양 · 한도 · 언제 사라지나 · 남기지 않는 것 · 바꿀 때 같이 고칠 곳이 나온다.</p>
+      <h3>${tr`상자 색 (층)`}</h3><div class="lg" id="lgL"></div>
+      <h3>${tr`상자 모양`}</h3><div class="lg" id="lgS"></div>
+      <h3>${tr`상태`}</h3><div class="lg" id="lgT"></div>
+      <h3>${tr`선 (관계)`}</h3><div class="lg" id="lgR"></div>
+      <h3 data-sec="lgQ">${tr`순서 (창 안의 유즈케이스)`}</h3><div class="lg" id="lgQ" data-sec="lgQ"></div>
+      <h3 data-sec="lgO">${tr`객체 지도`}</h3><div class="lg" id="lgO" data-sec="lgO"></div>
+      <h3 data-sec="lgD">${tr`데이터 지도`}</h3><div class="lg" id="lgD" data-sec="lgD"></div>
+      <h3>${tr`보드를 보는 법`}</h3>
+      <p>${tr`보드 위의 창 하나가 일 하나다. <b>창이 클수록 중심</b>이고, 파란 테두리 창이 메인 흐름이다. 멀리서는 창 이름과 진행 막대만, 가까이 가면 창 안의 ArchiMate 상자가 보인다. 창 사이의 움직이는 선은 일이 넘어가는 방향이다. 상자를 누르면 이어진 상자가 다른 창에 있어도 함께 켜진다.`}</p>
+      <p data-sec="lgQ">${tr`창 아래의 <b>순서</b> 칸은 사람과 앱 사이를 어떤 차례로 오가는지(유즈케이스)다. 세로 줄 하나가 사람이나 앱 하나이고, 위에서 아래로 시간이 흐른다. <b>▶ 따라가기</b>를 누르면 한 칸씩 짚어 준다.`}</p>
+      <p data-sec="lgO">${tr`<b>객체 지도</b>는 프로그램을 이루는 부품 하나를 카드 하나로 그린 것이다. 카드를 누르면 맡은 일 · 안에서 도는 순서 · 실패할 때 · 고칠 때 볼 파일이 나온다. 카드 안의 작은 순서도를 누르면 카드 사이로 점이 움직이며 따라간다.`}</p>
+      <p data-sec="lgD">${tr`<b>데이터 지도</b>는 데이터가 놓이는 곳과, 데이터마다 어느 부품이 쓰고(→) 읽는지(←)를 카드로 그린 것이다. 카드를 누르면 모양 · 한도 · 언제 사라지나 · 남기지 않는 것 · 바꿀 때 같이 고칠 곳이 나온다.`}</p>
       </div>
 ${arr(B.legend).map(t => `      <p>${md(t)}</p>`).join('\n')}
     </section>
@@ -260,33 +784,33 @@ ${arr(B.legend).map(t => `      <p>${md(t)}</p>`).join('\n')}
       <div class="layer" id="sums"></div>
       <svg class="layer flows" id="flows" aria-hidden="true"></svg>
     </div>
-    <div class="hint" id="hint">끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명</div>
+    <div class="hint" id="hint">${tr`끌어서 이동 · Ctrl/⌘ + 휠 확대 · 상자를 누르면 상세 설명`}</div>
     <div class="pnote" id="presNote" hidden><p id="pSay"></p></div>
-    <nav class="pres" id="presBar" hidden aria-label="발표 모드 제어">
+    <nav class="pres" id="presBar" hidden aria-label="${tr`발표 모드 제어`}">
       <button class="btn" type="button" id="pPrev"></button>
       <div class="pt"><small id="pNum"></small><b id="pTitle"></b></div>
       <button class="btn pri" type="button" id="pNext"></button>
-      <button class="btn" type="button" id="pExit" aria-label="발표 끝내기 (Esc)"><span class="pw"><span class="pxl">발표 </span>끝내기<span class="pxl"> (Esc)</span></span><span class="pi" aria-hidden="true">✕</span></button>
+      <button class="btn" type="button" id="pExit" aria-label="${tr`발표 끝내기 (Esc)`}"><span class="pw"><span class="pxl">${tr`발표`} </span>${tr`끝내기`}<span class="pxl"> (Esc)</span></span><span class="pi" aria-hidden="true">✕</span></button>
     </nav>
-    <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="화면 크게 보기"><img id="lbImg" alt=""><div id="lbDia" class="dg" hidden></div><p id="lbCap"></p></div>
+    <div class="lightbox" id="lightbox" hidden role="dialog" aria-label="${tr`화면 크게 보기`}"><img id="lbImg" alt=""><div id="lbDia" class="dg" hidden></div><p id="lbCap"></p></div>
   </main>
-  <div class="wp" id="wp" role="dialog" aria-label="창 고르기">
-    <header class="wp-h"><div class="wp-hd"><b>${esc(B.title || 'archi-board')}</b>${B.sub ? `<p>${esc(B.sub)}</p>` : ''}</div>${AUDHTML}<button class="x" type="button" data-px aria-label="닫기"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></header>
-    <div class="wp-b"><div class="wp-mw"><div class="wp-map" id="wpMap"></div><p class="wp-tip">창을 누르면 그 창으로, 빈 곳을 누르면 그 자리로 간다. Shift + ← →는 앞 · 다음 창</p></div><div class="wp-l" id="wpList"></div></div>
+  <div class="wp" id="wp" role="dialog" aria-label="${tr`창 고르기`}">
+    <header class="wp-h"><div class="wp-hd"><b>${esc(B.title || 'archi-board')}</b>${B.sub ? `<p>${esc(B.sub)}</p>` : ''}</div>${AUDHTML}<button class="x" type="button" data-px aria-label="${tr`닫기`}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></header>
+    <div class="wp-b"><div class="wp-mw"><div class="wp-map" id="wpMap"></div><p class="wp-tip">${tr`창을 누르면 그 창으로, 빈 곳을 누르면 그 자리로 간다. Shift + ← →는 앞 · 다음 창`}</p></div><div class="wp-l" id="wpList"></div></div>
   </div>
-  <div class="mm" id="mm" role="dialog" aria-label="더 보기">
+  <div class="mm" id="mm" role="dialog" aria-label="${tr`더 보기`}">
     <div class="mm-slot" data-slot="menu-top"></div>
-    <p class="mm-h">보기</p>
-    <button class="mm-i" id="bPres" type="button">발표 모드<small>창을 한 장씩 넘긴다</small></button>
-    <button class="mm-i mm-fit" type="button" data-do="bFit">전체 보기<small>모든 창을 한 화면에</small></button>
-    <button class="mm-i" id="bLegend" type="button">읽는 법<small>색 · 모양 · 선의 뜻</small></button>
-    <div class="mm-z"><p class="mm-h">크기</p><div class="mm-r"><button class="mm-i" type="button" data-do="zOut" data-keep>작게</button><button class="mm-i" type="button" data-do="zIn" data-keep>크게</button></div></div>
-    <div class="mm-g" data-aud="build"><p class="mm-h">만드는 사람</p>
-      <button class="mm-i" id="bIns" type="button">판단 · 차트<small>보드에서 센 값</small></button>
-      <button class="mm-i" id="bUC" type="button">순서 · 앱<small>유즈케이스와 앱 화면</small></button>
+    <p class="mm-h">${tr`보기`}</p>
+    <button class="mm-i" id="bPres" type="button">${tr`발표 모드`}<small>${tr`창을 한 장씩 넘긴다`}</small></button>
+    <button class="mm-i mm-fit" type="button" data-do="bFit">${tr`전체 보기`}<small>${tr`모든 창을 한 화면에`}</small></button>
+    <button class="mm-i" id="bLegend" type="button">${tr`읽는 법`}<small>${tr`색 · 모양 · 선의 뜻`}</small></button>
+    <div class="mm-z"><p class="mm-h">${tr`크기`}</p><div class="mm-r"><button class="mm-i" type="button" data-do="zOut" data-keep>${tr`작게`}</button><button class="mm-i" type="button" data-do="zIn" data-keep>${tr`크게`}</button></div></div>
+    <div class="mm-g" data-aud="build"><p class="mm-h">${tr`만드는 사람`}</p>
+      <button class="mm-i" id="bIns" type="button">${tr`판단 · 차트`}<small>${tr`보드에서 센 값`}</small></button>
+      <button class="mm-i" id="bUC" type="button">${tr`순서 · 앱`}<small>${tr`유즈케이스와 앱 화면`}</small></button>
     </div>
-${HASV ? `    <p class="mm-h">누구를 위한 보기</p>${AUDHTML}` : ''}
-    <div class="mm-lang" id="abLang" hidden><p class="mm-h">언어 · Language</p><div class="aud" role="group" aria-label="언어 · Language"><button class="btn" type="button" data-lang="ko" lang="ko" aria-pressed="true">한국어</button><button class="btn" type="button" data-lang="en" lang="en" aria-pressed="false">English</button></div></div>
+${HASV ? `    <p class="mm-h">${tr`누구를 위한 보기`}</p>${AUDHTML}` : ''}
+    <div class="mm-lang" id="abLang"${LANGS.length > 1 ? '' : ' hidden'}><p class="mm-h">${tr`언어 · Language`}</p><div class="aud" role="group" aria-label="${tr`언어 · Language`}"><button class="btn" type="button" data-lang="ko" lang="ko" aria-pressed="${!EN}">한국어</button><button class="btn" type="button" data-lang="en" lang="en" aria-pressed="${EN}">English</button></div></div>
     <div class="mm-slot" data-slot="menu-end"></div>
   </div>
 </div>
@@ -377,7 +901,7 @@ function layoutData(f) {
 const VW = {lab: 150, gx: 36, gy: 78, bh: 104, ch: 84, cHead: 52, cPad: 22, cGap: 64};
 const VROW = {mot: 0, str: 0.5, imp: 9, bactor: 1, brole: 1, stakeholder: 1, bservice: 2, bprocess: 3, bevent: 3, bfunction: 3, aservice: 4, acomp: 5, aiface: 5, dobject: 6, bobject: 6, tservice: 7, node: 8, syssw: 8, artifact: 7};
 const vRowOf = x => x.row != null ? +x.row : (VROW[x.t] ?? VROW[TYPES[x.t][2]] ?? 4);
-const VLAB = r => ({0: '왜', 0.5: '할 수 있게 되는 것', 9: '만드는 순서', 1: '누가 쓰나', 2: '받는 도움', 3: '하는 일', 4: '프로그램이 하는 일', 5: '프로그램', 6: '남는 것', 7: '바탕 기술', 8: '돌아가는 곳'})[r] || '';
+const VLAB = r => ({0: tr('왜'), 0.5: tr('할 수 있게 되는 것'), 9: tr('만드는 순서'), 1: tr('누가 쓰나'), 2: tr('받는 도움'), 3: tr('하는 일'), 4: tr('프로그램이 하는 일'), 5: tr('프로그램'), 6: tr('남는 것'), 7: tr('바탕 기술'), 8: tr('돌아가는 곳')})[r] || '';
 // 설계 지도(map: true, 1.7): 열 하나가 기능 하나의 줄기, 줄은 요구 → 기능 → 분석 · 설계 → 확인. 같은 줄 같은 열의 상자는 나란히 나눈다
 const MW = {lab: 150, gx: 28, gi: 12, gy: 17, h: 80, hq: 208};
 function layoutMap(f) {
@@ -437,27 +961,27 @@ function insMake(x) { // 값을 만든 순서 — 데이터에서 읽어 맞는�
   if (x.type === 'heatmap') {
     const sc = Object.assign({min: 1, max: 3}, x.scale), cols = arr(x.cols).length, vals = arr(x.values);
     ok = vals.length === arr(x.rows).length && vals.every(r => Array.isArray(r) && r.length === cols && r.every(v => v === null || (num(v) && +v >= sc.min && +v <= sc.max)));
-    n = vals.reduce((t, r) => t + (Array.isArray(r) ? r.filter(num).length : 0), 0); unit = '칸';
-  } else if (x.type === 'bar') { n = arr(x.items).length; ok = arr(x.items).every(i => Array.isArray(i) && num(i[1]) && +i[1] >= 0); unit = '항목'; }
-  else { n = arr(x.links).length; ok = arr(x.links).every(l => Array.isArray(l) && num(l[2]) && +l[2] > 0 && l[0] !== l[1]); unit = '흐름'; }
+    n = vals.reduce((t, r) => t + (Array.isArray(r) ? r.filter(num).length : 0), 0); unit = tr('칸');
+  } else if (x.type === 'bar') { n = arr(x.items).length; ok = arr(x.items).every(i => Array.isArray(i) && num(i[1]) && +i[1] >= 0); unit = tr('항목'); }
+  else { n = arr(x.links).length; ok = arr(x.links).every(l => Array.isArray(l) && num(l[2]) && +l[2] > 0 && l[0] !== l[1]); unit = tr('흐름'); }
   const rub = arr(x.rubric).length, bas = x.basis.length, nts = arr(x.notes).length, hm = x.type === 'heatmap';
   const st = (t, d, k) => `<li class="${k}"><i>${k === 'ok' ? '✓' : k === 'na' ? '–' : '!'}</i><span><b>${t}</b><small>${esc(d)}</small></span></li>`;
-  return `<ol class="ifm" aria-label="이 값을 만든 순서">` +
-    st('기준을 먼저 쓴다', rub ? `${rub}줄` : hm ? '기준이 없다' : '해당 없음', rub ? 'ok' : hm ? 'warn' : 'na') +
-    st('값을 매긴다', n ? `${n}${unit}${ok ? '' : ' — 범위나 칸 수가 맞지 않다'}` : '값이 없다', ok && n ? 'ok' : 'warn') +
-    st('근거를 단다', bas || nts ? [bas && `근거 ${bas}개`, nts && `칸마다 ${nts}곳`].filter(Boolean).join(' · ') : '근거가 없다', bas ? 'ok' : 'warn') +
-    st('그린다', INSIGHTS[x.type], ok ? 'ok' : 'warn') + '</ol>';
+  return `<ol class="ifm" aria-label="${tr`이 값을 만든 순서`}">` +
+    st(tr('기준을 먼저 쓴다'), rub ? tr`${rub}줄` : hm ? tr('기준이 없다') : tr('해당 없음'), rub ? 'ok' : hm ? 'warn' : 'na') +
+    st(tr('값을 매긴다'), n ? `${n}${EN ? ' ' + plural(n, unit) : unit}${ok ? '' : tr(' — 범위나 칸 수가 맞지 않다')}` : tr('값이 없다'), ok && n ? 'ok' : 'warn') +
+    st(tr('근거를 단다'), bas || nts ? [bas && tr`근거 ${bas}개`, nts && tr`칸마다 ${nts}곳`].filter(Boolean).join(' · ') : tr('근거가 없다'), bas ? 'ok' : 'warn') +
+    st(tr('그린다'), INSIGHTS[x.type], ok ? 'ok' : 'warn') + '</ol>';
 }
 function insBlock(x) {
   const li = t => `<li><span class="cl" title="${esc(t)}">${esc(t)}</span></li>`, notes = arr(x.notes);
-  const cap = (items, n = 3) => (items.length > n ? items.slice(0, n).concat(`<li class="more">외 ${items.length - n}개 — "패널에서 크게 보기"에서</li>`) : items).join(''); // 보드 위에는 3개까지, 나머지는 패널에서
+  const cap = (items, n = 3) => (items.length > n ? items.slice(0, n).concat(`<li class="more">${tr`외 ${items.length - n}개 — "패널에서 크게 보기"에서`}</li>`) : items).join(''); // 보드 위에는 3개까지, 나머지는 패널에서
   let k = 0;
   const col = (h, body) => `<section><i>${++k}</i><h4>${h}</h4>${body}</section>`;
-  const side = (arr(x.rubric).length ? col('값의 기준', `<ul>${cap(x.rubric.map(li))}</ul>`) : '') +
-    (notes.length ? col('칸마다 붙은 근거', `<ul>${cap(notes.map(([r, c, t]) => `<li><span class="cl" title="${esc(t)}"><b>${esc(insName(r))} · ${esc(insName(c))}</b> ${esc(t)}</span></li>`))}</ul>`) : '') +
-    col('근거 · 코드 위치', x.basis.length ? `<ul>${cap(x.basis.map(li))}</ul>` : '<p class="warn">근거가 적혀 있지 않다 — 코드로 확인하기 전에는 믿지 않는다.</p>');
+  const side = (arr(x.rubric).length ? col(tr('값의 기준'), `<ul>${cap(x.rubric.map(li))}</ul>`) : '') +
+    (notes.length ? col(tr('칸마다 붙은 근거'), `<ul>${cap(notes.map(([r, c, t]) => `<li><span class="cl" title="${esc(t)}"><b>${esc(insName(r))} · ${esc(insName(c))}</b> ${esc(t)}</span></li>`))}</ul>`) : '') +
+    col(tr('근거 · 코드 위치'), x.basis.length ? `<ul>${cap(x.basis.map(li))}</ul>` : `<p class="warn">${tr`근거가 적혀 있지 않다 — 코드로 확인하기 전에는 믿지 않는다.`}</p>`);
   const chart = x.type === 'heatmap' ? insHeat(x, true) : x.type === 'bar' ? insBar(x) : insSankey(x);
-  return `<article class="ifb"><header><b>${esc(x.t)}</b><span class="verb">${INSIGHTS[x.type]}</span><button class="go" type="button" data-ins="${esc(x.id)}">패널에서 크게 보기</button>${x.d ? `<p>${esc(x.d)}</p>` : ''}</header>` +
+  return `<article class="ifb"><header><b>${esc(x.t)}</b><span class="verb">${INSIGHTS[x.type]}</span><button class="go" type="button" data-ins="${esc(x.id)}">${tr`패널에서 크게 보기`}</button>${x.d ? `<p>${esc(x.d)}</p>` : ''}</header>` +
     `<div class="ifg"><div class="ifc">${chart}</div><div class="ifn">${side}</div></div>${insMake(x)}</article>`;
 }
 function insFrame(f) { return (arr(f.insights).length ? arr(f.insights).map(id => INSI[id]) : INS).filter(Boolean).map(insBlock).join(''); }
@@ -498,7 +1022,7 @@ function layoutTime(f) {
       place(w, colX(a), y + 12 + r * (BH + BG), sp * cw + (sp - 1) * GC, BH);
     });
     const h = Math.max(1, used.length) * (BH + BG) - BG + 24;
-    f.vrows.push({i: li, y, h, label: who || (lanes ? '그 밖' : ''), ids: mine.map(w => w.id), tl: true});
+    f.vrows.push({i: li, y, h, label: who || (lanes ? tr('그 밖') : ''), ids: mine.map(w => w.id), tl: true});
     y += h + 10;
   });
   f.tbot = y - 10;
@@ -632,7 +1156,7 @@ const ICON = {
 const isView = it => FR[it.f] && FR[it.f].layout === 'view';
 const isTime = it => FR[it.f] && FR[it.f].layout === 'time' && TST[it.t];
 const stName = it => (isTime(it) ? TST[it.t] : ST)[it.s];
-const VST = {part: '일부', todo: '아직', cand: '후보', gone: '뺌'};
+const VST = {part: tr('일부'), todo: tr('아직'), cand: tr('후보'), gone: tr('뺌')};
 [...E].sort((a, b) => (b.vbox ? 1 : 0) - (a.vbox ? 1 : 0)).forEach(it => {
   const [ko, , lk, sh] = TYPES[it.t];
   const b = document.createElement('button');
@@ -641,14 +1165,14 @@ const VST = {part: '일부', todo: '아직', cand: '후보', gone: '뺌'};
   b.dataset.l = it.t === 'plateau' ? 'pla' : lk;
   b.dataset.aud = AUD(FR[it.f]); b.dataset.fid = it.f;
   b.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
-  const chg = it.ch ? `<b class="chip chg" title="${esc(it.ch)}">바뀜</b>` : ''; // 1.6: 바뀐 상자(ch) 표시
+  const chg = it.ch ? `<b class="chip chg" title="${esc(it.ch)}">${tr`바뀜`}</b>` : ''; // 1.6: 바뀐 상자(ch) 표시
   if (isView(it)) b.innerHTML = (ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : '') + (VST[it.s] ? `<b class="chip ${it.s}">${VST[it.s]}</b>` : '') + chg +
     `<span class="vn">${esc(it.n)}</span>` + (it.sub ? `<span class="vs">${esc(it.sub)}</span>` : '');
   else if (isTime(it)) {
     const lane = (FR[it.f].vrows || []).some(r => r.label && r.ids.includes(it.id));
     const ew = it.t === 'wp' ? [it.when, lane ? '' : it.who].filter(Boolean).join(' · ') : (it.sub || '');
     b.innerHTML = `<span class="en">${stName(it) ? `<b class="chip ${it.s}">${stName(it)}</b>` : ''}${chg}${esc(it.n)}</span>` + (ew ? `<span class="ew">${esc(ew)}</span>` : '');
-  } else b.innerHTML = `<span class="et"><i>${ko}${it.no ? ' ' + esc(it.no) : ''}</i>${ST[it.s] ? `<b class="chip ${it.s}">${ST[it.s]}</b>` : ''}${chg}</span><span class="en">${esc(it.n)}</span>` +
+  } else b.innerHTML = `<span class="et"><i>${EN ? ko.replace(/^Application /, 'App ') : ko}${it.no ? ' ' + esc(it.no) : ''}</i>${ST[it.s] ? `<b class="chip ${it.s}">${ST[it.s]}</b>` : ''}${chg}</span><span class="en">${esc(it.n)}</span>` +
     (it.t === 'wp' ? `<span class="ew">${esc(it.when)} · ${esc(it.who)}</span>` : '');
   b.addEventListener('click', () => { if (!moved) select(it.id, false); });
   $('#els').append(b); it.dom = b;
@@ -661,7 +1185,7 @@ UC.forEach(u => {
   const n = u.lanes.length, lw = u.w / n, cx = i => lw * (i + .5), li = {};
   u.lanes.forEach((k, i) => { li[k] = i; });
   const yAt = k => SQ.head + SQ.lane + k * SQ.row + SQ.row - 12;
-  let h = `<div class="sqh"><div class="sqt"><small>유즈케이스 · ${u.steps.length}칸</small><b>${esc(u.t)}</b><span>${esc(u.d)}</span></div><button class="btn pri" type="button" data-play>▶ 이야기로 따라가기</button></div>`;
+  let h = `<div class="sqh"><div class="sqt"><small>${tr`유즈케이스 · ${u.steps.length}칸`}</small><b>${esc(u.t)}</b><span>${esc(u.d)}</span></div><button class="btn pri" type="button" data-play>▶ ${tr`이야기로 따라가기`}</button></div>`;
   let sv = '', all = '';
   const top = SQ.head + SQ.lane;
   u.lanes.forEach((k, i) => {
@@ -703,11 +1227,11 @@ if (FSCR) SCR.forEach((x, i) => {
   const d = document.createElement('article');
   d.className = 'scr'; d.dataset.aud = AUD(FSCR); d.dataset.fid = FSCR.id;
   d.style.cssText = `left:${x.x}px;top:${x.y}px;width:${x.w}px;height:${x.h}px`;
-  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(x.t)} 크게 보기"><img src="${(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
+  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${IMG[x.img] || x.img}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
     `<div class="sb"><div class="st1"><em>${i + 1}</em><b>${esc(x.t)}</b></div><span class="url">${esc(x.url)}</span>` +
-    `<h4>움직이면 이렇게 보인다</h4><p class="mv" style="margin:0">${esc(x.mv)}</p>` +
-    `<h4>프론트 — 이어진 기능</h4><ul>${x.fe.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
-    `<h4>백엔드 — 뒤에서 도는 길</h4><ul class="bk">${x.be.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
+    `<h4>${tr`움직이면 이렇게 보인다`}</h4><p class="mv" style="margin:0">${esc(x.mv)}</p>` +
+    `<h4>${tr`프론트 — 이어진 기능`}</h4><ul>${x.fe.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
+    `<h4>${tr`백엔드 — 뒤에서 도는 길`}</h4><ul class="bk">${x.be.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
     `<div class="sacts">${UCI[x.uc] ? `<button class="btn pri" type="button" data-p>▶ ${esc(UCI[x.uc].t)}</button>` : ''}${x.els.map(id => `<button class="btn" type="button" data-e="${id}">${esc(byId[id].n)}</button>`).join('')}</div></div>`;
   d.querySelector('.shot').addEventListener('click', () => { if (!moved) openShot(i); });
   const dp = d.querySelector('[data-p]'); if (dp) dp.addEventListener('click', () => { if (!moved) playUC(x.uc, x.k); });
@@ -734,13 +1258,13 @@ CARDS.forEach(x => {
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
     x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
-  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${esc(cardName(x.id))} 크게 보기">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
+  d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(cardName(x.id))} 크게 보기`}">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +
-    (f.notes ? `<div class="notes"><h5>${esc(f.notes.title || '메모')}<span data-cnt></span></h5><ul class="nl" data-list></ul>` +
-      `<form class="nf" data-form><input id="note-${esc(x.id)}" aria-label="${esc(cardName(x.id))}에 ${esc(f.notes.title || '메모')}" maxlength="300" autocomplete="off" placeholder="${esc(f.notes.placeholder || '한 줄로 적는다')}" disabled><button class="btn pri" type="submit" disabled>더하기</button></form>` +
-      `<p class="nmsg" data-msg>불러오는 중…</p></div>` : '');
+    (f.notes ? `<div class="notes"><h5>${esc(f.notes.title || tr('메모'))}<span data-cnt></span></h5><ul class="nl" data-list></ul>` +
+      `<form class="nf" data-form><input id="note-${esc(x.id)}" aria-label="${tr`${esc(cardName(x.id))}에 ${esc(f.notes.title || tr('메모'))}`}" maxlength="300" autocomplete="off" placeholder="${esc(f.notes.placeholder || tr('한 줄로 적는다'))}" disabled><button class="btn pri" type="submit" disabled>${tr`더하기`}</button></form>` +
+      `<p class="nmsg" data-msg>${tr`불러오는 중…`}</p></div>` : '');
   const sh = d.querySelector('.shot'); if (sh) sh.addEventListener('click', () => { if (!moved) openCardShot(x.id); });
   d.querySelectorAll('[data-e]').forEach(b => b.addEventListener('click', () => { if (!moved) select(b.dataset.e, true); }));
   d.querySelectorAll('[data-cd]').forEach(b => b.addEventListener('click', () => { if (!moved) showCard(b.dataset.cd); }));
@@ -761,22 +1285,22 @@ function noteMsg(x, t, err) { const m = x.dom.querySelector('[data-msg]'); if (!
 function renderNotes(x) {
   const ul = x.dom.querySelector('[data-list]'); if (!ul) return;
   const list = NOTES[x.id], col = NCOL[x.f];
-  x.dom.querySelector('[data-cnt]').textContent = list.length ? `${list.filter(n => n.done).length} / ${list.length} 끝냄` : '';
-  ul.innerHTML = list.map(n => `<li class="${n.done ? 'done' : ''}"><input type="checkbox" id="nd-${esc(n.id)}" data-done="${esc(n.id)}"${n.done ? ' checked' : ''}${col ? '' : ' disabled'} aria-label="끝냄"><span>${esc(n.text)}</span>${col ? `<button type="button" data-del="${esc(n.id)}" aria-label="지우기">지우기</button>` : ''}</li>`).join('');
+  x.dom.querySelector('[data-cnt]').textContent = list.length ? tr`${list.filter(n => n.done).length} / ${list.length} 끝냄` : '';
+  ul.innerHTML = list.map(n => `<li class="${n.done ? 'done' : ''}"><input type="checkbox" id="nd-${esc(n.id)}" data-done="${esc(n.id)}"${n.done ? ' checked' : ''}${col ? '' : ' disabled'} aria-label="${tr`끝냄`}"><span>${esc(n.text)}</span>${col ? `<button type="button" data-del="${esc(n.id)}" aria-label="${tr`지우기`}">${tr`지우기`}</button>` : ''}</li>`).join('');
 }
 FRAMES.filter(f => f.layout === 'cards' && f.notes && f.notes.collection).forEach(f => (async () => {
   const cs = cardsOf(f), key = f.notes.key || 'card';
   let db = null, user = null, can = null;
   try { db = await (window.claude && window.claude.use ? window.claude.use('db') : null); } catch (_) { db = null; }
-  if (!db) { cs.forEach(x => noteMsg(x, f.notes.off || 'claude.ai에서 열면 여기에 적을 수 있다.')); return; }
+  if (!db) { cs.forEach(x => noteMsg(x, f.notes.off || tr('claude.ai에서 열면 여기에 적을 수 있다.'))); return; }
   try { user = await window.claude.use('user'); } catch (_) { user = null; }
   try { can = user ? await user.can('data.write') : null; } catch (_) { can = null; }
   const col = db.collection(f.notes.collection);
   col.onSnapshot(snap => {
     cs.forEach(x => { NOTES[x.id] = []; });
     snap.docs.forEach(doc => { const v = doc.data() || {}; if (NOTES[v[key]] && cs.includes(CI[v[key]]) && typeof v.text === 'string') NOTES[v[key]].push({id: doc.id, text: v.text, done: !!v.done, at: +v.at || 0}); });
-    cs.forEach(x => { NOTES[x.id].sort((a, b) => a.at - b.at); renderNotes(x); noteMsg(x, NOTES[x.id].length ? '' : NCOL[f.id] ? '아직 적은 것이 없다. 한 줄로 적고 더하기를 누른다.' : '읽기만 할 수 있다.'); });
-  }, () => { cs.forEach(x => noteMsg(x, '적은 것을 불러오지 못했다. 다시 열어 본다.', true)); });
+    cs.forEach(x => { NOTES[x.id].sort((a, b) => a.at - b.at); renderNotes(x); noteMsg(x, NOTES[x.id].length ? '' : NCOL[f.id] ? tr('아직 적은 것이 없다. 한 줄로 적고 더하기를 누른다.') : tr('읽기만 할 수 있다.')); });
+  }, () => { cs.forEach(x => noteMsg(x, tr('적은 것을 불러오지 못했다. 다시 열어 본다.'), true)); });
   if (can === false) return;
   NCOL[f.id] = col;
   cs.forEach(x => {
@@ -787,12 +1311,12 @@ FRAMES.filter(f => f.layout === 'cards' && f.notes && f.notes.collection).forEac
       const text = inp.value.trim(); if (!text) return;
       btn.disabled = true;
       try { await col.add({[key]: x.id, text: text.slice(0, 300), done: false, at: Date.now()}); inp.value = ''; }
-      catch (e) { noteMsg(x, e && e.code === 'invalid_argument' ? '이 보드에 적을 권한이 없다. 읽기만 할 수 있다.' : '저장하지 못했다. 잠시 뒤 다시 누른다.', true); }
+      catch (e) { noteMsg(x, e && e.code === 'invalid_argument' ? tr('이 보드에 적을 권한이 없다. 읽기만 할 수 있다.') : tr('저장하지 못했다. 잠시 뒤 다시 누른다.'), true); }
       btn.disabled = false;
     });
     const ul = x.dom.querySelector('[data-list]');
-    ul.addEventListener('click', async ev => { const del = ev.target.closest('[data-del]'); if (del) { try { await col.doc(del.dataset.del).delete(); } catch (_) { noteMsg(x, '지우지 못했다. 잠시 뒤 다시 누른다.', true); } } });
-    ul.addEventListener('change', async ev => { const t = ev.target.closest('[data-done]'); if (t) { try { await col.doc(t.dataset.done).update({done: t.checked}); } catch (_) { t.checked = !t.checked; noteMsg(x, '바꾸지 못했다. 잠시 뒤 다시 누른다.', true); } } });
+    ul.addEventListener('click', async ev => { const del = ev.target.closest('[data-del]'); if (del) { try { await col.doc(del.dataset.del).delete(); } catch (_) { noteMsg(x, tr('지우지 못했다. 잠시 뒤 다시 누른다.'), true); } } });
+    ul.addEventListener('change', async ev => { const t = ev.target.closest('[data-done]'); if (t) { try { await col.doc(t.dataset.done).update({done: t.checked}); } catch (_) { t.checked = !t.checked; noteMsg(x, tr('바꾸지 못했다. 잠시 뒤 다시 누른다.'), true); } } });
     renderNotes(x);
   });
 })());
@@ -801,8 +1325,7 @@ function cardPanel(f) {
   const lk = f.links || [];
   // 창 옆 칸에 더하는 목록: more: [{h, list, ol}] — 항목은 **굵게**가 된다
   return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => `<a class="btn pri" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>` : '') +
-    `<div><h3>카드 ${cs.length}${f.notes ? ` · ${esc(f.notes.title || '메모')} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${
-      NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
+    `<div><h3>${tr`카드 ${cs.length}`}${f.notes ? ` · ${esc(f.notes.title || tr('메모'))} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
 function openCardShot(id) { const x = CI[id]; openImg(x.img ? imgNow(x.img) : '', cardName(id), x.dia, x.hl); }
@@ -871,8 +1394,8 @@ const head = t => String(t).split(' — ')[0];
     const w = 1.4 + Math.min(e.n, 6) * .45;
     sv += `<path class="oe${e.n ? '' : ' x'}" data-i="${i}" d="${e.d}" stroke-width="${w.toFixed(2)}" marker-end="url(#m-triF)"/>`;
     const mx = (x1 + 3 * p1[0] + 3 * p2[0] + x2) / 8, my = (y1 + 3 * p1[1] + 3 * p2[1] + ye) / 8;
-    const first = e.list[0], txt = e.n ? `${e.n}번 · ${e.list.map(x => x.u.s).filter((v, j, a) => a.indexOf(v) === j).join(' · ')}` : e.t;
-    const tw = [...txt].length * 12.5 + 22;
+    const first = e.list[0], txt = e.n ? tr`${e.n}번 · ${e.list.map(x => x.u.s).filter((v, j, a) => a.indexOf(v) === j).join(' · ')}` : e.t;
+    const tw = chw(txt, 12.5) + 22;
     lab += `<g class="oel" data-i="${i}"><rect x="${mx - tw / 2}" y="${my - 15}" width="${tw}" height="30" rx="15"/><text x="${mx}" y="${my + 5}" text-anchor="middle">${esc(txt)}</text></g>`;
   });
   const g = document.createElementNS(NS, 'svg');
@@ -890,11 +1413,11 @@ const head = t => String(t).split(' — ')[0];
     d.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;
     d.innerHTML = `<button class="oh" type="button" data-open><i>«${esc(OST[id])}»</i><b>${esc(ON[id])}</b>${ST[st] ? `<b class="chip ${st}">${ST[st]}</b>` : ''}</button>` +
       `<div class="obb"><p class="one">${esc(o.one)}</p>` +
-      (o.api.length ? `<h5>받는 일 · ${o.api.length}</h5><ul class="oapi">${o.api.slice(0, 4).map(t => `<li>${esc(head(t))}</li>`).join('')}</ul>` : '') +
-      (o.holds.length ? `<h5>가진 것</h5><p class="ohold">${esc(o.holds[0])}</p>` : '') +
-      `<h5>나오는 순서도 · ${ucs.length}</h5>` +
-      (ucs.length ? `<div class="thumbs">${ucs.map(({u, c}) => `<button class="th" type="button" data-objuc="${u.id}:${c.first}" title="${esc(u.t)} · ${dirText(c)} — 누르면 이 순서의 이야기가 열린다">${miniSeq(u, id, 124, 70)}<span>${esc(u.s)}</span></button>`).join('')}</div>` : '<p class="ohold">순서도에는 나오지 않는다. 선은 코드에서 이어지는 길이다.</p>') +
-      `</div><div class="obig"><i>«${esc(OST[id])}»</i><b>${esc(ON[id])}</b><p>${esc(o.one)}</p><small>순서도 ${ucs.length} · 받는 일 ${o.api.length}</small></div><div class="ofile">${esc((o.files || []).slice(0, 3).join(' · '))}</div>`;
+      (o.api.length ? `<h5>${tr`받는 일 · ${o.api.length}`}</h5><ul class="oapi">${o.api.slice(0, 4).map(t => `<li>${esc(head(t))}</li>`).join('')}</ul>` : '') +
+      (o.holds.length ? `<h5>${tr`가진 것`}</h5><p class="ohold">${esc(o.holds[0])}</p>` : '') +
+      `<h5>${tr`나오는 순서도 · ${ucs.length}`}</h5>` +
+      (ucs.length ? `<div class="thumbs">${ucs.map(({u, c}) => `<button class="th" type="button" data-objuc="${u.id}:${c.first}" title="${tr`${esc(u.t)} · ${dirText(c)} — 누르면 이 순서의 이야기가 열린다`}">${miniSeq(u, id, 124, 70)}<span>${esc(u.s)}</span></button>`).join('')}</div>` : `<p class="ohold">${tr`순서도에는 나오지 않는다. 선은 코드에서 이어지는 길이다.`}</p>`) +
+      `</div><div class="obig"><i>«${esc(OST[id])}»</i><b>${esc(ON[id])}</b><p>${esc(o.one)}</p><small>${tr`순서도 ${ucs.length} · 받는 일 ${o.api.length}`}</small></div><div class="ofile">${esc((o.files || []).slice(0, 3).join(' · '))}</div>`;
     d.addEventListener('click', ev => {
       if (moved) return;
       const t = ev.target.closest('[data-objuc]');
@@ -908,14 +1431,14 @@ const head = t => String(t).split(' — ')[0];
 // 앱 × 유즈케이스 표
 
 // 데이터 지도 그리기 — 창 하나를 덮는 판 위에 한 줄 흐름과 놓이는 곳 넷
-const objChip = o => !o ? '<span class="dob p">사람</span>' : OBJ[o] ? `<button class="dob" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(o)}</span>`;
+const objChip = o => !o ? `<span class="dob p">${tr`사람`}</span>` : OBJ[o] ? `<button class="dob" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(o)}</span>`;
 const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
 (function dataMap() {
   if (!FD) return;
   const f = FD, L = f.dl, box = document.createElement('div');
   box.className = 'dmap'; box.dataset.aud = AUD(FD); box.dataset.fid = FD.id;
   box.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`;
-  let h = `<div class="dfh" style="left:${L.fx}px;top:${L.fy}px;width:${L.fw}px"><b>한 줄 흐름</b><span>${DMAP.flowNote ? esc(DMAP.flowNote) + ' — ' : ''}칸을 누르면 그 칸이 쓰고 읽는 데이터가 켜진다</span></div>`;
+  let h = `<div class="dfh" style="left:${L.fx}px;top:${L.fy}px;width:${L.fw}px"><b>${tr`한 줄 흐름`}</b><span>${DMAP.flowNote ? esc(DMAP.flowNote) + ' — ' : ''}${tr`칸을 누르면 그 칸이 쓰고 읽는 데이터가 켜진다`}</span></div>`;
   DFLOW.forEach((s, i) => {
     h += `<button class="dfl" type="button" data-dflow="${i}" style="left:${L.fx + i * (L.bw + L.bg)}px;top:${L.fy + 46}px;width:${L.bw}px;height:${L.bh}px">` +
       `<em>${i + 1}</em><b>${esc(s.t)}</b><span>${esc(s.d)}</span><small>${esc(ON[s.o])}</small><i class="dbg">${i + 1}. ${esc(s.t)}</i></button>`;
@@ -929,9 +1452,9 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
       x.lx = x0 + L.pp; x.ly = L.sy + L.hh + k * (L.ch + L.gap); x.w2 = L.cw - 2 * L.pp; x.h2 = L.ch;
       h += `<article class="dmc" data-d="${id}" data-l="${s.l}" style="left:${x.lx}px;top:${x.ly}px;width:${x.w2}px;height:${x.h2}px">` +
         `<header><b>${esc(x.n)}</b><code>${esc(x.k)}</code></header><p class="one">${esc(x.one)}</p>` +
-        `<div class="dio"><span class="dv">쓴다 →</span>${ws.map(objChip).join('')}</div>` +
-        (x.v ? `<div class="dio"><span class="dv v">거친다</span>${uniq(x.v.map(([o]) => o)).map(objChip).join('')}</div>` : '') +
-        `<div class="dio"><span class="dv r">← 읽는다</span>${rs.map(objChip).join('')}</div>` +
+        `<div class="dio"><span class="dv">${tr`쓴다`} →</span>${ws.map(objChip).join('')}</div>` +
+        (x.v ? `<div class="dio"><span class="dv v">${tr`거친다`}</span>${uniq(x.v.map(([o]) => o)).map(objChip).join('')}</div>` : '') +
+        `<div class="dio"><span class="dv r">← ${tr`읽는다`}</span>${rs.map(objChip).join('')}</div>` +
         `<p class="dlim">${esc(x.lim !== '—' ? x.lim + ' ' : '')}${esc(x.life)}</p>` +
         `<div class="dbig"><b>${brk(x.n)}</b><p>${esc(x.one)}</p></div></article>`;
       x.x = f.x + x.lx; x.y = f.y + x.ly;
@@ -959,7 +1482,7 @@ const uniq = a => a.filter((v, i) => a.indexOf(v) === i);
     h += `<button class="mr" type="button" data-app="${el}"><i style="background:var(--l-${layerOf(el)})"></i>${esc(rowName(el))}</button>`;
     UC.forEach(u => {
       const c = involve(u, el), tot = c.o + c.i + c.sf;
-      h += tot ? `<button class="mc" type="button" data-uc="${u.id}" data-k="${c.first}" title="${esc(rowName(el))} · ${esc(u.t)}: 보냄 ${c.o} · 받음 ${c.i} · 안에서 ${c.sf}" style="background:color-mix(in srgb,var(--acc) ${Math.min(5 + tot * 3, 30)}%,var(--sheet))">` +
+      h += tot ? `<button class="mc" type="button" data-uc="${u.id}" data-k="${c.first}" title="${tr`${esc(rowName(el))} · ${esc(u.t)}: 보냄 ${c.o} · 받음 ${c.i} · 안에서 ${c.sf}`}" style="background:color-mix(in srgb,var(--acc) ${Math.min(5 + tot * 3, 30)}%,var(--sheet))">` +
         (c.o ? `<span class="o">→${c.o}</span>` : '') + (c.i ? `<span class="i">←${c.i}</span>` : '') + (c.sf ? `<span class="s">⟳${c.sf}</span>` : '') + '</button>' : '<div class="mc"></div>';
     });
   });
@@ -1102,7 +1625,7 @@ FLOWS.forEach(([fa, fb, label, lift]) => {
   const d = `M${p0[0]} ${p0[1]}C${p1[0]} ${p1[1]} ${p2[0]} ${p2[1]} ${p3[0]} ${p3[1]}`;
   fs += `<g data-aud="${fa2}"><path class="flow-t" d="${d}"/><path class="flow" d="${d}" marker-end="url(#fa)"/>`;
   if (label) {
-    const mx = (p0[0] + 3 * p1[0] + 3 * p2[0] + p3[0]) / 8, my = (p0[1] + 3 * p1[1] + 3 * p2[1] + p3[1]) / 8, w = [...label].length * 32 + 56;
+    const mx = (p0[0] + 3 * p1[0] + 3 * p2[0] + p3[0]) / 8, my = (p0[1] + 3 * p1[1] + 3 * p2[1] + p3[1]) / 8, w = chw(label, 32) + 56;
     fs += `<g class="fl"><rect x="${mx - w / 2}" y="${my - 30}" width="${w}" height="60" rx="30"/><text x="${mx}" y="${my + 12}" text-anchor="middle">${esc(label)}</text></g>`;
   }
   fs += '</g>';
@@ -1316,7 +1839,7 @@ function clearFocus() {
   DFLOW.forEach(x => x.dom && x.dom.classList.remove('on'));
 }
 const panel = $('#panel');
-const PANEL_BUDGET = +(B.panelBudget || 600); // 패널 한 장에서 먼저 보이는 글자 수 — 넘으면 뒤쪽을 접는다
+const PANEL_BUDGET = +(B.panelBudget || 600) * (EN ? 1.8 : 1); /* 영어는 같은 말이 1.8배쯤 길다 */ // 패널 한 장에서 먼저 보이는 글자 수 — 넘으면 뒤쪽을 접는다
 function budgetFold(root) {
   if (root.querySelector('.rp')) return; // 보고서 칸은 차례가 정해져 있다 — 나머지는 '이어진 것'에 이미 접혀 있다
   const kids = [...root.children];
@@ -1328,7 +1851,7 @@ function budgetFold(root) {
   const foldable = kids.slice(cut).filter(c => !(c.matches(KEEP) || c.querySelector(KEEP)));
   if (foldable.length < 2) return;
   const d = document.createElement('details'); d.className = 'fold budget';
-  d.innerHTML = `<summary>더 보기 · ${foldable.length}개 항목</summary>`;
+  d.innerHTML = `<summary>${tr`더 보기 · ${foldable.length}개 항목`}</summary>`;
   root.insertBefore(d, foldable[0]);
   foldable.forEach(c => d.appendChild(c));
 }
@@ -1342,7 +1865,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
   $('#pB').querySelectorAll('[data-pic]').forEach(b => b.addEventListener('click', () => showPic(+b.dataset.pic)));
-  $('#pB').querySelectorAll('.rptm').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling.tBodies[1]; t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? `모두 보기 · ${b.dataset.rows}줄` : '접기'; }));
+  $('#pB').querySelectorAll('.rptm').forEach(b => b.addEventListener('click', () => { const t = b.previousElementSibling.tBodies[1]; t.hidden = !t.hidden; b.setAttribute('aria-expanded', String(!t.hidden)); b.textContent = t.hidden ? tr`모두 보기 · ${b.dataset.rows}줄` : tr('접기'); }));
   $('#pB').querySelectorAll('[data-uc]').forEach(b => b.addEventListener('click', () => playUC(b.dataset.uc, +b.dataset.k)));
   $('#pB').querySelectorAll('[data-app]').forEach(b => b.addEventListener('click', () => openApp(b.dataset.app)));
   $('#pB').querySelectorAll('[data-scr]').forEach(b => b.addEventListener('click', () => showScreen(+b.dataset.scr)));
@@ -1369,16 +1892,16 @@ const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="
 /* ───────── 요구 · 바뀌면 다시 볼 곳 · 바뀐 상자 (엔진 1.6) ───────── */
 // 요구 상자의 칸: 번호(no) · 종류(kind) · 인수 기준(accept) · 확인 방법(verify) · 시험(tests), 그리고 이 요구를 채우는 상자(realization 선)
 function reqSec(it) {
-  const rows = [it.no && ['번호', esc(it.no)], RKIND[it.kind] && ['종류', RKIND[it.kind] + ' 요구'], it.accept && ['인수 기준', esc(it.accept)], RVER[it.verify] && ['확인 방법', RVER[it.verify]]].filter(Boolean);
-  let h = rows.length ? `<div class="req"><h3>요구</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>` : '';
+  const rows = [it.no && [tr('번호'), esc(it.no)], RKIND[it.kind] && [tr('종류'), tr`${RKIND[it.kind]} 요구`], it.accept && [tr('인수 기준'), esc(it.accept)], RVER[it.verify] && [tr('확인 방법'), RVER[it.verify]]].filter(Boolean);
+  let h = rows.length ? `<div class="req"><h3>${tr`요구`}</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>` : '';
   const t = arr(it.tests);
-  if (t.length) h += `<div><h3>이 요구를 확인하는 시험 · ${t.length}</h3><ul>${t.map(x => `<li><code>${esc(x)}</code></li>`).join('')}</ul></div>`;
+  if (t.length) h += `<div><h3>${tr`이 요구를 확인하는 시험 · ${t.length}`}</h3><ul>${t.map(x => `<li><code>${esc(x)}</code></li>`).join('')}</ul></div>`;
   const by = R.filter(([, b, k]) => b === it.id && k === 'realization').map(([a]) => a);
-  h += by.length ? `<div><h3>이 요구를 채우는 상자 · ${by.length}</h3><ul>${by.map(a => `<li>${goBtn(a)}</li>`).join('')}</ul></div>`
-    : '<p class="note">아직 이 요구를 채우는 상자가 없다 — 채우는 상자에서 이 요구로 realization 선을 잇는다.</p>';
+  h += by.length ? `<div><h3>${tr`이 요구를 채우는 상자 · ${by.length}`}</h3><ul>${by.map(a => `<li>${goBtn(a)}</li>`).join('')}</ul></div>`
+    : `<p class="note">${tr`아직 이 요구를 채우는 상자가 없다 — 채우는 상자에서 이 요구로 realization 선을 잇는다.`}</p>`;
   return h;
 }
-const impBtn = it => `<div class="imp"><button class="go wide" type="button" data-imp="${it.id}">${it.t === 'requirement' ? '이 요구가 바뀌면' : '이것이 바뀌면'} — 다시 볼 곳 비추기<small>상자 · 객체 · 데이터 · 순서도 · 시험</small></button></div>`;
+const impBtn = it => `<div class="imp"><button class="go wide" type="button" data-imp="${it.id}">${it.t === 'requirement' ? tr('이 요구가 바뀌면') : tr('이것이 바뀌면')} ${tr`— 다시 볼 곳 비추기`}<small>${tr`상자 · 객체 · 데이터 · 순서도 · 시험`}</small></button></div>`;
 // 상자 하나가 바뀌면 흔들리는 곳: 바로 이어진 상자 → 그 상자에서 한 번 더(동기 층으로는 올라가지 않는다) → 같은 id의 객체 →
 // 그 객체가 쓰고 읽는 데이터 → 그 상자 · 객체가 나오는 순서도 → 시험 · 코드 파일. ab impact가 같은 규칙으로 센다.
 function impactOf(id) {
@@ -1399,41 +1922,41 @@ function impactOf(id) {
 /* ───────── 보고서 (엔진 1.7) — 상자의 rep: {k, p, img, cap, of, table, std, cols, rows, src} ───────── */
 // 표는 보드의 다른 칸에서 만든다. of: 이 상자와 같은 것을 적어 둔 곳(순서도 · 객체 · 데이터 · 상자 id). rows에는 저절로 안 나오는 줄만 쓴다 — 저절로 나오는 줄과 이름이 같으면 저절로 나온 쪽을 쓴다.
 const REPT = { // 표 종류: [이름, 따른 표준]
-  req: ['요구사항 명세', 'ISO/IEC/IEEE 29148의 요구 항목(번호 · 까닭 · 확인 방법)을 따른다'],
-  usecase: ['유스케이스 설명', 'UML 유스케이스(ISO/IEC 19505)를 글로 푼 표'],
-  actor: ['액터', 'UML 액터(ISO/IEC 19505): 시스템 밖에서 시스템을 쓰는 역할'],
-  seq: ['순서 표', 'UML 시퀀스 다이어그램(ISO/IEC 19505)의 메시지를 차례대로 적은 표'],
-  state: ['상태 표', 'UML 상태 다이어그램(ISO/IEC 19505)의 전이를 적은 표'],
-  class: ['클래스 표', 'UML 클래스 다이어그램(ISO/IEC 19505)의 클래스와 다중도를 적은 표'],
-  crc: ['CRC 카드', '클래스 하나의 책임(Responsibility)과 협력(Collaborator)을 적는 카드'],
-  layer: ['층과 맡은 일', 'ArchiMate(The Open Group)의 층으로 나눈다'],
-  data: ['테이블 정의', '데이터 사전: 필드 · 뜻 · 쓰는 곳'],
-  screen: ['화면 설명', '보이는 것(가시성)과 누르면 되는 것(피드백)'],
-  check: ['확인 기록', '요구마다 정한 확인 방법으로 본 것'],
+  req: [tr('요구사항 명세'), tr('ISO/IEC/IEEE 29148의 요구 항목(번호 · 까닭 · 확인 방법)을 따른다')],
+  usecase: [tr('유스케이스 설명'), tr('UML 유스케이스(ISO/IEC 19505)를 글로 푼 표')],
+  actor: [tr('액터'), tr('UML 액터(ISO/IEC 19505): 시스템 밖에서 시스템을 쓰는 역할')],
+  seq: [tr('순서 표'), tr('UML 시퀀스 다이어그램(ISO/IEC 19505)의 메시지를 차례대로 적은 표')],
+  state: [tr('상태 표'), tr('UML 상태 다이어그램(ISO/IEC 19505)의 전이를 적은 표')],
+  class: [tr('클래스 표'), tr('UML 클래스 다이어그램(ISO/IEC 19505)의 클래스와 다중도를 적은 표')],
+  crc: [tr('CRC 카드'), tr('클래스 하나의 책임(Responsibility)과 협력(Collaborator)을 적는 카드')],
+  layer: [tr('층과 맡은 일'), tr('ArchiMate(The Open Group)의 층으로 나눈다')],
+  data: [tr('테이블 정의'), tr('데이터 사전: 필드 · 뜻 · 쓰는 곳')],
+  screen: [tr('화면 설명'), tr('보이는 것(가시성)과 누르면 되는 것(피드백)')],
+  check: [tr('확인 기록'), tr('요구마다 정한 확인 방법으로 본 것')],
   // 손으로 쓰는 표(rows) — 저절로 나오는 줄이 없다
-  work: ['하는 일', '받는 것에서 넘기는 것까지 한 칸'],
-  branch: ['갈림길', '답에 따라 가는 곳'],
-  ban: ['하지 말 것', '까닭과 어겼을 때'],
-  why: ['정한 까닭', '불편했던 것에서 정한 것까지'],
-  place: ['놓인 자리', '무엇이 있고 누가 손대나'],
-  ask: ['묻는 것과 답', '밖에서 정한 항목과 답하는 칸'],
-  step: ['만든 단계', '그때 들어간 것과 까닭'],
-  more: ['알아 둘 것', '']
+  work: [tr('하는 일'), tr('받는 것에서 넘기는 것까지 한 칸')],
+  branch: [tr('갈림길'), tr('답에 따라 가는 곳')],
+  ban: [tr('하지 말 것'), tr('까닭과 어겼을 때')],
+  why: [tr('정한 까닭'), tr('불편했던 것에서 정한 것까지')],
+  place: [tr('놓인 자리'), tr('무엇이 있고 누가 손대나')],
+  ask: [tr('묻는 것과 답'), tr('밖에서 정한 항목과 답하는 칸')],
+  step: [tr('만든 단계'), tr('그때 들어간 것과 까닭')],
+  more: [tr('알아 둘 것'), '']
 };
 // 줄마다 여러 칸인 표의 머리. 상태 표는 전이 하나가 한 줄, 클래스 표는 클래스 하나가 한 줄이다 — 그림과 줄 수 · 낱말 · 다중도가 같아야 한다
-const RCOL = {seq: ['차례', '보내는 쪽 → 받는 쪽', '하는 일', '종류', '조건'], state: ['지금 상태', '일어난 일', '하는 일', '다음 상태'], class: ['클래스', '가진 것', '하는 일', '이어진 것']};
+const RCOL = {seq: [tr('차례'), tr('보내는 쪽 → 받는 쪽'), tr('하는 일'), tr('종류'), tr('조건')], state: [tr('지금 상태'), tr('일어난 일'), tr('하는 일'), tr('다음 상태')], class: [tr('클래스'), tr('가진 것'), tr('하는 일'), tr('이어진 것')]};
 const RFOLD = 7; // 먼저 보이는 줄 수. 한 줄만 더 있으면 접지 않는다
 // 다이어그램(diagrams)이 있으면 클래스 표 · 상태 표를 그 내용에서 만든다 — 그림과 표가 어긋날 수 없다
-const diaSpec = id => { const g = DGM && DGM[id]; if (!g || !window.ArchiDiagram || !window.ArchiDiagram.resolve) return g; try { return window.ArchiDiagram.resolve(g, B) || g; } catch (e) { return g; } }; // 다른 것에서 골라 쓴 그림(from · of)은 펼친다
+const diaSpec = id => { const g = DGM && DGM[id]; if (!g || !window.ArchiDiagram || !window.ArchiDiagram.resolve) return g; try { return window.ArchiDiagram.resolve(g, B, {lang: LANG}) || g; } catch (e) { return g; } }; // 다른 것에서 골라 쓴 그림(from · of)은 펼친다
 const josa = (w, a, b) => { const c = [...String(w)].pop().charCodeAt(0) - 0xAC00; return w + (c >= 0 && c < 11172 && c % 28 ? a : b); };
 function diaRows(g) {
-  const nd = arr(g.nodes), es = arr(g.edges), nm = id => (nd.find(x => x.id === id) || arr(g.groups).find(x => x.id === id) || {}).n || id, mul = o => o && (o.a || o.b) ? ` (${o.a ? o.a + ' 대 ' : ''}${o.b || ''})` : '';
+  const nd = arr(g.nodes), es = arr(g.edges), nm = id => (nd.find(x => x.id === id) || arr(g.groups).find(x => x.id === id) || {}).n || id, mul = o => o && (o.a || o.b) ? ` (${o.a ? o.a + tr(' 대 ') : ''}${o.b || ''})` : '';
   if (g.type === 'class') return nd.map(x => {
-    const out = es.filter(e => e[0] === x.id).map(([, b, k, t, o]) => (k === 'gen' ? nm(b) + '의 한 종류' : josa(nm(b), '을', '를') + ' ' + (t || '잇는다')) + mul(o));
-    const inn = es.filter(e => e[1] === x.id && e[2] !== 'gen').map(([a, , , t, o]) => josa(nm(a), '이', '가') + ' ' + (t || '잇는다') + mul(o));
+    const out = es.filter(e => e[0] === x.id).map(([, b, k, t, o]) => (k === 'gen' ? tr`${nm(b)}의 한 종류` : EN ? `${t || tr('잇는다')} ${nm(b)}` : josa(nm(b), '을', '를') + ' ' + (t || tr('잇는다'))) + mul(o));
+    const inn = es.filter(e => e[1] === x.id && e[2] !== 'gen').map(([a, , , t, o]) => EN ? `${nm(a)}: ${t || tr('잇는다')}` : josa(nm(a), '이', '가') + ' ' + (t || tr('잇는다')) + mul(o));
     return [x.n, arr(x.attrs), arr(x.ops).length ? x.ops : '—', out.length ? out : inn];
   });
-  const st = id => { const x = nd.find(y => y.id === id) || {}; return x.k === 'start' ? '시작' : x.k === 'history' ? '보던 쪽(H)' : x.k === 'end' ? '끝' : nm(id); };
+  const st = id => { const x = nd.find(y => y.id === id) || {}; return x.k === 'start' ? tr('시작') : x.k === 'history' ? tr('보던 쪽(H)') : x.k === 'end' ? tr('끝') : nm(id); };
   return es.map(([a, b, , t]) => { const ac = arr((nd.find(x => x.id === b) || {}).acts).filter(v => /^entry/.test(v)).map(v => v.replace(/^entry \/ /, '')); return [st(a), t || '', ac.length ? ac : '—', st(b)]; });
 }
 const repOf = it => it.rep && typeof it.rep === 'object' ? it.rep : null;
@@ -1445,39 +1968,39 @@ function repRows(it, rep, kind, of) { // [이름, HTML] — 빈 줄은 뺀다
   const me = new Set([it.id, ...of.filter(x => byId[x])]), near = (f, t) => [...new Set(R.flatMap(([a, b]) => me.has(b) ? [a] : me.has(a) ? [b] : []).filter(x => byId[x] && !me.has(x) && f(byId[x])))];
   if (kind === 'req') {
     const by = R.filter(([, b, k]) => b === it.id && k === 'realization').map(([a]) => a), fn = by.filter(a => ['bservice', 'bfunction', 'bprocess', 'aservice'].includes(byId[a].t));
-    return [['번호', esc(it.no || '')], ['종류', RKIND[it.kind] ? RKIND[it.kind] + '적 요구' : ''], ['불편했던 것', ''], ['인수 기준', esc(it.accept || '')],
-      ['확인 방법', [RVER[it.verify], ...arr(it.tests).map(t => `<code>${esc(t)}</code>`)].filter(Boolean).join(' ')], ['나온 기능', tls(fn, tgo)], ['채우는 상자', tls(by.filter(a => !fn.includes(a)), tgo)], ['상태', esc(stName(it) || '')]];
+    return [[tr('번호'), esc(it.no || '')], [tr('종류'), RKIND[it.kind] ? tr`${RKIND[it.kind]}적 요구` : ''], [tr('불편했던 것'), ''], [tr('인수 기준'), esc(it.accept || '')],
+      [tr('확인 방법'), [RVER[it.verify], ...arr(it.tests).map(t => `<code>${esc(t)}</code>`)].filter(Boolean).join(' ')], [tr('나온 기능'), tls(fn, tgo)], [tr('채우는 상자'), tls(by.filter(a => !fn.includes(a)), tgo)], [tr('상태'), esc(stName(it) || '')]];
   }
   if (kind === 'usecase' && u) {
     const n = UCX[u.id] || {}, s = u.story || {}, sc = arr(s.scenes).filter(x => x.title).map(x => x.title), who = byId[s.who] ? byId[s.who].n : LN[u.lanes[0]] ? LN[u.lanes[0]][0] : '';
     const alt = arr(s.branches).length ? s.branches.map(b => `${b.when} → ${b.then}`) : u.steps.filter(x => x.alt).map(x => `${x.alt} → ${x.t}`);
-    return [['이름', esc(it.n)], ['주 액터', esc(who)], ['시작', esc(n.when || '')], ['포함 관계', tls(arr(n.must), esc)], ['기본 흐름', `<ol>${(sc.length ? sc : u.steps.filter(x => !x.alt).map(x => x.t)).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`],
-      ['갈래', tls(alt, esc)], ['끝나면', esc(n.end || '')], ['안 될 때', esc(n.fail || '')]];
+    return [[tr('이름'), esc(it.n)], [tr('주 액터'), esc(who)], [tr('시작'), esc(n.when || '')], [tr('포함 관계'), tls(arr(n.must), esc)], [tr('기본 흐름'), `<ol>${(sc.length ? sc : u.steps.filter(x => !x.alt).map(x => x.t)).map(t => `<li>${esc(t)}</li>`).join('')}</ol>`],
+      [tr('갈래'), tls(alt, esc)], [tr('끝나면'), esc(n.end || '')], [tr('안 될 때'), esc(n.fail || '')]];
   }
   if (kind === 'actor') {
     const sv = near(x => ['bservice', 'bfunction'].includes(x.t)), fn = sv.filter(a => R.some(([x, b, k]) => x === a && k === 'realization' && byId[b] && byId[b].t === 'requirement'));
     const us = UC.filter(x => x.lanes.some(k => LN[k] && me.has(LN[k][1])));
-    return [['역할', esc(it.sub || (o && o.one) || '')], ['하고 싶은 일', tls(sv.filter(a => !fn.includes(a)), tgo)], ['쓰는 기능', tls(fn, tgo)], ['만나는 화면', tls(near(x => x.t === 'aiface'), tgo)], ['나오는 순서', tls(us, tuc)]];
+    return [[tr('역할'), esc(it.sub || (o && o.one) || '')], [tr('하고 싶은 일'), tls(sv.filter(a => !fn.includes(a)), tgo)], [tr('쓰는 기능'), tls(fn, tgo)], [tr('만나는 화면'), tls(near(x => x.t === 'aiface'), tgo)], [tr('나오는 순서'), tls(us, tuc)]];
   }
   if (kind === 'crc' && o) { // 칸 차례: 이름 · 설명 · 나오는 유스케이스 · 책임 · 협력 · 속성 · 관계
     const us = OUC[o.id] || [], co = [...new Set(us.flatMap(({u: x}) => x.steps.flatMap(t => { const a = L2O(t.a), b = L2O(t.b); return a === o.id ? [b] : b === o.id ? [a] : []; })))].filter(x => x !== o.id && OBJ[x]);
     const rl = R.filter(([a, b]) => (a === o.id || b === o.id) && byId[a] && byId[b]).map(([a, b, k]) => a === o.id ? `${tgo(b)} <small>${RELS[k][0]} →</small>` : `${tgo(a)} <small>→ ${RELS[k][0]}</small>`);
-    return [['이름', esc(ON[o.id])], ['설명', esc(o.one)], ['나오는 유스케이스', tls(us.map(x => x.u), tuc)], ['책임', tls(o.how.length ? o.how : o.api, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))],
-      ['협력', tls(co, x => `<button class="rlk" type="button" data-obj="${esc(x)}">${esc(ON[x])}</button>`)], ['속성', tls(o.holds, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], ['관계', tls(rl, x => x)]];
+    return [[tr('이름'), esc(ON[o.id])], [tr('설명'), esc(o.one)], [tr('나오는 유스케이스'), tls(us.map(x => x.u), tuc)], [tr('책임'), tls(o.how.length ? o.how : o.api, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))],
+      [tr('협력'), tls(co, x => `<button class="rlk" type="button" data-obj="${esc(x)}">${esc(ON[x])}</button>`)], [tr('속성'), tls(o.holds, x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], [tr('관계'), tls(rl, x => x)]];
   }
-  if (kind === 'data' && d) return [['무엇', esc(d.one)], ['필드', tls(arr(d.shape), x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], ['쓰는 곳', tls(d.w, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['읽는 곳', tls(d.r, ([x, t]) => esc([x ? ON[x] || x : '사람', t].filter(Boolean).join(' — ')))], ['한도', esc(d.lim === '—' ? '' : d.lim)], ['사라지는 때', esc(d.life)]];
+  if (kind === 'data' && d) return [[tr('무엇'), esc(d.one)], [tr('필드'), tls(arr(d.shape), x => esc(Array.isArray(x) ? x.filter(Boolean).join(' — ') : x))], [tr('쓰는 곳'), tls(d.w, ([x, t]) => esc([x ? ON[x] || x : tr('사람'), t].filter(Boolean).join(' — ')))], [tr('읽는 곳'), tls(d.r, ([x, t]) => esc([x ? ON[x] || x : tr('사람'), t].filter(Boolean).join(' — ')))], [tr('한도'), esc(d.lim === '—' ? '' : d.lim)], [tr('사라지는 때'), esc(d.life)]];
   return [];
 }
 function repTable(it, rep, no) {
   const of = [].concat(rep.of || []), kind = rep.table || (it.t === 'requirement' ? 'req' : ['bactor', 'brole', 'stakeholder'].includes(it.t) ? 'actor' : of.some(x => UCI[x]) ? 'usecase' : of.some(x => DMI[x]) ? 'data' : of.some(x => OBJ[x]) || OBJ[it.id] ? 'crc' : '');
-  const g = diaSpec(rep.dia), mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || ['표', ''], u = of.map(x => UCI[x]).find(Boolean);
+  const g = diaSpec(rep.dia), mine = g && g.type === kind && arr(g.nodes).length ? diaRows(g) : arr(rep.rows), [name, std] = REPT[kind] || [tr('표'), ''], u = of.map(x => UCI[x]).find(Boolean);
   const cols = arr(rep.cols).length ? rep.cols : RCOL[kind], e1 = t => esc(t).replace(/\(\)/g, '\u2060()'), cell = c => Array.isArray(c) ? tls(c, e1) : e1(c); // 하는 일()의 괄호가 다음 줄로 떨어지지 않게
   let rows = [];
   if (kind === 'seq' && u) {
     const ln = k => `<span class="nb">${esc(LN[k] ? LN[k][0] : k)}</span>`;
     rows = u.steps.map((x, i) => {
-      const lp = x.loop ? (i && u.steps[i - 1].loop === x.loop ? '되풀이' : `되풀이: ${x.loop}`) : '';
-      return `<tr data-s="${esc(u.id)}:${i}"><td class="n">${i + 1}</td><td>${ln(x.a)}${x.a === x.b ? '' : ` <span class="nb">→ ${esc(LN[x.b] ? LN[x.b][0] : x.b)}</span>`}</td><td><button class="rlk" type="button" data-uc="${esc(u.id)}" data-k="${i}" title="순서도에서 이 칸 켜기">${esc(x.t)}</button></td><td>${x.a === x.b ? '스스로' : x.r ? '응답' : '요청'}</td><td>${esc([lp, x.alt].filter(Boolean).join(' · '))}</td></tr>`;
+      const lp = x.loop ? (i && u.steps[i - 1].loop === x.loop ? tr('되풀이') : tr`되풀이: ${x.loop}`) : '';
+      return `<tr data-s="${esc(u.id)}:${i}"><td class="n">${i + 1}</td><td>${ln(x.a)}${x.a === x.b ? '' : ` <span class="nb">→ ${esc(LN[x.b] ? LN[x.b][0] : x.b)}</span>`}</td><td><button class="rlk" type="button" data-uc="${esc(u.id)}" data-k="${i}" title="${tr`순서도에서 이 칸 켜기`}">${esc(x.t)}</button></td><td>${x.a === x.b ? tr('스스로') : x.r ? tr('응답') : tr('요청')}</td><td>${esc([lp, x.alt].filter(Boolean).join(' · '))}</td></tr>`;
     });
   } else if (cols) rows = mine.map(r => `<tr>${arr(r).map((c, i) => i ? `<td>${cell(c)}</td>` : `<th scope="row">${cell(c)}</th>`).join('')}</tr>`);
   else {
@@ -1486,16 +2009,16 @@ function repTable(it, rep, no) {
   }
   if (!rows.length) return '';
   const cut = rows.length > RFOLD + 1 ? RFOLD : rows.length;
-  return `<div class="rptw"><table class="rpt${cols ? ' grid' : ''} k-${esc(kind)}"><caption><b>${esc(name)}</b><span>${esc(rep.std || std)}</span></caption>${cols ? `<thead><tr>${cols.map(c => `<th scope="col">${esc(c)}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(0, cut).join('')}</tbody>` +
-    (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">모두 보기 · ${rows.length}줄</button></div>` : '</table></div>');
+  return `<div class="rptw"><table class="rpt${cols ? ' grid' : ''} k-${esc(kind)}"><caption><b>${esc(name)}</b><span>${esc(rep.std || std)}</span></caption>${cols ? `<thead><tr>${cols.map(c => `<th scope="col">${esc(cap1(c))}</th>`).join('')}</tr></thead>` : ''}<tbody>${rows.slice(0, cut).join('')}</tbody>` +
+    (cut < rows.length ? `<tbody id="rptMore${no || 0}" hidden>${rows.slice(cut).join('')}</tbody></table><button class="btn rptm" type="button" data-rows="${rows.length}" aria-expanded="false" aria-controls="rptMore${no || 0}">${tr`모두 보기 · ${rows.length}줄`}</button></div>` : '</table></div>');
 }
 // 그림은 여럿일 수 있다 — dia: '<id>' 또는 목록 ['<id>', {dia, img, n, cap, table, rows …}]. 이름 줄을 누르면 그림이(자기 표가 있으면 표도) 바뀐다
-const DNAME = {usecase: '유스케이스', activity: '액티비티', class: '클래스', sequence: '시퀀스', communication: '커뮤니케이션', state: '상태', er: 'ER', dfd: '자료 흐름도', requirement: '요구', component: '컴포넌트', composite: '안쪽 구조', deployment: '배치', package: '패키지', object: '객체'};
+const DNAME = {usecase: tr('유스케이스'), activity: tr('액티비티'), class: tr('클래스'), sequence: tr('시퀀스'), communication: tr('커뮤니케이션'), state: tr('상태'), er: 'ER', dfd: tr('자료 흐름도'), requirement: tr('요구'), component: tr('컴포넌트'), composite: tr('안쪽 구조'), deployment: tr('배치'), package: tr('패키지'), object: tr('객체')};
 let repPic = ''; // 처음 펼칠 그림(발표 걸음의 pic)
 function repPics(rep) {
   const l = [].concat(rep.dia || []).filter(x => !(x && x.noPres && inPres())).map(x => typeof x === 'string' ? {dia: x} : x.dia ? x : Object.assign({}, x, {dia: x.id})), has = x => DGM && DGM[x.dia]; // {dia(또는 id), hl: [밝게 둘 마디], noPres: 발표할 때는 감춘다, n, table, …}
-  const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : '그림', cap: has(x) ? DGM[x.dia].t : ''}, x));
-  if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || '그림', cap: rep.cap || ''});
+  const ps = l.filter(x => has(x) || x.img || x.table).map(x => Object.assign({n: has(x) ? DNAME[DGM[x.dia].type] || DGM[x.dia].t : tr('그림'), cap: has(x) ? DGM[x.dia].t : ''}, x));
+  if (rep.img && !(l[0] && ps[0] && ps[0].dia === l[0].dia && (has(ps[0]) || ps[0].img))) ps.unshift({img: rep.img, n: rep.n || tr('그림'), cap: rep.cap || ''});
   if (ps.length === 1 && l.length < 2 && rep.cap && !(rep.img && ps[0].dia && ps[0].cap)) ps[0].cap = rep.cap; // img의 설명을 다른 그림에 붙이지 않는다
   return ps;
 }
@@ -1504,16 +2027,16 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
   const para = p => `<p class="rpp">${esc(p)}</p>`;
   const on = Math.max(0, pics.findIndex(x => repPic && x.dia === repPic)), fig = x => hasPic(x) ? `<figure>${thumb(x.img, x.cap || it.n, x.dia, x.hl)}${x.cap ? `<figcaption>${esc(x.cap)}</figcaption>` : ''}</figure>` : '';
   const pane = (x, i) => `<div class="rpv"${i === on ? '' : ' hidden'}>${fig(x)}${own ? repTable(it, x.table ? Object.assign({}, rep, {rows: undefined, cols: undefined, std: undefined}, x) : Object.assign({}, rep, {dia: x.dia}), i) : ''}</div>`;
-  return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.slice(0, 1).map(para).join('') + (ps.length > 1 ? ($('#presBar').hidden ? ps.slice(1).map(para).join('') : `<details class="fold rpe"><summary>왜 · 어떻게</summary><div>${ps.slice(1).map(para).join('')}</div></details>`) : '') + // 발표 중에는 첫 문단만 크게 보이고 나머지는 접는다
+  return `<div class="rp">` + (it.ch ? `<p class="chgn"><b class="chip chg">${tr`바뀜`}</b> ${esc(it.ch)}</p>` : '') + ps.slice(0, 1).map(para).join('') + (ps.length > 1 ? ($('#presBar').hidden ? ps.slice(1).map(para).join('') : `<details class="fold rpe"><summary>${tr`왜 · 어떻게`}</summary><div>${ps.slice(1).map(para).join('')}</div></details>`) : '') + // 발표 중에는 첫 문단만 크게 보이고 나머지는 접는다
     // 그림이 없는 칸 — 선으로 이어진 상자가 있으면 "이어진 것" 그림이 저절로 들어간다(누를 때 그린다). 발표 중에는 쓰지 않는다
     (!pics.length && !inPres() && byId[it.id] && R.some(([a, b]) => (a === it.id && byId[b] && b !== it.vin) || (b === it.id && byId[a] && a !== it.vin)) ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') +
-    (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="그림 고르기">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(x.n)}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
-    (src.length ? `<section class="rps"><h3>원본</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">원본 열기</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
+    (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="${tr`그림 고르기`}">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(cap1(x.n))}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
+    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
 // 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
 const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
 function showPic(i) { const g = $('#pB .rpg'); if (!g) return; g.querySelectorAll('[data-pic]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.pic === i))); g.querySelectorAll('.rpv').forEach((x, k) => { x.hidden = k !== i; }); dgwSync(); }
-const repMore = (it, rest) => rest ? `<details class="fold rpm"><summary>이어진 것 <small>다시 볼 곳 비추기 · 들어 있는 창 · 연결</small></summary><div>${rest}</div></details>` : '';
+const repMore = (it, rest) => rest ? `<details class="fold rpm"><summary>${tr`이어진 것`} <small>${tr`다시 볼 곳 비추기 · 들어 있는 창 · 연결`}</small></summary><div>${rest}</div></details>` : '';
 const inMode = x => !HASV || AUD(FR[x.f]) === AUDM; // 지금 보기(처음 보는 사람 / 만드는 사람)에 보이는 상자
 function openImpact(id) {
   const it = byId[id]; if (!it) return;
@@ -1525,16 +2048,16 @@ function openImpact(id) {
   m.data.forEach(d => d.dom && d.dom.classList.add('on'));
   if (m.objs.length) board.classList.add('ofocus');
   const sec = (t, items) => items.length ? `<div><h3>${t} · ${items.length}</h3>${fold(items, 6)}</div>` : '';
-  let h = `<p>${it.t === 'requirement' ? '이 요구가 바뀌면' : '이것이 바뀌면'} 아래를 다시 본다. 보드에서 밝게 남은 곳이 그 자리다.</p>`;
-  h += sec('바로 이어진 상자', m.l1.map(x => `<li>${goBtn(x)}</li>`));
-  h += sec('한 번 더 건너 이어진 상자', m.l2.map(x => `<li>${goBtn(x)}</li>`));
-  h += sec('객체', m.objs.map(o => `<li><button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o] || o)}</button></li>`));
-  h += sec('데이터', m.data.map(d => `<li><button class="go" type="button" data-dm="${esc(d.id)}">${esc(d.n)}</button></li>`));
-  h += sec('순서도', m.ucs.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}</button></li>`));
-  h += sec('시험 파일', m.tests.map(t => `<li><code>${esc(t)}</code></li>`));
-  h += sec('코드 · 파일', m.code.map(t => `<li><code>${esc(t)}</code></li>`));
-  if (!m.l1.length) h += '<p class="note">이어진 상자가 없다 — 선(relations)을 이으면 바뀔 때 흔들리는 곳이 보인다.</p>';
-  openPanel('바뀌면 다시 볼 곳', it.n, h);
+  let h = `<p>${it.t === 'requirement' ? tr('이 요구가 바뀌면') : tr('이것이 바뀌면')} ${tr`아래를 다시 본다. 보드에서 밝게 남은 곳이 그 자리다.`}</p>`;
+  h += sec(tr('바로 이어진 상자'), m.l1.map(x => `<li>${goBtn(x)}</li>`));
+  h += sec(tr('한 번 더 건너 이어진 상자'), m.l2.map(x => `<li>${goBtn(x)}</li>`));
+  h += sec(tr('객체'), m.objs.map(o => `<li><button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o] || o)}</button></li>`));
+  h += sec(tr('데이터'), m.data.map(d => `<li><button class="go" type="button" data-dm="${esc(d.id)}">${esc(d.n)}</button></li>`));
+  h += sec(tr('순서도'), m.ucs.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}</button></li>`));
+  h += sec(tr('시험 파일'), m.tests.map(t => `<li><code>${esc(t)}</code></li>`));
+  h += sec(tr('코드 · 파일'), m.code.map(t => `<li><code>${esc(t)}</code></li>`));
+  if (!m.l1.length) h += `<p class="note">${tr`이어진 상자가 없다 — 선(relations)을 이으면 바뀔 때 흔들리는 곳이 보인다.`}</p>`;
+  openPanel(tr('바뀌면 다시 볼 곳'), it.n, h);
   const vis = [...m.all].map(x => byId[x]).filter(inMode);
   if (vis.length) fly(camFor(union(vis.map(x => ({x: x.x, y: x.y, w: x.w, h: x.h}))), 60));
 }
@@ -1544,8 +2067,8 @@ function openChanged(fid) {
   if (!its.length) return;
   stopTour(); clearFocus(); endStory();
   focusOn(new Set(its.map(x => x.id)), new Set(), false);
-  openPanel('바뀐 상자', fid && FR[fid] ? FR[fid].title : '보드 전체',
-    `<p>바뀐 상자에는 '바뀜' 표시가 붙는다. 누르면 언제 무엇이 바뀌었는지와 그때 다시 볼 곳이 나온다.</p><div>${fold(its.map(x => `<li>${goBtn(x.id)}<small class="eln">${esc(x.ch)}</small></li>`), 8)}</div>`);
+  openPanel(tr('바뀐 상자'), fid && FR[fid] ? FR[fid].title : tr('보드 전체'),
+    `<p>${tr`바뀐 상자에는 '바뀜' 표시가 붙는다. 누르면 언제 무엇이 바뀌었는지와 그때 다시 볼 곳이 나온다.`}</p><div>${fold(its.map(x => `<li>${goBtn(x.id)}<small class="eln">${esc(x.ch)}</small></li>`), 8)}</div>`);
   const vis = its.filter(inMode);
   if (vis.length) fly(camFor(union(vis.map(x => ({x: x.x, y: x.y, w: x.w, h: x.h}))), 60));
 }
@@ -1570,27 +2093,27 @@ function select(id, flyTo) {
   if (rep) { /* 설명글 · 바뀜 · 요구는 보고서가 보여 준다 */ } else {
   if (stName(it)) h += `<div><b class="chip ${it.s}${isTime(it) ? ' tl' : ''}">${stName(it)}</b></div>`;
   if (it.d) h += `<p>${esc(it.d)}</p>`;
-  if (it.ch) h += `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>`;
+  if (it.ch) h += `<p class="chgn"><b class="chip chg">${tr`바뀜`}</b> ${esc(it.ch)}</p>`;
   if (it.t === 'requirement') h += reqSec(it);
   }
   if (out.length || inn.length) h += impBtn(it);
-  if (it.t === 'wp') h += `<p><b>언제</b> ${esc(it.when)} · <b>누가</b> ${esc(it.who)}</p>`;
-  if (it.c && !(HASV && AUDM === 'view')) h += `<div><h3>코드 · 파일 위치</h3><code>${esc(it.c)}</code></div>`;
-  if (it.vin && byId[it.vin]) h += `<div><h3>이 단계가 들어 있는 일</h3>${goBtn(it.vin)}</div>`;
-  if (it.see) h += `<div><button class="go" type="button" ${OBJ[it.see] ? `data-obj="${esc(it.see)}"` : FR[it.see] ? `data-fr="${esc(it.see)}"` : `data-go="${esc(it.see)}"`}>만드는 사람 쪽에서 자세히 보기<small>${esc(OBJ[it.see] ? ON[it.see] : FR[it.see] ? FR[it.see].title : byId[it.see] ? byId[it.see].n : it.see)}</small></button></div>`;
+  if (it.t === 'wp') h += `<p><b>${tr`언제`}</b> ${esc(it.when)} · <b>${tr`누가`}</b> ${esc(it.who)}</p>`;
+  if (it.c && !(HASV && AUDM === 'view')) h += `<div><h3>${tr`코드 · 파일 위치`}</h3><code>${esc(it.c)}</code></div>`;
+  if (it.vin && byId[it.vin]) h += `<div><h3>${tr`이 단계가 들어 있는 일`}</h3>${goBtn(it.vin)}</div>`;
+  if (it.see) h += `<div><button class="go" type="button" ${OBJ[it.see] ? `data-obj="${esc(it.see)}"` : FR[it.see] ? `data-fr="${esc(it.see)}"` : `data-go="${esc(it.see)}"`}>${tr`만드는 사람 쪽에서 자세히 보기`}<small>${esc(OBJ[it.see] ? ON[it.see] : FR[it.see] ? FR[it.see].title : byId[it.see] ? byId[it.see].n : it.see)}</small></button></div>`;
   h += insSec(INS.filter(x => x.refs.has(id)));
-  if (OBJ[id]) h += `<div><button class="go" type="button" data-obj="${id}">객체 지도에서 자세히 보기<small>${esc(OBJ[id].one)}</small></button></div>`;
-  h += `<div><h3>들어 있는 창</h3><button class="go" type="button" data-fr="${it.f}">${esc(FR[it.f].title)}</button></div>`;
-  if (out.length) h += `<div><h3>이것에서 나가는 연결</h3><ul>${out.map(([b, t]) => `<li class="rl"><span class="verb">${RELS[t][0]} →</span>${goBtn(b, it.f)}</li>`).join('')}</ul></div>`;
+  if (OBJ[id]) h += `<div><button class="go" type="button" data-obj="${id}">${tr`객체 지도에서 자세히 보기`}<small>${esc(OBJ[id].one)}</small></button></div>`;
+  h += `<div><h3>${tr`들어 있는 창`}</h3><button class="go" type="button" data-fr="${it.f}">${esc(FR[it.f].title)}</button></div>`;
+  if (out.length) h += `<div><h3>${tr`이것에서 나가는 연결`}</h3><ul>${out.map(([b, t]) => `<li class="rl"><span class="verb">${RELS[t][0]} →</span>${goBtn(b, it.f)}</li>`).join('')}</ul></div>`;
   const inv = UC.map(u => [u, involve(u, id)]).filter(([, c]) => c.first >= 0);
-  if (inv.length) h += `<div><h3>이 상자가 나오는 순서</h3><ul>${inv.map(([u, c]) => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="${c.first}">▶ ${esc(u.t)}<small>${dirText(c)}</small></button></li>`).join('')}</ul></div>` +
-    `<div><button class="go" type="button" data-app="${id}">이 상자가 오가는 방향 모두 보기</button></div>`;
+  if (inv.length) h += `<div><h3>${tr`이 상자가 나오는 순서`}</h3><ul>${inv.map(([u, c]) => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="${c.first}">▶ ${esc(u.t)}<small>${dirText(c)}</small></button></li>`).join('')}</ul></div>` +
+    `<div><button class="go" type="button" data-app="${id}">${tr`이 상자가 오가는 방향 모두 보기`}</button></div>`;
   const shots = SCR.map((x, i) => [x, i]).filter(([x]) => x.els.includes(id) || (UCI[x.uc] || {rel: []}).rel.includes(id));
-  if (shots.length) h += `<div><h3>이 상자가 보이는 화면</h3><ul>${shots.map(([x, i]) => `<li><button class="go wide" type="button" data-scr="${i}">${i + 1}. ${esc(x.t)}</button></li>`).join('')}</ul></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 상자가 보이는 화면`}</h3><ul>${shots.map(([x, i]) => `<li><button class="go wide" type="button" data-scr="${i}">${i + 1}. ${esc(x.t)}</button></li>`).join('')}</ul></div>`;
   const rel = UC.filter(u => u.rel.includes(id));
-  if (rel.length) h += `<div><h3>이 일을 실제로 돌리는 순서</h3><ul>${rel.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${esc(FR[u.f].title)}</small></button></li>`).join('')}</ul></div>`;
-  if (inn.length) h += `<div><h3>이것으로 들어오는 연결</h3><ul>${inn.map(([a, t]) => `<li class="rl">${goBtn(a, it.f)}<span class="verb">→ ${RELS[t][0]}</span></li>`).join('')}</ul></div>`;
-  const kick = isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : `${ko} · ${en} · ${LK[lk]} 층`;
+  if (rel.length) h += `<div><h3>${tr`이 일을 실제로 돌리는 순서`}</h3><ul>${rel.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${esc(FR[u.f].title)}</small></button></li>`).join('')}</ul></div>`;
+  if (inn.length) h += `<div><h3>${tr`이것으로 들어오는 연결`}</h3><ul>${inn.map(([a, t]) => `<li class="rl">${goBtn(a, it.f)}<span class="verb">→ ${RELS[t][0]}</span></li>`).join('')}</ul></div>`;
+  const kick = isView(it) && AUDM === 'view' ? (FR[it.f].vrows.find(r => r.ids.includes(id)) || {}).label || ko : EN ? tr`${en} · ${LK[lk]} 층` : tr`${ko} · ${en} · ${LK[lk]} 층`;
   if (via && via.id) openIn(via.id, [], {from: it, more: h, r: via.r});
   else if (via && via.b) openPanel(`${(repOf(via.b) || {}).k || kick} · ${via.b.n}`, it.n, (repOf(via.b) ? repHTML(via.b, repOf(via.b), it) : autoHTML(via.b, null, it)) + repMore(it, h), 'rep');
   else if (rep0) openRep(it, rep0, kick, h);
@@ -1625,27 +2148,27 @@ function openFrame(id) {
   stopTour();
   const f = FR[id];
   clearFocus(); f.dom.classList.add('on');
-  let h = `<p>${esc(f.desc)}</p><p class="why"><b>이 크기인 까닭</b> ${esc(f.why)}</p>`;
-  h += `<div class="cnt">${meter(f.c, f.layout === 'time')}<span>${countText(f.c, f.stl) || (f.items.length && f.items.every(x => TYPES[x.t][2] === 'mot') ? '상태가 없는 원칙 · 목표만 있다' : '상태를 적은 상자가 없다')}</span></div>`;
-  if (f.recent.length) h += `<div><h3>최근 한 일</h3><ul class="recent">${f.recent.map(([d, t]) => `<li><time>${esc(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
+  let h = `<p>${esc(f.desc)}</p><p class="why"><b>${tr`이 크기인 까닭`}</b> ${esc(f.why)}</p>`;
+  h += `<div class="cnt">${meter(f.c, f.layout === 'time')}<span>${countText(f.c, f.stl) || (f.items.length && f.items.every(x => TYPES[x.t][2] === 'mot') ? tr('상태가 없는 원칙 · 목표만 있다') : tr('상태를 적은 상자가 없다'))}</span></div>`;
+  if (f.recent.length) h += `<div><h3>${tr`최근 한 일`}</h3><ul class="recent">${f.recent.map(([d, t]) => `<li><time>${esc(d)}</time><span>${esc(t)}</span></li>`).join('')}</ul></div>`;
   const chg = f.items.filter(x => x.ch);
-  if (chg.length) h += `<div class="imp"><h3>바뀐 상자 · ${chg.length}</h3>${fold(chg.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}<small class="eln">${esc(x.ch)}</small></li>`), 5)}<button class="go" type="button" data-chg="${id}">바뀐 곳 모두 비추기</button></div>`;
+  if (chg.length) h += `<div class="imp"><h3>${tr`바뀐 상자 · ${chg.length}`}</h3>${fold(chg.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}<small class="eln">${esc(x.ch)}</small></li>`), 5)}<button class="go" type="button" data-chg="${id}">${tr`바뀐 곳 모두 비추기`}</button></div>`;
   h += insSec(f.layout === 'insight' ? (arr(f.insights).length ? arr(f.insights).map(i => INSI[i]).filter(Boolean) : INS) : INS.filter(x => x.f === id));
   const fu = UC.filter(u => u.f === id);
-  if (fu.length) h += `<div><h3>이 창 안의 순서</h3><ul>${fu.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${u.steps.length}칸</small></button></li>`).join('')}</ul></div>`;
-  if (FM && id === FM.id) h += `<div><button class="go" type="button" id="toList">유즈케이스 · 앱 목록 열기</button></div>`;
+  if (fu.length) h += `<div><h3>${tr`이 창 안의 순서`}</h3><ul>${fu.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${tr`${u.steps.length}칸`}</small></button></li>`).join('')}</ul></div>`;
+  if (FM && id === FM.id) h += `<div><button class="go" type="button" id="toList">${tr`유즈케이스 · 앱 목록 열기`}</button></div>`;
   const outF = new Set(), inF = new Set();
   R.forEach(([a, b]) => { const fa = byId[a].f, fb = byId[b].f; if (fa === id && fb !== id) outF.add(fb); if (fb === id && fa !== id) inF.add(fa); });
   const linked = [...new Set([...outF, ...inF])];
-  if (linked.length) h += `<div><h3>이어진 창</h3><ul>${linked.map(x => `<li><button class="go" type="button" data-fr="${x}">${esc(FR[x].title)}</button></li>`).join('')}</ul></div>`;
+  if (linked.length) h += `<div><h3>${tr`이어진 창`}</h3><ul>${linked.map(x => `<li><button class="go" type="button" data-fr="${x}">${esc(FR[x].title)}</button></li>`).join('')}</ul></div>`;
   if (f.layout === 'time') f.items.filter(x => x.t === 'plateau').sort((a, b) => a.col - b.col).forEach(p => {
     const its = f.items.filter(x => x.t === 'wp' && x.col === p.col);
-    h += `<div><h3>${esc(p.n)}${stName(p) ? ` <b class="chip ${p.s} tl">${stName(p)}</b>` : ''} · ${its.length}</h3>${its.length ? fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${stName(x) ? `<b class="chip ${x.s} tl">${stName(x)}</b>` : ''}</li>`), 8) : '<p class="note">이 때에 든 일이 없다</p>'}</div>`;
+    h += `<div><h3>${esc(p.n)}${stName(p) ? ` <b class="chip ${p.s} tl">${stName(p)}</b>` : ''} · ${its.length}</h3>${its.length ? fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${stName(x) ? `<b class="chip ${x.s} tl">${stName(x)}</b>` : ''}</li>`), 8) : `<p class="note">${tr`이 때에 든 일이 없다`}</p>`}</div>`;
   });
   else if (f.layout === 'view') arr(f.vrows).forEach(r => { h += `<div><h3>${esc(r.label)}</h3>${fold(r.ids.map(id => `<li>${goBtn(id).replace(/<small>.*?<\/small>/, '')}${VST[byId[id].s] ? `<b class="chip ${byId[id].s}">${VST[byId[id].s]}</b>` : ''}</li>`), 8)}</div>`; });
   else for (const [lk, ko] of LAYERS) {
     const its = f.items.filter(x => TYPES[x.t][2] === lk);
-    if (its.length) h += `<div><h3>${ko} 층 · ${its.length}</h3>${fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${ST[x.s] ? `<b class="chip ${x.s}">${ST[x.s]}</b>` : ''}</li>`), 8)}</div>`;
+    if (its.length) h += `<div><h3>${tr`${ko} 층 · ${its.length}`}</h3>${fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${ST[x.s] ? `<b class="chip ${x.s}">${ST[x.s]}</b>` : ''}</li>`), 8)}</div>`;
   }
   if (f.layout === 'cards') h += cardPanel(f);
   openPanel(f.kicker, f.title, h);
@@ -1670,7 +2193,7 @@ function endUC() {
 function playUC(id, k) {
   endObj(); endStory();
   const u = UCI[id];
-  clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기';
+  clearInterval(timer); timer = 0; $('#tPlay').textContent = tr('자동으로 넘기기');
   if (cur && cur.u !== u) endUC();
   if (!cur) clearFocus();
   mode = 'uc'; cur = {u, k: 0};
@@ -1690,42 +2213,42 @@ function ucStep(k) {
   rowCur(`${u.id}:${k}`);
   $('#tN').textContent = `${u.t} · ${k + 1} / ${n}`;
   $('#tD').innerHTML = u.steps.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('');
-  $('#tT').textContent = x.a === x.b ? `${LN[x.a][0]} 안에서` : `${LN[x.a][0]} → ${LN[x.b][0]}${x.r ? ' (답)' : ''}`;
+  $('#tT').textContent = x.a === x.b ? tr`${LN[x.a][0]} 안에서` : `${LN[x.a][0]} → ${LN[x.b][0]}${x.r ? tr(' (답)') : ''}`;
   $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
-  $('#tNext').textContent = k === n - 1 ? '처음부터' : '다음';
-  $('#tSeq').hidden = !!u.prop; $('#tSeq').textContent = '객체 지도에서 보기';
+  $('#tNext').textContent = k === n - 1 ? tr('처음부터') : tr('다음');
+  $('#tSeq').hidden = !!u.prop; $('#tSeq').textContent = tr('객체 지도에서 보기');
   const y = u.y + SQ.head + SQ.lane + k * SQ.row;
   fly(camFor({x: u.x - 20, y: Math.max(u.y - 20, y - 230), w: u.w + 40, h: 470}, 18));
 }
 function openApp(el) {
   stopTour();
   const parts = UC.map(u => [u, involve(u, el)]).filter(([, c]) => c.first >= 0);
-  let h = `<p>이 상자가 유즈케이스마다 누구에게 보내고(→), 누구에게서 받고(←), 안에서 무엇을 하는지(⟳) 순서대로 모았다. 줄을 누르면 그 칸부터 따라간다.</p>`;
-  h += `<div><button class="go" type="button" data-go="${el}">보드에서 이 상자 보기<small>${esc(FR[byId[el].f].title)}</small></button></div>`;
-  if (OBJ[el]) h += `<div><button class="go" type="button" data-obj="${el}">객체 지도에서 자세히 보기</button></div>`;
+  let h = `<p>${tr`이 상자가 유즈케이스마다 누구에게 보내고(→), 누구에게서 받고(←), 안에서 무엇을 하는지(⟳) 순서대로 모았다. 줄을 누르면 그 칸부터 따라간다.`}</p>`;
+  h += `<div><button class="go" type="button" data-go="${el}">${tr`보드에서 이 상자 보기`}<small>${esc(FR[byId[el].f].title)}</small></button></div>`;
+  if (OBJ[el]) h += `<div><button class="go" type="button" data-obj="${el}">${tr`객체 지도에서 자세히 보기`}</button></div>`;
   parts.forEach(([u, c]) => {
     h += `<div><h3>${esc(u.t)} · ${esc(FR[u.f].title)} · ${dirText(c)}</h3><ul>${u.steps.map((x, k) => {
       const A = c.keys.has(x.a), B = c.keys.has(x.b);
       if (!A && !B) return '';
-      const v = A && B ? '⟳ 안에서' : A ? `→ ${LN[x.b][0]}` : `← ${LN[x.a][0]}`;
+      const v = A && B ? tr('⟳ 안에서') : A ? `→ ${LN[x.b][0]}` : `← ${LN[x.a][0]}`;
       return `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="${k}"><span class="verb">${k + 1} · ${esc(v)}</span>${x.alt ? `<span class="alt">${esc(x.alt)}</span>` : ''}${esc(x.t)}</button></li>`;
     }).join('')}</ul></div>`;
   });
-  if (!parts.length) h += '<p>이 상자가 나오는 순서는 아직 없다.</p>';
+  if (!parts.length) h += `<p>${tr`이 상자가 나오는 순서는 아직 없다.`}</p>`;
   focusOn(new Set([el]), new Set(), false);
-  openPanel('앱으로 보기 · 오가는 방향', rowName(el), h);
+  openPanel(tr('앱으로 보기 · 오가는 방향'), rowName(el), h);
 }
 function openList() {
   stopTour(); clearFocus();
-  let h = `<p>창마다 아래쪽 "순서" 칸에 그 창의 일이 사람과 앱 사이를 어떤 차례로 오가는지 그렸다. ▶를 누르면 한 칸씩 따라간다. 앱을 고르면 그 앱이 보내고 받는 방향만 모아 본다.</p>`;
-  h += `<div><h3>유즈케이스 ${UC.length}</h3><ul>${UC.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${esc(FR[u.f].title)} · ${u.steps.length}칸</small></button></li>`).join('')}</ul></div>`;
-  h += `<div><h3>앱으로 보기</h3><ul>${MXR.map(el => {
+  let h = `<p>${tr`창마다 아래쪽 "순서" 칸에 그 창의 일이 사람과 앱 사이를 어떤 차례로 오가는지 그렸다. ▶를 누르면 한 칸씩 따라간다. 앱을 고르면 그 앱이 보내고 받는 방향만 모아 본다.`}</p>`;
+  h += `<div><h3>${tr`유즈케이스 ${UC.length}`}</h3><ul>${UC.map(u => `<li><button class="go wide" type="button" data-uc="${u.id}" data-k="0">▶ ${esc(u.t)}<small>${tr`${esc(FR[u.f].title)} · ${u.steps.length}칸`}</small></button></li>`).join('')}</ul></div>`;
+  h += `<div><h3>${tr`앱으로 보기`}</h3><ul>${MXR.map(el => {
     const cs = UC.map(u => involve(u, el)), n = cs.filter(c => c.first >= 0).length, o = cs.reduce((a, c) => a + c.o, 0), i = cs.reduce((a, c) => a + c.i, 0);
-    return `<li><button class="go wide" type="button" data-app="${el}">${esc(rowName(el))}<small>유즈케이스 ${n} · 보냄 ${o} · 받음 ${i}</small></button></li>`;
+    return `<li><button class="go wide" type="button" data-app="${el}">${esc(rowName(el))}<small>${tr`유즈케이스 ${n} · 보냄 ${o} · 받음 ${i}`}</small></button></li>`;
   }).join('')}</ul></div>`;
-  h += `<div><h3>앱 화면 ${SCR.length}</h3><ul>${SCR.map((x, i) => `<li><button class="go wide" type="button" data-scr="${i}">${i + 1}. ${esc(x.t)}<small>${esc(UCI[x.uc].s)}</small></button></li>`).join('')}</ul></div>`;
-  h += `<div><button class="go" type="button" data-fr="matrix">앱 × 유즈케이스 표로 가기</button> <button class="go" type="button" data-fr="screens">앱 화면 창으로 가기</button></div>`;
-  openPanel('창 안의 순서', '유즈케이스 · 앱', h);
+  h += `<div><h3>${tr`앱 화면 ${SCR.length}`}</h3><ul>${SCR.map((x, i) => `<li><button class="go wide" type="button" data-scr="${i}">${i + 1}. ${esc(x.t)}<small>${esc(UCI[x.uc].s)}</small></button></li>`).join('')}</ul></div>`;
+  h += `<div><button class="go" type="button" data-fr="matrix">${tr`앱 × 유즈케이스 표로 가기`}</button> <button class="go" type="button" data-fr="screens">${tr`앱 화면 창으로 가기`}</button></div>`;
+  openPanel(tr('창 안의 순서'), tr('유즈케이스 · 앱'), h);
 }
 
 /* ───────── 객체 지도: 자세히 보기 · 따라가기 ───────── */
@@ -1734,14 +2257,14 @@ const liT = t => `<li>${esc(t)}</li>`;
 // 긴 목록은 처음 n개만 보이고 나머지는 "더 보기"로 접는다 — 한 번에 읽을 글을 줄인다
 function fold(items, n = 5, cls = '') {
   const c = cls ? ` class="${cls}"` : '';
-  return `<ul${c}>${items.slice(0, n).join('')}</ul>` + (items.length > n ? `<details class="fold"><summary>나머지 ${items.length - n}개 보기</summary><ul${c}>${items.slice(n).join('')}</ul></details>` : '');
+  return `<ul${c}>${items.slice(0, n).join('')}</ul>` + (items.length > n ? `<details class="fold"><summary>${tr`나머지 ${items.length - n}개 보기`}</summary><ul${c}>${items.slice(n).join('')}</ul></details>` : '');
 }
 const apiLi = t => { const [a, ...b] = String(t).split(' — '); return `<li><code>${esc(a)}</code>${b.length ? ` ${esc(b.join(' — '))}` : ''}</li>`; };
 function objLinks(id) {
   const out = OE.filter(e => e.a === id), inn = OE.filter(e => e.b === id);
-  const row = (e, other, dir) => `<li>${dir === 'o' ? '<span class="verb">→ 보낸다</span>' : '<span class="verb">← 받는다</span>'}${objBtn(other)}<small class="eln">${e.n ? `${e.n}번 · ${esc([...new Set(e.list.map(x => x.u.s))].join(' · '))}` : esc(e.t)}</small></li>`;
-  return (out.length ? `<div><h3>이 객체가 보내는 곳 · ${out.length}</h3><ul>${out.map(e => row(e, e.b, 'o')).join('')}</ul></div>` : '') +
-    (inn.length ? `<div><h3>이 객체로 들어오는 곳 · ${inn.length}</h3><ul>${inn.map(e => row(e, e.a, 'i')).join('')}</ul></div>` : '');
+  const row = (e, other, dir) => `<li>${dir === 'o' ? `<span class="verb">→ ${tr`보낸다`}</span>` : `<span class="verb">← ${tr`받는다`}</span>`}${objBtn(other)}<small class="eln">${e.n ? tr`${e.n}번 · ${esc([...new Set(e.list.map(x => x.u.s))].join(' · '))}` : esc(e.t)}</small></li>`;
+  return (out.length ? `<div><h3>${tr`이 객체가 보내는 곳 · ${out.length}`}</h3><ul>${out.map(e => row(e, e.b, 'o')).join('')}</ul></div>` : '') +
+    (inn.length ? `<div><h3>${tr`이 객체로 들어오는 곳 · ${inn.length}`}</h3><ul>${inn.map(e => row(e, e.a, 'i')).join('')}</ul></div>` : '');
 }
 function openObj(id) {
   stopTour(); clearFocus();
@@ -1752,7 +2275,7 @@ function openObj(id) {
   o.dom.classList.add('sel');
   OE.forEach(e => { const on = e.a === id || e.b === id; e.dom.classList.toggle('on', on); e.lab.classList.toggle('on', on); });
   const h = inHas(id) ? '' : objBody(id);
-  if (inHas(id)) openIn(id, []); else openPanel(`객체 · ${o.pk.n}`, ON[id], h, true);
+  if (inHas(id)) openIn(id, []); else openPanel(tr`객체 · ${o.pk.n}`, ON[id], h, true);
   const list = [...nb].map(x => rectOf(OBJ[x]));
   fly(camFor(union(nb.size <= 7 ? list : [rectOf(o)]), 60));
 }
@@ -1760,52 +2283,52 @@ function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 
   const o = OBJ[id], st = byId[id] ? byId[id].s : 'done';
   let h = inside ? '' : `<div class="tags"><span class="verb">«${esc(OST[id])}»</span><span class="verb">${esc(o.pk.n)}</span>${ST[st] ? `<b class="chip ${st}">${ST[st]}</b>` : ''}</div>` + thumb(o.img, ON[id]);
   if (!inside) h += `<p class="lead">${esc(o.one)}</p><p>${esc(o.what)}</p>`;
-  if (!inside || o.why) h += `<p class="why"><b>왜 따로 있나</b> ${esc(o.why)}</p>`;
-  if (o.how.length) h += `<div><h3>안에서 도는 순서</h3><ol>${o.how.map(liT).join('')}</ol></div>`;
-  if (o.parts && (!inside || !inKids(o).length)) h += `<div><h3>이 화면 안의 부분 · ${o.parts.length}</h3><ul class="parts">${o.parts.map(p => `<li><b>${esc(p.n)}</b> ${esc(p.d)} <code>${esc(p.fn)}</code></li>`).join('')}</ul></div>`;
-  if (o.holds.length && !inside) h += `<div><h3>가진 것 · 기억하는 것</h3>${fold(o.holds.map(liT), 5, 'dot')}</div>`;
-  if (o.api.length && !inside) h += `<div><h3>받는 입구 · ${o.api.length}</h3>${fold(o.api.map(apiLi), 5, 'dot api')}</div>`;
-  if (o.calls.length) h += `<div><h3>부르는 것</h3>${fold(o.calls.map(liT), 5, 'dot')}</div>`;
+  if (!inside || o.why) h += `<p class="why"><b>${tr`왜 따로 있나`}</b> ${esc(o.why)}</p>`;
+  if (o.how.length) h += `<div><h3>${tr`안에서 도는 순서`}</h3><ol>${o.how.map(liT).join('')}</ol></div>`;
+  if (o.parts && (!inside || !inKids(o).length)) h += `<div><h3>${tr`이 화면 안의 부분 · ${o.parts.length}`}</h3><ul class="parts">${o.parts.map(p => `<li><b>${esc(p.n)}</b> ${esc(p.d)} <code>${esc(p.fn)}</code></li>`).join('')}</ul></div>`;
+  if (o.holds.length && !inside) h += `<div><h3>${tr`가진 것 · 기억하는 것`}</h3>${fold(o.holds.map(liT), 5, 'dot')}</div>`;
+  if (o.api.length && !inside) h += `<div><h3>${tr`받는 입구 · ${o.api.length}`}</h3>${fold(o.api.map(apiLi), 5, 'dot api')}</div>`;
+  if (o.calls.length) h += `<div><h3>${tr`부르는 것`}</h3>${fold(o.calls.map(liT), 5, 'dot')}</div>`;
   h += dataOfObj(id);
   h += objLinks(id);
   const ucs = OUC[id];
   if (ucs.length) {
-    h += `<div><h3>유즈케이스에서 맡는 일 · ${ucs.length}</h3><p class="note">파란 세로 줄이 이 객체, 파란 화살표가 이 객체가 보내거나 받는 칸이다.</p></div>`;
+    h += `<div><h3>${tr`유즈케이스에서 맡는 일 · ${ucs.length}`}</h3><p class="note">${tr`파란 세로 줄이 이 객체, 파란 화살표가 이 객체가 보내거나 받는 칸이다.`}</p></div>`;
     ucs.forEach(({u, c}, ui) => {
       const head = `<b>${esc(u.t)}</b><small>${dirText(c)}</small>`; // 첫 번째만 펼치고 나머지는 접어서 한 번에 읽을 글을 줄인다
       const body = `${miniSeq(u, id, 480, Math.max(64, u.steps.length * 9 + 14), 'mseq big')}` +
         `<ul>${u.steps.map((x, k) => {
           const A = c.keys.has(x.a), B = c.keys.has(x.b);
           if (!A && !B) return '';
-          const v = A && B ? '⟳ 안에서' : A ? `→ ${inName(L2O(x.b))}` : `← ${inName(L2O(x.a))}`;
+          const v = A && B ? tr('⟳ 안에서') : A ? `→ ${inName(L2O(x.b))}` : `← ${inName(L2O(x.a))}`;
           return `<li><button class="go wide" type="button" data-objuc="${u.id}:${k}"><span class="verb">${k + 1} · ${esc(v)}</span>${x.alt ? `<span class="alt">${esc(x.alt)}</span>` : ''}${esc(x.t)}</button></li>`;
         }).join('')}</ul>` +
-        `<div class="row"><button class="btn pri" type="button" data-ustory="${u.id}:-1">▶ 이야기로</button><button class="btn" type="button" data-objuc="${u.id}:${c.first}">객체 지도에서 따라가기</button><button class="btn" type="button" data-uc="${u.id}" data-k="${c.first}">순서도에서</button><button class="btn" type="button" data-ucx="${u.id}">유즈케이스 설명</button></div>`;
+        `<div class="row"><button class="btn pri" type="button" data-ustory="${u.id}:-1">▶ ${tr`이야기로`}</button><button class="btn" type="button" data-objuc="${u.id}:${c.first}">${tr`객체 지도에서 따라가기`}</button><button class="btn" type="button" data-uc="${u.id}" data-k="${c.first}">${tr`순서도에서`}</button><button class="btn" type="button" data-ucx="${u.id}">${tr`유즈케이스 설명`}</button></div>`;
       h += ui === 0 ? `<div class="ucb"><div class="ucbh">${head}</div>${body}</div>` : `<details class="fold ucb"><summary>${head}</summary>${body}</details>`;
     });
   }
-  if (o.fails.length) h += `<div><h3>실패하거나 막을 때</h3>${fold(o.fails.map(liT), 5, 'dot warn')}</div>`;
-  if (o.rules.length) h += `<div><h3>꼭 지키는 약속</h3>${fold(o.rules.map(liT), 5, 'dot')}</div>`;
-  if (o.change.length) h += `<div><h3>고칠 때 볼 것</h3>${fold(o.change.map(liT), 5, 'dot')}</div>`;
-  if (o.files.length && !inside) h += `<div><h3>파일</h3><ul class="files">${o.files.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
+  if (o.fails.length) h += `<div><h3>${tr`실패하거나 막을 때`}</h3>${fold(o.fails.map(liT), 5, 'dot warn')}</div>`;
+  if (o.rules.length) h += `<div><h3>${tr`꼭 지키는 약속`}</h3>${fold(o.rules.map(liT), 5, 'dot')}</div>`;
+  if (o.change.length) h += `<div><h3>${tr`고칠 때 볼 것`}</h3>${fold(o.change.map(liT), 5, 'dot')}</div>`;
+  if (o.files.length && !inside) h += `<div><h3>${tr`파일`}</h3><ul class="files">${o.files.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
   const shots = SCR.map((x, i) => [x, i]).filter(([x]) => x.els.includes(id) || OUC[id].some(({u}) => u.id === x.uc));
-  if (shots.length) h += `<div><h3>이 객체가 움직이는 화면 · ${shots.length}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${IMG[x.img] || x.img}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
   h += insSec(INS.filter(i => i.refs.has(id)));
-  if (byId[id]) h += `<div><h3>보드의 상자</h3><button class="go" type="button" data-go="${id}">${esc(byId[id].n)}<small>${esc(FR[byId[id].f].title)}</small></button></div>`;
+  if (byId[id]) h += `<div><h3>${tr`보드의 상자`}</h3><button class="go" type="button" data-go="${id}">${esc(byId[id].n)}<small>${esc(FR[byId[id].f].title)}</small></button></div>`;
   return h;
 }
 function openUCInfo(id) {
   stopTour(); clearFocus();
   const u = UCI[id], x = UCX[id] || {}, objs = [...new Set(u.lanes.map(L2O))];
   let h = `<p class="lead">${esc(u.d)}</p>`;
-  h += `<div class="ucx"><div><h3>언제 시작하나</h3><p>${esc(x.when || '')}</p></div><div><h3>끝나면 남는 것</h3><p>${esc(x.end || '')}</p></div><div><h3>안 될 때</h3><p>${esc(x.fail || '')}</p></div></div>`;
-  h += `<div class="row"><button class="btn pri" type="button" data-ustory="${id}:-1">▶ 이야기로 따라가기</button><button class="btn" type="button" data-objuc="${id}:0">객체 지도에서 따라가기</button><button class="btn" type="button" data-uc="${id}" data-k="0">순서도에서 따라가기</button></div>`;
-  h += `<div><h3>나오는 객체 · ${objs.length}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
-  h += `<div><h3>칸 · ${u.steps.length}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? inName(L2O(s.a)) + ' 안에서' : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? ' (답)' : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
+  h += `<div class="ucx"><div><h3>${tr`언제 시작하나`}</h3><p>${esc(x.when || '')}</p></div><div><h3>${tr`끝나면 남는 것`}</h3><p>${esc(x.end || '')}</p></div><div><h3>${tr`안 될 때`}</h3><p>${esc(x.fail || '')}</p></div></div>`;
+  h += `<div class="row"><button class="btn pri" type="button" data-ustory="${id}:-1">▶ ${tr`이야기로 따라가기`}</button><button class="btn" type="button" data-objuc="${id}:0">${tr`객체 지도에서 따라가기`}</button><button class="btn" type="button" data-uc="${id}" data-k="0">${tr`순서도에서 따라가기`}</button></div>`;
+  h += `<div><h3>${tr`나오는 객체 · ${objs.length}`}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
+  h += `<div><h3>${tr`칸 · ${u.steps.length}`}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? tr`${inName(L2O(s.a))} 안에서` : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? tr(' (답)') : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
   const shots = SCR.map((s, i) => [s, i]).filter(([s]) => s.uc === id);
-  if (shots.length) h += `<div><h3>이 순서가 보이는 화면</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${(IMG[s.img] || s.img)}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
-  h += `<div><h3>들어 있는 창</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
-  openPanel(`유즈케이스 · ${u.steps.length}칸`, u.t, h, true);
+  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${IMG[s.img] || s.img}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
+  h += `<div><h3>${tr`들어 있는 창`}</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
+  openPanel(tr`유즈케이스 · ${u.steps.length}칸`, u.t, h, true);
   board.classList.add('focus', 'ofocus');
   OIDS.forEach(o => OBJ[o].dom.classList.toggle('on', objs.includes(o)));
   const used = new Set(u.steps.filter(s => !s.r).map(s => L2O(s.a) + '>' + L2O(s.b)));
@@ -1850,8 +2373,8 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
   const up = path.length ? inNode(id, path.slice(0, -1)) : OBJ[id], me = path[path.length - 1], ports = Object.fromEntries(arr(OBJ[id].ports).map(p => ['@' + p.id, p])), rows = [];
   const end = k => { const p = ports[k], q = inKids(up).find(x => x.id === k); return p ? (p.to && (OBJ[p.to] || DMI[p.to] || byId[p.to]) ? inBtn(p.to, inName(p.to)) : esc(p.n)) : q ? inBtn([id, ...path.slice(0, -1), k].join('/'), q.n) : esc(k); };
   arr(up.links).forEach(([a, b, t]) => {
-    if (path.length) { if (a === me) rows.push([end(b), '준다', t]); else if (b === me) rows.push([end(a), '받는다', t]); }
-    else { if (ports[a]) rows.push([end(a), '받는다', t || ports[a].n]); if (ports[b]) rows.push([end(b), '준다', t || ports[b].n]); }
+    if (path.length) { if (a === me) rows.push([end(b), tr('준다'), t]); else if (b === me) rows.push([end(a), tr('받는다'), t]); }
+    else { if (ports[a]) rows.push([end(a), tr('받는다'), t || ports[a].n]); if (ports[b]) rows.push([end(b), tr('준다'), t || ports[b].n]); }
   });
   const by = new Map(); rows.forEach(([w, d, t]) => { const k = w + d; if (!by.has(k)) by.set(k, [w, d, []]); if (t) by.get(k)[2].push(esc(t)); });
   return [...by.values()].map(([w, d, t]) => [w, d, [...new Set(t)].join(' · ')]);
@@ -1860,7 +2383,7 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
 const inRep = (id, from, r) => [from, r, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
 function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
-  return `<section class="rps"><h3>${name || '원본'}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${esc(f)} 원본 열기">원본 열기</a>` : ''}</footer>`).join('')}</blockquote></section>`;
+  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
 }
 function inSrc(id, path, name) {
   const n = inNode(id, path), list = path.length ? (n.file || n.fn ? [[n.file || '', n.fn || '']] : []) : arr(OBJ[id].files).map(f => [f, '']);
@@ -1872,19 +2395,19 @@ function inSvg(spec) {
     if (!dgAsk && DSRC) { dgAsk = true; const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = inDraw; document.head.append(t); }
     return '';
   }
-  try { const v = ArchiDiagram.svg(spec, {board: B}), h = typeof v === 'string' ? v : v && v.outerHTML || ''; return h.includes('data-n=') ? h : ''; } catch (e) { return ''; } // 아직 못 그리는 종류면 마디 없는 안내 그림이 온다 — 쓰지 않는다
+  try { const v = ArchiDiagram.svg(spec, {board: B, lang: LANG}), h = typeof v === 'string' ? v : v && v.outerHTML || ''; return h.includes('data-n=') ? h : ''; } catch (e) { return ''; } // 아직 못 그리는 종류면 마디 없는 안내 그림이 온다 — 쓰지 않는다
 }
 function inFig(id, path) { // 안쪽 구조 — 그림이 없으면 부품 목록
   const kids = inKids(inNode(id, path)); if (!kids.length) return '';
   const ref = [id, ...path].join('/');
-  return `<figure class="inf" data-fig="composite" data-of="${esc(ref)}"><ol class="inl">${kids.map(p => `<li><button type="button" data-in="${esc(ref + '/' + p.id)}"><b>${esc(p.n)}</b><span>${esc(p.d || '')}</span></button></li>`).join('')}</ol><figcaption>안에 든 부품 ${kids.length}개 · 누르면 그 안으로 들어간다</figcaption></figure>`;
+  return `<figure class="inf" data-fig="composite" data-of="${esc(ref)}"><ol class="inl">${kids.map(p => `<li><button type="button" data-in="${esc(ref + '/' + p.id)}"><b>${esc(p.n)}</b><span>${esc(p.d || '')}</span></button></li>`).join('')}</ol><figcaption>${tr`안에 든 부품 ${kids.length}개 · 누르면 그 안으로 들어간다`}</figcaption></figure>`;
 }
 function inDraw() { // 그릴 수 있으면 목록 자리를 그림으로 바꾼다. 그리개가 늦게 와도 여기로 온다
   $('#pB').querySelectorAll('[data-fig]:not([data-done])').forEach(g => {
     if (g.dataset.fig === 'context' && $('#pB').querySelector('[data-fig="composite"], .rp .pthumb')) return g.remove();   // 다른 그림이 이미 있는 칸에는 넣지 않는다
     const v = inSvg({type: g.dataset.fig, of: g.dataset.of}); if (!v || (g.dataset.fig === 'context' && v.split('data-n=').length < 3)) return;   // 이어진 상자가 하나도 없으면 그리지 않는다
     g.dataset.done = '1'; g.hidden = false;
-    g.innerHTML = `<div class="dg">${v}</div><figcaption>${g.dataset.fig === 'composite' ? '안쪽 구조(복합 구조 다이어그램) · 부품을 누르면 그 안으로 들어간다' : '이어진 것: 왼쪽에서 들어오고 오른쪽으로 나간다 · 누르면 그 상자로 간다'}</figcaption>`;
+    g.innerHTML = `<div class="dg">${v}</div><figcaption>${g.dataset.fig === 'composite' ? tr('안쪽 구조(복합 구조 다이어그램) · 부품을 누르면 그 안으로 들어간다') : tr('이어진 것: 왼쪽에서 들어오고 오른쪽으로 나간다 · 누르면 그 상자로 간다')}</figcaption>`;
   });
   inWire($('#pB'));
 }
@@ -1897,7 +2420,7 @@ function inWire(root) { // 그림 속 이름(data-n)을 누를 수 있게 — �
     if (!to) return;
     if (fig && fig.dataset.fig === 'context' && byId[k]) go = () => select(k, true);
     const n = to.includes('/') ? inNode(to.split('/')[0], to.split('/').slice(1)).n : byId[k] && go ? byId[k].n : inName(to);
-    g.classList.add('gin'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', n + ' 안으로 들어가기');
+    g.classList.add('gin'); g.setAttribute('role', 'button'); g.setAttribute('aria-label', tr`${n} 안으로 들어가기`);
     if (!g.closest('button')) g.setAttribute('tabindex', '0');
     const run = ev => { ev.preventDefault(); ev.stopPropagation(); lb.hidden = true; (go || (() => goIn(to)))(); };
     g.addEventListener('click', run); g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') run(ev); });
@@ -1905,24 +2428,24 @@ function inWire(root) { // 그림 속 이름(data-n)을 누를 수 있게 — �
 }
 /* 설명(rep)이 없는 상자 — 글과, 그 상자에서 저절로 나오는 그림 · 표 */
 function autoLinks(it) { // [상대, 방향, 뜻]
-  const rows = R.flatMap(([a, b, t]) => a === it.id && byId[b] && b !== it.vin ? [[tgo(b), '나간다 →', RELS[t] ? RELS[t][0] : '']] : b === it.id && byId[a] && a !== it.vin ? [[tgo(a), '→ 들어온다', RELS[t] ? RELS[t][0] : '']] : []);
-  if (it.vin && byId[it.vin]) rows.push([tgo(it.vin), '들어 있는 곳', '']);
-  return rows.concat(arr(it.kids).filter(k => byId[k]).map(k => [tgo(k), '안에 든 것', '']));
+  const rows = R.flatMap(([a, b, t]) => a === it.id && byId[b] && b !== it.vin ? [[tgo(b), tr('나간다 →'), RELS[t] ? RELS[t][0] : '']] : b === it.id && byId[a] && a !== it.vin ? [[tgo(a), tr('→ 들어온다'), RELS[t] ? RELS[t][0] : '']] : []);
+  if (it.vin && byId[it.vin]) rows.push([tgo(it.vin), tr('들어 있는 곳'), '']);
+  return rows.concat(arr(it.kids).filter(k => byId[k]).map(k => [tgo(k), tr('안에 든 것'), '']));
 }
 function autoSeq(it) { // 순서도에 나오는 일: 그 칸이 밝은 순서 표
   const u = UC.find(x => involve(x, it.id).first >= 0) || UC.find(x => arr(x.rel).includes(it.id)); if (!u) return '';
-  let h = repTable(it, {of: [u.id], table: 'seq', std: `「${u.t.replace(/^\d+\.\s*/, '')}」의 차례. 밝은 줄이 이 상자가 나오는 칸이다`}), far = false;
+  let h = repTable(it, {of: [u.id], table: 'seq', std: tr`「${u.t.replace(/^\d+\.\s*/, '')}」의 차례. 밝은 줄이 이 상자가 나오는 칸이다`}), far = false;
   const k = involve(u, it.id).keys;
   u.steps.forEach((x, i) => { if (k.has(x.a) || k.has(x.b)) { if (i >= RFOLD) far = true; h = h.replace(`<tr data-s="${esc(u.id)}:${i}">`, m => m.replace('<tr', '<tr class="cur"')); } });
-  return far ? h.replace('id="rptMore" hidden', 'id="rptMore"').replace(/aria-expanded="false"([^>]*)>[^<]*</, 'aria-expanded="true"$1>접기<') : h;
+  return far ? h.replace('id="rptMore" hidden', 'id="rptMore"').replace(/aria-expanded="false"([^>]*)>[^<]*</, 'aria-expanded="true"$1>' + tr('접기') + '<') : h;
 }
 function autoHTML(it, via, from) { // 이어진 것도 표도 없으면 '' — 예전 칸 그대로
-  const links = autoLinks(it), rows = inTable('이어진 것', '선으로 이어진 상자와 그 뜻', ['상대', '방향', '뜻'], links);
+  const links = autoLinks(it), rows = inTable(tr('이어진 것'), tr('선으로 이어진 상자와 그 뜻'), [tr('상대'), tr('방향'), tr('뜻')], links);
   const t = it.t === 'requirement' ? repTable(it, {table: 'req'}) : ['bactor', 'brole', 'stakeholder'].includes(it.t) && links.length ? repTable(it, {table: 'actor'}) : '';
   const tb = t || autoSeq(it) || rows; if (!tb) return '';
-  const ps = [from && from.d !== it.d && from.d, it.d, via && via.f && via.f.desc, it.t === 'wp' && [it.when && '언제 ' + it.when, it.who && '누가 ' + it.who].filter(Boolean).join(' · ')].filter(Boolean);
-  return '<div class="rp">' + (it.ch ? `<p class="chgn"><b class="chip chg">바뀜</b> ${esc(it.ch)}</p>` : '') + ps.map(p => `<p class="rpp">${esc(p)}</p>`).join('') +
-    (via && via.f ? `<div><button class="btn" type="button" data-fr="${esc(via.f.id)}">${esc(via.f.title)} 창 열기</button></div>` : '') +
+  const ps = [from && from.d !== it.d && from.d, it.d, via && via.f && via.f.desc, it.t === 'wp' && [it.when && tr`언제 ${it.when}`, it.who && tr`누가 ${it.who}`].filter(Boolean).join(' · ')].filter(Boolean);
+  return '<div class="rp">' + (it.ch ? `<p class="chgn"><b class="chip chg">${tr`바뀜`}</b> ${esc(it.ch)}</p>` : '') + ps.map(p => `<p class="rpp">${esc(p)}</p>`).join('') +
+    (via && via.f ? `<div><button class="btn" type="button" data-fr="${esc(via.f.id)}">${tr`${esc(via.f.title)} 창 열기`}</button></div>` : '') +
     (links.length ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') + tb +
     (it.c && !(HASV && AUDM === 'view') ? srcBox([[it.c, '']]) : '') + '</div>';
 }
@@ -1932,7 +2455,7 @@ function openIn(id, path, o) {
   const ob = OBJ[id], d = DMI[id], it = byId[id] || {id, t: ob ? 'acomp' : 'dobject'}, kept = panel.contains(document.activeElement), refs = (OREF[id] || []).filter(x => ['bactor', 'brole', 'stakeholder'].includes(byId[x].t));
   const ri = path.length ? null : inRep(id, o.from, o.r), rr = ri && repOf(ri); // 설명을 쓴 쪽이 먼저, 객체에만 있는 안쪽은 그 아래
   const crc = rr && ob && !rr.table && !['bactor', 'brole', 'stakeholder', 'requirement'].includes(ri.t) && ![].concat(rr.of || []).some(x => UCI[x] || DMI[x]); // 저절로 고르는 CRC 표는 아래 표 셋과 겹친다
-  let h = (rr ? repHTML(ri, crc ? {...rr, table: 'more'} : rr, o.from && o.from !== ri ? o.from : null) : '') + '<div class="rp">' + (rr && ob && !ob.table ? `<h3 class="inh">안쪽 · ${esc(inName(id))}</h3>` : ''), n = ob ? inNode(id, path) : d;
+  let h = (rr ? repHTML(ri, crc ? {...rr, table: 'more'} : rr, o.from && o.from !== ri ? o.from : null) : '') + '<div class="rp">' + (rr && ob && !ob.table ? `<h3 class="inh">${tr`안쪽 · ${esc(inName(id))}`}</h3>` : ''), n = ob ? inNode(id, path) : d;
   const fd = o.from && o.from.id !== id ? o.from.d : '';
   const ps = path.length ? [n.d] : ob ? [fd || ob.one, ob.what || (fd && ob.one)] : [fd, d.one];
   if (!rr) h += ps.filter(Boolean).map(p => `<p class="rpp">${esc(p)}</p>`).join('');
@@ -1940,21 +2463,21 @@ function openIn(id, path, o) {
   else {
     h += inFig(id, path);
     if (!path.length && ob.table === 'actor') h += rr && ['bactor', 'brole', 'stakeholder'].includes(ri.t) ? '' : repTable({...it, sub: ob.one}, {of: [id, ...refs], table: 'actor'});
-    else h += inTable('가진 것', '속성 — 안에 들고 있는 값', ['이름', '무엇'], arr(path.length ? n.has : ob.holds).map(inHasRow)) +
-      inTable('하는 일', '오퍼레이션 — 부르면 해 주는 일', ['하는 일', '받는 것', '주는 것', '설명'], arr(path.length ? n.does : ob.api).map(inDoesRow)) +
-      inTable('이어진 것', '누구와 무엇을 주고받나', ['상대', '방향', '주고받는 것'], inLinks(id, path));
-    h += inSrc(id, path, rr && rr.src ? '코드 위치' : '');
+    else h += inTable(tr('가진 것'), tr('속성 — 안에 들고 있는 값'), [tr('이름'), tr('무엇')], arr(path.length ? n.has : ob.holds).map(inHasRow)) +
+      inTable(tr('하는 일'), tr('오퍼레이션 — 부르면 해 주는 일'), [tr('하는 일'), tr('받는 것'), tr('주는 것'), tr('설명')], arr(path.length ? n.does : ob.api).map(inDoesRow)) +
+      inTable(tr('이어진 것'), tr('누구와 무엇을 주고받나'), [tr('상대'), tr('방향'), tr('주고받는 것')], inLinks(id, path));
+    h += inSrc(id, path, rr && rr.src ? tr('코드 위치') : '');
   }
   h += '</div>'; h = h.replace('<div class="rp"></div>', '');
   const fold1 = (t, s, body) => body ? `<details class="fold rpm"><summary>${t} <small>${s}</small></summary><div>${body}</div></details>` : '';
   if (!path.length) {
-    if (ob) h += fold1('더 알아보기', '왜 따로 있나 · 안에서 도는 순서 · 실패할 때 · 나오는 순서도', objBody(id, true) + (FO ? `<div><button class="go" type="button" data-obj="${esc(id)}">객체 지도에서 보기<small>${esc(ob.pk ? ob.pk.n : '')}</small></button></div>` : ''));
-    if (o.more) h += ob ? fold1('이 상자가 이어진 곳', '다시 볼 곳 비추기 · 들어 있는 창 · 연결', o.more) : fold1('더 알아보기', '한도 · 사라지는 때 · 바꿀 때', o.more);
+    if (ob) h += fold1(tr('더 알아보기'), tr('왜 따로 있나 · 안에서 도는 순서 · 실패할 때 · 나오는 순서도'), objBody(id, true) + (FO ? `<div><button class="go" type="button" data-obj="${esc(id)}">${tr`객체 지도에서 보기`}<small>${esc(ob.pk ? ob.pk.n : '')}</small></button></div>` : ''));
+    if (o.more) h += ob ? fold1(tr('이 상자가 이어진 곳'), tr('다시 볼 곳 비추기 · 들어 있는 창 · 연결'), o.more) : fold1(tr('더 알아보기'), tr('한도 · 사라지는 때 · 바꿀 때'), o.more);
   }
-  const nm0 = inName(id), from = o.from && o.from.n !== nm0 ? `${ob ? '객체' : '데이터'} · ${nm0}` : ob ? `객체 · ${ob.pk ? ob.pk.n : OST[id]}` : `데이터 · ${DSI[d.st] ? DSI[d.st].n : ''}`; // 다른 이름의 상자에서 왔으면 제목은 그 상자, 작은 글은 가리키는 것
+  const nm0 = inName(id), from = o.from && o.from.n !== nm0 ? ob ? tr`객체 · ${nm0}` : tr`데이터 · ${nm0}` : ob ? tr`객체 · ${(ob.pk ? ob.pk.n : OST[id])}` : tr`데이터 · ${(DSI[d.st] ? DSI[d.st].n : '')}`; // 다른 이름의 상자에서 왔으면 제목은 그 상자, 작은 글은 가리키는 것
   openPanel(rr && rr.k && !path.length ? rr.k + (o.from && o.from.n !== nm0 && !rr.k.includes(nm0) ? ` · ${nm0}` : '') : from, path.length ? n.n : o.from ? o.from.n : nm0, h, 'rep');
   inAt = {id, path, from: o.from, more: o.more, r: o.r};
-  if (path.length) $('#pK').innerHTML = '<nav class="crumb" aria-label="지금 들어온 길">' + [id, ...path].map((x, i, a) => { const nm = i ? inNode(id, path.slice(0, i)).n : ON[id]; return i < a.length - 1 ? inBtn(a.slice(0, i + 1).join('/'), nm) : `<span aria-current="location">${esc(nm)}</span>`; }).join(' › ') + '</nav>';
+  if (path.length) $('#pK').innerHTML = `<nav class="crumb" aria-label="${tr`지금 들어온 길`}">` + [id, ...path].map((x, i, a) => { const nm = i ? inNode(id, path.slice(0, i)).n : ON[id]; return i < a.length - 1 ? inBtn(a.slice(0, i + 1).join('/'), nm) : `<span aria-current="location">${esc(nm)}</span>`; }).join(' › ') + '</nav>';
   $('#pK').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   inDraw();
   if (kept) { const b = $('#pK').querySelector('button:last-of-type') || $('#pX'); b.focus({preventScroll: true}); } // 자판으로 들어왔으면 길의 앞 이름에 초점을 둔다
@@ -1991,7 +2514,7 @@ const laneN = k => LN[k] ? LN[k][0] : k;
 function sceneChain(u, sc) {
   const names = [];
   sc.steps.forEach(i => { const x = u.steps[i]; [x.a, x.b].forEach(k => { const n = laneN(k); if (names[names.length - 1] !== n) names.push(n); }); });
-  return names.length === 1 ? names[0] + ' 안에서' : names.join(' → ');
+  return names.length === 1 ? tr`${names[0]} 안에서` : names.join(' → ');
 }
 function endStory() {
   if (!ust) return;
@@ -2012,9 +2535,9 @@ function ustHL(u, cs, past, focus) {
 }
 const ustBtn = (id, i, t, cls) => `<button class="${cls || 'btn'}" type="button" data-ustory="${esc(id)}:${i}">${t}</button>`;
 // 패널 안 사진: 비율이 정해진 작은 칸 하나. 늦게 떠도 칸이 안 움직이고, 누르면 큰 그림 창(lightbox)으로 연다
-const thumb = (key, cap, dia, hl) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''}${dia && hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''} data-cap="${esc(cap || '')}" aria-label="${esc(cap || '사진')} 크게 보기">${picTag(dia, key, cap, hl)}</button>` : '';
+const thumb = (key, cap, dia, hl) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''}${dia && hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''} data-cap="${esc(cap || '')}" aria-label="${tr`${esc(cap || tr('사진'))} 크게 보기`}">${picTag(dia, key, cap, hl)}</button>` : '';
 function openImg(src, cap, dia, hl) { const v = diaSvg(dia, true, inPres(), hl); // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
-  $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = `${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
+  $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = tr`${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
 const ustBlock = (h, body) => `<div class="ustb"><h3>${h}</h3>${body}</div>`;
 function openUStory(id, i) {
   stopTour(); clearFocus();
@@ -2023,49 +2546,49 @@ function openUStory(id, i) {
   i = i === undefined ? -1 : Math.max(-1, Math.min(n, i));
   ust = {u, i};
   const objs = [...new Set(u.lanes.map(L2O))], first = Math.min(...u.steps.map((_, k) => k));
-  const goObj = u.prop ? '' : `<button class="btn" type="button" data-objuc="${esc(id)}:${first}">객체 지도에서 보기</button>`;
-  const tools = `<div class="row"><button class="btn" type="button" data-uc="${esc(id)}" data-k="0">순서도만 보기</button>${goObj}</div>`;
+  const goObj = u.prop ? '' : `<button class="btn" type="button" data-objuc="${esc(id)}:${first}">${tr`객체 지도에서 보기`}</button>`;
+  const tools = `<div class="row"><button class="btn" type="button" data-uc="${esc(id)}" data-k="0">${tr`순서도만 보기`}</button>${goObj}</div>`;
   let kicker, title, h = '', cam, camPad = 30;
   if (i < 0) {
-    kicker = `유저 스토리 · ${n}장면`; title = u.t;
+    kicker = tr`유저 스토리 · ${n}장면`; title = u.t;
     if (u.d) h += `<p class="lead">${esc(u.d)}</p>`;
     const who = s.who, goal = s.goal, want = s.want || (goal ? goal.n + (goal.d ? ' · ' + goal.d : '') : ''), why = s.why || (who ? who.d : '');
     if (who) h += `<div class="ust-who"><span class="ust-av">${esc(who.n.slice(0, 1))}</span><div><b>${esc(who.n)}</b><small>${esc(TYPES[who.t] ? TYPES[who.t][0] : '')}</small></div></div>`;
-    if (who || want || why) h += `<div class="ust-tri">${who ? `<div><small>누가</small><span>${esc(who.n)}</span></div>` : ''}${want ? `<div><small>무엇을</small><span><b>${esc(want)}</b></span></div>` : ''}${why ? `<div><small>왜</small><span>${esc(why)}</span></div>` : ''}</div>`;
-    h += `<div><h3>장면 · ${n}</h3><ol class="ustr">${s.scenes.map((sc, k) => `<li><button type="button" data-ustory="${esc(id)}:${k}"><em>${k + 1}</em><span>${esc(sc.title)}</span></button></li>`).join('')}</ol></div>`;
-    h += `<div class="row">${ustBtn(id, 0, '▶ 이야기로 따라가기', 'btn pri')}</div>` + tools;
-    if (x.when || x.end || x.fail) h += `<div class="ucx">${x.when ? `<div><h3>언제 시작하나</h3><p>${esc(x.when)}</p></div>` : ''}${x.end ? `<div><h3>끝나면 남는 것</h3><p>${esc(x.end)}</p></div>` : ''}${x.fail ? `<div><h3>안 될 때</h3><p>${esc(x.fail)}</p></div>` : ''}</div>`;
+    if (who || want || why) h += `<div class="ust-tri">${who ? `<div><small>${tr`누가`}</small><span>${esc(who.n)}</span></div>` : ''}${want ? `<div><small>${tr`무엇을`}</small><span><b>${esc(want)}</b></span></div>` : ''}${why ? `<div><small>${tr`왜`}</small><span>${esc(why)}</span></div>` : ''}</div>`;
+    h += `<div><h3>${tr`장면 · ${n}`}</h3><ol class="ustr">${s.scenes.map((sc, k) => `<li><button type="button" data-ustory="${esc(id)}:${k}"><em>${k + 1}</em><span>${esc(sc.title)}</span></button></li>`).join('')}</ol></div>`;
+    h += `<div class="row">${ustBtn(id, 0, tr('▶ 이야기로 따라가기'), 'btn pri')}</div>` + tools;
+    if (x.when || x.end || x.fail) h += `<div class="ucx">${x.when ? `<div><h3>${tr`언제 시작하나`}</h3><p>${esc(x.when)}</p></div>` : ''}${x.end ? `<div><h3>${tr`끝나면 남는 것`}</h3><p>${esc(x.end)}</p></div>` : ''}${x.fail ? `<div><h3>${tr`안 될 때`}</h3><p>${esc(x.fail)}</p></div>` : ''}</div>`;
     ustHL(u, [], 0, false); u.dom.classList.remove('play', 'stepping');
     cam = {x: u.x - 20, y: u.y - 20, w: u.w + 40, h: Math.min(u.h + 40, 720)};
   } else if (i < n) {
     const sc = s.scenes[i], lo = Math.min(...sc.steps), lanes = [...new Set(sc.steps.flatMap(k => [u.steps[k].a, u.steps[k].b]))];
-    kicker = `장면 ${i + 1} / ${n} · ${sceneChain(u, sc)}`; title = sc.title;
-    if (sc.sees) h += ustBlock('사용자가 보는 것', thumb(sc.img, sc.title) + `<p>${esc(sc.sees)}</p>` + (sc.basis.length ? `<ul class="dot ustbs">${sc.basis.map(liT).join('')}</ul>` : ''));
-    h += ustBlock('안에서 일어나는 일', `<ul class="ustin">${sc.steps.map(k => { const st = u.steps[k]; return `<li><span class="verb">${esc(st.a === st.b ? laneN(st.a) + ' 안에서' : laneN(st.a) + ' → ' + laneN(st.b))}${st.r ? ' (답)' : ''}</span>${st.alt ? `<span class="alt">${esc(st.alt)}</span>` : ''}${esc(st.t)}${st.c ? ` <code>${esc(st.c)}</code>` : ''}</li>`; }).join('')}</ul>` +
+    kicker = tr`장면 ${i + 1} / ${n} · ${sceneChain(u, sc)}`; title = sc.title;
+    if (sc.sees) h += ustBlock(tr('사용자가 보는 것'), thumb(sc.img, sc.title) + `<p>${esc(sc.sees)}</p>` + (sc.basis.length ? `<ul class="dot ustbs">${sc.basis.map(liT).join('')}</ul>` : ''));
+    h += ustBlock(tr('안에서 일어나는 일'), `<ul class="ustin">${sc.steps.map(k => { const st = u.steps[k]; return `<li><span class="verb">${esc(st.a === st.b ? tr`${laneN(st.a)} 안에서` : laneN(st.a) + ' → ' + laneN(st.b))}${st.r ? tr(' (답)') : ''}</span>${st.alt ? `<span class="alt">${esc(st.alt)}</span>` : ''}${esc(st.t)}${st.c ? ` <code>${esc(st.c)}</code>` : ''}</li>`; }).join('')}</ul>` +
       `<div class="ustch">${[...new Set(lanes.map(L2O))].map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(inName(o))}</span>`).join('')}</div>`);
     const br = s.branches.filter(b => b.at === i);
-    if (br.length) h += ustBlock('이 장면에서 안 되면', `<ul class="ustbr">${br.map(b => `<li><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
+    if (br.length) h += ustBlock(tr('이 장면에서 안 되면'), `<ul class="ustbr">${br.map(b => `<li><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
     h += `<div class="ustp" aria-hidden="true">${s.scenes.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'on' : ''}"></i>`).join('')}</div>`;
-    h += `<div class="row">${ustBtn(id, i - 1, i ? '← 이전' : '← 처음')}${ustBtn(id, i + 1, i < n - 1 ? `다음 · ${esc(s.scenes[i + 1].title)} →` : '끝 →', 'btn pri')}</div>`;
-    if (i < n - 1) h += `<div class="row">${ustBtn(id, n, '끝까지 건너뛰기 →')}</div>`;
-    h += `<details class="fold"><summary>장면 목록 · ${n}</summary><ol class="ustl">${s.scenes.map((c, k) => `<li class="${k < i ? 'done' : k === i ? 'cur' : ''}"><button type="button" data-ustory="${esc(id)}:${k}"><em>${k < i ? '✓' : k + 1}</em><span>${esc(c.title)}</span></button></li>`).join('')}</ol></details>`;
+    h += `<div class="row">${ustBtn(id, i - 1, i ? tr('← 이전') : tr('← 처음'))}${ustBtn(id, i + 1, i < n - 1 ? `${tr`다음 · ${esc(s.scenes[i + 1].title)}`} →` : tr('끝 →'), 'btn pri')}</div>`;
+    if (i < n - 1) h += `<div class="row">${ustBtn(id, n, tr('끝까지 건너뛰기 →'))}</div>`;
+    h += `<details class="fold"><summary>${tr`장면 목록 · ${n}`}</summary><ol class="ustl">${s.scenes.map((c, k) => `<li class="${k < i ? 'done' : k === i ? 'cur' : ''}"><button type="button" data-ustory="${esc(id)}:${k}"><em>${k < i ? '✓' : k + 1}</em><span>${esc(c.title)}</span></button></li>`).join('')}</ol></details>`;
     h += tools;
     ustHL(u, sc.steps, lo, true);
     const y = u.y + SQ.head + SQ.lane + lo * SQ.row;
     cam = {x: u.x - 20, y: Math.max(u.y - 20, y - 230), w: u.w + 40, h: 470}; camPad = 18;
   } else {
-    kicker = `장면 ${n} / ${n} · 끝`; title = '이야기가 끝났다';
+    kicker = tr`장면 ${n} / ${n} · 끝`; title = tr('이야기가 끝났다');
     if (s.summary) h += `<p class="lead">${esc(s.summary)}</p>`;
-    if (x.end) h += ustBlock('끝나면 남는 것', `<p>${esc(x.end)}</p>`);
-    if (x.fail) h += ustBlock('안 될 때', `<p>${esc(x.fail)}</p>`);
-    if (s.branches.length) h += ustBlock('갈래', `<ul class="ustbr">${s.branches.map(b => `<li><span class="verb">${b.at + 1}번 장면</span><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
+    if (x.end) h += ustBlock(tr('끝나면 남는 것'), `<p>${esc(x.end)}</p>`);
+    if (x.fail) h += ustBlock(tr('안 될 때'), `<p>${esc(x.fail)}</p>`);
+    if (s.branches.length) h += ustBlock(tr('갈래'), `<ul class="ustbr">${s.branches.map(b => `<li><span class="verb">${tr`${b.at + 1}번 장면`}</span><b>${esc(b.when)}</b>${b.then ? ` → ${esc(b.then)}` : ''}${b.end ? ` <span class="note">${esc(b.end)}</span>` : ''}</li>`).join('')}</ul>`);
     const dms = DM.filter(d => ['w', 'r', 'v'].some(k => arr(d[k]).some(([o]) => o && objs.includes(o))));
-    h += ustBlock('이 이야기가 닿은 곳', `<div class="ustch">${objs.map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(inName(o))}</span>`).join('')}</div>` +
-      (dms.length ? `<h3>쓰고 읽은 데이터</h3><div class="ustch">${dms.map(d => `<button class="go" type="button" data-dm="${esc(d.id)}">${esc(d.n)}<small>${esc(DSI[d.st] ? DSI[d.st].n : '')}</small></button>`).join('')}</div>` : ''));
+    h += ustBlock(tr('이 이야기가 닿은 곳'), `<div class="ustch">${objs.map(o => OBJ[o] ? `<button class="go" type="button" data-obj="${esc(o)}">${esc(ON[o])}</button>` : `<span class="dob p">${esc(inName(o))}</span>`).join('')}</div>` +
+      (dms.length ? `<h3>${tr`쓰고 읽은 데이터`}</h3><div class="ustch">${dms.map(d => `<button class="go" type="button" data-dm="${esc(d.id)}">${esc(d.n)}<small>${esc(DSI[d.st] ? DSI[d.st].n : '')}</small></button>`).join('')}</div>` : ''));
     const nx = UC[UC.indexOf(u) + 1];
     h += `<div class="ustp" aria-hidden="true">${s.scenes.map(() => '<i class="done"></i>').join('')}</div>`;
-    h += `<div class="row">${ustBtn(id, -1, '처음부터 다시')}${ustBtn(id, n - 1, '← 이전')}</div>` + tools;
-    if (nx) h += `<div class="row">${ustBtn(nx.id, -1, `다음 이야기 · ${esc(nx.s)} →`, 'btn pri')}</div>`;
+    h += `<div class="row">${ustBtn(id, -1, tr('처음부터 다시'))}${ustBtn(id, n - 1, tr('← 이전'))}</div>` + tools;
+    if (nx) h += `<div class="row">${ustBtn(nx.id, -1, `${tr`다음 이야기 · ${esc(nx.s)}`} →`, 'btn pri')}</div>`;
     ustHL(u, [], u.steps.length + 1, false);
     cam = {x: u.x - 20, y: u.y - 20, w: u.w + 40, h: Math.min(u.h + 40, 720)};
   }
@@ -2084,20 +2607,20 @@ function openData(id) {
   board.classList.add('focus'); x.dom.classList.add('on');
   let h = `<div class="tags"><span class="verb">${esc(s.n)}</span><span class="verb">${esc(s.life)}</span></div>`;
   h += `<p class="lead">${esc(x.one)}</p><p><code>${esc(x.k)}</code></p>`;
-  h += `<div><h3>모양 · 무엇이 들어 있나</h3><ul class="dot">${x.shape.map(liT).join('')}</ul></div>`;
-  h += `<div><h3>쓰는 곳 →</h3>${dmRows(x.w)}</div>`;
-  if (x.v) h += `<div><h3>거쳐 가는 곳</h3>${dmRows(x.v)}</div>`;
-  h += `<div><h3>← 읽는 곳</h3>${dmRows(x.r)}</div>`;
-  h += `<div class="row"><button class="btn pri" type="button" data-dmobj="${id}">객체 지도에서 쓰는 곳 · 읽는 곳 보기</button></div>`;
-  if (x.lim !== '—') h += `<div><h3>한도</h3><p>${esc(x.lim)}</p></div>`;
-  h += `<div><h3>언제 사라지나</h3><p>${esc(x.life)}</p></div>`;
-  if (x.never !== '—') h += `<div><h3>남기지 않는 것</h3><ul class="dot warn"><li>${esc(x.never)}</li></ul></div>`;
-  if (x.change !== '—') h += `<div><h3>바꿀 때 같이 고칠 것</h3><p>${esc(x.change)}</p></div>`;
-  if (x.tests.length) h += `<div><h3>지켜보는 시험</h3><ul class="files">${x.tests.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
+  h += `<div><h3>${tr`모양 · 무엇이 들어 있나`}</h3><ul class="dot">${x.shape.map(liT).join('')}</ul></div>`;
+  h += `<div><h3>${tr`쓰는 곳`} →</h3>${dmRows(x.w)}</div>`;
+  if (x.v) h += `<div><h3>${tr`거쳐 가는 곳`}</h3>${dmRows(x.v)}</div>`;
+  h += `<div><h3>← ${tr`읽는 곳`}</h3>${dmRows(x.r)}</div>`;
+  h += `<div class="row"><button class="btn pri" type="button" data-dmobj="${id}">${tr`객체 지도에서 쓰는 곳 · 읽는 곳 보기`}</button></div>`;
+  if (x.lim !== '—') h += `<div><h3>${tr`한도`}</h3><p>${esc(x.lim)}</p></div>`;
+  h += `<div><h3>${tr`언제 사라지나`}</h3><p>${esc(x.life)}</p></div>`;
+  if (x.never !== '—') h += `<div><h3>${tr`남기지 않는 것`}</h3><ul class="dot warn"><li>${esc(x.never)}</li></ul></div>`;
+  if (x.change !== '—') h += `<div><h3>${tr`바꿀 때 같이 고칠 것`}</h3><p>${esc(x.change)}</p></div>`;
+  if (x.tests.length) h += `<div><h3>${tr`지켜보는 시험`}</h3><ul class="files">${x.tests.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
   const same = s.ids.filter(k => k !== id);
-  if (same.length) h += `<div><h3>같은 곳의 다른 데이터</h3><ul>${same.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}</button></li>`).join('')}</ul></div>`;
+  if (same.length) h += `<div><h3>${tr`같은 곳의 다른 데이터`}</h3><ul>${same.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}</button></li>`).join('')}</ul></div>`;
   h += insSec(INS.filter(i => i.refs.has(id)));
-  if (inHas(id)) openIn(id, [], {more: h}); else openPanel(`데이터 · ${s.n}`, x.n, h, true);
+  if (inHas(id)) openIn(id, [], {more: h}); else openPanel(tr`데이터 · ${s.n}`, x.n, h, true);
   fly(camFor(dRect(x), 120));
 }
 function showDataObjs(id) {
@@ -2115,18 +2638,18 @@ function openFlow(i) {
   board.classList.add('focus'); s.dom.classList.add('on');
   s.dm.forEach(k => DMI[k].dom.classList.add('on'));
   let h = `<p class="lead">${esc(s.t)}</p><p>${esc(s.d)}</p>`;
-  h += `<div><h3>이 칸의 부품</h3><ul><li>${objChip(s.o)}</li></ul></div>`;
-  h += `<div><h3>이 칸이 쓰고 읽는 데이터</h3><ul>${s.dm.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DSI[DMI[k].st].n)}</small></button></li>`).join('')}</ul></div>`;
+  h += `<div><h3>${tr`이 칸의 부품`}</h3><ul><li>${objChip(s.o)}</li></ul></div>`;
+  h += `<div><h3>${tr`이 칸이 쓰고 읽는 데이터`}</h3><ul>${s.dm.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DSI[DMI[k].st].n)}</small></button></li>`).join('')}</ul></div>`;
   h += `<div class="row">${i ? `<button class="btn" type="button" data-dflow="${i - 1}">← ${i}. ${esc(DFLOW[i - 1].t)}</button>` : ''}${i < DFLOW.length - 1 ? `<button class="btn pri" type="button" data-dflow="${i + 1}">${i + 2}. ${esc(DFLOW[i + 1].t)} →</button>` : ''}</div>`;
-  openPanel(`한 줄 흐름 · ${i + 1} / ${DFLOW.length}`, s.t, h);
+  openPanel(tr`한 줄 흐름 · ${i + 1} / ${DFLOW.length}`, s.t, h);
   fly(camFor(union([s, ...s.dm.map(k => dRect(DMI[k]))]), 80));
 }
 function openDataMap() {
   stopTour(); clearFocus();
   const f = FD;
   f.dom.classList.add('on');
-  let h = `<p>${esc(f.desc)}</p><p class="why"><b>이 자리인 까닭</b> ${esc(f.why)}</p>`;
-  h += `<div><h3>한 줄 흐름</h3><ol>${DFLOW.map((s, i) => `<li><button class="go" type="button" data-dflow="${i}">${esc(s.t)}<small>${esc(ON[s.o])}</small></button></li>`).join('')}</ol></div>`;
+  let h = `<p>${esc(f.desc)}</p><p class="why"><b>${tr`이 자리인 까닭`}</b> ${esc(f.why)}</p>`;
+  h += `<div><h3>${tr`한 줄 흐름`}</h3><ol>${DFLOW.map((s, i) => `<li><button class="go" type="button" data-dflow="${i}">${esc(s.t)}<small>${esc(ON[s.o])}</small></button></li>`).join('')}</ol></div>`;
   DS.forEach(s => {
     h += `<div><h3>${esc(s.n)} · ${s.ids.length}</h3><p class="note">${esc(s.life)}</p><ul>${s.ids.map(k => `<li><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DMI[k].k)}</small></button></li>`).join('')}</ul></div>`;
   });
@@ -2134,7 +2657,7 @@ function openDataMap() {
   flyOpen(f, 24);
 }
 /* ───────── 판단 · 차트 — 사람이나 AI가 코드를 보고 매긴 값을 그린다 (insights) ───────── */
-const insSec = list => list.length ? `<div><h3>판단 · 차트 ${list.length}</h3><ul>${list.map(x => `<li><button class="go wide" type="button" data-ins="${esc(x.id)}">${esc(x.t)}<small>${INSIGHTS[x.type]}</small></button></li>`).join('')}</ul></div>` : '';
+const insSec = list => list.length ? `<div><h3>${tr`판단 · 차트 ${list.length}`}</h3><ul>${list.map(x => `<li><button class="go wide" type="button" data-ins="${esc(x.id)}">${esc(x.t)}<small>${INSIGHTS[x.type]}</small></button></li>`).join('')}</ul></div>` : '';
 function insHeat(x, bare) {
   const sc = Object.assign({min: 1, max: 3, high: 'bad', labels: []}, x.scale), span = (sc.max - sc.min) || 1;
   const bad = v => { const t = clamp((v - sc.min) / span, 0, 1); return sc.high === 'good' ? 1 - t : t; };
@@ -2151,7 +2674,7 @@ function insHeat(x, bare) {
     }).join('') + '</tr>';
   });
   h += '</tbody></table></div></div>'; // 바깥 div: 그리드 칸이 표 높이만큼 잡히게(안쪽만 두면 칸이 눌려 표가 잘린다)
-  if (!bare && arr(x.notes).length) h += `<div><h3>칸마다 붙은 근거</h3>${fold(x.notes.map(([r, c, t]) => `<li><b>${esc(insName(r))} · ${esc(insName(c))}</b> ${esc(t)}</li>`), 3, 'dot')}</div>`;
+  if (!bare && arr(x.notes).length) h += `<div><h3>${tr`칸마다 붙은 근거`}</h3>${fold(x.notes.map(([r, c, t]) => `<li><b>${esc(insName(r))} · ${esc(insName(c))}</b> ${esc(t)}</li>`), 3, 'dot')}</div>`;
   return h;
 }
 function insBar(x) {
@@ -2161,7 +2684,7 @@ function insBar(x) {
 function insSankey(x) {
   const links = arr(x.links).map(([a, b, v]) => [String(a), String(b), +v]).filter(l => l[2] > 0 && l[0] !== l[1]);
   const names = []; links.forEach(([a, b]) => [a, b].forEach(k => { if (!names.includes(k)) names.push(k); }));
-  if (!names.length) return '<p class="note">그릴 흐름이 없다.</p>';
+  if (!names.length) return `<p class="note">${tr`그릴 흐름이 없다.`}</p>`;
   const u = x.unit || '', lay = Object.fromEntries(names.map(k => [k, 0]));
   for (let n = 0; n < names.length; n++) { // 줄 나누기: 보내는 쪽보다 한 칸 오른쪽에. 돌고 도는 길이 있어도 멈춘다
     let moved = false;
@@ -2203,7 +2726,7 @@ function insSankey(x) {
       `<text text-anchor="${first ? 'end' : 'start'}">${txt[k].map((t, i) => `<tspan x="${tx}" y="${(y0 + i * 14).toFixed(1)}" dy=".35em">${esc(t)}</tspan>`).join('')}</text></g>`;
   }).join('');
   return `<div class="skw"><svg class="sankey" viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="${esc(x.t)}">${paths}${nodes}</svg></div>` + // div로 감싸야 그리드 칸이 SVG 높이만큼 잡힌다
-    `<div><h3>흐름 목록 · ${links.length}</h3>${fold(links.map(([a, b, v]) => `<li>${insBtn(a)} → ${insBtn(b)} <b>${v}${esc(u)}</b></li>`), 6)}</div>`;
+    `<div><h3>${tr`흐름 목록 · ${links.length}`}</h3>${fold(links.map(([a, b, v]) => `<li>${insBtn(a)} → ${insBtn(b)} <b>${v}${esc(u)}</b></li>`), 6)}</div>`;
 }
 function openInsight(id) {
   stopTour(); clearFocus();
@@ -2212,35 +2735,35 @@ function openInsight(id) {
   if (x.d) h += `<p class="lead">${esc(x.d)}</p>`;
   h += thumb(x.img, x.t);
   h += x.type === 'heatmap' ? insHeat(x) : x.type === 'bar' ? insBar(x) : insSankey(x);
-  h += `<div><h3>이 값을 만든 순서</h3>${insMake(x)}</div>`;
-  if (arr(x.rubric).length) h += `<div><h3>값의 기준</h3>${fold(x.rubric.map(liT), 4, 'dot')}</div>`;
-  h += x.basis.length ? `<div><h3>근거 · ${x.basis.length}</h3>${fold(x.basis.map(liT), 4, 'dot')}</div>`
-    : `<div><h3>근거</h3><ul class="dot warn"><li>근거가 적혀 있지 않다 — 이 값은 코드로 확인하기 전에는 믿지 않는다.</li></ul></div>`;
-  if (x.of.length) h += `<div><h3>관련</h3><ul>${x.of.map(k => `<li>${insBtn(k)}</li>`).join('')}</ul></div>`;
-  openPanel(`판단 · ${INSIGHTS[x.type]}`, x.t, h, true);
+  h += `<div><h3>${tr`이 값을 만든 순서`}</h3>${insMake(x)}</div>`;
+  if (arr(x.rubric).length) h += `<div><h3>${tr`값의 기준`}</h3>${fold(x.rubric.map(liT), 4, 'dot')}</div>`;
+  h += x.basis.length ? `<div><h3>${tr`근거 · ${x.basis.length}`}</h3>${fold(x.basis.map(liT), 4, 'dot')}</div>`
+    : `<div><h3>${tr`근거`}</h3><ul class="dot warn"><li>${tr`근거가 적혀 있지 않다 — 이 값은 코드로 확인하기 전에는 믿지 않는다.`}</li></ul></div>`;
+  if (x.of.length) h += `<div><h3>${tr`관련`}</h3><ul>${x.of.map(k => `<li>${insBtn(k)}</li>`).join('')}</ul></div>`;
+  openPanel(tr`판단 · ${INSIGHTS[x.type]}`, x.t, h, true);
   if (f && !(HASV && AUDM === 'view' && AUD(f) === 'build')) fly(camFor(fbox(f), 28)); // 보는 사람 쪽에서 숨은 창으로 날아가 빈 화면에 머물지 않게
 }
 function openInsights() {
   stopTour(); clearFocus();
-  const h = `<p class="note">코드를 보고 매긴 값이다. 값마다 근거가 붙고, 근거가 없으면 그렇게 표시한다.</p>` +
+  const h = `<p class="note">${tr`코드를 보고 매긴 값이다. 값마다 근거가 붙고, 근거가 없으면 그렇게 표시한다.`}</p>` +
     `<ul>${INS.map(x => `<li><button class="go wide" type="button" data-ins="${esc(x.id)}">${esc(x.t)}<small>${INSIGHTS[x.type]}</small></button></li>`).join('')}</ul>`;
-  openPanel('판단 · 차트', `값 ${INS.length}개`, h);
+  openPanel(tr('판단 · 차트'), tr`값 ${INS.length}개`, h);
 }
 function dataOfObj(id) {
   const list = ODM[id];
   if (!list || !list.length) return '';
   const by = new Map();
   list.forEach(({x, verb}) => { const v = by.get(x.id) || []; if (!v.includes(verb)) v.push(verb); by.set(x.id, v); });
-  return `<div><h3>쓰고 읽는 데이터 · ${by.size}</h3><ul>${[...by].map(([k, v]) => `<li><span class="verb">${v.join(' · ')}</span><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DSI[DMI[k].st].n)}</small></button></li>`).join('')}</ul></div>`;
+  return `<div><h3>${tr`쓰고 읽는 데이터 · ${by.size}`}</h3><ul>${[...by].map(([k, v]) => `<li><span class="verb">${v.join(' · ')}</span><button class="go" type="button" data-dm="${k}">${esc(DMI[k].n)}<small>${esc(DSI[DMI[k].st].n)}</small></button></li>`).join('')}</ul></div>`;
 }
 
 function openObjects() {
   stopTour(); clearFocus();
   const f = FO, n = JOURNEY.reduce((a, id) => a + UCI[id].steps.length, 0);
   f.dom.classList.add('on');
-  let h = `<p>${esc(f.desc)}</p><details class="fold"><summary>읽는 법</summary><p class="why">카드 하나가 객체 하나다. 카드 안의 작은 그림은 그 객체가 나오는 순서도이고, 파란 줄이 그 객체다. 카드 사이 선은 순서도에서 한쪽이 다른 쪽에게 보내는 화살표를 모아 센 것이라, 굵을수록 자주 오간다. 점선은 순서도에는 없지만 코드에서 이어지는 길이다.</p></details>`;
-  h += `<div class="row"><button class="btn pri" type="button" data-journey>▶ 전체 여정 따라가기 · ${n}칸</button></div>`;
-  h += `<div><h3>여정 순서 · 유즈케이스 ${UC.length}</h3>${fold([...JOURNEY.map(id => UCI[id]), ...UC.filter(u => !u.prop && !JOURNEY.includes(u.id))].map(u => `<li><button class="go wide" type="button" data-ucx="${u.id}">${JOURNEY.includes(u.id) ? `<span class="verb">${JOURNEY.indexOf(u.id) + 1}</span>` : '<span class="verb">따로</span>'}${esc(u.t)}<small>${u.steps.length}칸 · 객체 ${new Set(u.lanes.map(L2O)).size}</small></button></li>`), 6)}</div>`;
+  let h = `<p>${esc(f.desc)}</p><details class="fold"><summary>${tr`읽는 법`}</summary><p class="why">${tr`카드 하나가 객체 하나다. 카드 안의 작은 그림은 그 객체가 나오는 순서도이고, 파란 줄이 그 객체다. 카드 사이 선은 순서도에서 한쪽이 다른 쪽에게 보내는 화살표를 모아 센 것이라, 굵을수록 자주 오간다. 점선은 순서도에는 없지만 코드에서 이어지는 길이다.`}</p></details>`;
+  h += `<div class="row"><button class="btn pri" type="button" data-journey>▶ ${tr`전체 여정 따라가기 · ${n}칸`}</button></div>`;
+  h += `<div><h3>${tr`여정 순서 · 유즈케이스 ${UC.length}`}</h3>${fold([...JOURNEY.map(id => UCI[id]), ...UC.filter(u => !u.prop && !JOURNEY.includes(u.id))].map(u => `<li><button class="go wide" type="button" data-ucx="${u.id}">${JOURNEY.includes(u.id) ? `<span class="verb">${JOURNEY.indexOf(u.id) + 1}</span>` : `<span class="verb">${tr`따로`}</span>`}${esc(u.t)}<small>${tr`${u.steps.length}칸 · 객체 ${new Set(u.lanes.map(L2O)).size}`}</small></button></li>`), 6)}</div>`;
   PKG.forEach(p => { h += `<div><h3>${esc(p.n)} · ${p.ids.length}</h3><p class="note">${esc(p.d)}</p>${fold(p.ids.map(id => `<li>${objBtn(id)}<small class="eln">${esc(OBJ[id].one)}</small></li>`), 6)}</div>`; });
   openPanel(f.kicker, f.title, h, true);
   flyOpen(f, 24);
@@ -2255,7 +2778,7 @@ function endObj() {
   oc = null;
 }
 function startObj(list, i, label) {
-  clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기';
+  clearInterval(timer); timer = 0; $('#tPlay').textContent = tr('자동으로 넘기기');
   endUC(); endObj(); endStory(); clearFocus();
   closePanel();
   mode = 'obj'; oc = {list, i: 0, label, dot: null};
@@ -2265,7 +2788,7 @@ const playObj = (id, k) => { const u = UCI[id]; startObj(u.steps.map((_, i) => (
 function playJourney() {
   const list = [];
   JOURNEY.forEach(id => UCI[id].steps.forEach((_, k) => list.push({u: UCI[id], k})));
-  startObj(list, 0, '전체 여정');
+  startObj(list, 0, tr('전체 여정'));
 }
 function camAround(r, k) { const v = viewBox(); return {k, x: v.w / 2 - (r.x + r.w / 2) * k, y: v.h / 2 - (r.y + r.h / 2) * k}; }
 function objStep(i) {
@@ -2297,10 +2820,10 @@ function objStep(i) {
   }
   $('#tN').textContent = `${oc.label ? oc.label + ' · ' : ''}${u.s} · ${k + 1} / ${u.steps.length}`;
   $('#tD').innerHTML = u.steps.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
-  $('#tT').textContent = A === B ? `${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? ' (답)' : ''}`;
+  $('#tT').textContent = A === B ? tr`${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? tr(' (답)') : ''}`;
   $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
-  $('#tNext').textContent = i === n - 1 ? '처음부터' : '다음';
-  $('#tSeq').hidden = false; $('#tSeq').textContent = '순서도에서 보기';
+  $('#tNext').textContent = i === n - 1 ? tr('처음부터') : tr('다음');
+  $('#tSeq').hidden = false; $('#tSeq').textContent = tr('순서도에서 보기');
   fly(cm);
 }
 
@@ -2322,16 +2845,16 @@ function showStep(i) {
   $('#tN').textContent = `${ti + 1} / ${TOUR.length}`;
   $('#tD').innerHTML = TOUR.map((_, k) => `<i class="${k === ti ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = s.t; $('#tP').textContent = s.p;
-  $('#tNext').textContent = ti === TOUR.length - 1 ? '처음부터' : '다음';
+  $('#tNext').textContent = ti === TOUR.length - 1 ? tr('처음부터') : tr('다음');
   focusOn(ids, ei, true);
   const cm = camFor(union(s.f.map(id => fbox(FR[id]))), 30);
   setOpen(s.f.length === 1 ? FR[s.f[0]] : null, cm.k); fly(cm);
 }
-function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; if (!tour.hidden) { const had = tour.contains(document.activeElement); tour.hidden = true; clearFocus(); if (had) $('#bTour').focus({preventScroll: true}); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
+function stopTour() { clearInterval(timer); timer = 0; $('#tPlay').textContent = tr('자동으로 넘기기'); if (!tour.hidden) { const had = tour.contains(document.activeElement); tour.hidden = true; clearFocus(); if (had) $('#bTour').focus({preventScroll: true}); } endUC(); endObj(); endStory(); $('#tSeq').hidden = true; mode = 'tour'; syncCta(); }
 // 발표 중에 지금 창에 속한 것만 남기고, 글 크기의 바닥을 그 창의 확대에 맞춘다. 자리가 모자라면 설명을 먼저 감춘다(누르면 옆 칸에 나온다)
 function presMark(f) {
-  if (seqOn) { $('#pNum').textContent = presIdx ? `${presIdx} / ${PRES.length - 1}` : '시작'; $('#pTitle').textContent = PRES[presIdx].line || PRES[presIdx].t; }
-  else { const i = shown().indexOf(f); if (i >= 0) presIdx = i; $('#pNum').textContent = `발표 모드 · ${presIdx + 1} / ${shown().length}`; $('#pTitle').textContent = f.title; }
+  if (seqOn) { $('#pNum').textContent = presIdx ? `${presIdx} / ${PRES.length - 1}` : tr('시작'); $('#pTitle').textContent = PRES[presIdx].line || PRES[presIdx].t; }
+  else { const i = shown().indexOf(f); if (i >= 0) presIdx = i; $('#pNum').textContent = tr`발표 모드 · ${presIdx + 1} / ${shown().length}`; $('#pTitle').textContent = f.title; }
   document.querySelectorAll('[data-fid]').forEach(x => x.classList.toggle('pf', x.dataset.fid === f.id));
   const p = $('#panel').hidden; $('#panel').hidden = true; presFit(f, camFor(fbox(f), seqOn ? 20 : 28).k); $('#panel').hidden = p;
 }
@@ -2341,12 +2864,12 @@ function presFit(f, k) {
   f.items.forEach(({dom: d}) => {
     const n = d.querySelector('.vn'), v = d.querySelector('.vs'), cut = e => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight - e.clientHeight > parseFloat(getComputedStyle(e).fontSize) * .5;
     if (d.classList.contains('vbox')) return; // 틀의 이름은 안의 단계 위에 있어 크기를 CSS가 정한다
-    const chips = [...d.querySelectorAll('.chip')], up = () => d.classList.contains('cup') ? Math.max(...chips.map(c => c.offsetHeight)) + 2 : 0;
-    const bad = () => up() + n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - (f.map ? 2 : 6) || cut(n) || !!(v && v.offsetHeight && cut(v));
+    const chips = [...d.querySelectorAll('.chip')], up = () => d.classList.contains('cup') ? (EN ? chips.reduce((a, c) => a + c.offsetHeight + 2, 0) : Math.max(...chips.map(c => c.offsetHeight)) + 2) : 0;
+    const bad = () => (EN && n.offsetWidth > d.clientWidth - 2) || up() + n.offsetHeight + (v && v.offsetHeight ? v.offsetHeight + 2 : 0) > d.clientHeight - (f.map ? 2 : 6) || cut(n) || !!(v && v.offsetHeight && cut(v));
     const fit = () => {
       d.classList.remove('nos'); d.style.removeProperty('--fit');
       if (bad()) d.classList.add('nos');
-      for (let z = .94; z > .6 && bad(); z -= .06) d.style.setProperty('--fit', z.toFixed(2));
+      for (let z = .94; z > (EN ? 20 * k / 24 : .6) && bad(); z -= EN ? z * .08 : .06) d.style.setProperty('--fit', z.toFixed(EN ? 3 : 2)); // 영어는 낱말이 길어 평소 크기(20px)까지 줄여 본다
     };
     const lines = e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; };
     const over = () => chips.some(c => { const a = c.getBoundingClientRect(); return [n, v].filter(e => e && e.offsetHeight).flatMap(lines).some(b => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom); });
@@ -2388,7 +2911,7 @@ function presShow(i) {
   presIdx = (i + list.length) % list.length;
   const f = list[presIdx];
   clearFocus(); endStory(); closePanel(); presMark(f); f.dom.classList.add('on');
-  $('#pNum').textContent = `발표 모드 · ${presIdx + 1} / ${list.length}`;
+  $('#pNum').textContent = tr`발표 모드 · ${presIdx + 1} / ${list.length}`;
   $('#pTitle').textContent = f.title;
   fly(camFor(fbox(f), 28));
 }
@@ -2396,7 +2919,7 @@ function startPres() {
   stopTour(); closePanel(); $('#legend').hidden = true;
   $('#app').dataset.pres = '1'; $('#presBar').hidden = false; syncCta();
   seqOn = PRES.length > 1;
-  [['#pPrev', seqOn ? '이전' : '이전 창', '←', 0], ['#pNext', seqOn ? '다음' : '다음 창', '→', 1]].forEach(([q, t, a, r]) => { const w = `<span class="pw">${t}</span>`, i = `<span aria-hidden="true">${a}</span>`; $(q).setAttribute('aria-label', t); $(q).innerHTML = r ? w + ' ' + i : i + ' ' + w; }); // 좁은 화면에서는 화살표만
+  [['#pPrev', seqOn ? tr('이전') : tr('이전 창'), '←', 0], ['#pNext', seqOn ? tr('다음') : tr('다음 창'), '→', 1]].forEach(([q, t, a, r]) => { const w = `<span class="pw">${t}</span>`, i = `<span aria-hidden="true">${a}</span>`; $(q).setAttribute('aria-label', t); $(q).innerHTML = r ? w + ' ' + i : i + ' ' + w; }); // 좁은 화면에서는 화살표만
   if (seqOn) { $('#app').dataset.seq = '1'; seqGo(0); } else presShow(0);
 }
 function stopPres() {
@@ -2426,51 +2949,51 @@ $('#tNext').addEventListener('click', stepNext);
 $('#tPrev').addEventListener('click', stepPrev);
 $('#tClose').addEventListener('click', stopTour);
 $('#tPlay').addEventListener('click', () => {
-  if (timer) { clearInterval(timer); timer = 0; $('#tPlay').textContent = '자동으로 넘기기'; return; }
-  $('#tPlay').textContent = '멈추기'; timer = setInterval(stepNext, mode === 'tour' ? 7000 : 3000);
+  if (timer) { clearInterval(timer); timer = 0; $('#tPlay').textContent = tr('자동으로 넘기기'); return; }
+  $('#tPlay').textContent = tr('멈추기'); timer = setInterval(stepNext, mode === 'tour' ? 7000 : 3000);
 });
 
 /* ───────── 읽는 법 ───────── */
 $('#lgV').innerHTML = [
-  ['상자 색', `<span class="lgc">${LAYERS.filter(([k]) => E.some(x => TYPES[x.t][2] === k && AUD(FR[x.f]) === 'view')).map(([k]) => `<span><i class="sw" style="background:var(--l-${k})"></i>${({mot: '까닭 · 요구', str: '할 수 있는 것', bus: '사람 · 하는 일', app: '프로그램', tec: '바탕 기술', imp: '만드는 순서'})[k]}</span>`).join('')}</span>`],
-  ['실선 화살표', '다음으로 이어지거나, 돕는다'],
-  ['점선 화살표', '이루거나, 넘겨주거나, 읽고 쓴다'],
-  ['귀퉁이의 말', '일부 · 아직 · 후보 · 뺌. 없으면 다 된 것'],
-  ['상자를 누르면', '이어진 것만 밝게 남고 설명이 나온다'],
-  ['움직이기', '끌면 옮기고, Ctrl(⌘) + 휠로 키운다. Shift + ← →는 앞 · 다음 창']
+  [tr('상자 색'), `<span class="lgc">${LAYERS.filter(([k]) => E.some(x => TYPES[x.t][2] === k && AUD(FR[x.f]) === 'view')).map(([k]) => `<span><i class="sw" style="background:var(--l-${k})"></i>${({mot: tr('까닭 · 요구'), str: tr('할 수 있는 것'), bus: tr('사람 · 하는 일'), app: tr('프로그램'), tec: tr('바탕 기술'), imp: tr('만드는 순서')})[k]}</span>`).join('')}</span>`],
+  [tr('실선 화살표'), tr('다음으로 이어지거나, 돕는다')],
+  [tr('점선 화살표'), tr('이루거나, 넘겨주거나, 읽고 쓴다')],
+  [tr('귀퉁이의 말'), tr('일부 · 아직 · 후보 · 뺌. 없으면 다 된 것')],
+  [tr('상자를 누르면'), tr('이어진 것만 밝게 남고 설명이 나온다')],
+  [tr('움직이기'), tr('끌면 옮기고, Ctrl(⌘) + 휠로 키운다. Shift + ← →는 앞 · 다음 창')]
 ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-$('#lgL').innerHTML = LAYERS.map(([k, ko, en]) => `<div><span class="sw" style="background:var(--l-${k})"></span><span>${ko} <small style="color:var(--mute)">${en}</small></span></div>`).join('') +
-  `<div><span class="sw" style="background:var(--l-pla)"></span><span>이행의 단계 <small style="color:var(--mute)">Plateau</small></span></div>`;
-$('#lgS').innerHTML = [['cut','0 12px 0 12px','동기 (목표 · 원칙 · 제약)'],['round','10px','능력 · 프로세스 · 작업 묶음'],['pill','20px','서비스'],['square','3px','행위자 · 구성요소 · 객체 · 노드']]
+$('#lgL').innerHTML = LAYERS.map(([k, ko, en]) => `<div><span class="sw" style="background:var(--l-${k})"></span><span>${ko}${ko === en ? '' : ` <small style="color:var(--mute)">${en}</small>`}</span></div>`).join('') +
+  `<div><span class="sw" style="background:var(--l-pla)"></span><span>${tr`이행의 단계`} <small style="color:var(--mute)">Plateau</small></span></div>`;
+$('#lgS').innerHTML = [['cut','0 12px 0 12px',tr('동기 (목표 · 원칙 · 제약)')],['round','10px',tr('능력 · 프로세스 · 작업 묶음')],['pill','20px',tr('서비스')],['square','3px',tr('행위자 · 구성요소 · 객체 · 노드')]]
   .map(([, br, t]) => `<div><span class="sw" style="border-radius:${br};background:var(--soft)"></span><span>${t}</span></div>`).join('');
-$('#lgT').innerHTML = Object.entries(ST).map(([k, v]) => `<div><b class="chip ${k}">${v}</b><span>${{done:'만들어서 돈다',part:'일부만 있다',todo:'아직 없다 (점선)',cand:'후보, 정하지 않음 (점선)',gone:'뺐다'}[k]}</span></div>`).join('');
+$('#lgT').innerHTML = Object.entries(ST).map(([k, v]) => `<div><b class="chip ${k}">${v}</b><span>${{done:tr('만들어서 돈다'),part:tr('일부만 있다'),todo:tr('아직 없다 (점선)'),cand:tr('후보, 정하지 않음 (점선)'),gone:tr('뺐다')}[k]}</span></div>`).join('');
 $('#lgR').innerHTML = Object.entries(RELS).map(([k, [ko, en]]) => {
   const st = ES[k];
-  return `<div><svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="e" style="opacity:1" d="M6 8L58 8"${st.d ? ` stroke-dasharray="${st.d}"` : ''}${st.s ? ` marker-start="url(#m-${st.s})"` : ''}${st.e ? ` marker-end="url(#m-${st.e})"` : ''}/></svg><span>${ko} <small style="color:var(--mute)">${en}</small></span></div>`;
-}).join('') + `<div><svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="flow" style="stroke-width:3" d="M4 8L60 8"/></svg><span>창 사이로 일이 넘어감</span></div>`;
+  return `<div><svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="e" style="opacity:1" d="M6 8L58 8"${st.d ? ` stroke-dasharray="${st.d}"` : ''}${st.s ? ` marker-start="url(#m-${st.s})"` : ''}${st.e ? ` marker-end="url(#m-${st.e})"` : ''}/></svg><span>${ko}${ko === en ? '' : ` <small style="color:var(--mute)">${en}</small>`}</span></div>`;
+}).join('') + `<div><svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="flow" style="stroke-width:3" d="M4 8L60 8"/></svg><span>${tr`창 사이로 일이 넘어감`}</span></div>`;
 $('#lgQ').innerHTML = [
-  ['<span class="sw" style="background:var(--l-app)"></span>', '세로 줄: 사람이나 앱 하나'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="sa" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', '보낸다 (부탁 · 요청)'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="sa ret" d="M6 8H56" marker-end="url(#m-open)"/></svg>', '돌려준다 (답)'],
-  ['<svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path class="sa" d="M14 3H44V17H20" marker-end="url(#m-triF)"/></svg>', '그 앱 안에서 한다'],
-  ['<span class="alt">아니요</span>', '갈래: 그 경우에만 지나는 칸'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><circle class="sdot" cx="32" cy="8" r="5.5"/></svg>', '움직이는 점: 순서가 흐르는 방향']
+  ['<span class="sw" style="background:var(--l-app)"></span>', tr('세로 줄: 사람이나 앱 하나')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="sa" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', tr('보낸다 (부탁 · 요청)')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="sa ret" d="M6 8H56" marker-end="url(#m-open)"/></svg>', tr('돌려준다 (답)')],
+  ['<svg width="64" height="20" viewBox="0 0 64 20" aria-hidden="true"><path class="sa" d="M14 3H44V17H20" marker-end="url(#m-triF)"/></svg>', tr('그 앱 안에서 한다')],
+  [`<span class="alt">${tr`아니요`}</span>`, tr('갈래: 그 경우에만 지나는 칸')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><circle class="sdot" cx="32" cy="8" r="5.5"/></svg>', tr('움직이는 점: 순서가 흐르는 방향')]
 ].map(([g, t]) => `<div>${g}<span>${t}</span></div>`).join('');
 $('#lgO').innerHTML = [
-  ['<span class="sw" style="background:var(--l-app);border-radius:6px"></span>', '카드: 부품(객체) 하나'],
-  ['<span class="sw" style="background:none;border:2px dashed var(--line2);border-radius:6px"></span>', '점선 칸: 같은 곳에서 도는 묶음'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="oe" style="opacity:1" stroke-width="3" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', '선: 순서도에서 보내는 횟수, 굵을수록 자주'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="oe x" style="opacity:1" stroke-width="1.4" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', '점선: 순서도엔 없고 코드에서 이어짐'],
-  ['<svg width="64" height="30" viewBox="0 0 64 30" aria-hidden="true" class="mseq"><line class="ml" x1="14" y1="2" x2="14" y2="28"/><line class="ml me" x1="32" y1="2" x2="32" y2="28"/><line class="ml" x1="50" y1="2" x2="50" y2="28"/><path class="ms me" d="M14 10H30"/><path class="ms" d="M32 20H48"/></svg>', '카드 안 작은 순서도: 파란 줄이 이 객체'],
-  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><circle class="odot" cx="32" cy="8" r="6"/></svg>', '따라가기 점: 보내는 쪽 → 받는 쪽']
+  ['<span class="sw" style="background:var(--l-app);border-radius:6px"></span>', tr('카드: 부품(객체) 하나')],
+  ['<span class="sw" style="background:none;border:2px dashed var(--line2);border-radius:6px"></span>', tr('점선 칸: 같은 곳에서 도는 묶음')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="oe" style="opacity:1" stroke-width="3" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', tr('선: 순서도에서 보내는 횟수, 굵을수록 자주')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="oe x" style="opacity:1" stroke-width="1.4" d="M6 8H56" marker-end="url(#m-triF)"/></svg>', tr('점선: 순서도엔 없고 코드에서 이어짐')],
+  ['<svg width="64" height="30" viewBox="0 0 64 30" aria-hidden="true" class="mseq"><line class="ml" x1="14" y1="2" x2="14" y2="28"/><line class="ml me" x1="32" y1="2" x2="32" y2="28"/><line class="ml" x1="50" y1="2" x2="50" y2="28"/><path class="ms me" d="M14 10H30"/><path class="ms" d="M32 20H48"/></svg>', tr('카드 안 작은 순서도: 파란 줄이 이 객체')],
+  ['<svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><circle class="odot" cx="32" cy="8" r="6"/></svg>', tr('따라가기 점: 보내는 쪽 → 받는 쪽')]
 ].map(([g, t]) => `<div>${g}<span>${t}</span></div>`).join('');
 $('#lgD').innerHTML = [
-  ['<span class="sw" style="background:none;border:2px dashed var(--line2);border-radius:6px"></span>', '점선 칸: 데이터가 놓이는 곳'],
-  ['<span class="sw" style="background:var(--l-app);border-radius:6px"></span>', '카드: 데이터 하나 (파랑은 화면 · 서버, 초록은 파일)'],
-  ['<span class="dv">쓴다 →</span>', '이 데이터를 만들거나 바꾸는 부품'],
-  ['<span class="dv r">← 읽는다</span>', '이 데이터를 꺼내 쓰는 부품'],
-  ['<span class="dv v">거친다</span>', '저장 전에 가리는 등, 지나가며 손대는 부품'],
-  ['<span class="dob p">사람</span>', '프로그램이 아니라 사람이 직접 한다']
+  ['<span class="sw" style="background:none;border:2px dashed var(--line2);border-radius:6px"></span>', tr('점선 칸: 데이터가 놓이는 곳')],
+  ['<span class="sw" style="background:var(--l-app);border-radius:6px"></span>', tr('카드: 데이터 하나 (파랑은 화면 · 서버, 초록은 파일)')],
+  [`<span class="dv">${tr`쓴다`} →</span>`, tr('이 데이터를 만들거나 바꾸는 부품')],
+  [`<span class="dv r">← ${tr`읽는다`}</span>`, tr('이 데이터를 꺼내 쓰는 부품')],
+  [`<span class="dv v">${tr`거친다`}</span>`, tr('저장 전에 가리는 등, 지나가며 손대는 부품')],
+  [`<span class="dob p">${tr`사람`}</span>`, tr('프로그램이 아니라 사람이 직접 한다')]
 ].map(([g, t]) => `<div>${g}<span>${t}</span></div>`).join('');
 $('#bLegend').addEventListener('click', () => { $('#legend').hidden = !$('#legend').hidden; });
 $('#lX').addEventListener('click', () => { $('#legend').hidden = true; });
@@ -2488,7 +3011,7 @@ function setMode(m, quiet) {
   if (!HASV || (m !== 'view' && m !== 'build')) return;
   AUDM = m; $('#app').dataset.mode = m;
   document.querySelectorAll('[data-audm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.audm === m)));
-  try { localStorage.setItem('archi-board:aud:' + (B.title || ''), m); } catch (e) {}
+  try { localStorage.setItem(AKEY, m); } catch (e) {}
   $('#bTour').hidden = !TL().length;
   miniFit(); syncCta(); pickSync();
   if (quiet) return;
@@ -2509,6 +3032,22 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
 { const o = openDataMap; openDataMap = () => { need(FD); return o(); }; }
 { const o = playUC; playUC = (id, k) => { need(UCI[id] && FR[UCI[id].f]); return o(id, k); }; }
 { const o = showCard; showCard = id => { need(CI[id] && FR[CI[id].f]); return o(id); }; }
+// 말 바꾸기 — 이름에서 셈하는 자리가 많아 쪽을 다시 연다. 고른 말은 기억하고 주소에도 적는다(그 주소를 보내면 같은 말로 열린다). 보던 창 · 확대 · 보는 쪽은 이어 간다
+function setLang(k, key) { // key: 자판으로 눌렀나 — 다시 열린 뒤 초점을 더 보기에 돌려준다
+  if (k === LANG || !LANGS.includes(k)) return;
+  try { localStorage.setItem(LKEY, k); } catch (e) {}
+  const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 + v.t - cam.y) / cam.k, f = openF || nowF, r = f ? fbox(f) : union(shown().map(fbox));
+  const at = {a: HASV ? AUDM : '', f: f ? f.id : '', o: !!openF, u: (cx - r.x) / r.w, v: (cy - r.y) / r.h, k: cam.k, key: !!key};
+  try { const u = new URL(location.href); u.searchParams.set('lang', k); history.replaceState({abView: at}, '', u); } catch (e) { /* 주소를 못 바꾸는 곳(틀 안의 쪽)에서는 기억한 말로 다시 연다 */ }
+  location.reload();
+}
+function keepView() { // 창 안의 같은 자리를 가운데에 — 말이 바뀌면 창의 높이가 조금 달라지므로 비율로 이어 간다
+  if (!KEPT || !(KEPT.k > 0)) return;
+  const f = FR[KEPT.f], r = f ? fbox(f) : union(shown().map(fbox)), v = viewBox(), k = clamp(KEPT.k, KMIN, KMAX);
+  if (f && KEPT.o) setOpen(f, k);
+  cam = {k, x: v.w / 2 - (r.x + KEPT.u * r.w) * k, y: v.h / 2 + v.t - (r.y + KEPT.v * r.h) * k}; apply();
+  if (KEPT.key) $('#bMore').focus({preventScroll: true});
+}
 /* ───────── 네 귀퉁이 — 창 고르기 판 · 더 보기 (엔진 1.8) ─────────
    왼쪽 아래 작은 지도를 누르면 보드의 실제 자리를 그린 지도와 번호가 같은 목록이 뜬다. 늘 보일 까닭이 없는 단추는 오른쪽 위 더 보기에 있다.
    펼침은 popover(가볍게 닫힘 · Esc · 초점 돌려주기는 브라우저가 한다). 없는 브라우저에서는 hidden으로 같은 일을 한다. */
@@ -2518,7 +3057,7 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
   const gk = f => String(f.kicker || '').split(' · ')[0].replace(/\s*\d+$/, '').trim();
   const gs = []; FRAMES.forEach(f => { const k = gk(f); let g = gs.find(x => x.k === k); if (!g) gs.push(g = {k, fs: []}); g.fs.push(f); });
   const many = gs.filter(g => g.k && g.fs.length > 1), solo = gs.filter(g => !g.k || g.fs.length < 2).flatMap(g => g.fs);
-  const GR = many.length ? [...many, ...(solo.length ? [{k: '그 밖의 창', fs: solo}] : [])] : [{k: '', fs: FRAMES}];
+  const GR = many.length ? [...many, ...(solo.length ? [{k: tr('그 밖의 창'), fs: solo}] : [])] : [{k: '', fs: FRAMES}];
   const rest = f => { const p = String(f.kicker || '').split(' · '); return many.some(g => g.fs.includes(f)) ? p.slice(1).join(' · ') : f.kicker || ''; };
   const row = f => `<button class="wp-c${f.main ? ' main' : ''}" type="button" data-aud="${AUD(f)}" data-wf="${esc(f.id)}"><i class="wp-n"></i><span class="wp-x">${rest(f) ? `<small>${esc(rest(f))}</small>` : ''}<b>${esc(f.title)}</b>${f.layout !== 'view' ? meter(f.c, f.layout === 'time') : ''}</span></button>`;
   $('#wpList').innerHTML = GR.map(g => `<section class="wp-g">${g.k ? `<h2>${esc(g.k)}</h2>` : ''}<div class="wp-cs">${g.fs.map(row).join('')}</div></section>`).join('');
@@ -2536,8 +3075,8 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
   };
   pickSync = () => {
     const l = shown(), i = l.indexOf(nowF);
-    $('#pickNow').textContent = i >= 0 ? nowF.button || nowF.title : '보드 전체';
-    $('#pickCnt').textContent = i >= 0 ? `${i + 1} / ${l.length}` : `${l.length}개`;
+    $('#pickNow').textContent = i >= 0 ? nowF.button || nowF.title : tr('보드 전체');
+    $('#pickCnt').textContent = i >= 0 ? `${i + 1} / ${l.length}` : tr`${l.length}개`;
     if (mapFor !== AUDM) { mapFor = AUDM; layMap(); }
     each((b, f) => { if (f === nowF) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   };
@@ -2570,7 +3109,9 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
   // 펼치면 초점을 판 안으로: 창 고르기는 지금 보는 창(없으면 첫 창), 더 보기는 첫 줄. 닫히면 브라우저가 연 단추로 돌려준다
   const seen = (el, q) => [...el.querySelectorAll(q)].filter(x => x.offsetParent);
   const into = (el, q) => () => { const l = seen(el, q), t = l.find(x => x.hasAttribute('aria-current')) || l[0]; if (t) { t.focus({preventScroll: true}); t.scrollIntoView({block: 'nearest'}); } };
-  pop(wp, pick, into(wp, '.wp-c'));
+  // 영어 이름은 길다 — 지도의 작은 창에 다 안 들어가면 번호만 둔다(이름은 목록과 이름표에 있다)
+  const fitNames = () => { if (EN) map.querySelectorAll('.wp-m span').forEach(x => { x.hidden = false; x.hidden = x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1; }); };
+  pop(wp, pick, () => { fitNames(); into(wp, '.wp-c')(); });
   pop(mm, more, into(mm, '.mm-i'));
   if (!native) document.addEventListener('pointerdown', ev => pops.forEach(p => { if (p.isOpen() && !p.contains(ev.target) && !ev.target.closest(`[aria-controls="${p.id}"]`)) p.shut(); }), true);
   // Esc는 펼친 판만 닫는다 — 보드의 Esc(옆 칸 닫기 · 따라가기 끝내기)까지 가지 않게 먼저 받는다. 판 안에서 ↑ ↓는 줄(지도에서는 창) 사이를 옮긴다
@@ -2612,6 +3153,7 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
   wp.addEventListener('focusin', ev => lit(ev.target.closest('[data-wf]')));
   wp.addEventListener('focusout', () => lit(null));
 
+  mm.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', ev => setLang(b.dataset.lang, ev.detail === 0)));
   const g = mm.querySelector('.mm-g'); g.hidden = [...g.querySelectorAll('.mm-i')].every(b => b.hidden); // 판단 · 순서가 둘 다 없는 보드에는 묶음 제목도 없다
   pickSync();
 }
@@ -2622,7 +3164,22 @@ const first = startFrame();
 if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
 const mainF = FRAMES.find(f => f.main);
 if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
+keepView();
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
+Object.assign(window.ArchiBoard, {lang: LANG, langs: [...LANGS], setLang, words, model: {TYPES, LAYERS, RELS}}); // 지금 말 · 고를 수 있는 말 · 바꾸기, 사이트가 제 글을 옮길 때 쓰는 것(글 표로 tr 만들기 · 지금 말로 된 종류 이름)
+};
+
+/* ───────── 켜기 ───────── */
+const want = wantLang();
+const files = [].concat(FILES[want] || []);
+if (!files.length || tableOf(want)) start(want);
+else { // 글 표는 그 말로 볼 때만 받는다. 못 받으면 보드의 말로 연다
+  const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return start(want); LANGS = [BASE]; start(BASE); };
+  if (document.readyState === 'loading' && HERE && !HERE.async && !HERE.defer) { // 쪽을 읽는 중이면 바로 뒤에 끼워 넣어 차례를 지킨다 — 엔진 다음 줄에서 ArchiBoard를 부르는 쪽도 그대로 돈다
+    window.__archiBoardGo = go;
+    document.write(files.map(f => `<script src="${String(f).replace(/"/g, '%22')}"><\/script>`).join('') + '<script>window.__archiBoardGo()<\/script>');
+  } else { const next = () => { const f = files.shift(); if (!f) return go(); const t = document.createElement('script'); t.src = f; t.onload = t.onerror = next; document.head.append(t); }; next(); }
+}
 })();

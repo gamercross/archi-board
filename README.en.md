@@ -109,7 +109,9 @@ Open `docs/board/index.html` in a browser (you need internet to get the engine).
 The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
 If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it and bundle it again.
 
-The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection) and you can publish it as a claude.ai artifact. Switch boards from **More** at the top right. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
+A board can be read in English or Korean. Choose one under More, or add `?lang=en` to the address ([open in English](https://gamercross.github.io/archi-board/?lang=en)). To write a board in English from the start, set `lang: 'en'`; to show one board in both languages, add a text table with `texts`.
+
+The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection; the English text is fetched from the files next to it when you read in English) and you can publish it as a claude.ai artifact. Switch boards from **More** at the top right. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
 
 ## Generate a plan from the board
 
@@ -128,8 +130,8 @@ It does not make up cells the board lacks (team meetings · people's names · da
 
 ```
 index.html                          the one-file showcase — engine, styles and two boards inside (made by tools/build-showcase.mjs)
-showcase/index.src.html             the source shell of index.html (site bar · studio · guide)
-docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html)
+showcase/index.src.html             the source shell of index.html (site bar · studio · guide) — its English is in showcase/text.en.js
+docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html; its English is in board-text.en.js, built from text/en.tsv)
 tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
 engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
 skills/archi-board/SKILL.md         the procedure Claude follows
@@ -148,6 +150,7 @@ examples/memo/                      a sample board (a small memo app)
   - `node --check engine/v1/board.js`
   - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (for the skill's own board, `docs/board/board-data.js`)
   - If you changed the engine or board data, remake the root `index.html` with `node tools/build-showcase.mjs` (CI compares it with `--check`)
+  - If you added Korean text to the engine, the site or a board, add its English too. `node tools/test-english.mjs` lists what is missing
   - If you changed board data or `plan.mjs`, rewrite the plan samples (`docs/board/plan/`) with `node tools/test-plan.mjs --write` (CI compares them). If board pictures changed, first retake the shots with `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <frames used in the samples>`
   - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
   - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes

@@ -317,7 +317,7 @@ e9ohtp	There was only a map for builders, so newcomers got lost on the first scr
 7fg79t	Newcomers got lost on the first screen
 rqg7mz	README · What gets drawn
 j5ozhr	https://github.com/gamercross/archi-board/blob/main/README.md#%EB%AC%B4%EC%97%87%EC%9D%B4-%EA%B7%B8%EB%A0%A4%EC%A7%80%EB%82%98
-cdmebe	Understood in 5 seconds
+cdmebe	Clear in 5 seconds
 rpm1hy	After 5 seconds, people say in their own words what it is, who it helps and in what order it is used.
 9yfxuz	Requirement diagram: NFR-2 and the use cases that came from it
 u0qrt7	Someone opening it for the first time must see right away what it is and who it helps. This was the hardest requirement. We have decided how to verify it, but there is no record of testing it with people yet.
@@ -1753,7 +1753,7 @@ ufzpae	Two front pictures
 2cbln5	Read the code
 4e92g3	Finds parts → paths → data
 v5pi9w	Confirmed facts
-q6m5yh	Write, then check for errors
+q6m5yh	Write and check
 ujallo	The first two
 wlc7gs	Writes the content file and checks it
 0q59i0	Open and check
@@ -1778,7 +1778,7 @@ izyctr	Asks for a board, then views it
 fzf07d	Asks for a board, then explores it and presents from it.
 8x785r	Reads the code, writes and checks
 puqw7p	Claude follows the guide to read the code, then writes and fixes the board content.
-1bmiyt	Tests whether it's clear in 5 seconds
+1bmiyt	Is it clear in 5 seconds?
 vv163g	An evaluator or new teammate opening the board for the first time to see what it is.
 bnqbjw	Install and ask
 sg5ba1	Two-line install · one sentence
@@ -1787,13 +1787,13 @@ sk448o	Five steps, start to finish
 uwwg0t	Five steps, from installing and asking to fixing the board over time.
 9am968	A board is not done after one making. When code changes the picture gets old, so the last step is showing it to people and fixing only the changed cells.
 1rneiy	After a fix, it goes through the check again and opens in the same place.
-mixq33	Choose viewers, front first
-ctstf9	Find parts, paths and data
+mixq33	Front side first
+ctstf9	Map parts and data
 wgryh4	Object map · flowcharts · data map
 x0oyxr	The drawing AI · error finder
 utr62t	Open online or as one file
 tbigh8	A board that opens
-avz7wm	5-second test, small fixes
+avz7wm	5-second test, fix
 42bc0o	Newcomer · the drawing AI
 snphpr	What to fix and the "changed" mark
 kyoq3x	Start with two front pictures + object map + data map + 2~3 use cases, and set start to the one-page picture.
@@ -1831,7 +1831,7 @@ wm3sr1	Find errors, verify bundles
 a70r21	Finds errors without opening it
 z50744	Tools find errors and check that bundled content unpacks exactly as it was.
 3e6bui	Engine host and bundler
-mw4brn	Online: always current · offline: one file
+mw4brn	Always current · works offline
 h9pr40	Loads the engine from the shared URL; offline, the board opens as one file.
 9hqcl5	What supports it · how it gets the engine
 wfuq94	Compare
@@ -3266,7 +3266,7 @@ lnstzd	Clicks a "Course requirement" frame in the frame picker
 atroug	Buttons that float in the four corners of the board. With no top bar, the board uses the whole screen. Click the small map at the bottom left to choose a frame.
 su594g	Frame picker: a map and a list of the frames visible on this side
 kxdw1d	Current frame: its name and position
-iat9qc	previous · next frame(direction): the neighbouring frame in order
+iat9qc	previous · next frame(direction): next in order
 byqwga	Always-visible buttons stay at seven or fewer (four on a phone) — new buttons go under More
 6dcg3i	More and the guided tour
 cf6rf5	Opens the guided tour at the bottom right and More at the top right (presentation · how to read · judgments · sequences)

@@ -30,7 +30,7 @@ put('<!--@BOARDS-->', '<script>window.__B = {}; window.__B_SRC = {};</script>\n'
 const layouts = read('skills/archi-board/scripts/check.mjs').match(/const LAYOUTS = (\[[^\]]*\]);/);
 if (!layouts || !/\/\*MODEL-START\*\/[\s\S]*TYPES[\s\S]*\/\*MODEL-END\*\//.test(read('engine/v1/board.js'))) { console.error('check.mjs의 LAYOUTS나 엔진의 MODEL 표를 찾지 못했다 — 스튜디오 점검이 쓰는 것이다'); process.exit(2); }
 put('/*@LAYOUTS*/', layouts[1]);
-put('<!--@ENGINE-->', `<script id="archiDiagram">\n${guard(read('engine/v1/diagram.js'))}\n</script>\n<script>\n${guard(read('engine/v1/board.js'))}\n</script>`);
+put('<!--@ENGINE-->', `<script id="archiDiagram">\n${guard(read('engine/v1/diagram.js'))}\n</script>\n<script id="archiEngine">\n${guard(read('engine/v1/board.js'))}\n</script>`);
 html = html.replace('<!doctype html>', '<!doctype html>\n<!-- 이 파일은 tools/build-showcase.mjs가 만든다 — 고치려면 showcase/index.src.html과 보드 데이터를 고치고 다시 만든다. -->');
 
 const out = path.join(root, 'index.html');

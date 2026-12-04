@@ -1019,3 +1019,16 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 @keyframes hud-dn{from{opacity:0;transform:translateY(-6px)}}
 @keyframes hud-up{from{opacity:0;transform:translateY(6px)}}
 @media print{.top,.hud,.coach,.hint{display:none!important}}
+
+/* 영어 — 같은 말이 길다. 한국어 화면에는 닿지 않는다(#app에 lang="en"이 있을 때만) */
+.app[lang="en"] .wp-tt{width:max-content;max-width:max(100%,13em);white-space:normal;overflow-wrap:normal}
+.app[lang="en"] .rpt{overflow-wrap:break-word} .app[lang="en"] .rpt code{overflow-wrap:anywhere} .app[lang="en"] .rptw{overflow-x:auto} /* 표의 칸이 좁으면 낱말을 자르지 않고 표를 옆으로 민다 */
+.app[lang="en"][data-pres="1"] .pres .pt b{white-space:normal;display:block;overflow:visible;line-height:1.25;text-wrap:balance}
+.app[lang="en"][data-pres="1"] .el.vw .chip{font-size:max(12px,calc(var(--pn)*.54*var(--fit,1)))}
+.app[lang="en"][data-pres="1"] .vf.mapf .vband span{left:8px;width:142px;font-size:clamp(19px,var(--pn),20px)} /* 줄 이름의 낱말(Requirement · Verification)이 끊기지 않는 크기 */
+@media (max-width:720px){.app[lang="en"][data-pres="1"] .panel.rep.dgw{width:auto}}
+@media (min-width:721px) and (max-width:1100px){ /* 옆 칸 곁에 발표 띠가 설 자리가 없다 — 띠를 화면 아래 한 줄로, 옆 칸은 그 위에서 끝난다 */
+  .app[lang="en"][data-pres="1"] .board:has(>.panel:not([hidden]))>:is(.pres,.pnote){left:50%;max-width:calc(100% - 24px)}
+  .app[lang="en"][data-pres="1"] .panel{bottom:92px}
+}
+.app[lang="en"] .pnote p{font-size:19px;line-height:1.4}
