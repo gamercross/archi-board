@@ -3,6 +3,7 @@
 //   · 글자가 제 마디 안에 드는지 · 글자끼리 겹치지 않는지 · 선이 남의 마디를 뚫거나 글자 위를 지나지 않는지
 //   · 같은 입력이면 같은 그림인지 · 표준 표기(빈 삼각 · 마름모 · 점선)가 그려지는지 · 점검이 잘못을 잡는지
 //   · 보드에서 저절로 나오는 그림(of · from)이 원천과 어긋나지 않는지
+//   · 영어(lang: 'en') — 같은 검사에 더해 끊긴 낱말 · 남은 한글이 없는지, 그리개의 한국어 표와 영어 표가 짝이 맞는지
 // 견본: docs/board/diagrams.js(아키보드 자기 자신) + 메모 앱 보드 + 안내 글(references/diagrams.md)의 예 + 아래 작은 견본. 보통 글자 · 발표 칸(큰 글자 · 눕힘) · 크게 보기(큰 글자 · 세움) 셋 다 본다.
 // 쓰는 법: node tools/test-diagram.mjs
 import fs from 'node:fs';
@@ -64,15 +65,26 @@ const MEMO = load2(['examples/memo/board-data.js']).BOARD, GUIDE = read('skills/
 { const want = Object.keys(A.types).filter(k => !A.types[k].later && k !== 'context'), got = new Set(Object.values(DOC).map(d => d.type));
   want.forEach(k => { if (!got.has(k)) bad('diagrams.md', `${k}의 예가 없다`); if (!GUIDE.includes(`| \`${k}\` | `)) bad('diagrams.md', `${k}가 표에 없다`); const row = GUIDE.split('\n').find(l => l.includes(`| \`${k}\` | `) && / \d+ · \d+ \|$/.test(l)); if (!row || !row.endsWith(` ${A.types[k].max.join(' · ')} |`)) bad('diagrams.md', `${k}의 한도가 엔진(${A.types[k].max.join(' · ')})과 다르다`); }); }
 const RUN = Object.entries(SPECS).map(([id, spec]) => [id, spec, B]).concat(Object.entries(Object.assign({}, MEMO.diagrams, DOC)).map(([id, spec]) => ['메모 ' + id, spec, MEMO]));
-for (const [id, spec, B] of RUN) {
-  const c = A.check(Object.assign({ id }, spec), B);
-  if (B === MEMO) c.warns.forEach(e => bad(id, `점검 경고 — ${e}`));
+// 영어 — 보드의 글을 글 표(board-text.en.js)로 바꾼 보드. 같은 그림을 lang: 'en'으로 그려 같은 검사를 받는다
+const EN = (() => { const w = {}; vm.runInNewContext(read('docs/board/board-text.en.js'), { window: w }); const T = w.BOARD_TEXT.en, t = v => (typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(t) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, t(x)])) : v); return t(B); })();
+Object.entries(Object.assign({}, EN.diagrams, AUTO)).forEach(([id, spec]) => RUN.push([id, spec, EN, 'en']));
+// 끊긴 낱말 — 그림에 나온 영어 낱말은 모두 내용이나 그리개의 글에 통째로 있어야 한다(Drawi · ng처럼 끊기면 없는 낱말이 된다)
+const HAN = /[ㄱ-ㅎㅏ-ㅣ가-힣]/, runs = s => String(s).match(/[A-Za-z]+/g) || [], MARK = 'loop alt opt entry exit do PK FK include extend import access merge deploy manifest refine satisfy verify derive trace requirement testCase interface';
+const enText = (w, spec, L) => {
+  const src = new Set(runs(JSON.stringify(A.resolve(spec, EN, { lang: 'en' })) + JSON.stringify(A.text.en) + A.text.en.more(0) + A.text.en.commNote('') + MARK));
+  L.texts.forEach(t => { if (HAN.test(t.s)) bad(w, `영어 그림에 한글이 남았다 — "${t.s}"`); runs(t.s).forEach(x => { if (!src.has(x)) bad(w, `낱말이 끊겼다 — "${t.s}"의 ${x}`); }); });
+};
+for (const [id0, spec, B, lang] of RUN) {
+  const id = lang ? '영어 ' + id0 : id0, c = A.check(Object.assign({ id: id0 }, spec), B, { lang });
+  if (lang && HAN.test(c.errs.concat(c.warns).join())) bad(id, '영어 점검 글에 한글이 남았다');
+  if (B === MEMO || lang) c.warns.forEach(e => bad(id, `점검 경고 — ${e}`));
   c.errs.forEach(e => bad(id, `점검 잘못 — ${e}`));
   if (spec.model) continue;                       // 원본은 그리지 않는다
   // 보통(옆 칸) · 발표 칸(큰 글자, 가로로 눕힘) · 크게 보기(큰 글자, 세운 그대로)
   for (const [big, wide, tag] of [[false, false, ''], [true, true, '(발표 칸)'], [true, false, '(크게 보기)']]) {
     count++;
-    const w = `${id}${tag}`, L = A.layout(spec, { board: B, big, wide }), byId = Object.fromEntries(L.nodes.concat(L.groups).map(n => [n.id, n]));
+    const w = `${id}${tag}`, L = A.layout(spec, { board: B, big, wide, lang }), byId = Object.fromEntries(L.nodes.concat(L.groups).map(n => [n.id, n]));
+    if (lang) enText(w, spec, L);
     L.warns.filter(t => !/그림 폭이/.test(t)).forEach(t => bad(w, `자리 경고 — ${t}`));
     if (!L.nodes.length) bad(w, '마디가 하나도 안 그려졌다');
     // 1) 글자가 제 마디(묶음 · 레인) 안에 든다
@@ -96,13 +108,14 @@ for (const [id, spec, B] of RUN) {
     L.nodes.filter(n => n.shape === 'diamond').forEach(n => { const outs = L.edges.filter(e => e.a === n.id && e.b !== n.id);
       outs.forEach((e, i) => outs.slice(i + 1).forEach(o => { if (Math.hypot(e.pts[0][0] - o.pts[0][0], e.pts[0][1] - o.pts[0][1]) < 2) bad(w, `갈림 마디 ${n.id}의 두 갈래(→ ${e.b} · → ${o.b})가 같은 꼭짓점에서 나간다`); })); });
     // 6) 같은 입력이면 같은 그림 — 같은 엔진으로 두 번, 새로 불러온 엔진으로 한 번
-    const s1 = A.svg(spec, { board: B, big, wide });
-    if (s1 !== A.svg(spec, { board: B, big, wide })) bad(w, '두 번 그리면 그림이 다르다');
-    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg((B !== MEMO && W2.BOARD.diagrams[id]) || JSON.parse(JSON.stringify(spec)), { board: B === MEMO ? MEMO : W2.BOARD })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
+    const s1 = A.svg(spec, { board: B, big, wide, lang });
+    if (lang && HAN.test(s1)) bad(w, '영어 SVG(제목 · 설명)에 한글이 남았다');
+    if (s1 !== A.svg(spec, { board: B, big, wide, lang })) bad(w, '두 번 그리면 그림이 다르다');
+    if (!big) { const W2 = load(); if (s1 !== W2.ArchiDiagram.svg((B !== MEMO && !lang && W2.BOARD.diagrams[id]) || JSON.parse(JSON.stringify(spec)), { board: B === MEMO || lang ? B : W2.BOARD, lang })) bad(w, '엔진을 새로 불러오면 그림이 다르다'); }
     // 7) 마디마다 <g data-n> — 보드가 누르기를 붙이는 자리
     L.nodes.forEach(n => { const dn = n.dn || n.id; if (!s1.includes(`data-n="${dn}"`)) bad(w, `마디 ${n.id}에 data-n(${dn})이 없다`); });
     // 옆 칸(폭 750)에 들어가는 그림은 그 폭에서 글자가 14px보다 작아지지 않는다
-    if (!big && AUTO[id] && L.w > 750) bad(w, `폭이 ${Math.round(L.w)}이다 — 옆 칸(750)에서 글자가 14px보다 작아진다`);
+    if (!big && AUTO[id0] && L.w > 750) bad(w, `폭이 ${Math.round(L.w)}이다 — 옆 칸(750)에서 글자가 14px보다 작아진다`);
     if (/NaN|undefined|Infinity/.test(s1)) bad(w, 'SVG에 깨진 숫자(NaN · undefined)가 있다');
   }
 }
@@ -199,6 +212,8 @@ for (const [id, spec, B] of RUN) {
     const links = new Set(REL.filter(r => r[0] === id || r[1] === id).map(r => (r[0] === id ? 'o' : 'i') + (r[0] === id ? r[1] : r[0]))).size;
     if (links > 8 && !L.texts.some(x => /^그 밖에 \d+개$/.test(x.s))) bad('ctx ' + id, '여덟을 넘는데 "그 밖에 n개"가 없다');
   });
+  // 영어 보드의 상자도 모두 — 폭 750 안, 끊긴 낱말 · 한글 · 겹친 글이 없다
+  EN.elements.forEach(e => { const id = Array.isArray(e) ? e[1] : e.id, s = { type: 'context', of: id }, L = A.layout(s, { board: EN, lang: 'en' }), w = '영어 ctx ' + id; enText(w, s, L); if (L.warns.length) bad(w, L.warns[0]); if (L.w > 750) bad(w, `폭이 ${Math.round(L.w)}이다`); L.texts.forEach((t, i) => L.texts.slice(i + 1).forEach(u => { if (cross(t, u)) bad(w, `글 "${t.s}"와 "${u.s}"가 겹친다`); })); });
   if (A.svg({ type: 'context', of: '없는_상자' }, { board: B }).includes('data-n=')) bad('ctx', '없는 상자인데 마디가 그려졌다');
   // 관계의 말은 엔진(board.js)의 것과 같다
   const m = read('engine/v1/board.js').match(/\/\*MODEL-START\*\/([\s\S]*?)\/\*MODEL-END\*\//), M = vm.runInNewContext(m[1] + '\n;RELS');
@@ -271,5 +286,16 @@ for (const [id, spec, B] of RUN) {
   if (A.check({ type: 'class', nodes: [{ id: 'a', n: '가' }] }, B).errs.length) bad('점검', '멀쩡한 그림을 잘못이라고 한다');
 }
 
+/* ───────── 그리개가 스스로 붙이는 글 — 한국어 표와 영어 표의 짝 ───────── */
+{
+  const K = A.text.ko, E = A.text.en, keys = o => Object.keys(o).sort().join(), same = (w, a, b) => { if (keys(a) !== keys(b)) bad('글 표', `${w}의 열쇠가 다르다`); };
+  same('전체', Object.assign({ whole: 1 }, K), E); ['types', 'rels', 'rkind', 'rver'].forEach(k => same(k, K[k], E[k]));
+  Object.keys(K).forEach(k => { if (typeof K[k] !== typeof E[k] || (typeof K[k] === 'function' && K[k].length !== E[k].length)) bad('글 표', `${k}의 꼴이 다르다`); if (HAN.test(typeof E[k] === 'function' ? String(E[k]) : JSON.stringify(E[k]))) bad('글 표', `영어 ${k}에 한글이 있다`); });
+  // 되풀이를 빠져나가는 말 — 한국어는 "…면"으로, 영어는 짧은 꼴로. 말을 안 넘기면 한국어이고, 영어로 그린 뒤에도 한국어로 돌아온다
+  const loop = (g, lang) => { const s = { type: 'activity', of: 'q' }, b = { usecases: [{ id: 'q', t: 'Q', lanes: ['a'], steps: [['a', 'a', 'go', '', { loop: g }]] }], lanes: { a: ['A'] } }; return A.resolve(s, b, { lang }).edges.map(e => e[3]).filter(Boolean).join(' '); };
+  [['until there are 0 errors', 'en', '[else] [no errors]'], ['until it passes', 'en', '[else] [it passes]'], ['each box', 'en', '[each box] [else]'], ['잘못이 0개가 될 때까지', undefined, '[아니면] [잘못이 0개면]']].forEach(([g, l, w]) => { const r = loop(g, l); if (r !== w) bad('되풀이 말', `${g} → ${r} (${w}여야 한다)`); });
+  [{ type: 'nope' }, { type: 'timing' }, { type: 'class', of: 'x' }, { type: 'class', nodes: [{ id: 'a', k: 'q', row: -1 }], edges: [['a', 'z', 'q', '', { a: '1.*', from: 'x' }]] }, { type: 'sequence', lifelines: [], msgs: [['a', 'b', '']] }].forEach(s => { const c = A.check(s, EN, { lang: 'en' }); if (!c.errs.length || HAN.test(c.errs.concat(c.warns).join() + A.svg(s, { board: EN, lang: 'en' }))) bad('영어 점검', `${s.type}: 잘못을 영어로 말하지 않는다 — ${c.errs.join(' | ')}`); });
+}
+
 if (fails.length) { fails.forEach(f => console.error('  ✗ ' + f)); console.error(`다이어그램 시험: 잘못 ${fails.length}개`); process.exit(1); }
-console.log(`다이어그램 시험: 그림 ${count}장(보통 · 발표 칸 · 크게 보기) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다`);
+console.log(`다이어그램 시험: 그림 ${count}장(보통 · 발표 칸 · 크게 보기) — 글자 · 선 · 표기 · 원천 맞춤 · 점검이 모두 맞다. 그 가운데 영어 그림은 끊긴 낱말 0 · 남은 한글 0`);

@@ -72,7 +72,7 @@ impl V {
 
 pub fn parse_board(src: &str) -> Result<V, String> {
     let chars: Vec<char> = src.chars().collect();
-    let mut p = P { c: &chars, i: 0 };
+    let mut p = P { c: &chars, i: 0, keys: 0 };
     // `window.BOARD =` 앞부분은 건너뛰고 첫 값부터 읽는다
     let hay: String = chars.iter().collect();
     if let Some(pos) = hay.find("BOARD") {
@@ -85,9 +85,37 @@ pub fn parse_board(src: &str) -> Result<V, String> {
     p.value()
 }
 
+/// 코드가 섞인 파일(diagrams.js처럼 `(function (B) { … })`)에서 값 덩어리만 차례로 꺼낸다.
+/// 코드 묶음의 `{`는 지나치고, 칸을 하나라도 읽은 값이 중간에 깨지면 잘못으로 알린다.
+pub fn parse_literals(src: &str) -> Result<Vec<V>, String> {
+    let chars: Vec<char> = src.chars().collect();
+    let mut p = P { c: &chars, i: 0, keys: 0 };
+    let mut out = vec![];
+    loop {
+        p.ws()?;
+        match p.peek() {
+            None => return Ok(out),
+            Some('{' | '[') => {
+                let st = p.i;
+                p.keys = 0;
+                match p.value() {
+                    Ok(v) => out.push(v),
+                    Err(e) if p.keys > 0 => return Err(e),
+                    Err(_) => p.i = st + 1,
+                }
+            }
+            Some(q @ ('\'' | '"' | '`')) => {
+                p.string(q)?;
+            }
+            Some(_) => p.i += 1,
+        }
+    }
+}
+
 struct P<'a> {
     c: &'a [char],
     i: usize,
+    keys: usize, // 지금까지 읽은 객체 칸 수
 }
 
 impl<'a> P<'a> {
@@ -292,6 +320,7 @@ impl<'a> P<'a> {
             self.i += 1;
             let v = self.value()?;
             out.push((key, v));
+            self.keys += 1;
             self.ws()?;
             match self.peek() {
                 Some(',') => self.i += 1,
