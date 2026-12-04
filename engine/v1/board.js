@@ -536,7 +536,7 @@ const words = T => (s, ...v) => {
 };
 
 /* ───────── 글꼴은 보이는 만큼 (1.8.1 · 가볍게 여는 쪽에서만) ─────────
-   IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(42KB) ② 처음 만질 때 이 보드에 나올 수 있는 나머지 글자를 받는다(한국어 214KB · 영어 61KB).
+   IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(42KB) ② 처음 만지면 손을 떼고 보드가 멈춘 뒤에 이 보드에 나올 수 있는 나머지 글자를 받는다(한국어 214KB · 영어 61KB).
    글자 모양은 같다 — 같은 글꼴에서 그 글자만 잘라 준다. 받은 것은 모아서 한 번에, 만지는 중이면 손을 뗀 뒤에 넣는다(넣을 때마다 보이는 글을 다시 셈하므로).
    고정폭 글꼴은 코드가 보일 때 받는다. 첫 화면 글자나 나머지 글자를 못 받으면 전처럼 글꼴 파일을 통째로 부른다. 그 뒤에 더 부른 작은 묶음을 못 받으면 그 글자만 시스템 글꼴로 보인다. */
 const FAM = {s: ['IBM Plex Sans KR', 'IBM+Plex+Sans+KR'], m: ['IBM Plex Mono', 'IBM+Plex+Mono']}, GOT = {}, BLANK = /[\p{Cc}\p{Cf}\p{Cs}]/u; // GOT: 글꼴 · 굵기마다 이미 부른 글자. BLANK: 모양이 없는 글자(낱말 잇기 U+2060 따위) — 이것만 부르면 글꼴 서버가 400으로 거절한다
@@ -572,18 +572,26 @@ async function fontGet(want, hold, whole) { // whole: 영문 · 부호는 이미
   faces.forEach(f => document.fonts.add(f));
   if (bad) throw bad;
 }
-function lightLater(B, LANG, hold, dia) {
+const letters = l => { // 긴 글 여럿에 나오는 글자를 한 번씩만 — 글자 번호를 칸으로 삼은 표에 적는다(Set으로 세는 것의 스무 배쯤 빠르다). 두 칸짜리 글자(그림 글자)는 이 글꼴에 없어 빼도 된다
+  const on = new Uint8Array(65536); l.forEach(s => { for (let i = 0; i < s.length; i++) on[s.charCodeAt(i)] = 1; });
+  let o = ''; on.forEach((v, i) => { if (v) o += String.fromCharCode(i); }); return o;
+};
+function lightLater(B, LANG, moving, dia) {
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = e => { console.warn('archi-board:', e); fontAll(); }, skip = () => {};
+  let down = false; // 손을 대고 있나 — 옆 칸을 미는 것까지. 보드 안의 끌기와 움직임은 moving이 안다
+  const hand = e => { down = e.touches ? e.touches.length > 0 : e.pointerType !== 'touch' ? e.buttons > 0 : e.type === 'pointerup' ? false : down; };
+  const hold = () => down || moving(), calm = async () => { do { while (hold()) await new Promise(ok => setTimeout(ok, 120)); await new Promise(idle); } while (hold()); }; // 손을 떼고 보드가 멈춘 뒤의 쉬는 틈
   const see = () => fontGet(seenText(document.body), hold);
   const rest = () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
-    const t = ASCII + JSON.stringify(B) + (LANG === 'en' ? JSON.stringify([Object.values(TEXT_EN), MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, '')) + [...document.querySelectorAll('body > :not(script)')].map(x => x.textContent).join('');
+    const t = letters([ASCII, JSON.stringify(B), LANG === 'en' ? JSON.stringify([Object.values(TEXT_EN), MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, ''), ...[...document.querySelectorAll('body > :not(script)')].map(x => x.textContent)]);
     return fontGet({s400: t, s600: t, s700: t, s500: t}, hold, true);
   };
   let first = null, all = null, late = 0;
   const EV = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
-  const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(rest).catch(lost); };
-  const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(see).catch(skip); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
+  const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(calm).then(rest).catch(lost); };
+  const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(calm).then(see).catch(skip); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
   const begin = () => requestAnimationFrame(() => setTimeout(() => {
+    if (SEEN) ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend', 'touchcancel'].forEach(e => addEventListener(e, hand, {passive: true, capture: true}));
     if (SEEN) { first = see().catch(lost); setTimeout(() => { if (!all) first = first.then(see).catch(skip); }, 1200); /* 그사이 바뀐 글 */ ['click', 'keyup', 'input'].forEach(e => addEventListener(e, again, {passive: true, capture: true})); }
     (first || Promise.resolve()).then(() => idle(dia));
     EV.forEach(e => addEventListener(e, touched, {passive: true, capture: true})); LIGHT.touch = touched;

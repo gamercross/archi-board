@@ -7,6 +7,7 @@
 //   5) 영어 링크 en/ — ?와 # 뒤를 이어 같은 보드가 영어로 · 스크립트를 꺼도 링크 한 줄
 //   6) 폰 — 첫 창이 위 단추 바로 아래에서 열린다(처음 · 창 고르기) · 발표 모드의 옆 칸이 화면 안 · 객체 지도에 없는 줄이 든 순서도를 따라가도 오류 0
 //   7) 처음 만진 뒤의 글꼴 — 나머지 글자만 30번 안으로, 발표를 끝까지 넘겨도 5번까지, 통째로 부르지 않는다(크롬 · 있으면 WebKit, 두 말). 나중 묶음을 못 받아도 그대로
+//   8) 첫 끌기 — 손을 대고 있거나 굴리는 동안에는 글꼴을 부르지 않고, 멈춘 뒤 3초 안에 다 부른다(끌기 · 굴리기 · 곧바로 발표)
 // 쓰는 법: node tools/test-light.mjs
 import fs from 'node:fs';
 import os from 'node:os';
@@ -23,7 +24,7 @@ await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 const at = `http://127.0.0.1:${srv.address().port}`, b = await pw.chromium.launch({ channel: 'chrome' }).catch(() => pw.chromium.launch());
 const wk = await pw.webkit.launch().catch(() => null); if (!wk) console.log('WebKit이 없어 처음 만진 뒤의 글꼴은 크롬에서만 본다');
 const open = async (url, o = {}) => {
-  const c = await (o.br || b).newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, locale: o.locale || 'ko-KR', colorScheme: o.dark ? 'dark' : 'light', reducedMotion: 'reduce', offline: !!o.offline, acceptDownloads: true }), p = await c.newPage(), got = [], errs = [];
+  const c = await (o.br || b).newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, locale: o.locale || 'ko-KR', colorScheme: o.dark ? 'dark' : 'light', reducedMotion: 'reduce', offline: !!o.offline, hasTouch: !!o.touch, acceptDownloads: true }), p = await c.newPage(), got = [], errs = [];
   if (o.block) await p.route(o.block, r => r.abort());
   p.on('request', r => { if (!r.url().startsWith('data:')) got.push(r.url().replace(at, '')); }); p.on('pageerror', e => errs.push(e.message));
   await p.goto(/^file:/.test(url) ? url : at + url); await p.waitForFunction(() => window.ArchiBoard && ArchiBoard.lang); await p.waitForTimeout(o.wait || 900);
@@ -104,6 +105,13 @@ for (const how of ['거절', '끊김']) { // 나중에 부른 작은 묶음을 �
   let hit = 0; await p.route(/googleapis/, r => { hit++; return how === '거절' ? r.fulfill({ status: 400, body: '' }) : r.abort(); }); await p.evaluate(() => { document.querySelector('#abBrand').append('鑿'); }); await p.mouse.click(180, 320); await p.waitForTimeout(1200);
   need(hit > 0, '새로 나온 글자의 글꼴을 안 불렀다'); need(!await p.evaluate(() => document.querySelector('#abFont')), `작은 묶음 하나가 ${how}되자 글꼴을 통째로 불렀다`); await close();
   const o = await open('/', { w: 360, h: 740, block: /googleapis|gstatic/ }); await o.p.mouse.click(180, 300); await o.p.waitForTimeout(800); need(await o.p.evaluate(() => !!document.querySelector('#abFont')), '첫 화면 글꼴을 못 받았는데 통째로 부르지 않았다'); await o.close();
+}
+for (const lang of ['ko', 'en']) for (const how of ['끌기', '굴리기', '발표']) { // 8) 손을 대고 있거나 보드가 움직이는 동안에는 글꼴을 부르지 않고, 멈춘 뒤 3초 안에 다 부른다
+  const { p, got, close } = await open(`/?lang=${lang}`, { w: 360, h: 740, touch: true }), at8 = `${lang} ${how}: `, n = () => got.filter(u => /gstatic|googleapis/.test(u)).length; await p.waitForTimeout(2000); const n0 = n();
+  if (how === '끌기') { const d = await p.context().newCDPSession(p), t = (type, l) => d.send('Input.dispatchTouchEvent', { type, touchPoints: l.map(([x, y]) => ({ x, y, id: 1 })) }); await t('touchStart', [[200, 420]]); for (let i = 1; i <= 40; i++) { await p.waitForTimeout(16); await t('touchMove', [[200 - i * 3, 420 - i * 2]]); } await p.waitForTimeout(700); need(n() === n0, `${at8}손을 대고 있는 동안 글꼴을 ${n() - n0}번 불렀다`); await t('touchEnd', []); }
+  else if (how === '굴리기') { await p.evaluate(async () => { const b = document.querySelector('#board'); for (let i = 0; i < 40; i++) { b.dispatchEvent(new WheelEvent('wheel', { deltaY: 6, clientX: 180, clientY: 400, bubbles: true, cancelable: true })); await new Promise(ok => setTimeout(ok, 20)); } }); need(n() === n0, `${at8}굴리는 동안 글꼴을 ${n() - n0}번 불렀다`); }
+  else await p.evaluate(() => { document.querySelector('#board').dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true })); ArchiBoard.startPres(); });
+  await p.waitForTimeout(3000); const n1 = n(); need(n1 - n0 >= 8, `${at8}멈춘 뒤 3초가 지나도 나머지 글자를 다 안 불렀다(${n1 - n0}번)`); await p.waitForTimeout(1500); need(n() === n1, `${at8}멈추고 3초가 지난 뒤에도 글꼴을 더 부른다`); need(!await p.evaluate(() => document.querySelector('#abFont')), `${at8}글꼴을 통째로 불렀다`); await close();
 }
 await b.close(); if (wk) await wk.close(); srv.close(); fs.rmSync(tmp, { recursive: true });
 if (fails.length) { console.error([...new Set(fails)].join('\n')); console.error(`가벼운 쪽 시험: 걸린 것 ${fails.length}`); process.exit(1); }
