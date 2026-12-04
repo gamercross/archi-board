@@ -5,8 +5,9 @@
 | 말하려는 것 | 돌린 것 | 나온 것 |
 |---|---|---|
 | 느린 폰에서 3초 · 5초 안 | `node tools/measure.mjs`(다섯 번) | 눌림 1.8 · 다 멈춤 3.4초. 다섯 번이 1.8 ~ 1.9 · 3.3 ~ 3.5 |
-| 쪽이 압축 300KB 안 | `node tools/measure.mjs --size` | 218KB |
+| 쪽이 압축 300KB 안 | `node tools/measure.mjs --size` | 219KB |
 | 처음 만져도 글꼴을 통째로 받지 않는다 | `node tools/measure.mjs --touch` · `test-light` 7 | 한국어 20번 · 214KB, 영어 10번 · 61KB. 발표를 끝까지 넘겨도 더 부르는 것 5번 안(크롬 · WebKit). 고치기 전 코드에서는 이 시험이 18곳 걸렸다 |
+| 처음 끌 때 안 걸린다 | `node tools/measure.mjs --touch` · `test-light` 8 | 끄는 동안 50ms를 넘는 일이 없다(한국어 264 · 영어 168ms였다). 손을 대거나 굴리는 동안 부른 글꼴 0. 고치기 전 코드에서는 이 시험이 4곳 걸렸다 |
 | 두 꼴이 원본과 같다 | `node tools/build-showcase.mjs --check` | 끝 코드 0. 한 파일 2,411KB |
 | 늦게 받기 · 스튜디오 · 저장 · 한 파일 · 영어 링크 · 폰 | `node tools/test-light.mjs` | 걸린 것 0. 브라우저에서 받은 한 파일과 터미널에서 묶은 것이 바이트까지 같다 |
 | 영어 화면의 한글 0 · 잘린 글 0 | `node tools/test-english.mjs` | 1,704화면 + 403화면 × 크기 다섯, 걸린 것 0 |

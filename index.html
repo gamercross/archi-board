@@ -6106,15 +6106,15 @@ function lightLater(B, LANG, moving, dia) {
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = e => { console.warn('archi-board:', e); fontAll(); }, skip = () => {};
   let down = false; // 손을 대고 있나 — 옆 칸을 미는 것까지. 보드 안의 끌기와 움직임은 moving이 안다
   const hand = e => { down = e.touches ? e.touches.length > 0 : e.pointerType !== 'touch' ? e.buttons > 0 : e.type === 'pointerup' ? false : down; };
-  const hold = () => down || moving(), calm = async () => { do { while (hold()) await new Promise(ok => setTimeout(ok, 120)); await new Promise(idle); } while (hold()); }; // 손을 떼고 보드가 멈춘 뒤의 쉬는 틈
+  const hold = () => down || moving(), calm = async () => { do { while (hold()) await new Promise(ok => setTimeout(ok, 40)); await new Promise(idle); } while (hold()); }; // 손을 떼고 보드가 멈춘 뒤의 쉬는 틈
   const see = () => fontGet(seenText(document.body), hold);
-  const rest = () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
+  const rest = async () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
     const t = letters([ASCII, JSON.stringify(B), LANG === 'en' ? JSON.stringify([Object.values(TEXT_EN), MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, ''), ...[...document.querySelectorAll('body > :not(script)')].map(x => x.textContent)]);
     return fontGet({s400: t, s600: t, s700: t, s500: t}, hold, true);
   };
   let first = null, all = null, late = 0;
   const EV = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
-  const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(calm).then(rest).catch(lost); };
+  const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(calm).then(() => { rest().catch(lost); }); }; // all: 나머지 글자를 부르기 시작한 때 — 다 오기를 기다리지 않고 빠진 글자도 이어 부른다
   const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(calm).then(see).catch(skip); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
   const begin = () => requestAnimationFrame(() => setTimeout(() => {
     if (SEEN) ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend', 'touchcancel'].forEach(e => addEventListener(e, hand, {passive: true, capture: true}));
