@@ -1,0 +1,80 @@
+#!/usr/bin/env node
+// 가벼운 공개 페이지와 한 파일 사본의 시험 — 나중에 받는 것이 제때 오고, 빠진 기능이 없는지 본다. playwright-cli가 있을 때만 돈다(CI에는 브라우저가 없어 크기와 원본만 본다).
+//   1) 첫 화면에 받는 것 — 쪽과 그 화면 글자의 글꼴뿐. 그림 · 메모 앱 · 영어 글 · 스튜디오 것은 안 받는다
+//   2) 그림 — 발표 모드에서 지금 화면 색의 것만, 다음 걸음 것은 미리. 못 받으면 "그림을 못 받았다"와 캡션
+//   3) 스튜디오 — 편집기의 글이 원본 파일과 글자까지 같다. 고치기 → 저장 → 다시 열기, 저장한 파일에 그림이 들어 있다. 내 보드
+//   4) 한 파일 — 내려받은 것이 터미널에서 묶은 것과 같은 글이다. 인터넷을 끊고 file://로 열어 보드 · 발표 · 스튜디오 · 가이드 · 메모 앱 · 어두운 화면 · 두 말이 된다
+// 쓰는 법: node tools/test-light.mjs
+import fs from 'node:fs';
+import os from 'node:os';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8'), fails = [], need = (ok, t) => { if (!ok) fails.push(t); return ok; };
+let pw; try { pw = createRequire(fs.realpathSync(execFileSync('which', ['playwright-cli'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()))('playwright'); } catch (_) { console.log('건너뜀 — playwright-cli가 없다'); process.exit(0); }
+const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png' }, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-light-'));
+const srv = http.createServer((q, r) => { let p = decodeURIComponent(q.url.split('?')[0]); if (p.endsWith('/')) p += 'index.html'; const f = path.join(root, p); if (!f.startsWith(root + path.sep) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': TYPE[path.extname(f)] || 'application/octet-stream' }); r.end(fs.readFileSync(f)); });
+await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
+const at = `http://127.0.0.1:${srv.address().port}`, b = await pw.chromium.launch({ channel: 'chrome' }).catch(() => pw.chromium.launch());
+const open = async (url, o = {}) => {
+  const c = await b.newContext({ viewport: { width: o.w || 1440, height: o.h || 900 }, locale: o.locale || 'ko-KR', colorScheme: o.dark ? 'dark' : 'light', reducedMotion: 'reduce', offline: !!o.offline, acceptDownloads: true }), p = await c.newPage(), got = [], errs = [];
+  if (o.block) await p.route(o.block, r => r.abort());
+  p.on('request', r => { if (!r.url().startsWith('data:')) got.push(r.url().replace(at, '')); }); p.on('pageerror', e => errs.push(e.message));
+  await p.goto(/^file:/.test(url) ? url : at + url); await p.waitForFunction(() => window.ArchiBoard && ArchiBoard.lang); await p.waitForTimeout(o.wait || 900);
+  return { p, got, errs, close: async () => { need(!errs.length, `${url}${o.offline ? ' (인터넷 없이)' : ''}: 오류 — ${errs[0]}`); await c.close(); } };
+};
+const local = got => got.filter(u => u.startsWith('/')), save = async (p, sel) => { const [d] = await Promise.all([p.waitForEvent('download'), p.evaluate(s => document.querySelector(s).click(), sel)]), f = path.join(tmp, d.suggestedFilename()); await d.saveAs(f); return f; };
+const picOk = p => p.evaluate(() => { const l = [...document.querySelectorAll('#pB img')].filter(i => i.offsetParent); return l.length && l.every(i => i.complete && i.naturalWidth > 0); });
+const SELF = read('docs/board/board-data.js') + '\n' + read('docs/board/diagrams.js'), MEMO = read('examples/memo/board-data.js'), B = (() => { const w = {}; new Function('window', SELF)(w); return w.BOARD; })();
+
+{ // 1) 첫 화면
+  const { p, got, close } = await open('/'); await p.waitForTimeout(1500);
+  need(local(got).every(u => u === '/' || /^\/engine\/v1\/diagram\.js\?v=/.test(u)), `첫 화면에 안 쓰는 것을 받았다 — ${local(got).slice(1)}`);
+  const f = got.filter(u => /gstatic|googleapis/.test(u)); need(f.length <= 8 && !f.some(u => /Plex\+Mono/.test(u)), `첫 화면의 글꼴 요청이 ${f.length}개`);
+  await close();
+}
+for (const lang of ['ko', 'en']) for (const dark of [false, true]) { // 2) 발표 모드의 그림
+  const { p, got, close } = await open(`/?lang=${lang}`, { dark }); const pics = () => local(got).filter(u => /\.webp/.test(u)); need(!pics().length, '보드만 열었는데 그림을 받았다');
+  await p.evaluate(() => ArchiBoard.startPres()); let seen = 0;
+  for (let i = 0; i < B.pres.length; i++) {
+    await p.waitForTimeout(250); if (await p.evaluate(() => [...document.querySelectorAll('#pB img')].some(x => x.offsetParent))) { seen++; need(await p.waitForFunction(() => [...document.querySelectorAll('#pB img')].filter(x => x.offsetParent).every(x => x.complete && x.naturalWidth), null, { timeout: 4000 }).then(() => true, () => false), `발표 ${i + 1}걸음의 그림이 비었다`); }
+    const next = B.pres[i + 1], it = next && B.elements.find(e => e.id === next.open); if (it && it.rep && it.rep.img && B.images[it.rep.img].light) { await p.waitForTimeout(150); need(pics().some(u => u.includes(it.rep.img)), `발표 ${i + 1}걸음에서 다음 그림(${it.rep.img})을 미리 받지 않았다`); }
+    await p.evaluate(() => document.querySelector('#pNext').click());
+  }
+  need(seen, '발표에서 그림을 하나도 못 봤다'); need(pics().every(u => /\.dark\./.test(u) === dark || /scr-doc/.test(u)), `${dark ? '어두운' : '밝은'} 화면인데 다른 색 그림을 받았다 — ${pics()}`); need(pics().every(u => /\?v=[0-9a-f]{8}$/.test(u)), '그림 주소에 표(?v=)가 없다');
+  need(new Set(pics()).size === pics().length, '같은 그림을 두 번 받았다'); if (lang === 'en') need(pics().every(u => /\.en\./.test(u)), `영어로 보는데 한국어 화면 사진을 받았다 — ${pics()}`); await close();
+}
+{ // 못 받은 그림
+  const { p, close } = await open('/', { block: /\.webp/ }); await p.evaluate(() => { ArchiBoard.setMode('build'); document.querySelectorAll('#els .el'); });
+  const at1 = B.pres.findIndex(s => { const e = B.elements.find(x => x.id === s.open); return e && e.rep && e.rep.img && !e.rep.dia; }); await p.evaluate(i => ArchiBoard.present(i), at1); await p.waitForTimeout(700);
+  const t = await p.evaluate(() => { const l = document.querySelector('#pB .lostp'); return l && l.offsetParent ? l.textContent + '|' + [...document.querySelectorAll('#pB figcaption')].filter(x => x.offsetParent).map(x => x.textContent).join() : ''; }); need(/그림을 못 받았다/.test(t) && t.split('|')[1], `못 받은 그림 자리가 비었다 — "${t}"`); await close();
+}
+{ // 3) 스튜디오 · 저장 · 다시 열기 · 내 보드
+  const { p, got, close } = await open('/'); await p.evaluate(() => { document.querySelector('#navStudio').click(); }); await p.waitForTimeout(2500); const code = () => p.evaluate(() => document.querySelector('#studioCode').value);
+  need(await code() === SELF, '스튜디오의 글이 원본 파일과 다르다(아키보드)'); need(await p.frames()[1].evaluate(() => !!(window.ArchiBoard && window.ArchiDiagram)), '스튜디오 미리보기가 안 그려졌다');
+  need(!local(got).some(u => /memo/.test(u)), '안 고른 메모 앱을 받았다'); await p.click('[data-preset="memo"]'); await p.waitForTimeout(1500); need(await code() === MEMO, '스튜디오의 글이 원본 파일과 다르다(메모 앱)');
+  await p.click('[data-preset="self"]'); await p.waitForTimeout(1800); const keep = ["title: '아키보드'", "title: '고친 보드'"]; need(SELF.includes(keep[0]), '시험이 고칠 제목을 못 찾았다');
+  await p.evaluate(([a, z]) => { const c = document.querySelector('#studioCode'); c.value = c.value.replace(a, z); c.dispatchEvent(new Event('input')); }, keep); await p.waitForTimeout(2000);
+  const one = await save(p, '#stExportSingle'), js = await save(p, '#stExportJs'); for (const f of [one, js]) { const t = fs.readFileSync(f, 'utf8'); need(/data:image\/webp;base64,[A-Za-z0-9+/]{1000}/.test(t) && !/'models\/[\w.-]+\.webp'/.test(t) && t.includes(keep[1]), `${path.basename(f)}: 고친 글이나 그림이 들어 있지 않다`); }
+  await p.setInputFiles('#stFileInput', one); await p.waitForTimeout(1800); need((await code()).includes(keep[1]) && /^(틀린 곳 없음|살펴볼 곳 \d+)$/.test(await p.textContent('#stCheckBadge')), '저장한 파일을 다시 열지 못했다');
+  await p.goto(at + '/?board=custom'); await p.waitForFunction(() => window.ArchiBoard); need(await p.evaluate(() => BOARD.title) === '고친 보드', '내 보드가 고친 것이 아니다'); await close();
+  const o = await open('file://' + one, { offline: true }); need(await o.p.evaluate(() => BOARD.title === '고친 보드' && !!window.ArchiDiagram && !BOARD.texts), '스튜디오에서 저장한 한 파일이 안 열린다'); await o.p.evaluate(i => ArchiBoard.present(i), B.pres.findIndex(s => s.open === 'ui1')); await o.p.waitForTimeout(500); need(await picOk(o.p), '저장한 한 파일에서 그림이 안 나온다'); await o.close();
+}
+for (const u of ['/?board=memo', '/?board=memo&lang=en', '/?board=custom', '/?board=zzz']) { const { p, close } = await open(u), t = await p.evaluate(() => BOARD.title + '|' + BOARD.frames.length); need(t.split('|')[1] > 1, `${u}: ${t}`); if (/memo/.test(u)) { need(/memo|메모/i.test(t), `${u}: 메모 앱이 아니다 — ${t}`); await p.evaluate(() => document.querySelector('#navStudio').click()); await p.waitForTimeout(1500); if (!/en/.test(u)) need(await p.evaluate(() => document.querySelector('#studioCode').value) === MEMO, '메모 앱에서 연 스튜디오의 글이 다르다'); } await close(); }
+{ // 4) 한 파일
+  const { p, got, close } = await open('/'); await p.click('#bMore'); need(await p.locator('#mm .mm-i', { hasText: '한 파일로 내려받기' }).isVisible(), '더 보기에 한 파일로 내려받기가 없다');
+  const [d] = await Promise.all([p.waitForEvent('download'), p.click('#mm .mm-i:has-text("한 파일로 내려받기")')]), f = path.join(tmp, 'web.html'), g = path.join(tmp, 'cli.html'); await d.saveAs(f); execFileSync(process.execPath, [path.join(root, 'tools/build-showcase.mjs'), '--single', g], { stdio: 'ignore' });
+  need(fs.readFileSync(f).equals(fs.readFileSync(g)), '브라우저에서 받은 한 파일이 터미널에서 묶은 것과 다르다'); const mb = fs.statSync(f).size / 1048576; need(mb < 3, `한 파일이 ${mb.toFixed(2)}MB`); await close();
+  for (const lang of ['ko', 'en']) for (const dark of [false, true]) {
+    const o = await open(`file://${f}?lang=${lang}`, { offline: true, dark }), q = o.p; need(await q.evaluate(() => ArchiBoard.lang) === lang, `한 파일: ${lang}로 안 열린다`); need(!o.got.slice(1).some(u => !/^https:\/\/fonts\./.test(u)), `한 파일: 밖에서 무엇을 부른다 — ${o.got.slice(1).find(u => !/fonts\./.test(u))}`);
+    await q.evaluate(i => ArchiBoard.present(i), B.pres.findIndex(s => s.open === 'ui1')); await q.waitForTimeout(500); need(await picOk(q), `한 파일 ${lang}: 발표 모드의 그림이 안 나온다`); await q.evaluate(() => ArchiBoard.stopPres());
+    await q.evaluate(() => document.querySelector('#navStudio').click()); await q.waitForTimeout(1800); if (lang === 'ko') need(await q.evaluate(() => document.querySelector('#studioCode').value) === SELF, '한 파일: 스튜디오의 글이 원본과 다르다'); need(await q.frames()[1].evaluate(() => !!(window.ArchiBoard && window.ArchiDiagram)), '한 파일: 스튜디오 미리보기가 안 그려졌다');
+    await q.click('[data-preset="memo"]'); await q.waitForTimeout(1200); if (lang === 'ko') need(await q.evaluate(() => document.querySelector('#studioCode').value) === MEMO, '한 파일: 스튜디오의 메모 앱 글이 원본과 다르다'); const j = fs.readFileSync(await save(q, '#stExportSingle'), 'utf8'); need(/data:image\/svg\+xml;base64/.test(j), '한 파일: 스튜디오에서 저장한 파일에 그림이 없다');
+    await q.evaluate(() => document.querySelector('#navDocs').click()); need(await q.locator('#docsView').isVisible(), '한 파일: 가이드가 안 열린다'); await q.goto(`file://${f}?board=memo&lang=${lang}`); await q.waitForFunction(() => window.ArchiBoard); need(/메모|memo/i.test(await q.evaluate(() => BOARD.title)), '한 파일: 메모 앱이 안 열린다'); await o.close();
+  }
+}
+await b.close(); srv.close(); fs.rmSync(tmp, { recursive: true });
+if (fails.length) { console.error([...new Set(fails)].join('\n')); console.error(`가벼운 쪽 시험: 걸린 것 ${fails.length}`); process.exit(1); }
+console.log('가벼운 쪽 시험: 걸린 것 0');

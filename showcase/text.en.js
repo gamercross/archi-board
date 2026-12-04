@@ -16,6 +16,7 @@ window.SITE_TEXT = {
     '이 보드를 스튜디오에서 고치기': 'Edit this board in Studio',
     '내 프로젝트에 쓰기': 'Use it on your project',
     '설치 명령 복사<small>Claude Code에 붙여 넣는 두 줄</small>': 'Copy install commands<small>Two lines to paste into Claude Code</small>',
+    '한 파일로 내려받기<small>인터넷 없이 열려요</small>': 'Download as one file<small>Opens without internet</small>',
     'GitHub에서 보기<small>새 창으로 엽니다</small>': 'View on GitHub<small>Opens in a new tab</small>',
     '언어 · Language': 'Language',
     '스튜디오 · 보드 내용을 고치고 바로 보기': 'Studio · edit a board and see it right away',
@@ -83,6 +84,10 @@ window.SITE_TEXT = {
   say: {
     '아래 내용을 복사하세요': 'Copy the text below',
     '복사했습니다': 'Copied',
+    '묶는 중입니다': 'Packing…',
+    '내려받았습니다': 'Downloaded',
+    '받지 못했습니다. 인터넷을 확인하고 다시 누르세요': 'Could not download. Check your connection and try again',
+    '보드 내용을 받지 못했습니다. 인터넷을 확인하고 다시 여세요': 'Could not load the board. Check your connection and open it again',
     '엔진 {} · MIT License': 'Engine {0} · MIT License',
     '{}가지': '{0} {0|type|types}',
     '{} 이름': '{0} name',

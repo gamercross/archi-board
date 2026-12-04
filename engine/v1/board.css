@@ -1,4 +1,4 @@
-/*! archi-board engine v1.8.0 — MIT License */
+/*! archi-board engine v1.8.1 — MIT License */
 /* 글꼴(IBM Plex)은 board.js가 화면을 띄운 뒤에 부른다 — 여기서 부르면 인터넷이 어정쩡할 때 화면이 안 나온다 */
 /* 무한 보드 — 작업을 창(프레임)으로 늘어놓고, 창 크기는 중요도, 창 안은 ArchiMate 층별 캔버스. 멀리서는 창 이름만, 가까이 가면 안의 상자와 선. */
 :root{
@@ -1019,6 +1019,13 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 @keyframes hud-dn{from{opacity:0;transform:translateY(-6px)}}
 @keyframes hud-up{from{opacity:0;transform:translateY(6px)}}
 @media print{.top,.hud,.coach,.hint{display:none!important}}
+
+/* 가볍게 여는 쪽(1.8.1 · ARCHI_LIGHT) — 화면 밖의 창 · 상자는 가까워질 때 셈하고 그린다. 크기는 모두 정해져 있어 자리가 밀리지 않는다. 발표 중에는 이름이 창 밖까지 커져 자르면 안 되므로 쓰지 않는다 */
+@media screen{.app[data-light]:not([data-pres]) :is(.fr,.el,.cd,.scr,.seq,.ob,.dmc,.sum){content-visibility:auto}}
+/* 못 받은 그림 */
+img.lost{display:none!important}
+.lostp{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-sizing:border-box;width:100%;height:100%;min-height:96px;padding:16px;font-size:14px;line-height:1.5;text-align:center;color:var(--mute);background:var(--soft)}
+.lostp small{font-size:12px} .lightbox .lostp{width:auto;height:auto;min-height:0;padding:40px 56px;border-radius:10px}
 
 /* 영어 — 같은 말이 길다. 한국어 화면에는 닿지 않는다(#app에 lang="en"이 있을 때만) */
 .app[lang="en"] .wp-tt{width:max-content;max-width:max(100%,13em);white-space:normal;overflow-wrap:normal}

@@ -21,6 +21,8 @@
 <meta name="theme-color" content="#0C0F14" media="(prefers-color-scheme: dark)">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E3E9F2'/%3E%3Cg fill='none' stroke='%234A6FD6' stroke-width='1.6'%3E%3Cpath d='M9.8 13C9.8 17 16 15.4 16 19M22.2 13C22.2 17 16 15.4 16 19'/%3E%3C/g%3E%3Cg stroke='%232A4AA8' stroke-width='1.5'%3E%3Crect x='4.5' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23CDF3F6'/%3E%3Crect x='17' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23FFF3A6'/%3E%3Crect x='10.7' y='19' width='10.5' height='7.5' rx='1.5' fill='%23CBEBB8'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="https://gamercross.github.io/archi-board/.claude-plugin/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!--@CSS-->
 <style>
   body { display: flex; flex-direction: column; margin: 0; height: 100vh; height: 100dvh; overflow: hidden; }
@@ -195,6 +197,7 @@
       <button class="more-i" type="button" id="btnEditCurrent">이 보드를 스튜디오에서 고치기</button>
       <p class="more-h">내 프로젝트에 쓰기</p>
       <button class="more-i" type="button" id="scCopy">설치 명령 복사<small>Claude Code에 붙여 넣는 두 줄</small></button>
+      <button class="more-i" type="button" id="scSingle">한 파일로 내려받기<small>인터넷 없이 열려요</small></button>
       <a class="more-i" href="https://github.com/gamercross/archi-board" target="_blank" rel="noopener">GitHub에서 보기<small>새 창으로 엽니다</small></a>
       <div class="more-l"><p class="more-h" id="moreLang">언어 · Language</p><div class="more-lr" role="group" aria-labelledby="moreLang"><button class="st-btn" type="button" data-lang="ko" lang="ko">한국어</button><button class="st-btn" type="button" data-lang="en" lang="en">English</button></div></div>
       <p class="more-foot" id="engVer">MIT License</p>
@@ -317,10 +320,50 @@ node skills/archi-board/scripts/unpack.mjs board.single.html ./out</code></pre><
 
 <!--@BOARDS-->
 <script>
+// 어느 보드를 볼까 — 첫 보드(아키보드)는 쪽 안에 있고, 메모 앱은 골랐을 때만 여기서 이어 받는다(바로 뒤에 끼워 넣어 엔진보다 먼저 돈다)
+window.ARCHI_SITE = (() => {
+  const L = window.ARCHI_LIGHT, B = { self: window.BOARD }, LS_KEY = 'archi-board.io:custom-src:v1'; // 이미 저장해 둔 보드를 잃지 않게 이름은 그대로 둔다
+  const q = new URLSearchParams(location.search).get('board'), key = ['memo', 'custom'].includes(q) ? q : 'self';
+  // 스튜디오에서 연 보드를 고치지 않았으면 무엇을 열었는지만 기억한다(:preset) — 말을 바꾸면 그 보드를 그 말로 다시 연다
+  let PRESET = 'starter', SAVED = '';
+  try { SAVED = localStorage.getItem(LS_KEY) || ''; PRESET = SAVED ? localStorage.getItem(LS_KEY + ':preset') || '' : 'starter'; } catch (_) {}
+  const inPage = p => { const s = document.querySelector(`script[data-file="${p}"]`); return s && s.textContent.slice(1, -1).replace(/<\\\/script/gi, '</script'); }; // 한 파일로 묶은 것은 옆 파일의 글을 쪽 안에 갖고 있다
+  const url = p => (L.files || {})[p] || p, MEMO = 'examples/memo/board-data.js';
+  if (key === 'memo' || (key === 'custom' && PRESET === 'memo')) {
+    if (L.one) { (0, eval)(inPage(MEMO)); B.memo = window.BOARD; }
+    else { delete window.BOARD; document.write('<script src="' + url(MEMO) + '"><\/script><script>ARCHI_SITE.B.memo = window.BOARD;<\/script>'); }
+  }
+  return { L, B, LS_KEY, key, PRESET, SAVED, inPage, url, MEMO };
+})();
+</script>
+<script>
 (() => {
-  const B = window.__B || {};
-  const B_SRC = window.__B_SRC || {};
-  const LS_KEY = 'archi-board.io:custom-src:v1'; // 이미 저장해 둔 보드를 잃지 않게 이름은 그대로 둔다
+  const { L, B, LS_KEY, key: wantKey, inPage, url, MEMO } = ARCHI_SITE;
+  let { PRESET, SAVED } = ARCHI_SITE;
+  // 옆 파일의 글 — 한 파일이면 쪽 안에서, 아니면 받는다
+  const textOf = async p => { const t = inPage(p); if (t != null) return t; const r = await fetch(url(p)); if (!r.ok) throw new Error(r.status); return r.text(); };
+  // 스튜디오에 여는 원본 글. 첫 보드는 이 쪽에 그대로 들어 있는 글을 읽는다
+  const srcOf = async k => {
+    if (k === 'self') return document.getElementById('srcSelf').textContent.slice(1, -1).replace(/<\\\/script/gi, '</script');
+    if (k !== 'memo') return STARTER_SRC;
+    try { return await textOf(MEMO); }
+    catch (_) { // 파일을 바로 열면(file://) 글로는 못 읽는다 — 스크립트로 불러 내용만 되적는다
+      const was = window.BOARD; await new Promise((ok, no) => { const t = document.createElement('script'); t.src = url(MEMO); t.onload = ok; t.onerror = no; document.head.append(t); });
+      const b = window.BOARD; window.BOARD = was; return 'window.BOARD = ' + JSON.stringify(b, null, 2) + ';\n';
+    }
+  };
+  // 보드에 적힌 그림 길을 바꾼다 — 미리보기는 주소로, 저장하는 파일은 data 주소로 풀어 넣는다(파일 하나만 옮겨도 그림이 보이게)
+  const IMG_RE = /(['"])((?!data:|https?:|\/\/)[^'"\n]+\.(?:png|jpe?g|webp|gif|svg))\1/gi;
+  const setImgs = (src, to) => src.replace(IMG_RE, (m, q, p) => Object.hasOwn(L.img, p) ? q + to(p) + q : m);
+  const b64 = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); const b = await r.blob(); return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result.split(',')[1]); f.readAsDataURL(b); }); };
+  const MIME = { svg: 'image/svg+xml', jpg: 'image/jpeg' }, HOME = document.querySelector('link[rel="canonical"]').href;
+  async function packImgs(src) {
+    const uri = {}; await Promise.all([...src.matchAll(IMG_RE)].map(m => m[2]).filter(p => Object.hasOwn(L.img, p)).map(async p => {
+      const u = L.img[p][0], e = u.split('?')[0].split('.').pop().toLowerCase();
+      try { uri[p] = u.startsWith('data:') ? u : `data:${MIME[e] || 'image/' + e};base64,${await b64(u)}`; } catch (_) { uri[p] = HOME + u; } // 못 받으면 공개 주소를 적는다
+    }));
+    return setImgs(src, p => uri[p]);
+  }
 
   // 새 보드 시작 템플릿 (잘못 0 · 경고 0 통과 보장)
   const STARTER_SRC = `// 새 보드 — 왼쪽에서 고치면 오른쪽 보드가 바로 바뀝니다.
@@ -474,11 +517,13 @@ window.BOARD = {
   const swapped = (v, T) => typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(x => swapped(x, T)) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swapped(x, T)])) : v;
   const tables = {}; // 받아 둔 보드 글 표
   const tableFor = k => tables[k] || (tables[k] = k === (boardKey === 'custom' ? PRESET : boardKey) ? Promise.resolve(window.BOARD_TEXT.en) : new Promise((ok, no) => {
-    const was = window.BOARD_TEXT.en, t = document.createElement('script'); t.src = TABLE[k]; t.onload = () => { ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; }; t.onerror = no; document.head.append(t);
+    const was = window.BOARD_TEXT.en, t = document.createElement('script'), here = inPage(TABLE[k]);
+    if (here) { (0, eval)(here); ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; return; }
+    t.src = url(TABLE[k]); t.onload = () => { ok(window.BOARD_TEXT.en); window.BOARD_TEXT.en = was; }; t.onerror = no; document.head.append(t);
   }));
   // 스튜디오에 여는 보드 글(빈 보드 · 메모 앱 · 아키보드) — 영어로 볼 때는 같은 보드를 영어로 옮겨 lang: 'en'을 붙인다
   async function presetSrc(k) {
-    const ko = k === 'starter' ? STARTER_SRC : B_SRC[k] || STARTER_SRC;
+    const ko = await srcOf(k);
     if (!isEn()) return ko;
     if (k === 'starter') return ko.replace(/^\/\/.*\n/, SITE_TEXT.starterHead + '\n').replace("  format: 1,\n", "  format: 1,\n  lang: 'en',   // the engine's own words: 'ko' or 'en'\n").replace(/'((?:[^'\\\n]|\\.)*)'/g, (m, t) => Object.hasOwn(SITE_TEXT.starter, t) ? "'" + SITE_TEXT.starter[t].replace(/'/g, "\\'") + "'" : m);
     try { const { texts, ...b } = swapped(evalBoardSrc(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
@@ -490,21 +535,18 @@ window.BOARD = {
     const fn = new Function('window', src + '\n;return window.BOARD;');
     return fn(win);
   }
-  // 스튜디오에서 연 보드를 고치지 않았으면 무엇을 열었는지만 기억한다(:preset) — 말을 바꾸면 그 보드를 그 말로 다시 연다
-  let PRESET = 'starter', SAVED = '';
-  try { SAVED = localStorage.getItem(LS_KEY) || ''; PRESET = SAVED ? localStorage.getItem(LS_KEY + ':preset') || '' : 'starter'; } catch (_) {}
-  try {
-    B.custom = evalBoardSrc(PRESET ? (PRESET === 'starter' ? STARTER_SRC : B_SRC[PRESET] || SAVED) : SAVED);
-  } catch (_) {
-    B.custom = evalBoardSrc(STARTER_SRC); PRESET = 'starter';
+  if (wantKey === 'custom') {
+    try { B.custom = (PRESET && PRESET !== 'starter' && B[PRESET]) || evalBoardSrc(PRESET === 'starter' ? STARTER_SRC : SAVED); }
+    catch (_) { B.custom = evalBoardSrc(STARTER_SRC); PRESET = 'starter'; }
   }
 
   const params = new URLSearchParams(location.search);
-  const qBoard = params.get('board') || 'self';
-  const boardKey = B[qBoard] ? qBoard : 'self';
+  const boardKey = B[wantKey] ? wantKey : 'self'; // 메모 앱을 못 받으면 첫 보드를 연다
   const HOME_TITLE = document.title; // 엔진이 보드 제목으로 바꾸기 전의 이름
   window.BOARD = B[boardKey]; // 엔진이 읽는 자리
-  window.BOARD.texts = { en: [TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]), SITE_EN].filter(Boolean) };
+  const enFiles = [TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]), SITE_EN].filter(Boolean);
+  window.BOARD.texts = { en: enFiles.map(url) };
+  if (L.one) { window.BOARD_TEXT = { en: {} }; enFiles.forEach(p => (0, eval)(inPage(p))); } // 한 파일은 글 표도 쪽 안에 있다
   if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
 
   const tabMap = { self: 'tabSelf', memo: 'tabMemo', custom: 'tabCustom' };
@@ -557,7 +599,10 @@ window.BOARD = {
 
     const engineCssText = (document.querySelector('head > style') || {}).textContent || '';
     const engineJsText = document.getElementById('archiEngine').textContent;
-    const diagramJsText = (document.getElementById('archiDiagram') || {}).textContent || '';   // 다이어그램 그리개 — 보드에 diagrams가 있을 때만 함께 묶는다
+    const DIA = document.getElementById('archiDiagram'), hasDia = src => /\bdiagrams\b/.test(src);   // 다이어그램 그리개 — 보드에 diagrams가 있을 때만 함께 묶는다
+    const abs = u => new URL(u, document.baseURI).href;
+    const diaLink = src => !hasDia(src) ? '' : DIA ? diaTag(DIA.textContent) : `<script src="${abs(L.dia)}"><\/script>\n`, diaTag = t => `<script>\n${t.replace(/<\/script/gi, '<\\/script')}\n<\/script>\n`;
+    const diaPack = async src => { if (!hasDia(src) || DIA) return diaLink(src); try { return diaTag(await textOf(L.diaFile)); } catch (_) { return `<script src="${HOME}engine/v1/diagram.js"><\/script>\n`; } };
 
     // ───────── 상자 · 선 종류 — 사본을 두지 않고 엔진의 표를 쓴다(이름은 지금 말로 되어 있다) ─────────
     const { TYPES, LAYERS, RELS } = ArchiBoard.model;
@@ -648,10 +693,9 @@ window.BOARD = {
     let opened = { k: '', src: '' }; // 지금 열어 둔 것이 고치지 않은 본보기면 그 이름과 글
     const openPreset = async k => { const src = await presetSrc(k); opened = { k, src }; codeEl.value = src; };
     let loading = null; // 스튜디오를 처음 열 때 채운다 — 보드만 보는 사람은 기다리지 않는다
-    const fillStudio = () => loading || (loading = PRESET && SAVED ? openPreset(PRESET) : SAVED ? Promise.resolve(codeEl.value = SAVED) : openPreset(B_SRC[boardKey] ? boardKey : 'starter'));
-    if (!isEn()) { const k = PRESET && SAVED ? PRESET : B_SRC[boardKey] ? boardKey : 'starter'; codeEl.value = SAVED && !PRESET ? SAVED : k === 'starter' ? STARTER_SRC : B_SRC[k]; if (!SAVED || PRESET) opened = { k, src: codeEl.value }; loading = Promise.resolve(); }
+    const fillStudio = () => loading || (loading = PRESET && SAVED ? openPreset(PRESET) : SAVED ? Promise.resolve(codeEl.value = SAVED) : openPreset(boardKey === 'custom' ? 'starter' : boardKey));
 
-    function buildSingleHtml(dataSrc) {
+    function buildSingleHtml(dataSrc, dia) { // dia: 그리개를 넣는 줄(미리보기는 주소로, 저장하는 파일은 통째로)
       const titleMatch = dataSrc.match(/["']?title["']?\s*:\s*['"]([^'"]+)['"]/);
       const title = ((titleMatch && titleMatch[1]) || 'archi-board').replace(/[<&]/g, '');
       const guard = s => s.replace(/<\/script/gi, '<\\/script');
@@ -669,7 +713,7 @@ ${engineCssText}
 <script>
 ${guard(dataSrc)}
 <\/script>
-${/\btexts\b/.test(dataSrc) ? '<script>delete window.BOARD.texts;<\/script>\n' : ''}${diagramJsText && /\bdiagrams\b/.test(dataSrc) ? `<script>\n${guard(diagramJsText)}\n<\/script>\n` : ''}<script>
+${/\btexts\b/.test(dataSrc) ? '<script>delete window.BOARD.texts;<\/script>\n' : ''}${dia}<script>
 ${guard(engineJsText)}
 <\/script>
 </body>
@@ -693,7 +737,7 @@ ${guard(engineJsText)}
         try { localStorage.setItem(LS_KEY, src); if (opened.k && src === opened.src) localStorage.setItem(LS_KEY + ':preset', opened.k); else localStorage.removeItem(LS_KEY + ':preset'); } catch (_) {}
         B.custom = res.board;
         if (renderIframe) {
-          previewEl.srcdoc = buildSingleHtml(src);
+          previewEl.srcdoc = buildSingleHtml(setImgs(src, p => L.img[p][0].startsWith('data:') ? L.img[p][0] : abs(L.img[p][0])), diaLink(src));
           studioLoadedOnce = true;
         }
       }
@@ -775,12 +819,24 @@ ${guard(engineJsText)}
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
-    document.getElementById('stExportSingle').addEventListener('click', () => {
-      downloadBlob('board.single.html', buildSingleHtml(codeEl.value), 'text/html;charset=utf-8');
+    document.getElementById('stExportSingle').addEventListener('click', async () => {
+      const src = codeEl.value; downloadBlob('board.single.html', buildSingleHtml(await packImgs(src), await diaPack(src)), 'text/html;charset=utf-8');
     });
-    document.getElementById('stExportJs').addEventListener('click', () => {
-      downloadBlob('board-data.js', codeEl.value, 'text/javascript;charset=utf-8');
+    document.getElementById('stExportJs').addEventListener('click', async () => {
+      downloadBlob('board-data.js', await packImgs(codeEl.value), 'text/javascript;charset=utf-8');
     });
+    // 이 쪽 전체를 한 파일로 — 나중에 받는 것까지 모두 넣어 인터넷 없이 열린다. 터미널의 build-showcase.mjs --single과 같은 함수(showcase/single.js)를 쓴다
+    const saveAll = async btn => {
+      if (btn.dataset.busy) return; const was = btn.innerHTML; btn.dataset.busy = '1'; btn.textContent = sayEl.textContent = S('묶는 중입니다');
+      let say;
+      try {
+        if (!window.archiSingle) await new Promise((ok, no) => { const t = document.createElement('script'); t.src = url('showcase/single.js'); t.onload = ok; t.onerror = no; document.head.append(t); });
+        const get = async u => { const r = await fetch(u); if (!r.ok) throw new Error(r.status); return r.text(); };
+        downloadBlob('archi-board.html', await archiSingle(await get('index.html'), get, b64), 'text/html;charset=utf-8'); say = S('내려받았습니다');
+      } catch (_) { say = S('받지 못했습니다. 인터넷을 확인하고 다시 누르세요'); }
+      btn.textContent = sayEl.textContent = say; setTimeout(() => { btn.innerHTML = was; delete btn.dataset.busy; sayEl.textContent = ''; }, 2600);
+    };
+    const allBtn = document.getElementById('scSingle'); if (L.one) allBtn.remove(); else allBtn.addEventListener('click', () => saveAll(allBtn)); // 받은 한 파일 안에서는 할 일이 없다
     document.getElementById('stOpenFull').addEventListener('click', () => {
       try { localStorage.setItem(LS_KEY, codeEl.value); } catch (_) {}
       location.search = withLang('?view=board&board=custom');
@@ -797,7 +853,7 @@ ${guard(engineJsText)}
       moreEl.open = false;
       document.title = v === 'studio' ? S('스튜디오 · 아키보드') : v === 'docs' ? S('가이드 · 아키보드') : boardKey === 'self' ? S(HOME_TITLE) : S`${window.BOARD.title} · 아키보드`;
       nowView = v;
-      if (v === 'studio' && !studioLoadedOnce) fillStudio().then(() => updateStudio(true));
+      if (v === 'studio' && !studioLoadedOnce) fillStudio().then(() => updateStudio(true), () => { loading = null; statsEl.textContent = S('보드 내용을 받지 못했습니다. 인터넷을 확인하고 다시 여세요'); });
       if (v === 'board') dispatchEvent(new Event('resize'));
     }
 
@@ -830,6 +886,7 @@ ${guard(engineJsText)}
         const c = n.cloneNode(true), id = c.id; c.removeAttribute('id');
         if (c.classList.contains('more-h')) c.className = 'mm-h'; else if (c.classList.contains('more-i')) c.className = 'mm-i';
         if (id === 'scCopy') { c.dataset.keep = ''; c.addEventListener('click', () => copyText(INSTALL_CMD, c)); }
+        else if (id === 'scSingle') { c.dataset.keep = ''; c.addEventListener('click', () => saveAll(c)); }
         else if (id === 'btnEditCurrent') c.addEventListener('click', () => document.getElementById(id).click());
         slot('menu-end').append(c);
       });
