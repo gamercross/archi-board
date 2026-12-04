@@ -29,7 +29,7 @@ A board has a **front and a back**. Switch with **newcomers / builders** in the 
 | **Report** | Click a box and the side panel shows text → picture → table → source. Requirement, function, person, step and CRC tables are made from board fields (engine 1.7) |
 | **Judgments · charts** | Values that a person or an AI scored after reading the code (heatmap · bar chart · sankey). Each value comes with evidence and a rubric |
 | **Card frames · screenshots** | Scene and step cards, screenshots, and an app × use case table |
-| **Design map · presenting** | Requirement → function → static · dynamic · structure · data · screens · verification, one trunk per function. In **presentation mode** you start from an empty map, fill it one cell at a time, and press N to see what to say (engine 1.7) |
+| **Design map · presenting** | Requirement → function → static · dynamic · structure · data · screens · verification, one thread per function. In **presentation mode** you start from an empty map, fill it one cell at a time, and press N to see what to say (engine 1.7) |
 | **Guided tour** | Leads from the big picture to the details, in order |
 
 Start with **two front pictures + object map + data map + 2–3 use cases**, and add ArchiMate frames and charts if you need them. How to make the front: [audience.md](skills/archi-board/references/audience.md).
@@ -78,7 +78,7 @@ So that scores for the same code don't differ, **write the rubric (`rubric`) fir
 - "Update the board" · "Fix board-data.js"
 - "Show the risk of each part as a heatmap"
 
-### What we protect
+### What it promises
 
 - Keys, tokens, passwords, server addresses and people's names never go on a board. For environment variables, only the **name**.
 - Don't copy engine files into your project and edit them. If you need a feature the engine lacks, open an issue in this repository.
