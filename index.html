@@ -6062,10 +6062,11 @@ const words = T => (s, ...v) => {
 };
 
 /* ───────── 글꼴은 보이는 만큼 (1.8.1 · 가볍게 여는 쪽에서만) ─────────
-   IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(30KB쯤) ② 처음 만질 때 이 보드에 나올 수 있는 나머지 글자를 받는다.
+   IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(42KB) ② 처음 만질 때 이 보드에 나올 수 있는 나머지 글자를 받는다(한국어 214KB · 영어 61KB).
    글자 모양은 같다 — 같은 글꼴에서 그 글자만 잘라 준다. 받은 것은 모아서 한 번에, 만지는 중이면 손을 뗀 뒤에 넣는다(넣을 때마다 보이는 글을 다시 셈하므로).
    고정폭 글꼴은 코드가 보일 때 받는다. 첫 화면 글자나 나머지 글자를 못 받으면 전처럼 글꼴 파일을 통째로 부른다. 그 뒤에 더 부른 작은 묶음을 못 받으면 그 글자만 시스템 글꼴로 보인다. */
 const FAM = {s: ['IBM Plex Sans KR', 'IBM+Plex+Sans+KR'], m: ['IBM Plex Mono', 'IBM+Plex+Mono']}, GOT = {}, BLANK = /[\p{Cc}\p{Cf}\p{Cs}]/u; // GOT: 글꼴 · 굵기마다 이미 부른 글자. BLANK: 모양이 없는 글자(낱말 잇기 U+2060 따위) — 이것만 부르면 글꼴 서버가 400으로 거절한다
+const ASCII = String.fromCharCode(...Array(95).fill(0).map((_, i) => 32 + i)) + '\u00A0';
 const faceOf = c => { const w = parseInt(c.fontWeight) || 400, m = /^["']?IBM Plex Mono/.test(c.fontFamily); return m ? 'm' + (w > 450 ? 500 : 400) : /^["']?IBM Plex Sans/.test(c.fontFamily) ? 's' + (w <= 450 ? 400 : w <= 500 ? 500 : w <= 600 ? 600 : 700) : ''; };
 function seenText(root) { // 지금 화면에 보이는 글자를 글꼴 · 굵기로 나눠 모은다
   const out = {}, go = el => {
@@ -6078,16 +6079,16 @@ function seenText(root) { // 지금 화면에 보이는 글자를 글꼴 · 굵�
   };
   go(root); return out;
 }
-async function fontGet(want, hold) {
+async function fontGet(want, hold, whole) { // whole: 영문 · 부호는 이미 부른 것까지 한 묶음으로 — 두 묶음으로 갈리면 그 사이의 자간(kerning)이 사라져 폭이 달라진다
   const jobs = [];
   Object.entries(want).forEach(([k, t]) => {
-    const have = GOT[k] || (GOT[k] = new Set()), l = [...new Set(t)].filter(c => !BLANK.test(c) && !have.has(c)).sort(); l.forEach(c => have.add(c));
+    const have = GOT[k] || (GOT[k] = new Set()), l = [...new Set(k[0] === 'm' ? ASCII + t : t)].filter(c => !BLANK.test(c) && (!have.has(c) || whole && c < '\u2E80')).sort(); l.forEach(c => have.add(c));
     for (let i = 0; i < l.length; i += 400) jobs.push([k, l.slice(i, i + 400)]); // 주소가 너무 길면 조각 백 개로 답한다
   });
   if (!jobs.length) return;
   let bad = null; // 하나를 못 받아도 같이 부른 다른 것은 쓴다
   const faces = (await Promise.all(jobs.map(async ([k, l]) => { try {
-    const r = await fetch(`https://fonts.googleapis.com/css2?family=${FAM[k[0]][1]}:wght@${k.slice(1)}&display=swap&text=${encodeURIComponent(l.join(''))}`); if (!r.ok) throw Object.assign(new Error('글꼴 ' + r.status), {no: r.status === 400});
+    const r = await fetch(`https://fonts.googleapis.com/css2?family=${FAM[k[0]][1]}:wght@${k.slice(1)}&display=swap&text=${encodeURIComponent(l.join(''))}`); if (!r.ok) throw Object.assign(new Error('fonts ' + r.status), {no: r.status === 400});
     return Promise.all([...(await r.text()).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, b]) => {
       const src = b.match(/url\([^)]*\)[^;]*/), rng = b.match(/unicode-range:\s*([^;]+)/);
       return new FontFace(FAM[k[0]][0], src[0], {weight: k.slice(1), unicodeRange: rng ? rng[1].trim() : l.map(c => 'U+' + c.codePointAt(0).toString(16)).join()}).load();
@@ -6101,8 +6102,8 @@ function lightLater(B, LANG, hold, dia) {
   const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = e => { console.warn('archi-board:', e); fontAll(); }, skip = () => {};
   const see = () => fontGet(seenText(document.body), hold);
   const rest = () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
-    const t = JSON.stringify(B) + (LANG === 'en' ? JSON.stringify([TEXT_EN, MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, '')) + [...document.querySelectorAll('body > :not(script)')].map(x => x.textContent).join('');
-    return fontGet({s400: t, s600: t, s700: t, s500: t}, hold);
+    const t = ASCII + JSON.stringify(B) + (LANG === 'en' ? JSON.stringify([Object.values(TEXT_EN), MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, '')) + [...document.querySelectorAll('body > :not(script)')].map(x => x.textContent).join('');
+    return fontGet({s400: t, s600: t, s700: t, s500: t}, hold, true);
   };
   let first = null, all = null, late = 0;
   const EV = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
