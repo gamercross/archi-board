@@ -2,7 +2,7 @@
 // archi-board 창 사진 찍기 — 보드를 브라우저로 열어 창마다 한 장씩 <창 id>.png로 남긴다. plan.mjs --shots가 이 사진을 계획서에 넣는다.
 // 쓰는 법: node shots.mjs <보드 폴더 또는 board-data.js> <나갈 폴더> [--ids 창id,창id] [--pad 24] [--log]
 // playwright-cli가 깔려 있어야 한다(없으면 알리고 2로 끝난다). 엔진은 이 저장소의 engine/v1을 쓰므로 인터넷이 없어도 찍힌다.
-// 만드는 사람 쪽에서 창을 제 크기(배율 1)로 놓고, 위 띠 · 옆 칸 · 미니맵을 가린 뒤 그 창만 찍는다. 보드 파일은 고치지 않는다.
+// 만드는 사람 쪽에서 창을 제 크기(배율 1)로 놓고, 귀퉁이 단추 · 옆 칸을 가린 뒤 그 창만 찍는다. 보드 파일은 고치지 않는다.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -51,7 +51,7 @@ const inPage = async page => {
   const { want, pad, dir } = __ARGS__, done = [];
   await page.waitForFunction(() => window.ArchiBoard && document.querySelectorAll('section.fr').length > 0);
   await page.evaluate(() => { try { window.ArchiBoard.setMode('build'); } catch (e) {} });
-  // 보드만 남긴다 — 위 띠 · 옆 칸 · 미니맵 · 안내 · 창 사이 굵은 흐름선 · 멀리서 보는 요약을 가리고 움직임을 끈다
+  // 보드만 남긴다 — 귀퉁이 단추 · 옆 칸 · 안내 · 창 사이 굵은 흐름선 · 멀리서 보는 요약을 가리고 움직임을 끈다(위 귀퉁이는 보드 밖(.top)이지만 보드를 맨 위로 올려 덮는다)
   await page.addStyleTag({ content: '#board{position:fixed!important;inset:0!important;z-index:9999!important;margin:0!important}' +
     '#board>*:not(#world),#flows,#sums{display:none!important}*{animation:none!important;transition:none!important}' });
   await page.evaluate(() => { const s = document.createElement('style'); s.id = '__cam'; document.head.appendChild(s); });

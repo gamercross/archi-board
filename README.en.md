@@ -9,7 +9,7 @@ Sample board: https://gamercross.github.io/archi-board/
 
 ## What gets drawn
 
-A board has a **front and a back**. Switch with **newcomers / builders** in the top bar (engine 1.2).
+A board has a **front and a back**. Switch with **newcomers / builders** under **More** at the top right (engine 1.2).
 
 | Front — newcomers (users · evaluators · new teammates) | What it shows |
 |---|---|
@@ -31,6 +31,7 @@ A board has a **front and a back**. Switch with **newcomers / builders** in the 
 | **Card frames · screenshots** | Scene and step cards, screenshots, and an app × use case table |
 | **Design map · presenting** | Requirement → function → static · dynamic · structure · data · screens · verification, one thread per function. In **presentation mode** you start from an empty map, fill it one cell at a time, and press N to see what to say (engine 1.7) |
 | **Guided tour** | Leads from the big picture to the details, in order |
+| **Four corners** | There is no top bar. The board uses the whole screen and the buttons float in the corners — the name at the top left · **More** at the top right · a small map at the bottom left (click it to **choose a frame**: a map of where the frames really sit, plus a list with the same numbers) · fit all · zoom · the **guided tour** at the bottom right. Shift + ← → moves to the previous · next frame (engine 1.8) |
 
 Start with **two front pictures + object map + data map + 2–3 use cases**, and add ArchiMate frames and charts if you need them. How to make the front: [audience.md](skills/archi-board/references/audience.md).
 
@@ -108,7 +109,7 @@ Open `docs/board/index.html` in a browser (you need internet to get the engine).
 The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
 If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it and bundle it again.
 
-The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection) and you can publish it as a claude.ai artifact. Switch boards from **More** in the top bar. The picture you see when you send the link is `showcase/og.png`, a real board screen.
+The showcase in this repository (`index.html` at the root) is also **one file**, made the same way. The engine, the styles and two boards (the skill's own architecture · a small memo app) are inside, so it opens without internet (only the fonts need a connection) and you can publish it as a claude.ai artifact. Switch boards from **More** at the top right. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
 
 ## Generate a plan from the board
 
@@ -127,7 +128,7 @@ It does not make up cells the board lacks (team meetings · people's names · da
 
 ```
 index.html                          the one-file showcase — engine, styles and two boards inside (made by tools/build-showcase.mjs)
-showcase/index.src.html             the source shell of index.html (top bar · studio · guide)
+showcase/index.src.html             the source shell of index.html (site bar · studio · guide)
 docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html)
 tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
 engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
@@ -151,6 +152,7 @@ examples/memo/                      a sample board (a small memo app)
   - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
   - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
   - Open the sample board in a browser once
+  - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
   - CI (`.github/workflows/check.yml`) runs the same things.
 
 ## License

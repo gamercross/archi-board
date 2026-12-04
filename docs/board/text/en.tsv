@@ -286,13 +286,9 @@ sbtpym	Showcase banner at the top (.sc-bar): a 3-step summary + one-click copy o
 qdasjg	Tabs that switch at once between the skill's own board (?board=self) ↔ the small memo app example (?board=memo)
 igvnln	Showcase header & tab switcher
 rpp9cp	UI/UX best practice 8 · viewer experience
-objrth	Floating tour banner · presentation · coach marks
 7929tl	Helps non-developers move around the board easily, like slides or an interactive guide.
 ktqai8	Viewer UX built (v1.3)
-nccltz	A floating banner at the bottom on first visit (#tourCta): "See it in order". It goes away after any click
-vfv4f6	Presentation mode (#bPres, #presBar): hides the top chips and minimap, and arrow keys move between frames like slides
 robruz	A 3.5-second coach mark (#hint): explains drag, wheel and box clicks, then fades out softly
-4f5f8n	Floating banner & presentation mode
 zw5f99	Style definitions
 si0vje	Draw the code on one page
 6klv5n	A board made from project code has 0 errors in the check and opens as one page in the browser.
@@ -318,9 +314,7 @@ n1d5b8	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%97%85%E
 9coyyp	One side for each audience
 i7miyo	Pressing the switch changes sides, and the newcomers' side shows only front frames.
 e9ohtp	There was only a map for builders, so newcomers got lost on the first screen. So we decided to split the board into a front and a back.
-5fdltl	Each frame says who it is for, and the button in the top bar switches between front and back.
 7fg79t	Newcomers got lost on the first screen
-tzhz89	A board has a front and a back. Switch with newcomers / builders in the top bar (engine 1.2).
 rqg7mz	README · What gets drawn
 j5ozhr	https://github.com/gamercross/archi-board/blob/main/README.md#%EB%AC%B4%EC%97%87%EC%9D%B4-%EA%B7%B8%EB%A0%A4%EC%A7%80%EB%82%98
 cdmebe	Understood in 5 seconds
@@ -563,7 +557,6 @@ qqu2i4	Switch bar
 8tjhxr	Lights up each step's frames and boxes in order
 70aabt	Camera
 o28684	Moves to the frame to show and fits its size
-1inns5	If there is even one view frame, a switch appears in the top bar, and on the newcomers' side
 ju7tqe	Content file format · frames — frames
 3aabqs	https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md#frames--%EC%B0%BD
 pj01zt	Impact view
@@ -677,7 +670,6 @@ ajrtup	Pressed button = newcomers' side
 2mqqxt	Feedback
 6twblg	It responds right away when you click
 ryjrxd	Highlights only connected lines and boxes
-v1xold	The newcomers / builders switch in the top bar separates the two (engine 1.2).
 x6wzsl	Drawing guide · Top
 apn0uc	Front: one-page picture
 4d0lwv	The first screen you see
@@ -689,7 +681,6 @@ qelo8b	What you see
 o3x7fa	When you click
 4u519l	Row names on the left, boxes on each row
 9r3m32	Click a box and its explanation opens in the side panel
-5nrakp	The side switch in the top bar
 1f1s7u	Switches to the builders' side
 tfjvp3	Guided tour button
 psabam	Lights up frames in order and shows explanations
@@ -1068,7 +1059,6 @@ rx1byc	The person who grades a presentation or assignment. They match each requi
 4l47le	If they have to hunt for each item, even things that exist look missing. So there is a separate table that puts course requirements next to the cells that answer them.
 cjc8ve	Items with weak answers show as "partial" or "not yet", so no one has to look for hidden blanks.
 lslf64	Click first
-ievmk1	The "Course requirement" button in the top bar
 45p4cy	This board's content file · why the matching frame exists
 4hte8p	New teammate
 x12xnm	Takes over and changes the code
@@ -1106,7 +1096,6 @@ q73myp	Five bands
 leqbfq	Lines between boxes
 avrcpa	What clicking does
 4z0xp5	Click a box: only what it connects to stays bright, and an explanation appears
-4raw2u	Go to another frame from the top bar
 azcygd	Which file
 9yuxu8	docs/board/board-data.js — the v_arch frame
 oz3hhk	Within 25 boxes per page (the check warns above 30). If it overflows, split it into two pictures.
@@ -1390,7 +1379,6 @@ bbrtqs	What this browser remembers about which side you viewed. Only the last si
 czqdwx	It is kept so you don't have to pick each time. It does not go to other people or other computers.
 ojzm8n	The board still opens if the browser blocks storage. Then the newcomers' side comes first.
 yox0ml	The one side you picked (newcomers · builders)
-9kgwm7	The switch in the top bar
 721ayb	The engine, when the board opens
 8l4ktw	When it goes away
 mnn7si	When you clear the browser's stored data
@@ -1668,7 +1656,6 @@ u7gf1o	If there are no screens — screenshots
 6ay6f9	Generating a plan · Why analysis 4 is blank
 4i08x8	Screen band · detailed parts
 zi9cqv	Switch bar · board · side panel · no shots
-r1cfay	The "What they see" band on the first screen and the screen boxes on the builders' side answer this. There are the top bar, board, side panel, tour and presentation mode.
 o6brti	It says what you see and what clicking does on each screen, but no frame gathers screenshots, so it is "partial".
 wpphaf	Do you see the screens people meet and entry points?
 uk8po2	Screen boxes
@@ -1743,10 +1730,8 @@ uar6j4	What they don't do
 zszgnf	If you change the meaning of an existing field or remove it, everyone's boards break.
 vw49xe	Pick your view
 d3s3us	Newcomers · builders
-uit29g	The top bar shows only the frames and buttons each viewer needs.
 6mpxos	Infinite board
 36nj6z	Drag to move, zoom in for detail
-vem65s	From afar you see frame titles; up close, boxes and lines. The minimap at the bottom left shows where you are.
 36rafv	Click for details
 n37025	Text, steps and charts in the side panel
 cylxc1	Click a box to see what it is and what it connects to, or step through a flowchart.
@@ -2133,7 +2118,6 @@ n26iqu	If parts are drawn first, people who don't know code get lost. So the fro
 mi0pdk	Make the front first
 lsd06k	Within 25 boxes per page
 bkp5fp	Names within 22 characters, no code names
-85d7ut	The "newcomers / builders" switch in the top bar
 k6xeek	The error finder warns above 30 boxes · 22 characters per name
 lqtqkl	If you draw parts first, users and evaluators get lost on the first screen.
 ig8yta	Principle 2 · facts, secrets
@@ -2162,12 +2146,10 @@ hn922s	Two views for two audiences
 9w4lga	One data file (board-data.js) gives both a big picture for non-specialists and a detailed map for developers.
 wqqz4f	What it can do
 f4plmk	It can show two kinds of people different boards from the same content file.
-6ef6ug	If there were two files, only one would get fixed and they would disagree. So each frame just says who it is for, and the button in the top bar shows only the matching frames.
 rblxsv	The browser remembers the side you picked, so the same side comes up next time.
 4mqc5o	Newcomers can't read it if there is only a picture for developers
 2mfhm6	Each frame says who views it
 0prcx6	Front boxes link to detailed cells on the back
-jgeao0	"newcomers / builders" in the top bar
 889z9n	Back frames are hidden on the newcomers' side
 pu7eyi	The newcomers' side shows only 'view' frames, the flows between them, and tours that light up only those frames (engine 1.2).
 93ml1f	Content file format · frames
@@ -2227,7 +2209,6 @@ ckj9y1	Help people get
 00bkty	It lets a person who opened the board skim it and learn what it is, who uses it and in what order.
 o9u9b1	The one-page picture answers four questions from top to bottom. You don't stop to search; the order your eyes go down is the reading order.
 cyqvib	There is no record yet of measuring with people whether it works in 5 seconds.
-3wpopd	Top bar · board screen
 7the4a	A board link
 b3r0dv	Shows the first front frame fitted to the screen
 8yt9pr	What · who · order · what supports it
@@ -2243,8 +2224,6 @@ sxtws4	This board has no chart that scores risk yet. Everything here now is a co
 ykj7db	A list to look at before fixing
 qhfevp	Values without evidence show as "no evidence"
 ovg0ho	The engine draws heatmaps · bar charts · sankeys, and links them in the frame · box · object · data panels too.
-py2ic1	Top bar
-adnqru	Header · front/back switch · jump to frames.
 4qe9fk	Drag · zoom; a summary from afar, boxes up close.
 0epzfx	Side panel and tour
 vd9tco	The right panel, the tour buttons below, how to read.
@@ -2273,10 +2252,7 @@ vz7ayf	One line of guidance and "See it in order"
 tuntws	Auto-advance
 kbvpjo	Close (Esc does the same)
 xlfvx7	docs/board/board-data.js — tour (text of the steps)
-9xtv2m	First time here? Let's go through the main flow in order
-kzzd0z	Drawing engine · hint at the bottom of the first screen
 jyesva	Presentation mode
-md1skw	Hides the top chips and the minimap and moves between frames with the arrow keys, like a slide deck (#presBar).
 mf9ja5	A screen for presenting with the board itself. It starts from an empty design, each click fills the next cell, and cells to show large open by themselves.
 w4wsp6	If you make slides separately, they easily drift from the board. So the presentation order is in the board's content file, and the board moves in that order.
 vvogar	You don't have to go only in order. You can click cells that have already appeared, and N shows what to say at that step.
@@ -2329,7 +2305,6 @@ v8xhcc	The stage that made an entrance, so people who come by link know what it 
 9k3b8e	A top bar that says what it is
 2rl5if	Switching between boards
 lsn4yw	Newcomers could hardly tell what it was or how to install it
-xjiytr	The bar at the very top of the public URL
 jmf8rn	This board's content file · best practice card 7
 levfys	Stage 3 · presenting (v1.3)
 aqqyze	Tour banner · how-to hints · presentation mode
@@ -2338,7 +2313,6 @@ l507a6	The stage that let the board guide people in order and be used for presen
 gh70th	Guided tour hints
 rla08s	One line of how-to hints
 utwjgv	So that newcomers and listeners don't get lost
-n85bdn	The hints at the bottom and "Presentation mode" in the top bar
 u5aafc	1.3: user stories (story), a floating tour banner on the first screen, presentation (slide) mode, and coach marks.
 lz03he	Engine v1.0 & maps
 8gvisl	Done
@@ -2361,10 +2335,8 @@ qbn8fo	So scored values can be checked again
 suyr9v	insights — judgments · charts (engine 1.1 or later)
 q1alim	Content file format · insights
 g8206m	Front · back switch (v1.2)
-jliqe8	It split the board into a front and a back, with a switch in the top bar.
 2k5rhs	With only a map for builders, newcomers got stuck on the first screen. From this point, boards open with the front in plain words.
 s3eqzb	If parts show first, newcomers get lost
-gof28q	From engine 1.2, the top bar has a newcomers / builders switch, and
 3z1lj3	Welcome header, copy button
 9p39e4	It added a bar at the top of the public URL that says what this tool is, with a button that copies the install command.
 uqk763	The install command is two lines, easy to mistype. So a click copies it. It is now inside "More".
@@ -2379,11 +2351,8 @@ mgddbx	Switch between archi-board · memo app
 x99tfu	Three how-to steps
 mu3ine	To also show what another project looks like
 8cn23a	"More" and "Guide" at the public URL
-wbrdg2	Switch boards from More in the top bar.
 9sbu19	Tour banner · coach marks
 v4apgs	Engine UX
-gswleg	It floats a tour hint at the bottom of the first screen and tells in one line how to move the board.
-i4zoav	The button in the top bar is one of many and easy to miss. So there is another where your eyes go, and it goes away after any click.
 7xeupx	Tour hint
 h6uu97	One line on how to move
 jri8la	Newcomers don't know where to start
@@ -2395,7 +2364,6 @@ v82wvv	Fitting a frame to full size
 16xg3g	Previous · next · end
 wfzbxg	Arrow keys
 mob7jb	To avoid making separate slides
-zlkhnx	"Presentation mode" in the top bar
 oulfdk	Drawing engine · presentation mode button
 q725z8	How it's made, in detail
 svdrg1	Why it works this way
@@ -2445,11 +2413,8 @@ t1ws8h	Light up frames in order
 zyr8fw	Lit boxes and one or two sentences
 j7tr2x	If you viewed the builders' side last time
 3g3yxf	It opens on that side
-e4els6	You can switch again in the top bar
 hlg0oh	Match requirements
 x9rdjh	An evaluator matches course requirements to cells
-otdznq	From Course requirement in the top bar, see the cells that fill each requirement and what to recheck.
-s0n7w2	Clicks "Course requirement" in the top bar
 q36iu8	Goes to the plan matching frame
 gp5m9f	Clicks a requirement box
 i3z0ci	Shows filled cells and partial · not yet marks
@@ -2503,7 +2468,6 @@ motgqb	The sequence of showcase onboarding, guided tour, front/back switch, deta
 bth93r	Loads the shared drawing engine and styles
 ddbn9l	Returns the latest v1.2 engine script
 6lx2ko	Turns on newcomers mode (view) by default
-uden4p	Clicks the guided tour (or the floating tour banner)
 qufppo	Zooms in on front frames and key boxes in order
 ici6ye	Switches to builders mode or clicks a box's details
 jk9u4n	Opens object map · data map · judgment chart panels
@@ -2580,7 +2544,6 @@ i9dfcf	Don't deploy
 hwz9y1	Fix it and push again
 nacj2x	People who view, people who build, and the AI that draws for them.
 dlkisn	Screens they see
-d0aqrl	Pick in the top bar, click on the board, read in the side panel.
 q5q3bp	Tools that make it
 zhf938	Write the board, find errors, and bundle into one file.
 7xvvq8	The drawing engine, and the place that publishes it.
@@ -2618,27 +2581,19 @@ esk6cp	"Bundle the board again"
 17hh74	What it can't confirm in the code stays blank; it does not guess
 ebyu46	It writes no keys · passwords · server addresses · people's names on the board
 b9cjwg	Pick who is viewing, and jump to any frame
-efvxff	The two rows at the very top of the board. The upper row is buttons and the lower row is frame names.
 lhv20n	It is split so newcomers and builders see only what each needs on the same board.
 j9hvke	If there are front frames, it shows the button to pick who is viewing
 aln5zo	It keeps only the frames and buttons for that side
 b1xr2f	It saves the side in this browser and shows it next time
 oe5q14	Picked side: newcomers or builders
-d1wkby	Frame name row: frames visible on this side
 o5rsdu	switchSide(picked side): its frames and buttons
 7pz9vh	goToFrame(frame name): that frame shows large
 vs0wrk	If you add a button, also decide who sees it
 quw85o	Switches between the newcomers' and builders' sides
 l034h6	switchSide(picked side): frames and buttons to show
-mj2k4o	Feature buttons
-zx5f7u	Opens maps · tour · presentation · how to read
 s2g1as	openFeature(clicked button): that map or panel
-jyprgt	Frame name row
-ee372d	Click a name to go to that frame
 80kt6w	Progress bar: shares of done · partial · missing
 7llpv1	openFrame(frame name): that frame shows large
-5x4rma	Public page top row
-jt1jtv	Only at the public URL. Switches board · studio · guide
 lvfl2v	switchView(board · studio · guide): the picked view
 jdoj0u	copyInstall(clicked button): two lines to paste
 dc984s	Saved side
@@ -2676,8 +2631,6 @@ ntgfby	Switches when zoom is below 45%
 frqocm	Drag and zoom input
 bya9b7	Turns mouse and fingers into a view position
 00qdmv	Minimap
-dztprv	Tells you at the bottom left where you are looking
-itfyd3	goThere(clicked point): new view position
 k24cne	drawn items
 xskiu0	clicked item
 rousk9	frame positions
@@ -3218,7 +3171,6 @@ dtr633	sends
 u96t74	receives
 zul744	One line table resolves the many-to-many (M:N) between boxes into two one-to-many (1:M) relations. FK is a foreign key, PK a primary key
 hjtsjh	Learn by following — last side viewed
-s6lq1b	switch button : Top bar
 l837qs	last side viewed : Storage
 l2olnm	key = board name
 nyefch	value = builders
@@ -3274,3 +3226,55 @@ var1g6	See that blanks stay [TBD]
 o63ubz	Check the picture slots
 4la4ku	Compare it with the sample
 zzj9oo	When the board is fixed, the sample is generated again and pushed with it
+o25bwf	First-visit bubble · presentation · coach marks
+od9ir4	A bubble shown once to first-time visitors (#tourTip): next to the guided tour button. Once closed, or after any click, it does not come back
+7f3brp	Presentation mode (#bPres, #presBar): hides the corner buttons, and arrow keys move between frames like slides
+z4scm4	Bubble & presentation mode
+jlhxl0	Each frame says who it is for, and the button under More switches between front and back.
+a3rlvr	A board has a front and a back. Switch with newcomers / builders under More at the top right (engine 1.2).
+qf82a0	If there is even one view frame, a switch appears under More and in the frame picker, and on the newcomers' side
+f5sx38	The newcomers / builders switch under More at the top right separates the two (engine 1.2).
+s1bmw1	The side switch under More
+kdag3s	The "Course requirement" group in the frame picker at the bottom left
+32n35m	Go to another frame from the frame picker at the bottom left
+pazud0	The switch under More
+e0ymp3	The "What they see" band on the first screen and the screen boxes on the builders' side answer this. There are the corner buttons, board, side panel, tour and presentation mode.
+i7uzu2	A switch that shows only the frames and buttons each viewer needs. It sits under More and in the frame picker.
+n8efga	From afar you see frame titles; up close, boxes and lines. The small map at the bottom left shows where you are, and a click on it lets you choose a frame.
+kpmxfl	The "newcomers / builders" switch under More
+0v3qs9	If there were two files, only one would get fixed and they would disagree. So each frame just says who it is for, and the button under More shows only the matching frames.
+p9f45i	"newcomers / builders" under More
+lo4s52	The logo and More on the public page
+ueqhfq	Corner buttons · board screen
+t2yk96	Corner buttons
+taqckq	Name · More · frame picker (small map) · fit all · zoom · guided tour. They float over the board with no top bar (engine 1.8).
+o7olgg	New here? Start with this. It walks you through the main flow in order
+jbtskq	Drawing engine · the bubble next to the tour button
+zl23e5	Hides the corner buttons and moves between frames with the arrow keys, like a slide deck (#presBar).
+b761t7	The logo and More at the public URL
+nksdsz	The bubble at the bottom right and "Presentation mode" under More
+w7r05d	It split the board into a front and a back, with a button to switch.
+r45r88	From engine 1.2 there is a newcomers / builders switch, and
+d28e9n	Switch boards from More at the top right.
+18v5kb	It shows a hint once next to the guided tour button and tells in one line how to move the board.
+808z7x	The guided tour is the first button a newcomer should press. So it always sits at the bottom right, and a bubble points to it only the first time. Once closed, or after any click, it does not come back.
+9qh582	"Presentation mode" under More
+6tc46u	You can switch again under More
+bod03s	From the Course requirement group in the frame picker, see the cells that fill each requirement and what to recheck.
+lnstzd	Clicks a "Course requirement" frame in the frame picker
+0uxmog	Pick with the corner buttons, click on the board, read in the side panel.
+atroug	Buttons that float in the four corners of the board. With no top bar, the board uses the whole screen. Click the small map at the bottom left to choose a frame.
+su594g	Frame picker: a map and a list of the frames visible on this side
+kxdw1d	Current frame: its name and position
+iat9qc	previous · next frame(direction): the neighbouring frame in order
+byqwga	Always-visible buttons stay at seven or fewer (four on a phone) — new buttons go under More
+6dcg3i	More and the guided tour
+cf6rf5	Opens the guided tour at the bottom right and More at the top right (presentation · how to read · judgments · sequences)
+5fn7iq	Frame picker
+k2xvlb	Opens when you click the small map at the bottom left. The map and the list share the same numbers and highlight each other
+5ledv4	Map: where frames really sit on the board
+f384yj	Public page row
+mhymx0	Only at the public URL. It puts the logo and menu into the slots the engine offers, and switches board · studio · guide
+060z17	Tells you at the bottom left where you are looking. Click it to open the frame picker
+eczzw3	goThere(point clicked on the picker map): new view position
+4kuzrd	switch button : Corner buttons

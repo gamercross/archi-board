@@ -294,7 +294,7 @@
     obj_follow: {
       type: 'object', t: '따라가며 이해한다 — 마지막에 본 쪽',
       nodes: [
-        {id: 'btn', n: '전환 단추 : 위쪽 띠', l: 'app', row: 0, col: 0},
+        {id: 'btn', n: '전환 단추 : 귀퉁이 단추', l: 'app', row: 0, col: 0},
         {id: 'last', n: '마지막에 본 쪽 : 저장 칸', l: 'tec', slots: ['열쇠 = 보드 이름', '값 = 만드는 사람'], row: 0, col: 1},
         {id: 'eng', n: '엔진 : 그림을 그려 주는 엔진', l: 'app', row: 1, col: 0},
         {id: 'br', n: '브라우저 : 보는 사람의 브라우저', l: 'tec', row: 1, col: 1}

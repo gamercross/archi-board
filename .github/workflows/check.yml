@@ -28,7 +28,7 @@ jobs:
           cmp /tmp/memo.single.html /tmp/rt.single.html
       - name: 내보내기 → 가져오기 왕복(ArchiMate · Mermaid)
         run: node tools/test-export.mjs
-      - name: 다이어그램 그리개 — 글자가 마디 안에 드는지 · 선이 마디와 글자를 지나지 않는지 · 같은 입력이면 같은 그림인지
+      - name: 다이어그램 그리개 — 글자가 마디 안에 드는지 · 선이 마디와 글자를 지나지 않는지 · 같은 입력이면 같은 그림인지 + 엔진 화면 틀의 늘 보이는 단추 수 · 위쪽 높이
         run: node tools/test-diagram.mjs
       - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지
         run: node tools/test-plan.mjs

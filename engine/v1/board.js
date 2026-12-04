@@ -1,4 +1,4 @@
-/*! archi-board engine v1.7.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
+/*! archi-board engine v1.8.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
  * 1.2: 처음 보는 사람용 한 장 그림(layout 'view')과 '처음 보는 사람 / 만드는 사람' 전환.
  * 1.3: 유저 스토리(story)와 첫 화면 플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크.
  * 1.4: 보드 위에 판단 차트를 직접 그리는 창(layout 'insight') · 값을 만든 순서(기준 → 값 → 근거 → 그림) 표시.
@@ -6,6 +6,9 @@
  * 1.6: 요구(requirement) 상자 — 번호 · 기능/비기능 · 인수 기준 · 확인 방법 · 시험. "바뀌면 다시 볼 곳" 비추기(영향)와 바뀐 상자 표시(ch).
  * 1.7: 상자의 보고서(rep) — 옆 칸에 설명글 → 그림 → 표준 꼴의 표(요구 · 순서도 · 객체 · 데이터에서 저절로) → 원본. 그림은 밝은 판 · 어두운 판. 비추지 않는 것은 색만 빼고, 발표 중에는 지금 창만 · 이름 24px · 설명 18px 아래로 작아지지 않는다. 어두운 화면의 층 색을 한 단 밝게.
  *      객체 안(parts · links · ports) — 객체를 누르면 안쪽 부품 · 가진 것 · 하는 일 · 이어진 것 · 원본, 부품을 누르면 한 단계 더. 상자를 누르면 see가 가리키는 것의 설명을, 설명이 없으면 저절로 만든 표를 보인다.
+ * 1.8: 위 띠를 없애고 네 귀퉁이로 — 보드가 화면을 다 쓴다. 왼쪽 위 이름 · 오른쪽 위 더 보기 · 왼쪽 아래 작은 지도(누르면 창 고르기: 보드의 실제 자리 지도 + 번호가 같은 목록) · 오른쪽 아래 전체 보기 · 확대 · 흐름 따라가기.
+ *      창 칩 줄 · 가운데 단추 줄 · 아래 안내 배너는 없어졌다(하는 일은 그대로: 발표 모드 · 읽는 법 · 판단 · 순서 · 보는 쪽은 더 보기에, 안내는 한 번만 뜨는 말풍선으로). Shift + ← → · PageUp · PageDown으로 앞 · 다음 창.
+ *      사이트가 제 것을 싣는 칸 ArchiBoard.slot('brand' | 'menu-top' | 'menu-end') · closeMenu() · step(±1). 보드 내용 파일은 고칠 것이 없다.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
@@ -206,7 +209,7 @@ const SHELL = `<div class="app" id="app" data-mode="${AUDM}">
         <output id="zLv">100%</output>
         <button type="button" id="zIn" aria-label="확대">+</button>
       </div>
-      <button class="tb-b tb-cta" id="bTour" type="button" aria-label="흐름 따라가기"><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z"/></svg><span class="tb-w">흐름 따라가기</span><span class="tb-n" aria-hidden="true">따라가기</span></button>
+      <button class="tb-b tb-cta" id="bTour" type="button" aria-label="흐름 따라가기"><svg class="pl" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 2.2v7.6L9.8 6z"/></svg><span class="tb-w">흐름 따라가기</span><span class="tb-n" aria-hidden="true">따라가기</span></button>
     </div>
     <div class="coach" id="tourTip" hidden>
       <p id="tourTipText">처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다</p>
@@ -1153,14 +1156,15 @@ function apply() {
     mv.setAttribute('width', board.clientWidth / cam.k); mv.setAttribute('height', board.clientHeight / cam.k);
   });
 }
+let topPad = 58; // 위 귀퉁이 단추의 아랫변 + 틈 — 크기가 바뀔 때만 다시 잰다(아래 edge)
 function viewBox() {
   const wide = innerWidth > 720;
   const pw = !$('#panel').hidden && wide ? $('#panel').offsetWidth + 24 : 0;
   const ph = !$('#panel').hidden && !wide ? $('#panel').offsetHeight + 16 : 0;
   const pres = !$('#presBar').hidden;
   const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : pres ? $('#presBar').offsetHeight + 24 + ($('#presNote').hidden ? 0 : $('#presNote').offsetHeight + 10) : 0;
-  const mh = pres ? 0 : wide ? 82 : 66; // 아래 두 귀퉁이의 단추(작은 지도 · 확대 · 따라가기)가 내용을 가리지 않게
-  const tp = pres ? 0 : $('#bMore').getBoundingClientRect().bottom - board.getBoundingClientRect().top + 6; // 위 두 귀퉁이의 단추가 보드 위에 떠 있어 그만큼 내려서 맞춘다
+  const mh = pres ? 0 : wide ? 84 : 64; // 아래 두 귀퉁이의 단추(작은 지도 · 확대 · 따라가기)가 내용을 가리지 않게
+  const tp = pres ? 0 : topPad; // 위 두 귀퉁이의 단추가 보드 위에 떠 있어 그만큼 내려서 맞춘다
   return {w: board.clientWidth - pw, h: board.clientHeight - Math.max(ph, th, mh) - tp, t: tp};
 }
 function camFor(r, pad, max) {
@@ -2539,8 +2543,11 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
   };
 
   // 위 두 귀퉁이가 차지한 자리 — 더 보기 판이 뜰 높이, 폰에서 옆 칸이 떴을 때 창 고르기 단추가 올라갈 자리
-  const edge = () => { const a = $('#abBrand').getBoundingClientRect(), m = more.getBoundingClientRect(), r = app.getBoundingClientRect(); if (!r.width) return;
-    [['--tb-b', m.bottom], ['--tb-l', a.right - r.left], ['--tb-r', r.right - m.left]].forEach(([k, v]) => app.style.setProperty(k, Math.round(v) + 'px')); };
+  // 읽기 셋을 먼저 하고, 값이 바뀐 것만 쓴다 — #app에 적는 값은 아래로 물려 내려가므로 창 크기를 끄는 동안 되풀이해 쓰지 않는다
+  const was = {};
+  const edge = () => { const a = $('#abBrand').getBoundingClientRect(), m = more.getBoundingClientRect(), r = app.getBoundingClientRect(); if (!r.width || !m.width) return;
+    topPad = Math.round(m.bottom - r.top) + 6;
+    [['--tb-b', m.bottom], ['--tb-l', a.right - r.left], ['--tb-r', r.right - m.left]].forEach(([k, v]) => { v = Math.round(v) + 'px'; if (was[k] !== v) app.style.setProperty(k, was[k] = v); }); };
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(edge); [app, more, $('#abBrand')].forEach(x => ro.observe(x)); } else addEventListener('resize', edge);
   edge();
 
@@ -2587,7 +2594,9 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
     else if (ev.target.closest('.wp-map')) { const r = map.getBoundingClientRect(), wx = U.x + (ev.clientX - r.left) / r.width * U.w, wy = U.y + (ev.clientY - r.top) / r.height * U.h, v = viewBox(); wp.shut(); setOpen(null); fly({k: cam.k, x: v.w / 2 - wx * cam.k, y: v.h / 2 + v.t - wy * cam.k}); }
   });
   // 지도와 목록이 서로를 비춘다 — 한쪽에 올리거나 초점이 가면 다른 쪽의 같은 창이 밝아지고, 지도 위에 그 창의 이름이 뜬다(작은 창에는 번호만 들어가므로)
+  let litB = null;
   const lit = b => {
+    if (b === litB) return; litB = b; // 같은 창 안에서 움직이는 동안에는 다시 재지 않는다
     wp.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); tt.hidden = true; if (!b) return;
     const f = FR[b.dataset.wf], m = map.querySelector(`[data-wf="${CSS.escape(f.id)}"]`), r = wp.querySelector(`.wp-c[data-wf="${CSS.escape(f.id)}"]`);
     [m, r].forEach(x => x.classList.add('hl'));
