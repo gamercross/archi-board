@@ -1,3 +1,8 @@
 # ab(archi-board의 Rust 도구) 실행 파일 — 낸 판과 확인값(sha256). get-ab.sh가 이 파일과 맞을 때만 놓는다.
-# 처음 내기 전이라 비어 있다. 내는 차례는 rust/내는_법.md
-version
+# 내는 차례는 rust/내는_법.md
+version ab-v0.2.0
+aarch64-apple-darwin d5d795f52176330790b836d9fb859dbadf4762325d527b3772efce8b12d98e31
+x86_64-apple-darwin 1864ee0e47a5f297ada11c7ed50d4bc28024ec99b20ec9f844153b903b4e17ef
+x86_64-unknown-linux-musl 48c578c5509fd3e61109054a73ff1ceb20de2713b44ceb7089764fa4dfd337cd
+aarch64-unknown-linux-musl 10386f82dd9f508aea605a0b66d72e1cceefa127bbe25739a87f834601d114be
+x86_64-pc-windows-msvc 43056fe717db3019b20fab848583a4910bf6edc4460d2982cb329bdc47cb80a3

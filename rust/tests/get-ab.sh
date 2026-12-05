@@ -74,9 +74,16 @@ if [ "$code" != 0 ] && [ -z "$(ls -A "$H")" ]; then ok; else bad "없는 판인�
 try empty
 if [ "$code" != 0 ] && [ -z "$(ls -A "$H")" ]; then ok; else bad "빈 목록인데 무엇이 남았다 ($code)"; fi
 
-# 저장소의 진짜 목록 파일도 읽힌다(판이 비었으면 비었다고 말하고 1)
+# 저장소의 진짜 목록 파일도 읽힌다 — 목록이 비었으면 "아직"이 나오고 1, 채워졌으면 그 판의 주소를 셈해 받으러 간다
+# (서버는 시험용이라 받기는 404로 끝나도 된다. 진짜 GitHub로는 나가지 않는다.)
+REAL=$here/skills/archi-board/scripts/ab-release.txt
+RVER=$(awk '$1=="version"{print $2; exit}' "$REAL")
 env HOME="$T/home-real" AB_BASE_URL="$BASE" sh "$GET" >"$T/out" 2>&1; code=$?
-if [ "$code" = 0 ] || grep -q '아직' "$T/out"; then ok; else bad "저장소 목록 파일을 읽지 못했다: $(cat "$T/out")"; fi
+if [ -z "$RVER" ]; then
+  if [ "$code" != 0 ] && grep -q '아직' "$T/out"; then ok; else bad "빈 목록 파일인데 '아직'과 1이 아니다 ($code): $(cat "$T/out")"; fi
+else
+  if grep -q "받는다: $BASE/$RVER/ab-" "$T/out"; then ok; else bad "저장소 목록 파일의 판($RVER)을 읽어 주소를 셈하지 못했다 ($code): $(cat "$T/out")"; fi
+fi
 
 echo "맞다 $pass · 틀리다 $fail"
 [ "$fail" = 0 ]
