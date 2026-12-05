@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "command -v node >/dev/null 2>&1 && node \"${CLAUDE_PLUGIN_ROOT}/skills/archi-board/scripts/board-hook.mjs\" || true",
+            "command": "in=$(cat); ab=\"$HOME/.archi-board/bin/ab\"; if [ -x \"$ab\" ] && out=$(printf '%s' \"$in\" | \"$ab\" hook 2>/dev/null); then printf '%s' \"$out\"; elif command -v node >/dev/null 2>&1; then printf '%s' \"$in\" | node \"${CLAUDE_PLUGIN_ROOT}/skills/archi-board/scripts/board-hook.mjs\"; fi; exit 0",
             "timeout": 10
           }
         ]
