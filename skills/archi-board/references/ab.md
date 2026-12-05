@@ -23,7 +23,7 @@
 - `ab drift`는 `basis` · `files` · `tests` · `change`에 적힌 `경로[:줄]`만 본다. `check.mjs`는 이 글을 코드와 대조하지 않는다.
 - 이름만 적은 근거(`check.mjs`)는 저장소 안에 같은 이름이 하나뿐일 때만 그 파일로 본다.
 - `ab export`는 `board-data.js`를 실행하지 않고 값으로 읽는다. 함수 · 변수 · 빈 칸(`[a,,b]`) · `${}` 같은 식이 있으면 다르게 읽지 않고 멈춘다 — 그때는 `node export.mjs`를 쓴다. 엔진의 종류 표(MODEL)는 `ab`를 지을 때 넣으므로, 엔진에 새 종류가 생기면 `ab`도 새 판을 받는다.
-- 훅의 차례: `~/.archi-board/bin/ab`가 있고 잘 돌면 그것(어림 5ms), 없거나 실패하면 `node board-hook.mjs`(어림 120ms), Node도 없으면 조용히 끝. 어느 길이든 일을 막지 않고, 훅은 아무것도 내려받지 않는다.
+- 훅의 차례: `~/.archi-board/bin/ab`가 있고 잘 돌면 그것(이 맥에서 9ms), 없거나 실패하면 `node board-hook.mjs`(117ms), Node도 없으면 조용히 끝. 어느 길이든 일을 막지 않고, 훅은 아무것도 내려받지 않는다.
 
 ### 윈도우
 
