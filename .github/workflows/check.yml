@@ -16,8 +16,10 @@ jobs:
         run: |
           node skills/archi-board/scripts/check.mjs examples/memo/board-data.js
           node skills/archi-board/scripts/check.mjs docs/board/board-data.js
-      - name: 쇼케이스 한 파일(index.html)이 원본과 같은지
-        run: node tools/build-showcase.mjs --check
+      - name: 공개 페이지(index.html)와 한 파일로 묶은 것이 원본과 같은지 · 공개 페이지가 압축 300KB를 넘지 않는지
+        run: |
+          node tools/build-showcase.mjs --check
+          node tools/measure.mjs --size
       - name: 묶기 스크립트
         run: node skills/archi-board/scripts/inline.mjs examples/memo /tmp/memo.single.html
       - name: 꺼내기 → 다시 묶기가 같은 파일인지

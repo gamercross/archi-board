@@ -1,4 +1,4 @@
-/*! archi-board engine v1.8.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
+/*! archi-board engine v1.8.1 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
  * 1.2: 처음 보는 사람용 한 장 그림(layout 'view')과 '처음 보는 사람 / 만드는 사람' 전환.
  * 1.3: 유저 스토리(story)와 첫 화면 플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크.
  * 1.4: 보드 위에 판단 차트를 직접 그리는 창(layout 'insight') · 값을 만든 순서(기준 → 값 → 근거 → 그림) 표시.
@@ -13,12 +13,18 @@
  * MIT License */
 (() => {
 'use strict';
-const VERSION = '1.8.0';
-{ // 글꼴은 나중에 와도 된다 — 스크립트로 붙인 <link>는 화면 그리기를 막지 않는다. 오기 전에는 시스템 글꼴로 보인다
+const VERSION = '1.8.1';
+/* 가볍게 여는 쪽(1.8.1) — 첫 화면에 안 쓰는 것을 나중에 받는 쪽이 엔진보다 먼저 window.ARCHI_LIGHT를 채운다: {img: {'보드에 적힌 그림 길': [받을 주소, 폭, 높이]}, dia: '그리개 주소', fonts: true}.
+   없으면(엔진만 부르는 보드 · 묶은 한 파일) 아래 어느 것도 하지 않고 전과 똑같이 연다. */
+const LIGHT = window.ARCHI_LIGHT || null;
+const fontAll = () => { // 글꼴은 나중에 와도 된다 — 스크립트로 붙인 <link>는 화면 그리기를 막지 않는다. 오기 전에는 시스템 글꼴로 보인다
+  if (document.getElementById('abFont')) return;
   const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'abFont';
   l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap';
   l.onload = l.onerror = () => { l.dataset.done = '1'; }; document.head.append(l);
-}
+};
+const SEEN = !!(LIGHT && LIGHT.fonts && window.FontFace && document.fonts && window.fetch); // 보이는 글자의 글꼴만 받는다(아래 "글꼴은 보이는 만큼")
+if (!SEEN) fontAll();
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>`); return; }
 /* ───────── 말(한국어 · 영어) ─────────
    엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
@@ -61,6 +67,7 @@ const TEXT_EN = {
   '자동으로 넘기기': 'Auto-advance',
   '이전': 'Back',
   '다음': 'Next',
+  '그림을 못 받았다': 'Could not load the picture',
   '읽는 법': 'How to read',
   '상자 색 (층)': 'Box colors (layers)',
   '상자 모양': 'Box shapes',
@@ -528,7 +535,71 @@ const words = T => (s, ...v) => {
   return t.replace(/\{(\d)(?:\|([^|}]*)\|([^}]*))?\}/g, (_, i, a, b) => a === undefined ? v[i] : +v[i] === 1 ? a : b);
 };
 
-const start = LANG => {
+/* ───────── 글꼴은 보이는 만큼 (1.8.1 · 가볍게 여는 쪽에서만) ─────────
+   IBM Plex는 굵기 하나에 한글 조각이 백 개라 첫 화면만 떠도 570KB를 받는다. 그래서 ① 첫 화면에 보이는 글자만 굵기마다 골라 받고(42KB) ② 처음 만지면 손을 떼고 보드가 멈춘 뒤에 이 보드에 나올 수 있는 나머지 글자를 받는다(한국어 214KB · 영어 61KB).
+   글자 모양은 같다 — 같은 글꼴에서 그 글자만 잘라 준다. 받은 것은 모아서 한 번에, 만지는 중이면 손을 뗀 뒤에 넣는다(넣을 때마다 보이는 글을 다시 셈하므로).
+   고정폭 글꼴은 코드가 보일 때 받는다. 첫 화면 글자나 나머지 글자를 못 받으면 전처럼 글꼴 파일을 통째로 부른다. 그 뒤에 더 부른 작은 묶음을 못 받으면 그 글자만 시스템 글꼴로 보인다. */
+const FAM = {s: ['IBM Plex Sans KR', 'IBM+Plex+Sans+KR'], m: ['IBM Plex Mono', 'IBM+Plex+Mono']}, GOT = {}, BLANK = /[\p{Cc}\p{Cf}\p{Cs}]/u; // GOT: 글꼴 · 굵기마다 이미 부른 글자. BLANK: 모양이 없는 글자(낱말 잇기 U+2060 따위) — 이것만 부르면 글꼴 서버가 400으로 거절한다
+const ASCII = String.fromCharCode(...Array(95).fill(0).map((_, i) => 32 + i)) + '\u00A0';
+const faceOf = c => { const w = parseInt(c.fontWeight) || 400, m = /^["']?IBM Plex Mono/.test(c.fontFamily); return m ? 'm' + (w > 450 ? 500 : 400) : /^["']?IBM Plex Sans/.test(c.fontFamily) ? 's' + (w <= 450 ? 400 : w <= 500 ? 500 : w <= 600 ? 600 : 700) : ''; };
+function seenText(root) { // 지금 화면에 보이는 글자를 글꼴 · 굵기로 나눠 모은다
+  const out = {}, go = el => {
+    const c = getComputedStyle(el); if (c.display === 'none' || c.visibility === 'hidden') return;
+    if ((c.position === 'absolute' || c.position === 'fixed') && el.tagName !== 'svg') { // 선과 이름표를 그린 svg는 제 크기 밖까지 그린다 — 글자마다 본다
+      const r = el.getBoundingClientRect(); if (r.width && r.height && (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight)) return; if (c.opacity === '0' && el.classList.contains('sum')) return; } // 멀리서만 보이는 창 이름. 귀퉁이 단추는 막 나타나는 중이라 투명할 수 있다 — 센다
+    if (el.tagName === 'text') { const r = el.getBoundingClientRect(); if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return; }
+    const k = faceOf(c);
+    for (let n = el.firstChild; n; n = n.nextSibling) if (n.nodeType === 3) { if (k) out[k] = (out[k] || '') + n.data; } else if (n.nodeType === 1 && !/^(SCRIPT|STYLE|IFRAME|TEXTAREA)$/.test(n.tagName)) go(n);
+  };
+  go(root); return out;
+}
+async function fontGet(want, hold, whole) { // whole: 영문 · 부호는 이미 부른 것까지 한 묶음으로 — 두 묶음으로 갈리면 그 사이의 자간(kerning)이 사라져 폭이 달라진다
+  const jobs = [];
+  Object.entries(want).forEach(([k, t]) => {
+    const have = GOT[k] || (GOT[k] = new Set()), l = [...new Set(k[0] === 'm' ? ASCII + t : t)].filter(c => !BLANK.test(c) && (!have.has(c) || whole && c < '\u2E80')).sort(); l.forEach(c => have.add(c));
+    for (let i = 0; i < l.length; i += 400) jobs.push([k, l.slice(i, i + 400)]); // 주소가 너무 길면 조각 백 개로 답한다
+  });
+  if (!jobs.length) return;
+  let bad = null; // 하나를 못 받아도 같이 부른 다른 것은 쓴다
+  const faces = (await Promise.all(jobs.map(async ([k, l]) => { try {
+    const r = await fetch(`https://fonts.googleapis.com/css2?family=${FAM[k[0]][1]}:wght@${k.slice(1)}&display=swap&text=${encodeURIComponent(l.join(''))}`); if (!r.ok) throw Object.assign(new Error('fonts ' + r.status), {no: r.status === 400});
+    return Promise.all([...(await r.text()).matchAll(/@font-face\s*\{([^}]*)\}/g)].map(([, b]) => {
+      const src = b.match(/url\([^)]*\)[^;]*/), rng = b.match(/unicode-range:\s*([^;]+)/);
+      return new FontFace(FAM[k[0]][0], src[0], {weight: k.slice(1), unicodeRange: rng ? rng[1].trim() : l.map(c => 'U+' + c.codePointAt(0).toString(16)).join()}).load();
+    }));
+  } catch (e) { if (!e.no) l.forEach(c => GOT[k].delete(c)); bad = e; return []; } }))).flat(); // 끊겨서 못 받은 글자는 다음에 다시 부른다. 거절된 글자는 다시 부르지 않는다
+  while (hold()) await new Promise(ok => setTimeout(ok, 120));
+  faces.forEach(f => document.fonts.add(f));
+  if (bad) throw bad;
+}
+const letters = l => { // 긴 글 여럿에 나오는 글자를 한 번씩만 — 글자 번호를 칸으로 삼은 표에 적는다(Set으로 세는 것의 스무 배쯤 빠르다). 두 칸짜리 글자(그림 글자)는 이 글꼴에 없어 빼도 된다
+  const on = new Uint8Array(65536); l.forEach(s => { for (let i = 0; i < s.length; i++) on[s.charCodeAt(i)] = 1; });
+  let o = ''; on.forEach((v, i) => { if (v) o += String.fromCharCode(i); }); return o;
+};
+function lightLater(B, LANG, moving, dia) {
+  const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 1500}) : f => setTimeout(f, 200), lost = e => { console.warn('archi-board:', e); fontAll(); }, skip = () => {};
+  let down = false; // 손을 대고 있나 — 옆 칸을 미는 것까지. 보드 안의 끌기와 움직임은 moving이 안다
+  const hand = e => { down = e.touches ? e.touches.length > 0 : e.pointerType !== 'touch' ? e.buttons > 0 : e.type === 'pointerup' ? false : down; };
+  const hold = () => down || moving(), calm = async () => { do { while (hold()) await new Promise(ok => setTimeout(ok, 40)); await new Promise(idle); } while (hold()); }; // 손을 떼고 보드가 멈춘 뒤의 쉬는 틈
+  const see = () => fontGet(seenText(document.body), hold);
+  const rest = async () => { // 이 보드 · 엔진 · 사이트에 나올 수 있는 글자 모두
+    const t = letters([ASCII, JSON.stringify(B), LANG === 'en' ? JSON.stringify([Object.values(TEXT_EN), MODEL_EN]) : boot.toString().replace(/^\s*\/\/.*$/gm, ''), ...[...document.querySelectorAll('body > :not(script)')].map(x => x.textContent)]);
+    return fontGet({s400: t, s600: t, s700: t, s500: t}, hold, true);
+  };
+  let first = null, all = null, late = 0;
+  const EV = ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart'];
+  const touched = () => { if (all) return; EV.forEach(e => removeEventListener(e, touched, true)); dia(); if (SEEN) all = (first || Promise.resolve()).then(calm).then(() => { rest().catch(lost); }); }; // all: 나머지 글자를 부르기 시작한 때 — 다 오기를 기다리지 않고 빠진 글자도 이어 부른다
+  const again = () => { clearTimeout(late); late = setTimeout(() => { if (all) all.then(calm).then(see).catch(skip); }, 350); }; // 옆 칸의 코드 · 새로 적은 글 — 빠진 글자만
+  const begin = () => requestAnimationFrame(() => setTimeout(() => {
+    if (SEEN) ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchend', 'touchcancel'].forEach(e => addEventListener(e, hand, {passive: true, capture: true}));
+    if (SEEN) { first = see().catch(lost); setTimeout(() => { if (!all) first = first.then(see).catch(skip); }, 1200); /* 그사이 바뀐 글 */ ['click', 'keyup', 'input'].forEach(e => addEventListener(e, again, {passive: true, capture: true})); }
+    (first || Promise.resolve()).then(() => idle(dia));
+    EV.forEach(e => addEventListener(e, touched, {passive: true, capture: true})); LIGHT.touch = touched;
+  }));
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', begin); else begin();
+}
+
+const boot = LANG => { // 이름이 start였을 때 안쪽의 끌기 시작 자리(let start)에 가려, lightLater에 함수 대신 null이 넘어갔다
 const EN = LANG === 'en';
 const tr = words(EN ? TEXT_EN : null), cap1 = s => EN ? String(s).replace(/^[a-z]/, c => c.toUpperCase()) : s; // 표 머리 · 그림 이름은 영어에서 첫 글자를 크게
 const plural = (n, w) => n === 1 ? w : w + 's';
@@ -621,18 +692,21 @@ const SCR = arr(B.screens).map(x => Object.assign({url: '', mv: '', fe: [], be: 
 const IMG = B.images || {};
 // 그림 하나 — images 열쇠 · 경로. 값이 {light, dark}면 어두운 화면에서 dark를 쓴다(1.7). 둘 다 넣고 CSS가 고르므로 화면 색이 바뀌면 그림도 바로 바뀐다
 const imgOf = k => { const v = IMG[k] || k; return v && typeof v === 'object' ? {light: v.light || v.dark || '', dark: v.dark || v.light || ''} : {light: v || '', dark: ''}; };
-const imgTag = (k, alt) => { const s = imgOf(k), one = (src, c) => `<img${c} src="${esc(src)}" alt="${esc(alt || '')}" loading="lazy" decoding="async">`; return s.dark && s.dark !== s.light ? one(s.light, ' class="im-l"') + one(s.dark, ' class="im-d"') : one(s.light, ''); };
+const urlOf = p => LIGHT && LIGHT.img && LIGHT.img[p] ? LIGHT.img[p][0] : p, sizeOf = p => { const v = LIGHT && LIGHT.img && LIGHT.img[p]; return v && v[1] ? ` width="${v[1]}" height="${v[2]}"` : ''; }; // 그림 길 → 받을 주소, 오기 전에 잡아 둘 자리
+const imgTag = (k, alt) => { const s = imgOf(k), one = (src, c) => `<img${c} src="${esc(urlOf(src))}"${sizeOf(src)} alt="${esc(alt || '')}" loading="lazy" decoding="async">`; return s.dark && s.dark !== s.light ? one(s.light, ' class="im-l"') + one(s.dark, ' class="im-d"') : one(s.light, ''); };
 // 다이어그램 그리개(engine/v1/diagram.js): 보드에 diagrams가 있을 때만 같은 자리에서 불러온다. 오기 전이거나 못 그리면 img를 쓴다
-const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DSRC = SRC;
+const DGM = B.diagrams && typeof B.diagrams === 'object' ? B.diagrams : null, DSRC = LIGHT && LIGHT.dia || SRC.replace(/board\.js/, 'diagram.js');
 const hasPic = x => !!(x.img || (DGM && DGM[x.dia]));
 // 발표 중에는 큰 글자 · 가로로 눕힌 그림(wide)을 쓴다. 평소의 "크게 보기"는 큰 글자 · 세운 그림(타입까지 다 보인다)
 const inPres = () => { const p = document.getElementById('presBar'); return !!p && !p.hidden; };
 const hlOf = v => (Array.isArray(v) ? v : String(v || '').split(',')).filter(Boolean); // hl: 그림에서 밝게 둘 마디 id — 나머지는 흐려진다
-const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, lang: LANG, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn(tr('다이어그램을 못 그렸다'), id, e); return ''; } };
+const diaSvg = (id, big, wide, hl) => { if (!DGM || !DGM[id]) return ''; if (!window.ArchiDiagram) { if (ready) askDia(); return ''; } try { const h = hlOf(hl), v = window.ArchiDiagram.svg(DGM[id], Object.assign({board: B, lang: LANG, big: !!big, wide: wide == null ? !!big : !!wide}, h.length ? {hl: h} : {})); return typeof v === 'string' ? v : v && v.outerHTML || ''; } catch (e) { console.warn(tr('다이어그램을 못 그렸다'), id, e); return ''; } };
 // 카드 창의 fit: true — 큰 글자로, 눕힌 그림과 세운 그림 가운데 카드 자리(r = 높이 ÷ 폭)를 더 크게 채우는 쪽을 쓴다
 const diaFit = (id, r, hl) => { if (!DGM || !DGM[id] || !window.ArchiDiagram) return ''; let w = true; try { const k = v => { const L = window.ArchiDiagram.layout(DGM[id], {board: B, lang: LANG, big: true, wide: v}); return Math.min(1 / L.w, r / L.h); }; w = k(true) >= k(false); } catch (e) { /* 못 그리면 diaSvg가 알린다 */ } return diaSvg(id, true, w, hl); };
 const picTag = (dia, key, alt, hl, fit) => fit && DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}" data-fit="${fit}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaFit(dia, fit, hl) || (key ? imgTag(key, alt) : '')}</span>` : DGM && DGM[dia] ? `<span class="dg" data-dia="${esc(dia)}"${hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''}>${diaSvg(dia, inPres(), null, hl) || (key ? imgTag(key, alt) : '')}</span>` : key ? imgTag(key, alt) : '';
-if (DGM && !window.ArchiDiagram && DSRC) { const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = x.dataset.fit ? diaFit(x.dataset.dia, +x.dataset.fit, x.dataset.hl) : diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); }; document.head.append(t); }
+let ready = !(LIGHT && LIGHT.dia), asked = false; // 가볍게 여는 쪽에서는 첫 화면이 다 뜬 뒤(또는 그림을 처음 찾을 때) 그리개를 받는다
+function askDia() { if (asked || !DGM || window.ArchiDiagram || !DSRC) return; asked = true; const t = document.createElement('script'); t.src = DSRC; t.onload = () => { inDraw(); document.querySelectorAll('[data-dia]').forEach(x => { const v = x.dataset.fit ? diaFit(x.dataset.dia, +x.dataset.fit, x.dataset.hl) : diaSvg(x.dataset.dia, inPres() && !!x.closest('#panel'), null, x.dataset.hl); if (v) x.innerHTML = v; }); dgwSync(); if (!lb.hidden && lbWait) openImg(...lbWait); }; document.head.append(t); }
+if (ready) askDia();
 const imgNow = k => { const s = imgOf(k); return s.dark && getComputedStyle(document.documentElement).colorScheme.includes('dark') ? s.dark : s.light; };
 const MXR = arr(B.matrixRows);
 const ROWN = B.rowNames || {};
@@ -1227,7 +1301,7 @@ if (FSCR) SCR.forEach((x, i) => {
   const d = document.createElement('article');
   d.className = 'scr'; d.dataset.aud = AUD(FSCR); d.dataset.fid = FSCR.id;
   d.style.cssText = `left:${x.x}px;top:${x.y}px;width:${x.w}px;height:${x.h}px`;
-  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${IMG[x.img] || x.img}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
+  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
     `<div class="sb"><div class="st1"><em>${i + 1}</em><b>${esc(x.t)}</b></div><span class="url">${esc(x.url)}</span>` +
     `<h4>${tr`움직이면 이렇게 보인다`}</h4><p class="mv" style="margin:0">${esc(x.mv)}</p>` +
     `<h4>${tr`프론트 — 이어진 기능`}</h4><ul>${x.fe.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
@@ -1328,6 +1402,14 @@ function cardPanel(f) {
     `<div><h3>${tr`카드 ${cs.length}`}${f.notes ? ` · ${esc(f.notes.title || tr('메모'))} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
+// 못 받은 그림 — 빈칸 대신 "그림을 못 받았다"를 둔다. 설명(캡션)은 그대로 있고, 크게 보기를 누르면 다시 받아 본다
+$('#app').addEventListener('error', ev => {
+  const i = ev.target; if (!i || i.tagName !== 'IMG' || !i.getAttribute('src')) return;
+  i.classList.add('lost'); if (i.parentElement.querySelector('.lostp')) return;
+  const b = i.closest('button[aria-label]'); if (b && !b.dataset.was) { b.dataset.was = b.getAttribute('aria-label'); b.setAttribute('aria-label', `${b.dataset.was} · ${tr('그림을 못 받았다')}`); } // 단추 이름이 안쪽 글을 덮어 읽으므로 이름에도 적는다
+  i.insertAdjacentHTML('afterend', `<span class="lostp">${tr`그림을 못 받았다`}${i.alt && i.id !== 'lbImg' && !(i.closest('figure') || lb).querySelector('figcaption') ? `<small>${esc(i.alt)}</small>` : ''}</span>`);
+}, true);
+$('#app').addEventListener('load', ev => { const i = ev.target; if (i && i.tagName === 'IMG' && i.classList.contains('lost')) { i.classList.remove('lost'); const p = i.parentElement.querySelector('.lostp'); if (p) p.remove(); const b = i.closest('button[data-was]'); if (b) { b.setAttribute('aria-label', b.dataset.was); delete b.dataset.was; } } }, true);
 function openCardShot(id) { const x = CI[id]; openImg(x.img ? imgNow(x.img) : '', cardName(id), x.dia, x.hl); }
 function openShot(i) { const x = SCR[i]; openImg(IMG[x.img] || x.img, `${i + 1}. ${x.t}`); }
 lb.addEventListener('click', () => { lb.hidden = true; });
@@ -1657,6 +1739,7 @@ function moving() {
 let nowF = null, pickSync = () => {};
 function markNow(f) { if (f === nowF) return; nowF = f; pickSync(); }
 function chipNow() {
+  if (topAt && cam.k === topAt.k && cam.x === topAt.x && cam.y === topAt.y) return markNow(topAt.f);
   const v = viewBox(), cx = (v.w / 2 - cam.x) / cam.k, cy = (v.h / 2 + v.t - cam.y) / cam.k, big = f => f.w * cam.k > v.w * .45 || f.h * cam.k > v.h * .6;
   const at = f => cx >= f.x && cx <= f.x + f.w && cy >= f.y && cy <= f.y + f.h;
   markNow((openF && at(openF) ? openF : shown().find(f => at(f) && big(f))) || null);
@@ -1695,6 +1778,9 @@ function camFor(r, pad, max) {
   const k = clamp(Math.min((v.w - pad * 2) / r.w, (v.h - pad * 2) / r.h), KMIN, max || KMAX);
   return {k, x: (v.w - r.w * k) / 2 - r.x * k, y: (v.h - r.h * k) / 2 - r.y * k + v.t};
 }
+// 세워 든 폰에서 창이 너비에 맞춰 열리면 위아래가 남는다. 가운데에 놓으면 위 절반이 비므로 위 귀퉁이 단추 바로 아래에 붙인다(1.8.1) — 처음 열 때와 창 고르기에서 고를 때만
+const toTop = (t, f) => { const v = viewBox(), y = v.t + 8 - f.y * t.k; if (!(innerWidth <= 720 && innerHeight > innerWidth && $('#presBar').hidden && t.y > y)) return t; topAt = {f, k: t.k, x: t.x, y}; return {k: t.k, x: t.x, y}; };
+let picked = false, topAt = null; // topAt: 위에 붙여 연 창과 그 자리 — 보드를 움직이기 전까지는 화면 가운데에 다른 창이 있어도 이 창이 지금 창이다
 // 눌러서 연 창은 멀리서 보는 제목 표지를 덮지 않는다. 화면에 다 넣으면 글이 너무 작아지는 긴 창은 폭에 맞춰 맨 위부터 보인다
 let openF = null, openK = 0;
 function setOpen(f, k) {
@@ -1706,9 +1792,11 @@ function flyOpen(f, pad) {
   const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
   if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
   if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  if (picked) t = toTop(t, f);
   setOpen(f, t.k); fly(t);
 }
 function fly(t) {
+  if (LIGHT && LIGHT.touch) LIGHT.touch(); // 손대지 않고 움직이는 때(ArchiBoard.present · 저절로 넘기기)도 나머지 글꼴을 부른다
   cancelAnimationFrame(anim);
   if (reduce) { cam = t; apply(); return; }
   const s = {...cam}, t0 = performance.now(), D = 700;
@@ -1781,7 +1869,7 @@ $('#zIn').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.cl
 $('#zOut').addEventListener('click', () => zoomAt(board.clientWidth / 2, board.clientHeight / 2, 1 / 1.35));
 $('#bFit').addEventListener('click', () => { stopTour(); clearFocus(); closePanel(); fitAll(); });
 // 창으로 가기 — 창 고르기 판의 줄 · 지도, Shift + ← →(또는 PageUp · PageDown)가 모두 여기로 온다
-function goFrame(f) { $('#legend').hidden = true; stopPres(); openFrame(f.id); markNow(f); }
+function goFrame(f) { $('#legend').hidden = true; stopPres(); picked = true; try { openFrame(f.id); } finally { picked = false; } markNow(f); }
 function stepFrame(d) { const l = shown(), c = openF || nowF, i = l.indexOf(c); if (l.length) goFrame(l[i < 0 ? (d > 0 ? 0 : l.length - 1) : (i + d + l.length) % l.length]); }
 addEventListener('keydown', ev => {
   if (ev.target.closest && ev.target.closest('input,textarea')) return;
@@ -2312,7 +2400,7 @@ function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 
   if (o.change.length) h += `<div><h3>${tr`고칠 때 볼 것`}</h3>${fold(o.change.map(liT), 5, 'dot')}</div>`;
   if (o.files.length && !inside) h += `<div><h3>${tr`파일`}</h3><ul class="files">${o.files.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
   const shots = SCR.map((x, i) => [x, i]).filter(([x]) => x.els.includes(id) || OUC[id].some(({u}) => u.id === x.uc));
-  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${IMG[x.img] || x.img}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
   h += insSec(INS.filter(i => i.refs.has(id)));
   if (byId[id]) h += `<div><h3>${tr`보드의 상자`}</h3><button class="go" type="button" data-go="${id}">${esc(byId[id].n)}<small>${esc(FR[byId[id].f].title)}</small></button></div>`;
   return h;
@@ -2326,14 +2414,14 @@ function openUCInfo(id) {
   h += `<div><h3>${tr`나오는 객체 · ${objs.length}`}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
   h += `<div><h3>${tr`칸 · ${u.steps.length}`}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? tr`${inName(L2O(s.a))} 안에서` : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? tr(' (답)') : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
   const shots = SCR.map((s, i) => [s, i]).filter(([s]) => s.uc === id);
-  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${IMG[s.img] || s.img}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${urlOf(IMG[s.img] || s.img)}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
   h += `<div><h3>${tr`들어 있는 창`}</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
   openPanel(tr`유즈케이스 · ${u.steps.length}칸`, u.t, h, true);
   board.classList.add('focus', 'ofocus');
   OIDS.forEach(o => OBJ[o].dom.classList.toggle('on', objs.includes(o)));
   const used = new Set(u.steps.filter(s => !s.r).map(s => L2O(s.a) + '>' + L2O(s.b)));
   OE.forEach(e => { const on = used.has(e.a + '>' + e.b); e.dom.classList.toggle('on', on); e.lab.classList.toggle('on', on); });
-  fly(camFor(union(objs.map(o => rectOf(OBJ[o]))), 50));
+  const have = objs.filter(o => OBJ[o] && OBJ[o].dom); if (have.length) fly(camFor(union(have.map(o => rectOf(OBJ[o]))), 50)); // 객체 지도에 없는 줄은 글로만 보인다
 }
 
 /* ───────── 객체 안 (엔진 1.7) — 객체를 누르면 글 → 안쪽 그림 → 표 셋(가진 것 · 하는 일 · 이어진 것) → 원본. 부품을 누르면 한 단계 더 ───────── */
@@ -2392,7 +2480,7 @@ function inSrc(id, path, name) {
 let dgAsk = !!DGM;
 function inSvg(spec) {
   if (!window.ArchiDiagram || !ArchiDiagram.svg) { // 처음 그릴 때 한 번 불러온다. 없거나 못 그리면 표와 부품 목록이 그대로 있다
-    if (!dgAsk && DSRC) { dgAsk = true; const t = document.createElement('script'); t.src = DSRC.replace(/board\.js/, 'diagram.js'); t.onload = inDraw; document.head.append(t); }
+    if (DGM) askDia(); else if (!dgAsk && DSRC) { dgAsk = true; const t = document.createElement('script'); t.src = DSRC; t.onload = inDraw; document.head.append(t); }
     return '';
   }
   try { const v = ArchiDiagram.svg(spec, {board: B, lang: LANG}), h = typeof v === 'string' ? v : v && v.outerHTML || ''; return h.includes('data-n=') ? h : ''; } catch (e) { return ''; } // 아직 못 그리는 종류면 마디 없는 안내 그림이 온다 — 쓰지 않는다
@@ -2536,8 +2624,9 @@ function ustHL(u, cs, past, focus) {
 const ustBtn = (id, i, t, cls) => `<button class="${cls || 'btn'}" type="button" data-ustory="${esc(id)}:${i}">${t}</button>`;
 // 패널 안 사진: 비율이 정해진 작은 칸 하나. 늦게 떠도 칸이 안 움직이고, 누르면 큰 그림 창(lightbox)으로 연다
 const thumb = (key, cap, dia, hl) => key || (DGM && DGM[dia]) ? `<button class="pthumb" type="button" data-img="${esc(key || '')}"${dia ? ` data-big="${esc(dia)}"` : ''}${dia && hlOf(hl).length ? ` data-hl="${esc(hlOf(hl).join(','))}"` : ''} data-cap="${esc(cap || '')}" aria-label="${tr`${esc(cap || tr('사진'))} 크게 보기`}">${picTag(dia, key, cap, hl)}</button>` : '';
-function openImg(src, cap, dia, hl) { const v = diaSvg(dia, true, inPres(), hl); // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
-  $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v; if (!v) $('#lbImg').src = src; $('#lbImg').alt = cap || ''; $('#lbCap').textContent = tr`${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
+let lbWait = null; // 그리개를 받는 동안 크게 연 그림 — 오면 그 자리에 그린다
+function openImg(src, cap, dia, hl) { const v = diaSvg(dia, true, inPres(), hl); lbWait = !v && DGM && DGM[dia] && !window.ArchiDiagram ? [src, cap, dia, hl] : null; // 발표 중: 화면 가득 눕힌 그림 · 평소: 세운 그림
+  $('#lbDia').innerHTML = v; $('#lbDia').hidden = !v; $('#lbImg').hidden = !!v || !src; { const p = lb.querySelector('.lostp'); if (p) { p.remove(); $('#lbImg').classList.remove('lost'); } } if (!v && src) $('#lbImg').src = urlOf(src); $('#lbImg').alt = cap || ''; $('#lbCap').textContent = tr`${cap || ''} · 누르면 닫힌다`; lb.hidden = false; }
 const ustBlock = (h, body) => `<div class="ustb"><h3>${h}</h3>${body}</div>`;
 function openUStory(id, i) {
   stopTour(); clearFocus();
@@ -2801,10 +2890,11 @@ function objStep(i) {
   OIDS.forEach(id => { const d = OBJ[id].dom; d.classList.toggle('on', id === A || id === B); d.classList.toggle('from', id === A); d.classList.toggle('to', id === B && A !== B); });
   OE.forEach(e => { e.dom.classList.remove('on', 'cur'); e.lab.classList.remove('on'); });
   if (oc.dot) { oc.dot.remove(); oc.dot = null; }
-  const r = union([A, B].map(id => rectOf(OBJ[id])));
-  let cm = camFor(r, 60);
-  if (cm.k > .75) cm = camAround(r, .75);
-  if (A !== B) {
+  const on = [A, B].filter(id => OBJ[id] && OBJ[id].dom), whole = on.length === 2; // 객체 지도에 없는 줄(사람 · 바깥 서비스)은 글로만 보이고, 있는 쪽만 비춘다
+  const r = on.length ? union(on.map(id => rectOf(OBJ[id]))) : null;
+  let cm = r ? camFor(r, 60) : cam;
+  if (r && cm.k > .75) cm = camAround(r, .75);
+  if (whole && A !== B) {
     let e = OEM.get(A + '>' + B), rev = false, d;
     if (!e) { e = OEM.get(B + '>' + A); rev = !!e; }
     if (e) { e.dom.classList.add('on', 'cur'); e.lab.classList.add('on'); d = e.d; }
@@ -2821,7 +2911,7 @@ function objStep(i) {
   $('#tN').textContent = `${oc.label ? oc.label + ' · ' : ''}${u.s} · ${k + 1} / ${u.steps.length}`;
   $('#tD').innerHTML = u.steps.map((_, j) => `<i class="${j === k ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = A === B ? tr`${inName(A)} 안에서` : `${inName(A)} → ${inName(B)}${x.r ? tr(' (답)') : ''}`;
-  $('#tP').textContent = (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
+  $('#tP').textContent = (whole ? '' : `${A === B ? inName(A) : `${inName(A)} → ${inName(B)}`}: `) + (x.alt ? `[${x.alt}] ` : '') + x.t + (x.c ? ` · ${x.c}` : '');
   $('#tNext').textContent = i === n - 1 ? tr('처음부터') : tr('다음');
   $('#tSeq').hidden = false; $('#tSeq').textContent = tr('순서도에서 보기');
   fly(cm);
@@ -2893,6 +2983,13 @@ function seqMark(i) { // 지금까지 나온 상자만 채우고, 나머지는 �
   arr(FR[f].items).filter(x => x.dom).forEach(({id, dom: d}) => { const on = !seqSee || seqSee.has(id); d.classList.toggle('nv', !on); d.disabled = !on; d.style.setProperty('--pd', (Math.max(0, fresh.indexOf(id)) * 70) + 'ms'); });
   EDGE.forEach(p => { const ab = p.dataset.ab; if (ab && p.dataset.fid === f) p.classList.toggle('nv', !!seqSee && !ab.split(' ').every(k => seqSee.has(k))); });
 }
+// 다음 걸음의 그림을 미리 받아 넘길 때 비지 않게 한다 — 지금 화면 색의 것만, 지금 걸음의 그림보다 낮은 차례로
+const ahead = new Set();
+function picAhead(s) {
+  if (!s) return; const keys = new Set(), walk = (v, d) => { if (v && typeof v === 'object' && d < 6) Object.entries(v).forEach(([k, x]) => k === 'img' && typeof x === 'string' ? keys.add(x) : walk(x, d + 1)); };
+  const it = byId[s.open] || byId[s.obj]; [it, it && byId[it.see], OBJ[s.obj], it && OBJ[it.see]].forEach(x => x && walk(x.rep || (OBJ[s.obj] === x ? x : null), 0));
+  keys.forEach(k => { const u = imgNow(k); if (!u || ahead.has(u)) return; ahead.add(u); const i = new Image(); i.fetchPriority = 'low'; i.decoding = 'async'; i.src = urlOf(u); });
+}
 function seqGo(i) {
   presIdx = clamp(i, 0, PRES.length - 1);
   const s = PRES[presIdx], f = FR[s.f];
@@ -2902,6 +2999,7 @@ function seqGo(i) {
   repPic = s.pic;
   if (s.obj) openObj(s.obj); else if (s.open) select(s.open, true); else { closePanel(); presMark(f); f.dom.classList.add('on'); fly(camFor(fbox(f), 20)); }
   seqWhole = false; repPic = '';
+  if (LIGHT) picAhead(PRES[presIdx + 1]);
 }
 function noteSync() { $('#presNote').hidden = !sayOn || !$('#pSay').textContent; }
 // 발표 중에 옆 칸을 닫으면 지금 창 전체로 돌아온다
@@ -3020,12 +3118,12 @@ function setMode(m, quiet) {
 }
 // 보는 사람 쪽에서 만드는 사람용 창 · 상자를 열려고 하면 그쪽으로 넘어간다
 const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setMode('build', true); if (f && !$('#presBar').hidden) presMark(f); }; // 발표 중에 다른 창의 것을 열면 그 창이 지금 창이 된다
-{ const o = openFrame; openFrame = id => { need(FR[id]); return o(id); }; }
-{ const o = openObj; openObj = id => { need(FO); return o(id); }; }
+{ const o = openFrame; openFrame = id => { if (!FR[id]) return; need(FR[id]); return o(id); }; } // 없는 창을 가리키는 단추(유즈케이스 행렬 · 앱 화면이 없는 보드)는 아무 일도 하지 않는다. 아래 상자 · 객체도 같다
+{ const o = openObj; openObj = id => { if (!OBJ[id] || !OBJ[id].dom) return; need(FO); return o(id); }; }
 { const o = openData; openData = id => { need(FD); return o(id); }; }
 { const o = openObjects; openObjects = () => { need(FO); return o(); }; }
 { const o = openDataMap; openDataMap = () => { need(FD); return o(); }; }
-{ const o = select; select = (id, fl) => { need(byId[id] && FR[byId[id].f]); return o(id, fl); }; }
+{ const o = select; select = (id, fl) => { if (!byId[id]) return; need(FR[byId[id].f]); return o(id, fl); }; }
 { const o = openObj; openObj = id => { need(FO); return o(id); }; }
 { const o = openObjects; openObjects = () => { need(FO); return o(); }; }
 { const o = openData; openData = id => { need(FD); return o(id); }; }
@@ -3161,22 +3259,25 @@ document.querySelectorAll('[data-audm]').forEach(b => b.addEventListener('click'
 if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
-if (first) { cam = camFor(fbox(first), 20); apply(); } else { apply(); fitAll(); }
+if (first) { cam = toTop(camFor(fbox(first), 20), first); apply(); } else { apply(); fitAll(); }
 const mainF = FRAMES.find(f => f.main);
-if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = camFor(fbox(mainF), 12); apply(); }
+if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = toTop(camFor(fbox(mainF), 12), mainF); apply(); }
 keepView();
+if (LIGHT) chipNow(); // 왼쪽 아래 이름을 먼저 정해 두고 글꼴을 고른다
+if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가까워질 때 셈한다(board.css)
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
+if (LIGHT) lightLater(B, LANG, () => pts.size > 0 || board.classList.contains('moving'), () => { ready = true; askDia(); });
 Object.assign(window.ArchiBoard, {lang: LANG, langs: [...LANGS], setLang, words, model: {TYPES, LAYERS, RELS}}); // 지금 말 · 고를 수 있는 말 · 바꾸기, 사이트가 제 글을 옮길 때 쓰는 것(글 표로 tr 만들기 · 지금 말로 된 종류 이름)
 };
 
 /* ───────── 켜기 ───────── */
 const want = wantLang();
 const files = [].concat(FILES[want] || []);
-if (!files.length || tableOf(want)) start(want);
+if (!files.length || tableOf(want)) boot(want);
 else { // 글 표는 그 말로 볼 때만 받는다. 못 받으면 보드의 말로 연다
-  const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return start(want); LANGS = [BASE]; start(BASE); };
+  const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return boot(want); LANGS = [BASE]; boot(BASE); };
   if (document.readyState === 'loading' && HERE && !HERE.async && !HERE.defer) { // 쪽을 읽는 중이면 바로 뒤에 끼워 넣어 차례를 지킨다 — 엔진 다음 줄에서 ArchiBoard를 부르는 쪽도 그대로 돈다
     window.__archiBoardGo = go;
     document.write(files.map(f => `<script src="${String(f).replace(/"/g, '%22')}"><\/script>`).join('') + '<script>window.__archiBoardGo()<\/script>');

@@ -369,7 +369,7 @@ vc9l00	One requirement spans many cells, so a person looking one by one easily m
 fh2sgn	README · How it works
 x0lfi2	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%99%EC%9E%91%ED%95%98%EB%82%98
 yxgbmc	Generate the analysis
-p4viae	Real screen: a requirements analysis generated from this board
+p4viae	The requirements analysis generated from this board, its table shown in English
 j47tfj	It generates drafts of the requirements analysis and the project management plan from the models drawn so far. Cells missing from the board stay as [TBD].
 3u8pr0	It avoids writing the same content twice, in pictures and in documents.
 8tjqss	It checks first, takes frame shots, then reads the set board cell for each item and copies it over.

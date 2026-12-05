@@ -353,7 +353,7 @@ if (B.diagrams && typeof B.diagrams === 'object') {
   diaN = list.length;
   if (!fs.existsSync(dgFile)) warn(`diagrams가 ${diaN}개 있는데 그리개(${dgFile})가 없어 다이어그램은 점검하지 못했다`);
   else {
-    const w2 = { BOARD: B }; vm.runInNewContext(fs.readFileSync(dgFile, 'utf8'), { window: w2 }, { filename: dgFile });
+    const w2 = { BOARD: B }; new Function('window', fs.readFileSync(dgFile, 'utf8'))(w2); // 우리 그리개라 따로 떼어 낸 칸(vm)에 넣지 않는다 — 넣으면 배열 하나를 부를 때마다 느려진다. 보드 내용은 위에서 vm으로 읽는다
     list.forEach(([id, d]) => { const r = w2.ArchiDiagram.check(Object.assign({}, d, { id }), B); r.errs.forEach(err); r.warns.forEach(warn); });
   }
 }

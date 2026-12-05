@@ -14,7 +14,9 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
-const load = () => { const w = {}, ctx = { window: w }; ['docs/board/board-data.js', 'docs/board/diagrams.js', 'engine/v1/diagram.js'].forEach(f => vm.runInNewContext(read(f), ctx, { filename: f })); return w; };
+// 우리 파일이라 보통 함수로 부른다 — 따로 떼어 낸 칸(vm)에서 그리면 열 배쯤 느리다. 함수는 한 번만 읽어 두고, 부를 때마다 엔진과 보드가 새로 생긴다
+const FN = {}, run1 = (f, w) => (FN[f] || (FN[f] = new Function('window', read(f) + '\n//# sourceURL=' + f)))(w);
+const load2 = fs2 => { const w = {}; fs2.concat('engine/v1/diagram.js').forEach(f => run1(f, w)); return w; }, load = () => load2(['docs/board/board-data.js', 'docs/board/diagrams.js']);
 const W = load(), A = W.ArchiDiagram, B = W.BOARD;
 const fails = [], bad = (w, t) => fails.push(`${w}: ${t}`);
 let count = 0;
@@ -59,15 +61,14 @@ const segs = e => e.pts.slice(1).map((p, i) => ({ x: Math.min(p[0], e.pts[i][0])
 const segHit = (s, b, pad) => s.x + s.w > b.x + pad && s.x < b.x + b.w - pad && s.y + s.h > b.y + pad && s.y < b.y + b.h - pad;
 
 // 그림마다 글자 · 선 · 자리를 본다. 보드가 둘(아키보드 · 메모 앱)이라 보드도 함께 받는다
-const load2 = fs2 => { const w = {}; fs2.concat('engine/v1/diagram.js').forEach(f => vm.runInNewContext(read(f), { window: w }, { filename: f })); return w; };
 // 안내 글(diagrams.md)의 예 — 메모 앱 보드에 그대로 넣어 그려 본다. 예가 낡으면 여기서 걸린다
 const MEMO = load2(['examples/memo/board-data.js']).BOARD, GUIDE = read('skills/archi-board/references/diagrams.md'), DOC = {};
-[...GUIDE.matchAll(/```js\n(diagrams: [\s\S]*?)```/g)].forEach(m => Object.entries(vm.runInNewContext(`({${m[1]}})`).diagrams).forEach(([k, v]) => { if (DOC[k] || MEMO.diagrams[k]) bad('diagrams.md', `예의 id ${k}가 겹친다`); DOC[k] = v; }));
+[...GUIDE.matchAll(/```js\n(diagrams: [\s\S]*?)```/g)].forEach(m => Object.entries(new Function(`return {${m[1]}}`)().diagrams).forEach(([k, v]) => { if (DOC[k] || MEMO.diagrams[k]) bad('diagrams.md', `예의 id ${k}가 겹친다`); DOC[k] = v; }));
 { const want = Object.keys(A.types).filter(k => !A.types[k].later && k !== 'context'), got = new Set(Object.values(DOC).map(d => d.type));
   want.forEach(k => { if (!got.has(k)) bad('diagrams.md', `${k}의 예가 없다`); if (!GUIDE.includes(`| \`${k}\` | `)) bad('diagrams.md', `${k}가 표에 없다`); const row = GUIDE.split('\n').find(l => l.includes(`| \`${k}\` | `) && / \d+ · \d+ \|$/.test(l)); if (!row || !row.endsWith(` ${A.types[k].max.join(' · ')} |`)) bad('diagrams.md', `${k}의 한도가 엔진(${A.types[k].max.join(' · ')})과 다르다`); }); }
 const RUN = Object.entries(SPECS).map(([id, spec]) => [id, spec, B]).concat(Object.entries(Object.assign({}, MEMO.diagrams, DOC)).map(([id, spec]) => ['메모 ' + id, spec, MEMO]));
 // 영어 — 보드의 글을 글 표(board-text.en.js)로 바꾼 보드. 같은 그림을 lang: 'en'으로 그려 같은 검사를 받는다
-const EN = (() => { const w = {}; vm.runInNewContext(read('docs/board/board-text.en.js'), { window: w }); const T = w.BOARD_TEXT.en, t = v => (typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(t) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, t(x)])) : v); return t(B); })();
+const EN = (() => { const w = {}; run1('docs/board/board-text.en.js', w); const T = w.BOARD_TEXT.en, t = v => (typeof v === 'string' ? (Object.hasOwn(T, v) ? T[v] : v) : Array.isArray(v) ? v.map(t) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, t(x)])) : v); return t(B); })();
 Object.entries(Object.assign({}, EN.diagrams, AUTO)).forEach(([id, spec]) => RUN.push([id, spec, EN, 'en']));
 // 끊긴 낱말 — 그림에 나온 영어 낱말은 모두 내용이나 그리개의 글에 통째로 있어야 한다(Drawi · ng처럼 끊기면 없는 낱말이 된다)
 const HAN = /[ㄱ-ㅎㅏ-ㅣ가-힣]/, runs = s => String(s).match(/[A-Za-z]+/g) || [], MARK = 'loop alt opt entry exit do PK FK include extend import access merge deploy manifest refine satisfy verify derive trace requirement testCase interface';
