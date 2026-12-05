@@ -125,9 +125,11 @@ for b in $boards; do
   done
   same "가져오기 $i" err
   samefile "가져온 board-data $i" "$X/o$i.back.js" "$X/n$i.back.js"
-  # 새것만으로 왕복 — 새로 뽑은 파일을 다시 내보내면 처음 ArchiMate와 같다
-  "$AB" export "$X/n$i.back.js" --archimate "$X/n$i.rt.xml" >/dev/null
-  samefile "왕복 $i (ab 내보내기 → ab 가져오기 → ab 내보내기)" "$X/n$i.xml" "$X/n$i.rt.xml"
+  # 왕복 끝까지 — 가져온 파일을 다시 내보낸 것도 같다 (Node도 열쇠 차례가 바뀌어 처음 파일과는 다르다)
+  node "$sc/export.mjs" "$X/o$i.back.js" --archimate "$X/o$i.rt.xml" --mermaid "$X/o$i.rt.md" >/dev/null
+  "$AB" export "$X/n$i.back.js" --archimate "$X/n$i.rt.xml" --mermaid "$X/n$i.rt.md" >/dev/null
+  samefile "왕복 $i ArchiMate (내보내기 → 가져오기 → 내보내기)" "$X/o$i.rt.xml" "$X/n$i.rt.xml"
+  samefile "왕복 $i Mermaid" "$X/o$i.rt.md" "$X/n$i.rt.md"
 done
 
 # 한쪽만 · 인자 순서

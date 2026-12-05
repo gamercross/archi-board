@@ -55,9 +55,6 @@ impl Obj {
         idx.sort_by_key(|x| x.0);
         idx.into_iter().map(|(_, k, v)| (k, v)).chain(rest).collect()
     }
-    pub fn len(&self) -> usize {
-        self.v.len()
-    }
 }
 
 pub type R<T> = Result<T, String>;
@@ -113,9 +110,6 @@ impl J {
             },
             _ => J::Undef,
         })
-    }
-    pub fn g(&self, k: &str) -> R<J> {
-        self.get(k)
     }
     /// `Object.keys(v)`
     pub fn keys(&self) -> R<Vec<String>> {
