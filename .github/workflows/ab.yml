@@ -1,0 +1,133 @@
+name: ab
+# ab(Rust 도구)를 다섯 벌 짓고, 옛 Node 도구와 글자까지 같은지 본다.
+# PR에서는 짓고 시험만 한다. 릴리스(초안)는 ab-v* 태그를 밀 때만 만든다. 차례는 rust/내는_법.md
+on:
+  pull_request:
+    paths:
+      - 'rust/**'
+      - 'engine/v1/board.js'
+      - 'hooks/hooks.json'
+      - 'skills/archi-board/scripts/board-hook.mjs'
+      - 'skills/archi-board/scripts/export.mjs'
+      - 'skills/archi-board/scripts/import-archimate.mjs'
+      - 'skills/archi-board/scripts/get-ab.sh'
+      - 'skills/archi-board/scripts/ab-release.txt'
+      - '.github/workflows/ab.yml'
+  push:
+    tags: ['ab-v*']
+
+permissions:
+  contents: read
+
+jobs:
+  same:
+    name: 옛것과 새것이 같다 (훅 · 내보내기 · 가져오기 · 훅 명령 · 받기)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cargo test --locked --manifest-path rust/Cargo.toml
+      - run: cargo build --locked --release --manifest-path rust/Cargo.toml
+      - name: 옛것(Node)과 새것(ab)이 글자까지 같은지
+        run: sh rust/tests/same.sh rust/target/release/ab
+      - name: hooks.json 명령 — ab가 없거나 망가지면 Node 훅, 둘 다 없으면 조용히
+        run: sh rust/tests/hookcmd.sh rust/target/release/ab
+      - name: get-ab.sh — 확인값이 맞을 때만 놓는다(이 컴퓨터 안의 서버로)
+        run: sh rust/tests/get-ab.sh rust/target/release/ab
+      - name: Node 없이 훅 · 내보내기
+        run: |
+          H=$(mktemp -d)
+          printf '{"session_id":"ci-nonode","tool_input":{"file_path":"%s/skills/archi-board/scripts/check.mjs"}}' "$PWD" > "$H/in.json"
+          out=$(env -i HOME="$H" PATH=/usr/bin:/bin CLAUDE_PROJECT_DIR="$PWD" rust/target/release/ab hook < "$H/in.json")
+          case "$out" in *additionalContext*) ;; *) echo "훅이 글을 내지 않았다"; exit 1 ;; esac
+          env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab export examples/memo/board-data.js --mermaid "$H/m.md" --archimate "$H/m.xml"
+          env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab import "$H/m.xml" "$H/back.js"
+
+  build:
+    name: 짓기 ${{ matrix.target }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin, run: yes }
+          - { os: macos-latest, target: x86_64-apple-darwin, run: rosetta }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc, run: yes, ext: .exe }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, run: yes }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl, run: yes }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --locked --release --manifest-path rust/Cargo.toml --target ${{ matrix.target }}
+      - name: 이름 붙이고 확인값 세기
+        run: |
+          mkdir dist
+          cp "rust/target/${{ matrix.target }}/release/ab${{ matrix.ext }}" "dist/ab-${{ matrix.target }}${{ matrix.ext }}"
+          cd dist
+          if command -v sha256sum >/dev/null; then sha256sum "ab-${{ matrix.target }}${{ matrix.ext }}" > "ab-${{ matrix.target }}.sha256"
+          else shasum -a 256 "ab-${{ matrix.target }}${{ matrix.ext }}" > "ab-${{ matrix.target }}.sha256"; fi
+          cat "ab-${{ matrix.target }}.sha256"
+          ls -l
+      - name: 지은 것이 이 컴퓨터에서 돌고 옛것과 같은지
+        run: |
+          AB="$PWD/dist/ab-${{ matrix.target }}${{ matrix.ext }}"
+          if [ "${{ matrix.run }}" = rosetta ]; then
+            if ! /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then echo "Rosetta가 없어 짓기만 확인한다"; file "$AB"; exit 0; fi
+          fi
+          if [ "${{ runner.os }}" = Windows ]; then
+            # 윈도우: 훅 길 셈이 posix와 달라 내보내기 · 가져오기만 견준다
+            T=$(mktemp -d)
+            for b in docs/board examples/memo; do
+              node skills/archi-board/scripts/export.mjs $b/board-data.js --mermaid "$T/o.md" --archimate "$T/o.xml"
+              "$AB" export $b/board-data.js --mermaid "$T/n.md" --archimate "$T/n.xml"
+              cmp "$T/o.md" "$T/n.md"; cmp "$T/o.xml" "$T/n.xml"
+              node skills/archi-board/scripts/import-archimate.mjs "$T/o.xml" "$T/o.js"
+              "$AB" import "$T/o.xml" "$T/n.js"
+              cmp "$T/o.js" "$T/n.js"
+            done
+            printf '' | "$AB" hook
+          else
+            sh rust/tests/same.sh "$AB"
+            sh rust/tests/hookcmd.sh "$AB"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ab-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: 릴리스 초안 (ab-v* 태그일 때만)
+    if: startsWith(github.ref, 'refs/tags/ab-v')
+    needs: [same, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: 확인값 모음 · 초안 만들기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          cat ab-*.sha256 > SHA256SUMS
+          rm ab-*.sha256
+          cat SHA256SUMS
+          {
+            echo "ab ${GITHUB_REF_NAME#ab-} — archi-board의 Rust 도구."
+            echo
+            echo "확인값을 저장소의 skills/archi-board/scripts/ab-release.txt에 적는 PR이 합쳐진 뒤에 get-ab.sh가 이 판을 받는다."
+            echo
+            echo '```'
+            cat SHA256SUMS
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --title "$GITHUB_REF_NAME" --notes-file notes.md ab-* SHA256SUMS

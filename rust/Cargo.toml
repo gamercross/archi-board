@@ -1,8 +1,8 @@
 [package]
 name = "ab"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "archi-board 보조 도구 — 보드 데이터를 빠르게 읽고 · 코드와 어긋남을 찾고 · 코드베이스를 훑는다"
+description = "archi-board 보조 도구 — 보드 데이터를 빠르게 읽고 · 코드와 어긋남을 찾고 · 코드베이스를 훑고 · 훅 · 내보내기 · 가져오기를 Node 없이 한다"
 license = "MIT"
 
 [dependencies]

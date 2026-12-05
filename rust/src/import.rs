@@ -1,0 +1,367 @@
+//! `ab import` — skills/archi-board/scripts/import-archimate.mjs와 같은 인자 · 같은 결과 파일(바이트까지) · 같은 안내 글.
+//!   ab import <model.xml> <out board-data.js>
+//! Node판의 정규식을 같은 차례(앞에서부터 · 욕심 · 되짚기)로 손으로 옮겼다.
+use crate::export::{lookup, model};
+use crate::js::{js_space, js_trim, json_parse, stringify, Obj, J};
+use std::collections::{HashMap, HashSet};
+
+const USAGE: &str = "쓰는 법: node import-archimate.mjs <model.xml> <out board-data.js>";
+
+pub fn run(args: &[String]) -> i32 {
+    let xml_file = args.first().map(|s| s.as_str()).unwrap_or("");
+    let out_file = args.get(1).map(|s| s.as_str()).unwrap_or("");
+    if xml_file.is_empty() || out_file.is_empty() {
+        eprintln!("{}", USAGE);
+        return 2;
+    }
+    match go(xml_file, out_file) {
+        Ok(()) => 0,
+        Err(m) => {
+            eprintln!("ab import: {}", m);
+            1
+        }
+    }
+}
+
+/// 이 자리에서 `\s` 하나의 바이트 길이
+fn ws_at(s: &str, i: usize) -> Option<usize> {
+    s[i..].chars().next().filter(|c| js_space(*c)).map(|c| c.len_utf8())
+}
+fn skip_ws(s: &str, mut i: usize) -> usize {
+    while let Some(n) = ws_at(s, i) {
+        i += n;
+    }
+    i
+}
+fn find_from(s: &str, i: usize, pat: &str) -> Option<usize> {
+    s.get(i..)?.find(pat).map(|p| p + i)
+}
+/// `attr="([^"]+)"` 를 i에서 — (값, 닫는 따옴표 다음 자리)
+fn attr<'a>(s: &'a str, i: usize, name: &str) -> Option<(&'a str, usize)> {
+    let st = i + name.len() + 2;
+    if !s[i..].starts_with(name) || !s[i + name.len()..].starts_with("=\"") {
+        return None;
+    }
+    let end = find_from(s, st, "\"")?;
+    (end > st).then(|| (&s[st..end], end + 1))
+}
+/// `[^>]*xsi:type="([^"]+)"` 를 a에서 — 욕심 많은 [^>]* 이라 마지막 것부터 맞춰 본다. 맞으면 (값, 닫는 따옴표 다음)
+fn xsi_types(s: &str, a: usize) -> Vec<(&str, usize)> {
+    let lim = find_from(s, a, ">").unwrap_or(s.len());
+    let mut cands = vec![];
+    let mut i = a;
+    while let Some(p) = find_from(s, i, "xsi:type=\"") {
+        if p >= lim {
+            break;
+        }
+        cands.push(p);
+        i = p + 1;
+    }
+    cands.into_iter().rev().filter_map(|p| attr(s, p, "xsi:type")).collect()
+}
+
+/// `&(lt|gt|quot|apos|amp);` 한 번에 바꾸기
+fn un(s: &str) -> String {
+    let mut o = String::new();
+    let mut rest = s;
+    while let Some(p) = rest.find('&') {
+        o.push_str(&rest[..p]);
+        rest = &rest[p..];
+        let hit = [("&lt;", '<'), ("&gt;", '>'), ("&quot;", '"'), ("&apos;", '\''), ("&amp;", '&')].into_iter().find(|(e, _)| rest.starts_with(e));
+        match hit {
+            Some((e, c)) => {
+                o.push(c);
+                rest = &rest[e.len()..];
+            }
+            None => {
+                o.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    o.push_str(rest);
+    o
+}
+
+/// `<t(?:\s[^>]*)?>([\s\S]*?)</t>` 의 첫 것, 안쪽을 trim 뒤 un
+fn tag(s: &str, t: &str) -> String {
+    let open = format!("<{}", t);
+    let close = format!("</{}>", t);
+    let mut i = 0;
+    while let Some(p) = find_from(s, i, &open) {
+        i = p + 1;
+        let q = p + open.len();
+        let body = if s[q..].starts_with('>') {
+            q + 1
+        } else if ws_at(s, q).is_some() {
+            match find_from(s, q, ">") {
+                Some(g) => g + 1,
+                None => continue,
+            }
+        } else {
+            continue;
+        };
+        if let Some(e) = find_from(s, body, &close) {
+            return un(js_trim(&s[body..e]));
+        }
+    }
+    String::new()
+}
+
+/// `<open\s+ref="(v)"[^>]*>\s*<inner[^>]*>([\s\S]*?)</inner>` 를 모두 — (v, 안쪽)
+fn pairs<'a>(s: &'a str, open: &str, refname: &str, inner: &str) -> Vec<(&'a str, &'a str)> {
+    let close = format!("</{}>", inner);
+    let inner_open = format!("<{}", inner);
+    let mut out = vec![];
+    let mut i = 0;
+    while let Some(p) = find_from(s, i, open) {
+        let try_at = || -> Option<(&'a str, &'a str, usize)> {
+            let a = p + open.len();
+            let b = skip_ws(s, a);
+            if b == a {
+                return None;
+            }
+            let (v, c) = attr(s, b, refname)?;
+            let g = find_from(s, c, ">")? + 1;
+            let h = skip_ws(s, g);
+            if !s[h..].starts_with(&inner_open) {
+                return None;
+            }
+            let body = find_from(s, h + inner_open.len(), ">")? + 1;
+            let e = find_from(s, body, &close)?;
+            Some((v, &s[body..e], e + close.len()))
+        };
+        match try_at() {
+            Some((v, body, end)) => {
+                out.push((v, body));
+                i = end;
+            }
+            None => i = p + 1,
+        }
+    }
+    out
+}
+
+fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
+    let m = model()?;
+    let mut t2k: HashMap<String, String> = HashMap::new();
+    if let J::Obj(o) = &m.types {
+        for (k, v) in o.entries() {
+            t2k.insert(v.get("1")?.tos().replace(' ', ""), k.to_string());
+        }
+    }
+    let mut r2k: HashMap<String, String> = HashMap::new();
+    if let J::Obj(o) = &m.rels {
+        for (k, v) in o.entries() {
+            r2k.insert(v.get("1")?.tos(), k.to_string());
+        }
+    }
+    let layer = |l: &str| -> Option<&str> {
+        Some(match l {
+            "mot" => "동기",
+            "str" => "전략",
+            "bus" => "업무",
+            "app" => "프로그램",
+            "tec" => "기술",
+            "imp" => "이행",
+            _ => return None,
+        })
+    };
+
+    let bytes = std::fs::read(xml_file).map_err(|e| format!("{}: {}", xml_file, e))?;
+    let xml = String::from_utf8_lossy(&bytes).into_owned();
+    let mut pdefs: HashMap<String, String> = HashMap::new();
+    for (id, name) in pairs(&xml, "<propertyDefinition", "identifier", "name") {
+        pdefs.insert(id.to_string(), un(js_trim(name)));
+    }
+    let props_of = |s: &str| -> HashMap<String, String> {
+        let mut o = HashMap::new();
+        for (r, v) in pairs(s, "<property", "propertyDefinitionRef", "value") {
+            o.insert(pdefs.get(r).cloned().unwrap_or_else(|| "undefined".into()), un(v));
+        }
+        o
+    };
+
+    let mut id_map: HashMap<String, String> = HashMap::new();
+    let mut taken: HashSet<String> = HashSet::new();
+    let mut mk = |raw: &str| -> String {
+        let raw = raw.strip_prefix("id-").unwrap_or(raw);
+        let mut b: String = raw.chars().flat_map(|c| if c.is_ascii_alphanumeric() || c == '_' { vec![c] } else { vec!['_'; c.len_utf16()] }).collect();
+        if b.is_empty() {
+            b = "x".into();
+        }
+        let (mut id, mut i) = (b.clone(), 2);
+        while taken.contains(&id) {
+            id = format!("{}_{}", b, i);
+            i += 1;
+        }
+        taken.insert(id.clone());
+        id
+    };
+
+    // <element\s+identifier="(..)"[^>]*xsi:type="(..)"[^>]*>([\s\S]*?)</element>
+    let mut elements: Vec<J> = vec![];
+    let mut i = 0;
+    while let Some(p) = find_from(&xml, i, "<element") {
+        let hit = (|| {
+            let a = p + "<element".len();
+            let b = skip_ws(&xml, a);
+            if b == a {
+                return None;
+            }
+            let (ident, c) = attr(&xml, b, "identifier")?;
+            for (ty, after) in xsi_types(&xml, c) {
+                let Some(g) = find_from(&xml, after, ">") else { continue };
+                if let Some(e) = find_from(&xml, g + 1, "</element>") {
+                    return Some((ident, ty, &xml[g + 1..e], e + "</element>".len()));
+                }
+            }
+            None
+        })();
+        let Some((ident, ty, body, end)) = hit else {
+            i = p + 1;
+            continue;
+        };
+        i = end;
+        let Some(k) = t2k.get(ty) else {
+            eprintln!("건너뜀: 모르는 종류 {} ({})", ty, ident);
+            continue;
+        };
+        let id = mk(ident);
+        id_map.insert(ident.to_string(), id.clone());
+        let p = props_of(body);
+        let pv = |n: &str| p.get(n).filter(|v| !v.is_empty()).cloned();
+        let mut e = Obj::new();
+        let lay = lookup(&m.types, k).get("2")?.tos();
+        e.set("f", J::Str(pv("archi-board.frame").unwrap_or_else(|| format!("imp_{}", lay))));
+        e.set("id", J::Str(id.clone()));
+        e.set("t", J::Str(k.clone()));
+        let n = tag(body, "name");
+        e.set("n", J::Str(if n.is_empty() { id.clone() } else { n }));
+        let d = tag(body, "documentation");
+        if !d.is_empty() {
+            e.set("d", J::Str(d));
+        }
+        if let Some(s) = pv("archi-board.status") {
+            e.set("s", J::Str(s));
+        }
+        if let Some(c) = pv("archi-board.code") {
+            e.set("c", J::Str(c));
+        }
+        if let Some(f) = pv("archi-board.fields") {
+            match json_parse(&f) {
+                Ok(v) => v.spread_into(&mut e)?,
+                Err(_) => eprintln!("상자 {}의 archi-board.fields를 읽지 못했다", id),
+            }
+        }
+        elements.push(J::Obj(e));
+    }
+
+    // <relationship\s+identifier="[^"]+"\s+source="(..)"\s+target="(..)"[^>]*xsi:type="(..)"
+    let mut relations: Vec<J> = vec![];
+    let mut i = 0;
+    while let Some(p) = find_from(&xml, i, "<relationship") {
+        let hit = (|| {
+            let mut c = p + "<relationship".len();
+            let mut vals = vec![];
+            for name in ["identifier", "source", "target"] {
+                let b = skip_ws(&xml, c);
+                if b == c {
+                    return None;
+                }
+                let (v, after) = attr(&xml, b, name)?;
+                vals.push(v);
+                c = after;
+            }
+            let (ty, end) = xsi_types(&xml, c).into_iter().next()?;
+            Some((vals[1], vals[2], ty, end))
+        })();
+        let Some((a, b, ty, end)) = hit else {
+            i = p + 1;
+            continue;
+        };
+        i = end;
+        if let (Some(x), Some(y), Some(k)) = (id_map.get(a), id_map.get(b), r2k.get(ty)) {
+            relations.push(J::Arr(vec![J::Str(x.clone()), J::Str(y.clone()), J::Str(k.clone())]));
+        }
+    }
+
+    let head: &str = match xml.find("<elements") {
+        Some(p) => &xml[..p],
+        None => {
+            let mut cs = xml.char_indices();
+            match cs.next_back() {
+                Some((p, _)) => &xml[..p],
+                None => "",
+            }
+        }
+    };
+    let model_props = props_of(head);
+    let mut b = Obj::new();
+    b.set("format", J::Num(1.0));
+    let title = tag(head, "name");
+    b.set("title", J::Str(if title.is_empty() { "가져온 보드".into() } else { title }));
+    if let Some(x) = model_props.get("archi-board.extra").filter(|v| !v.is_empty()) {
+        match json_parse(x) {
+            Ok(v) => v.spread_into(&mut b)?,
+            Err(e) => eprintln!("archi-board.extra를 읽지 못했다: {}", e),
+        }
+    }
+    let mut bj = J::Obj(b);
+    if !bj.get("frames")?.truthy() {
+        let mut layers: Vec<String> = vec![];
+        for e in &elements {
+            let f = e.get("f")?.tos();
+            if !layers.contains(&f) {
+                layers.push(f);
+            }
+        }
+        let frames = layers
+            .iter()
+            .map(|f| {
+                let mut o = Obj::new();
+                o.set("id", J::Str(f.clone()));
+                let key = f.replacen("imp_", "", 1);
+                o.set("title", J::Str(layer(&key).map(String::from).unwrap_or_else(|| f.clone())));
+                o.set("kicker", J::Str("가져온 상자".into()));
+                o.set("weight", J::Num(3.0));
+                o.set("w", J::Num(1100.0));
+                o.set("layout", J::Str("rows".into()));
+                J::Obj(o)
+            })
+            .collect();
+        if let J::Obj(o) = &mut bj {
+            o.set("frames", J::Arr(frames));
+            o.set("sub", J::Str("다른 도구에서 가져온 보드 — 설명 · 이야기 · 판단 차트는 아직 없다".into()));
+        }
+    }
+    let (ne, nr) = (elements.len(), relations.len());
+    if let J::Obj(o) = &mut bj {
+        o.set("elements", J::Arr(elements));
+        o.set("relations", J::Arr(relations));
+    }
+    let text = format!("// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = {};\n", stringify(&bj, 1).unwrap_or_default());
+    std::fs::write(out_file, text).map_err(|e| format!("{}: {}", out_file, e))?;
+    println!("가져옴: 상자 {} · 선 {} → {}", ne, nr, out_file);
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tag_and_un_like_the_regexes() {
+        assert_eq!(tag("<names>x</names><name a=\"1\"> &amp;lt; </name>", "name"), "&lt;");
+        assert_eq!(tag("<name>a</name>", "documentation"), "");
+        assert_eq!(un("&amp;amp; &#39; &lt"), "&amp; &#39; &lt");
+    }
+
+    #[test]
+    fn last_xsi_type_wins_like_greedy_regex() {
+        let s = r#" xsi:type="A" b="1" xsi:type="B">"#;
+        assert_eq!(xsi_types(s, 0)[0].0, "B");
+        let s = r#" xsi:type="A" xsi:type="">"#;
+        assert_eq!(xsi_types(s, 0)[0].0, "A");
+    }
+}

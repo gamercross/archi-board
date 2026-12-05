@@ -2,7 +2,11 @@ mod board;
 mod brief;
 mod check;
 mod drift;
+mod export;
+mod hook;
 mod impact;
+mod import;
+mod js;
 mod scan;
 mod text;
 mod trace;
@@ -80,6 +84,9 @@ fn main() {
                 exit(1)
             }
         }
+        "hook" => exit(hook::run()),
+        "export" => exit(export::run(&a[1..])),
+        "import" => exit(import::run(&a[1..])),
         "scan" => scan::run(&PathBuf::from(a.get(1).map(|s| s.as_str()).unwrap_or("."))),
         "text" => match text::run(&a[1..]) {
             Ok(true) => {}
