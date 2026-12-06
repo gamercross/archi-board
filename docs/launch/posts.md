@@ -72,7 +72,7 @@ gh repo edit gamercross/archi-board --add-topic claude-code,claude-code-plugin,c
 
 유튜브 가로 영상(긴 판)도 같은 설명에 장면 시각을 더한다:
 
-> 0:00 한 마디로 시작 · 0:05 전체 보드 · 0:10 상자를 눌러 안으로 · 0:19 표준 다이어그램 · 0:24 설치 두 줄
+> 0:00 한 마디로 시작 · 0:04 보드 한 장 · 0:09 상자 누르기 · 0:14 안쪽 부품으로 · 0:19 표준 다이어그램 · 0:24 설치 두 줄
 
 ## 4. 인스타그램(릴스)
 
@@ -90,6 +90,10 @@ gh repo edit gamercross/archi-board --add-topic claude-code,claude-code-plugin,c
 > #ClaudeCode #개발자 #코딩 #아키텍처 #개발공부 #사이드프로젝트 #오픈소스
 
 프로필 링크: `https://gamercross.github.io/archi-board/`
+
+## 영상
+
+30초 영상 넷(가로 1920×1080 · 세로 1080×1920, 한국어 · 영어 자막)은 저장소 밖에 둔다. 화면은 모두 실제 공개 보드를 찍었고, 보기 자료는 이 저장소의 보드와 지어낸 메모 앱 보드다. 노래는 넣지 않았다(올릴 때 플랫폼의 무료 음원을 붙인다).
 
 ## 하지 않는 것
 
