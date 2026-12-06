@@ -21,7 +21,7 @@ English · [한국어](README.ko.md)
 ```
 
 Then, in your project folder, say "Make an architecture board for this project". The result appears in `docs/board/`.
-Open `docs/board/index.html` in a browser (you need internet to get the engine). The check scripts need Node 18 or later.
+Open `docs/board/index.html` in a browser. It needs internet, because it loads the drawing engine from this repository's GitHub Pages ([why](#two-places-that-update-themselves)). The skill checks the board it writes with a small Node script, so you need Node 18 or later.
 
 What you get:
 
