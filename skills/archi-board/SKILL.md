@@ -68,11 +68,11 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 
 ## 인터넷 없이 · claude.ai 아티팩트로 올릴 때
 
-엔진을 한 파일에 넣어 묶는다: `node <이 스킬 폴더>/scripts/inline.mjs <자리>` → `<자리>/board.single.html`.
+엔진을 한 파일에 넣어 묶는다: `node <이 스킬 폴더>/scripts/inline.mjs <자리>` → `<자리>/board.single.html`. `~/.archi-board/bin/ab`가 있으면 `~/.archi-board/bin/ab inline <자리> --engine <이 스킬 폴더>/../../engine/v1`(인자 · 결과 파일이 같고, Node 없이 돈다. 0이 아닌 번호로 끝나면 node 명령으로 다시 한다).
 이 파일은 **자동 업데이트가 안 된다** — 엔진이 새로 나오면 같은 명령으로 다시 묶는다. 사용자에게 이 차이를 한 줄로 알린다.
 
 이미 묶은 보드만 있을 때(아티팩트를 `read`로 받은 HTML 등) 새 엔진으로 바꾸거나 데이터를 고치려면 먼저 꺼낸다:
-`node <이 스킬 폴더>/scripts/unpack.mjs <묶은 html> <자리>` → `board-data.js`(+ 머리 주석 `head.html`) → 고치고 → `check.mjs` → `inline.mjs <자리>`.
+`node <이 스킬 폴더>/scripts/unpack.mjs <묶은 html> <자리>` → `board-data.js`(+ 머리 주석 `head.html`) → 고치고 → `check.mjs` → `inline.mjs <자리>`. `ab`가 있으면 `~/.archi-board/bin/ab unpack <묶은 html> <자리>`(실패하면 node 명령).
 
 ## 다른 도구와 주고받기
 - 내보내기: `node <이 스킬 폴더>/scripts/export.mjs <자리>/board-data.js --mermaid out.md --archimate out.xml` — Mermaid(GitHub · 마크다운에서 보임)와 ArchiMate Open Exchange 파일(Archi 등에서 열림). 대응이 없는 칸(앞뒷면 · 판단 차트 · 근거 · 이야기)은 버리지 않고 파일 안 속성에 담는다. `~/.archi-board/bin/ab`가 있으면 `~/.archi-board/bin/ab export …`(인자 · 결과 파일이 같고, Node 없이 돈다).

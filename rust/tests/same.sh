@@ -9,7 +9,8 @@ AB=${1:-$here/rust/target/release/ab}
 [ $# -gt 0 ] && shift
 case $AB in /*) ;; *) AB=$PWD/$AB ;; esac
 sc=$here/skills/archi-board/scripts
-T=$(mktemp -d "${TMPDIR:-/tmp}/ab-same.XXXXXX")
+tmp=${TMPDIR:-/tmp}
+T=$(mktemp -d "${tmp%/}/ab-same.XXXXXX")
 trap 'rm -rf "$T"' EXIT
 pass=0
 fail=0
@@ -225,6 +226,196 @@ for a in "" "$X/foreign.xml"; do
   run o node "$sc/import-archimate.mjs" $a; run n "$AB" import $a
   same "가져오기 빠진 인자 [$a]" err
 done
+
+
+########## 묶기 · 꺼내기 ##########
+# 옛 node inline.mjs · unpack.mjs와 새 ab inline · ab unpack이 같은 html · 같은 꺼낸 파일 · 같은 글을 내는지
+Y=$T/y
+mkdir -p "$Y"
+# 결과 글에 든 나갈 길(<앞>-o · <앞>-n)을 OUT으로 바꾼다
+fix() { for w in o n; do sed "s#$1-$w#OUT#g" "$T/$w.out" >"$T/$w.out2" && mv "$T/$w.out2" "$T/$w.out"; done; }
+# 두 폴더의 파일 이름과 바이트가 모두 같은지
+samedir() {
+  if [ "$(cd "$2" 2>/dev/null && ls -A)" != "$(cd "$3" 2>/dev/null && ls -A)" ]; then bad "$1 — 파일 목록"; echo "  옛: $(ls -A "$2" 2>&1 | tr '\n' ' ')"; echo "  새: $(ls -A "$3" 2>&1 | tr '\n' ' ')"; return; fi
+  for f in $(cd "$2" 2>/dev/null && ls -A); do
+    if ! cmp -s "$2/$f" "$3/$f"; then bad "$1 — $f"; return; fi
+  done
+  ok
+}
+# pack 이름 묶음폴더 [더 인자] — 묶기 → 꺼내기 → 다시 묶기를 옛것 · 새것으로 따로 돌려 견준다
+pack() {
+  name=$1; d=$2; p=$Y/$3
+  run o node "$sc/inline.mjs" "$d" "$p.b-o.html"; run n "$AB" inline "$d" "$p.b-n.html"; fix "$p.b"
+  same "묶기: $name" err
+  samefile "묶은 html: $name" "$p.b-o.html" "$p.b-n.html"
+  run o node "$sc/unpack.mjs" "$p.b-o.html" "$p.u-o"; run n "$AB" unpack "$p.b-n.html" "$p.u-n"; fix "$p.u"
+  same "꺼내기: $name" err
+  samedir "꺼낸 폴더: $name" "$p.u-o" "$p.u-n"
+  run o node "$sc/inline.mjs" "$p.u-o" "$p.r-o.html"; run n "$AB" inline "$p.u-n" "$p.r-n.html"; fix "$p.r"
+  same "다시 묶기: $name" err
+  samefile "다시 묶은 html: $name" "$p.r-o.html" "$p.r-n.html"
+}
+i=0
+for b in $boards; do
+  i=$((i + 1))
+  pack "보드 $i ($(dirname "$b"))" "$(dirname "$b")" "board$i"
+done
+
+# 갖가지 꼴이 든 보드 — 한글 · 빈칸 길, 사진(대소문자 · 빈 파일 · 폴더 밖 · 없는 것 · 주소), 글 표, 다이어그램, 머리 주석
+S="$T/한글 폴더/빈 칸 보드"
+mkdir -p "$S/img/한 칸"
+printf 'x' >"$S/img/a.png"; printf 'xy' >"$S/img/b.JPG"; printf 'xyz' >"$S/img/c.jpeg"; : >"$S/img/e.GIF"
+printf '<svg xmlns="http://www.w3.org/2000/svg"><text>한</text></svg>\n' >"$S/img/d.svg"
+printf '\000\001\377\376\200 webp' >"$S/img/한 칸/사진 1.webp"
+printf 'out' >"$T/한글 폴더/outside.png"
+cat >"$S/board-data.js" <<'EOF'
+// 시험 보드 — "title"은 첫 것을 쓴다
+window.BOARD = {
+  format: 1, lang: 'en', "title": 'A <b> & 보드', subtitle: "두 번째",
+  texts: {en: 'board-text.en.js', ko: ['t.ko.js', 'board-text.en.js', 'missing.js', '../up.js', 'a b.js'], 2: 'two.js', n: 5, x: null},
+  pics: ['img/a.png', "img/b.JPG", 'img/c.jpeg', 'img/d.svg', 'img/한 칸/사진 1.webp', 'img/none.png', '../outside.png',
+         'https://x.y/z.png', 'data:image/png;base64,AA', 'DATA:x.png', '//cdn/x.gif', 'img/e.GIF', 'img/../img/a.png', '.png'],
+  mix: "x 'img/a.png' y", // 'img/a
+  // .png' 줄을 넘는 길은 안 바꾼다
+  html: '</script><SCRIPT></Script >',
+  diagrams: [{id: 'd1'}]
+};
+EOF
+printf "\n// 깨진 글자 \377 끝\n\n\t \n" >>"$S/board-data.js"
+printf 'window.BOARD_TEXT = {"a": "</script>"};\n\n' >"$S/board-text.en.js"
+printf 'window.T = 1;   \n' >"$S/t.ko.js"; printf '2\n' >"$S/two.js"; printf 'up\n' >"$T/한글 폴더/up.js"; printf 'no\n' >"$S/a b.js"
+printf 'window.DIAGRAMS = [{a: "</script>"}];\n\n\n' >"$S/diagrams.js"
+printf '<!-- 머리 하나 -->\n<!-- 둘\n줄 -->\n\n\n' >"$S/head.html"
+pack '갖가지 꼴 · 한글 · 빈칸 길' "$S" mixed
+
+# 나갈 파일을 주지 않으면 보드 폴더 안 board.single.html — 상대 길 · 끝의 / · ..도 Node처럼 줄인다
+for d in "$S" "./한글 폴더/빈 칸 보드/" "한글 폴더/../한글 폴더/빈 칸 보드" "한글 폴더//빈 칸 보드/."; do
+  for w in o n; do
+    if [ $w = o ]; then run o sh -c "cd '$T' && node '$sc/inline.mjs' '$d'"; else run n sh -c "cd '$T' && '$AB' inline '$d'"; fi
+    mv "$S/board.single.html" "$Y/def-$w.html" 2>/dev/null
+  done
+  same "묶기 기본 자리 [$d]" err
+  samefile "묶기 기본 자리 html [$d]" "$Y/def-o.html" "$Y/def-n.html"
+  rm -f "$Y"/def-*.html
+done
+for d in "./u-x/" "u-y/../u-y/."; do
+  for w in o n; do
+    if [ $w = o ]; then run o sh -c "cd '$Y' && node '$sc/unpack.mjs' '$Y/mixed.b-o.html' '$d'"; else run n sh -c "cd '$Y' && '$AB' unpack '$Y/mixed.b-o.html' '$d'"; fi
+  done
+  same "꺼내기 상대 길 [$d]" err
+done
+
+# 작은 보드들 — 사진 없음 · 제목 없음 · JSON 꼴 · 다이어그램 칸만 · 깨진 입력 · null · 큰 사진
+mk() { mkdir -p "$Y/$1"; printf '%s\n' "$2" >"$Y/$1/board-data.js"; }
+mk plain "window.BOARD = {title: '사진 없는 보드', elements: []};"
+mk notitle "window.BOARD = {elements: [{id: 'a', n: 'b'}]};"
+mk json '// JSON 꼴
+window.BOARD = {"format": 1, "title": "제목", "lang": "en", "texts": {"en": "board-text.en.js"}};'
+mk diakey "window.BOARD = {title: 'd', 'diagrams' : []};"
+mk diakey2 "window.BOARD = {title: 'd', xdiagrams: 1, diagrams_x: 2};"
+mk broken "window.BOARD = {title: '깨짐', elements: [
+"
+mk nullb "window.BOARD = null;"
+mk strb "window.BOARD = 'en';"
+mk twice "window.BOARD = {lang: 'en'}; window.BOARD = {title: '둘째'};"
+mk texttype "window.BOARD = {texts: 'board-text.en.js', lang: 'ko'};"
+printf 'x\n' >"$Y/texttype/board-text.en.js"
+mk big "window.BOARD = {title: 'big', pic: 'big.png'};"
+head -c 6815744 /dev/zero >"$Y/big/big.png"
+for c in plain notitle json diakey diakey2 broken nullb strb twice texttype big; do
+  run o node "$sc/inline.mjs" "$Y/$c" "$Y/$c-o.html"; run n "$AB" inline "$Y/$c" "$Y/$c-n.html"; fix "$Y/$c"
+  same "묶기: $c" err
+  samefile "묶은 html: $c" "$Y/$c-o.html" "$Y/$c-n.html"
+done
+
+# Node가 멈추는 곳 — 끝 번호만 같으면 된다(Node는 스택을 낸다). 결과 파일은 둘 다 없어야 한다
+mk nested "window.BOARD = {texts: {en: [['two.js']]}};"
+printf '2\n' >"$Y/nested/two.js"
+mk dirpic "window.BOARD = {p: 'sub.png'};"
+mkdir -p "$Y/dirpic/sub.png"
+mkdir -p "$Y/nodata"
+for c in nested dirpic nodata missing; do
+  run o node "$sc/inline.mjs" "$Y/$c" "$Y/$c-o.html"; run n "$AB" inline "$Y/$c" "$Y/$c-n.html"
+  same "묶기가 멈춤: $c"
+  samefile "묶기가 멈춤 파일: $c" "$Y/$c-o.html" "$Y/$c-n.html"
+done
+run o node "$sc/inline.mjs" "$Y/plain" "$Y/no/such/dir/o.html"; run n "$AB" inline "$Y/plain" "$Y/no/such/dir/n.html"
+same "묶기: 나갈 폴더가 없다"
+
+# 식이 든 보드에서 lang · texts를 값으로 읽을 수 없으면 ab는 다르게 묶지 않고 1로 멈춰 Node에게 넘긴다(SKILL.md의 차례)
+mk expr "window.BOARD = {title: '식', lang: ['e', 'n'].join(''), texts: {en: 'board-text.en.js'}};"
+printf 'x\n' >"$Y/expr/board-text.en.js"
+run n "$AB" inline "$Y/expr" "$Y/expr-n.html"
+if [ "$(cat "$T/n.code")" = 1 ] && [ ! -e "$Y/expr-n.html" ] && grep -q 'node inline.mjs' "$T/n.err"; then ok; else bad "묶기: 식이 든 보드는 ab가 멈추고 Node를 가리킨다"; fi
+node "$sc/inline.mjs" "$Y/expr" "$Y/expr-o.html" >/dev/null
+"$AB" inline "$Y/expr" "$Y/expr-n.html" 2>/dev/null || node "$sc/inline.mjs" "$Y/expr" "$Y/expr-n.html" >/dev/null
+samefile "묶기: 식이 든 보드 — ab가 멈춘 뒤 Node로 묶은 것" "$Y/expr-o.html" "$Y/expr-n.html"
+
+# 꺼내기 — 손으로 쓴 묶음 (머리 주석 · <script> 꼴 · 글 표 이름 · 같은 이름 둘 · \r\n)
+cat >"$Y/hand.html" <<'EOF'
+<!doctype html><html><head><title>t</title>
+<!-- 머리 하나 -->
+<!-- 둘
+줄 --><!---->
+<style>x</style><!-- style 뒤라 안 셈 --></head><body>
+<script src="x.js"></script>
+<script>/*@board-text.en.js*/ window.BOARD = 1</script>
+<script>window.BOARD	= {a: '<\/script>', b: '<\/SCRIPT', c: '<\/Script'};
+</script>
+<script>/*@diagrams.js*/
+d = 1 <\/script>
+</script>
+<script>
+  /*@board-text.en.js*/x=1</script>
+<script>/*@board-text.en.js*/
+x=2
+</script>
+<script>/*@..js*/z</script>
+<script>/*@a b.js*/nope</script>
+<script>/*@x.js */nope</script>
+<script>/*@한.js*/nope</script>
+<script>
+window.BOARD = 'second'</script>
+</title><!-- 둘째 title 뒤 -->
+EOF
+printf '<html><head><title>x</title><!-- a -->\r\n<style></style></head><body><script>\r\nwindow.BOARD = {};\r\n</script><script>/*@diagrams.js*/\r\nd\r\n</script></body></html>' >"$Y/crlf.html"
+printf '<html><body><script>window.BOARD = {}</script>\n' >"$Y/notitle.html"
+printf '<html><title>x</title><!-- a --><body><script>window.BOARD == 1</script><script>a<script>window.BOARD=2</script>' >"$Y/odd.html"
+printf '<html><body><script>/*@a.js*/window.BOARD = {}</script><script>window.BOARD = {}' >"$Y/none.html"
+printf '<html><body><script>\n' >"$Y/open.html"
+for c in hand crlf notitle odd; do
+  run o node "$sc/unpack.mjs" "$Y/$c.html" "$Y/$c.u-o"; run n "$AB" unpack "$Y/$c.html" "$Y/$c.u-n"; fix "$Y/$c.u"
+  same "꺼내기: $c" err
+  samedir "꺼낸 폴더: $c" "$Y/$c.u-o" "$Y/$c.u-n"
+done
+for c in none open; do
+  run o node "$sc/unpack.mjs" "$Y/$c.html" "$Y/$c.u-o"; run n "$AB" unpack "$Y/$c.html" "$Y/$c.u-n"
+  same "꺼내기 BOARD 없음: $c" err
+done
+run o node "$sc/unpack.mjs" "$Y/missing.html" "$Y/m.u-o"; run n "$AB" unpack "$Y/missing.html" "$Y/m.u-n"
+same "꺼내기: 없는 파일"
+printf 'file' >"$Y/isfile"
+run o node "$sc/unpack.mjs" "$Y/hand.html" "$Y/isfile"; run n "$AB" unpack "$Y/hand.html" "$Y/isfile"
+same "꺼내기: 나갈 자리가 파일"
+
+# 빠진 인자 — 쓰는 법 글과 끝 번호 2
+for a in "" "$Y/plain"; do
+  run o node "$sc/unpack.mjs" $a; run n "$AB" unpack $a
+  same "꺼내기 빠진 인자 [$a]" err
+done
+run o node "$sc/inline.mjs"; run n "$AB" inline
+same "묶기 빠진 인자" err
+run o node "$sc/inline.mjs" ""; run n "$AB" inline ""
+same "묶기 빈 인자" err
+
+# 엔진 자리를 주면(--engine) 그 엔진으로 묶는다 — 플러그인의 엔진이 ab보다 새것일 때
+E2=$T/plug
+mkdir -p "$E2/skills/archi-board/scripts" "$E2/engine/v1"
+cp "$sc/inline.mjs" "$sc/lib-inline-images.mjs" "$E2/skills/archi-board/scripts/"
+for f in board.css board.js diagram.js; do { cat "$here/engine/v1/$f"; printf '\n/* 새 엔진 %s */\n' "$f"; } >"$E2/engine/v1/$f"; done
+run o node "$E2/skills/archi-board/scripts/inline.mjs" "$S" "$Y/eng-o.html"; run n "$AB" inline "$S" "$Y/eng-n.html" --engine "$E2/engine/v1"; fix "$Y/eng"
+same "묶기 --engine" err
+samefile "묶기 --engine html" "$Y/eng-o.html" "$Y/eng-n.html"
 
 echo "같다 $pass · 다르다 $fail"
 [ "$fail" = 0 ]

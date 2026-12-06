@@ -5,11 +5,15 @@ on:
   pull_request:
     paths:
       - 'rust/**'
-      - 'engine/v1/board.js'
+      - 'engine/v1/**'
       - 'hooks/hooks.json'
       - 'skills/archi-board/scripts/board-hook.mjs'
       - 'skills/archi-board/scripts/export.mjs'
       - 'skills/archi-board/scripts/import-archimate.mjs'
+      - 'skills/archi-board/scripts/inline.mjs'
+      - 'skills/archi-board/scripts/lib-inline-images.mjs'
+      - 'skills/archi-board/scripts/unpack.mjs'
+      - 'skills/archi-board/SKILL.md'
       - 'skills/archi-board/scripts/get-ab.sh'
       - 'skills/archi-board/scripts/ab-release.txt'
       - '.github/workflows/ab.yml'
@@ -21,7 +25,7 @@ permissions:
 
 jobs:
   same:
-    name: 옛것과 새것이 같다 (훅 · 내보내기 · 가져오기 · 훅 명령 · 받기)
+    name: 옛것과 새것이 같다 (훅 · 내보내기 · 가져오기 · 묶기 · 꺼내기 · 훅 명령 · 받기)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,9 +37,11 @@ jobs:
         run: sh rust/tests/same.sh rust/target/release/ab
       - name: hooks.json 명령 — ab가 없거나 망가지면 Node 훅, 둘 다 없으면 조용히
         run: sh rust/tests/hookcmd.sh rust/target/release/ab
+      - name: 묶기 · 꺼내기 차례 — ab가 없거나 망가지면 node 명령, PATH의 ab는 부르지 않는다
+        run: sh rust/tests/packcmd.sh rust/target/release/ab
       - name: get-ab.sh — 확인값이 맞을 때만 놓는다(이 컴퓨터 안의 서버로)
         run: sh rust/tests/get-ab.sh rust/target/release/ab
-      - name: Node 없이 훅 · 내보내기
+      - name: Node 없이 훅 · 내보내기 · 가져오기 · 묶기 · 꺼내기
         run: |
           H=$(mktemp -d)
           printf '{"session_id":"ci-nonode","tool_input":{"file_path":"%s/skills/archi-board/scripts/check.mjs"}}' "$PWD" > "$H/in.json"
@@ -43,6 +49,10 @@ jobs:
           case "$out" in *additionalContext*) ;; *) echo "훅이 글을 내지 않았다"; exit 1 ;; esac
           env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab export examples/memo/board-data.js --mermaid "$H/m.md" --archimate "$H/m.xml"
           env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab import "$H/m.xml" "$H/back.js"
+          env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab inline docs/board "$H/one.html"
+          env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab unpack "$H/one.html" "$H/back"
+          env -i HOME="$H" PATH=/usr/bin:/bin rust/target/release/ab inline "$H/back" "$H/two.html"
+          cmp "$H/one.html" "$H/two.html"
 
   build:
     name: 짓기 ${{ matrix.target }}
@@ -81,7 +91,7 @@ jobs:
             if ! /usr/bin/arch -x86_64 /usr/bin/true 2>/dev/null; then echo "Rosetta가 없어 짓기만 확인한다"; file "$AB"; exit 0; fi
           fi
           if [ "${{ runner.os }}" = Windows ]; then
-            # 윈도우: 훅 길 셈이 posix와 달라 내보내기 · 가져오기만 견준다
+            # 윈도우: 길 셈이 posix와 달라 안내 글은 빼고 내보내기 · 가져오기 · 묶기 · 꺼내기의 파일만 견준다
             T=$(mktemp -d)
             for b in docs/board examples/memo; do
               node skills/archi-board/scripts/export.mjs $b/board-data.js --mermaid "$T/o.md" --archimate "$T/o.xml"
@@ -90,11 +100,19 @@ jobs:
               node skills/archi-board/scripts/import-archimate.mjs "$T/o.xml" "$T/o.js"
               "$AB" import "$T/o.xml" "$T/n.js"
               cmp "$T/o.js" "$T/n.js"
+              node skills/archi-board/scripts/inline.mjs $b "$T/o.html" >/dev/null
+              "$AB" inline $b "$T/n.html" >/dev/null
+              cmp "$T/o.html" "$T/n.html"
+              node skills/archi-board/scripts/unpack.mjs "$T/o.html" "$T/uo" >/dev/null
+              "$AB" unpack "$T/o.html" "$T/un" >/dev/null
+              for f in $(ls "$T/uo"); do cmp "$T/uo/$f" "$T/un/$f"; done
+              rm -rf "$T/uo" "$T/un"
             done
             printf '' | "$AB" hook
           else
             sh rust/tests/same.sh "$AB"
             sh rust/tests/hookcmd.sh "$AB"
+            sh rust/tests/packcmd.sh "$AB"
           fi
       - uses: actions/upload-artifact@v4
         with:
