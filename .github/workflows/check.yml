@@ -47,6 +47,8 @@ jobs:
           rust/target/release/ab impact examples/memo/board-data.js rq_keep
       - name: 요구 번호(reqs) 점검 — 틀린 보드를 check.mjs와 ab check에 넣어 같은 줄을 내는지 · 본보기 보드 둘이 지나는지
         run: node tools/test-reqs.mjs rust/target/release/ab
+      - name: ab req — 번호 표 · 번호 하나 · PRD 대 보기가 견본과 바이트까지 같은지 (메모 앱 보드 · 견본 PRD)
+        run: sh rust/tests/req.sh rust/target/release/ab
       - name: 훅 — 보드가 근거로 쓰는 파일을 고치면 Claude에게 메모를 남긴다
         run: |
           node -e "JSON.parse(require('fs').readFileSync('hooks/hooks.json','utf8'))"

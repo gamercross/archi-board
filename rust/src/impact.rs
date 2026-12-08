@@ -108,17 +108,26 @@ pub fn run(bd: &Board, id: &str) -> bool {
         eprintln!("`{}`를 상자에서 찾지 못했다 (ab impact는 상자 id를 받는다)", id);
         return false;
     };
+    print!("{}", render(bd, id, &m));
+    true
+}
+
+/// "바뀌면 다시 볼 곳" 글 — `ab impact`와 `ab req <번호>`가 같이 쓴다
+pub fn render(bd: &Board, id: &str, m: &Impact) -> String {
+    use std::fmt::Write;
+    let mut o = String::new();
     let names = bd.el_names();
     let me = bd.els.iter().find(|e| e.get("id").s() == id).unwrap();
     let no = me.get("no").s();
-    println!(
+    let _ = writeln!(
+        o,
         "## 바뀌면 다시 볼 곳 — {} {} [{}{}]",
         id,
         cut(me.get("n").s(), 40),
         me.get("t").s(),
         if no.is_empty() { String::new() } else { format!(" {}", no) }
     );
-    let line = |label: &str, v: &[String], named: bool| {
+    let mut line = |label: &str, v: &[String], named: bool| {
         if v.is_empty() {
             return;
         }
@@ -126,7 +135,7 @@ pub fn run(bd: &Board, id: &str) -> bool {
             .iter()
             .map(|x| if named { format!("{} {}", x, cut(names.get(x.as_str()).copied().unwrap_or(""), 20)).trim().to_string() } else { x.clone() })
             .collect();
-        println!("{} {}: {}", label, v.len(), items.join(" · "));
+        let _ = writeln!(o, "{} {}: {}", label, v.len(), items.join(" · "));
     };
     line("바로 이어진 상자", &m.l1, true);
     line("한 번 더 건너 이어진 상자", &m.l2, true);
@@ -136,9 +145,9 @@ pub fn run(bd: &Board, id: &str) -> bool {
     line("시험", &m.tests, false);
     line("코드 · 파일", &m.code, false);
     if m.l1.is_empty() {
-        println!("이어진 상자가 없다 — relations에 선을 이으면 바뀔 때 흔들리는 곳이 보인다");
+        let _ = writeln!(o, "이어진 상자가 없다 — relations에 선을 이으면 바뀔 때 흔들리는 곳이 보인다");
     }
-    true
+    o
 }
 
 #[cfg(test)]
