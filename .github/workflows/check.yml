@@ -34,8 +34,6 @@ jobs:
         run: node tools/test-diagram.mjs
       - name: 영어 — 엔진 · 사이트 · 보드 둘의 글이 모두 옮겨졌는지(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
         run: node tools/test-english.mjs
-      - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지
-        run: node tools/test-plan.mjs
       - name: ab (Rust) 시험 · 두 보드 읽기 · 근거 파일 확인
         run: |
           cargo test --manifest-path rust/Cargo.toml
@@ -49,6 +47,8 @@ jobs:
         run: node tools/test-reqs.mjs rust/target/release/ab
       - name: ab req — 번호 표 · 번호 하나 · PRD 대 보기가 견본과 바이트까지 같은지 (메모 앱 보드 · 견본 PRD)
         run: sh rust/tests/req.sh rust/target/release/ab
+      - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지 · 추적표의 요구 번호 → 그림 · 순서도 (ab req의 번호 표를 읽으니 ab를 지은 뒤)
+        run: node tools/test-plan.mjs rust/target/release/ab
       - name: 훅 — 보드가 근거로 쓰는 파일을 고치면 Claude에게 메모를 남긴다
         run: |
           node -e "JSON.parse(require('fs').readFileSync('hooks/hooks.json','utf8'))"
