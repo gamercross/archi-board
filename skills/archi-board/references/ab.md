@@ -14,7 +14,7 @@
 | `ab impact <board-data.js> <id>` | 요구 · 상자 하나가 바뀔 때 | 바로 이어진 상자 · 한 번 더 건너 이어진 상자(동기 층으로는 올라가지 않음) · 객체 · 데이터 · 유즈케이스 · 시험 · 코드 — 엔진의 "바뀌면 다시 볼 곳"과 같은 규칙 |
 | `ab drift <board-data.js> [--root 폴더]` | 코드가 바뀐 뒤 | 근거로 단 파일이 없는지 · 줄 번호가 파일 끝을 넘는지 · 보드를 쓴 뒤에 고쳐진 파일. 없는 파일이 있으면 1로 끝난다 |
 | `ab scan <폴더>` | 새로 만들 때 코드를 읽기 전 | 언어 · 설정 파일 · 진입점 후보 · 경로 · 표 · 환경 변수 · 많이 불리는 파일 |
-| `ab check <board-data.js>` | 빠른 연결 점검 | id 겹침 · 없는 id를 가리키는 연결. 글자 한도 · 종류 표는 하지 않으니 `check.mjs`를 돌린다 |
+| `ab check <board-data.js>` | 빠른 연결 점검 | id 겹침 · 없는 id를 가리키는 연결 · 요구 번호(`reqs`, `check.mjs`와 같은 규칙 · 같은 글). 글자 한도 · 종류 표는 하지 않으니 `check.mjs`를 돌린다 |
 | `ab export <board-data.js> [--mermaid out.md] [--archimate out.xml]` | 다른 도구로 보낼 때 | `export.mjs`와 바이트까지 같은 파일 · 같은 끝 번호. Node 없이 돈다 |
 | `ab import <model.xml> <out board-data.js>` | ArchiMate 파일을 보드로 | `import-archimate.mjs`와 바이트까지 같은 파일 · 같은 안내 글 |
 | `ab inline <보드 폴더> [나갈 파일] [--engine 폴더]` | 인터넷 없이 · 아티팩트로 올릴 때 | `inline.mjs`와 바이트까지 같은 `board.single.html` · 같은 안내 글. 엔진은 `--engine` 폴더의 것(없으면 이 `ab`를 지을 때 넣은 것) |
