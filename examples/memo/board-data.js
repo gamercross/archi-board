@@ -130,8 +130,8 @@ window.BOARD = {
     {f: 'parts', id: 'node_db', t: 'node', n: '데이터베이스', d: '메모를 오래 둔다.', s: 'done'},
     {f: 'road', id: 'pl_now', t: 'plateau', n: '지금', d: '쓰기 · 저장', s: 'done', col: 0},
     {f: 'road', id: 'pl_next', t: 'plateau', n: '다음', d: '동기화 · 찾기', s: 'todo', col: 1},
-    {f: 'road', id: 'wp_save', t: 'wp', n: '저장 API', s: 'done', col: 0, when: '10/20', who: '나'},
-    {f: 'road', id: 'wp_find', t: 'wp', n: '찾기 화면', s: 'todo', col: 1, when: '10/30', who: '나'}
+    {f: 'road', id: 'wp_save', t: 'wp', n: '저장 API', s: 'done', col: 0, when: '10/20', who: '나', reqs: ['FR-1']},
+    {f: 'road', id: 'wp_find', t: 'wp', n: '찾기 화면', s: 'todo', col: 1, when: '10/30', who: '나', reqs: ['FR-2']}
   ],
 
   // [보내는 쪽, 받는 쪽, 관계(RELS)]
@@ -186,16 +186,16 @@ window.BOARD = {
     cls_all: {type: 'class', t: '메모 앱의 클래스', nodes: [
       {id: 'user', n: '사용자', attrs: ['이름: String'], ops: ['저장을 누르기()'], row: 0, col: 0},
       {id: 'memo', n: '메모', attrs: ['글: String', '쓴 사람: String', '쓴 때: Date'], row: 0, col: 1},
-      {id: 'draft', n: '초안', attrs: ['글: String', '마지막으로 고친 때: Date'], ops: ['이어 쓰기()'], row: 1, col: 0}],
+      {id: 'draft', n: '초안', attrs: ['글: String', '마지막으로 고친 때: Date'], ops: ['이어 쓰기()'], row: 1, col: 0, reqs: ['FR-1']}],
       edges: [['user', 'memo', 'assoc', '쓴다', {a: '1', b: '0..*'}], ['user', 'draft', 'comp', '가진다', {a: '1', b: '0..1'}]]},
     // 기능마다 시퀀스 한 장 — 아래 순서도(usecases)에서 저절로
-    seq_save: {type: 'sequence', of: 'save'},
-    seq_find: {type: 'sequence', of: 'find'}
+    seq_save: {type: 'sequence', of: 'save', reqs: ['FR-1']},   // reqs — 이 그림이 닿는 요구 번호(PRD와 같은 번호)
+    seq_find: {type: 'sequence', of: 'find', reqs: ['FR-2']}
   },
 
   // 칸: [보내는 줄, 받는 줄, 하는 일, 코드, {r: 답이면 true, alt: 갈래 이름}]
   usecases: [
-    {id: 'save', f: 'parts', s: '저장', t: '메모를 저장한다', d: '쓴 글이 데이터베이스에 남기까지.', lanes: ['user', 'web', 'api', 'db'], steps: [
+    {id: 'save', f: 'parts', s: '저장', t: '메모를 저장한다', d: '쓴 글이 데이터베이스에 남기까지.', reqs: ['FR-1', 'NFR-1'], lanes: ['user', 'web', 'api', 'db'], steps: [
       ['user', 'web', '글을 적고 저장을 누른다'],
       ['web', 'web', '초안을 이 브라우저에 먼저 남긴다', 'localStorage memo:draft'],
       ['web', 'api', '메모를 보낸다', 'POST /api/notes'],
@@ -222,7 +222,7 @@ window.BOARD = {
         {at: 2, when: '글이 너무 길면', then: '413', end: '서버가 안 받아서 초안이 남는다'}
       ]
     }},
-    {id: 'find', f: 'parts', s: '찾기', t: '지난 메모를 찾는다', d: '낱말 하나로.', lanes: ['user', 'web', 'api', 'db'], steps: [
+    {id: 'find', f: 'parts', s: '찾기', t: '지난 메모를 찾는다', d: '낱말 하나로.', reqs: ['FR-2'], lanes: ['user', 'web', 'api', 'db'], steps: [
       ['user', 'web', '낱말을 적는다'],
       ['web', 'api', '찾아 달라고 한다', 'GET /api/notes?q='],
       ['api', 'db', '글에 낱말이 든 메모', 'SELECT … LIKE'],
@@ -282,7 +282,7 @@ window.BOARD = {
       {id: 'db', n: '데이터베이스', l: 'tec', life: '지우기 전까지', d: '서버만 쓰고 읽는다.'}
     ],
     data: [
-      {id: 'd_draft', st: 'br', n: '초안', k: "localStorage 'memo:draft'", one: '저장 전의 글',
+      {id: 'd_draft', st: 'br', n: '초안', k: "localStorage 'memo:draft'", one: '저장 전의 글', reqs: ['FR-1'],
        shape: ['text — 쓰던 글', 'at — 마지막으로 고친 때'], w: [['ac_web', '글을 적을 때마다']], r: [['ac_web', '켤 때 이어 쓴다']],
        life: '저장되면 지운다.', never: '로그인 정보.', tests: ['tests/draft.test.js']},
       {id: 'd_notes', st: 'db', n: '메모 표', k: 'notes', one: '저장된 메모 전부',
