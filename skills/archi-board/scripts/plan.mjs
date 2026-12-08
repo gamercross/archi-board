@@ -1,23 +1,25 @@
 #!/usr/bin/env node
 // archi-board 계획서 뽑기 — board-data.js를 읽어 프로젝트 관리 계획서 · 요구사항 분석서 초안(마크다운)을 쓴다. 브라우저 없이 돈다.
-// 쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 2026-12-06] [--bare]
+// 쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 2026-12-06] [--bare] [--ab ab 길]
 //   --plan  프로젝트 관리 계획서 (서론 · 개발 계획 · 팀 · 품질 · 환경 · 산출물 · 리스크)
 //   --req   요구사항 분석서 (행위자 · 유즈케이스 · 정적 · CRC · 동적 · 인터페이스 · 제약 · 추적표)
 //   --date  문서 머리에 적을 날짜. 없으면 [아직]으로 둔다 — 같은 보드면 늘 같은 글이 나온다.
 //   --bare  "보드: …" 줄(어느 칸에서 읽었나)을 뺀다.
 //   --html  마크다운 옆에 같은 이름의 .html(A4 인쇄용)도 쓴다 — 브라우저로 열어 PDF로 인쇄한다.
 //   --shots 창 사진 폴더(<창 id>.png — shots.mjs가 찍는다). 사진이 있는 창은 [그림] 줄 대신 그림으로 들어간다.
+//   --ab    요구 번호를 읽을 ab 실행 파일 — 없으면 ~/.archi-board/bin/ab, 저장소의 rust/target/release/ab. 추적표의 그림 · 순서도 칸과 그림 아래 번호를 ab req의 번호 표에서 쓴다
 // 보드에 없는 칸은 지어내지 않고 **[아직]**으로 남긴다. 남은 칸은 문서 끝과 터미널에 모아 보여 준다. 규칙: references/plan.md
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const [dataFile, ...rest] = process.argv.slice(2);
 const opt = k => { const i = rest.indexOf(k); return i >= 0 ? rest[i + 1] : null; };
 const outPlan = opt('--plan'), outReq = opt('--req'), date = opt('--date'), bare = rest.includes('--bare'), shots = opt('--shots'), html = rest.includes('--html');
-if (!dataFile || dataFile.startsWith('--') || (!outPlan && !outReq)) { console.error('쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 날짜] [--bare]'); process.exit(2); }
+if (!dataFile || dataFile.startsWith('--') || (!outPlan && !outReq)) { console.error('쓰는 법: node plan.mjs <board-data.js> [--plan 계획서.md] [--req 분석서.md] [--shots 사진 폴더] [--html] [--date 날짜] [--bare] [--ab ab 길]'); process.exit(2); }
 
 // 엔진의 종류 표를 그대로 읽는다 — 표가 바뀌어도 이 파일을 고치지 않게 (check.mjs와 같은 길)
 const eng = fs.readFileSync(opt('--engine') || path.resolve(here, '../../../engine/v1/board.js'), 'utf8');
@@ -27,6 +29,9 @@ const M = vm.runInNewContext(mm[1] + "\n;({TYPES, TST: typeof TST === 'undefined
 const win = {};
 try { vm.runInNewContext(fs.readFileSync(dataFile, 'utf8'), { window: win }, { filename: dataFile }); }
 catch (e) { console.error('board-data.js를 실행하지 못했다:', e.message); process.exit(1); }
+// 같은 폴더의 diagrams.js — 그림 이름만 쓴다(엔진이 불러오는 차례와 같이 board-data.js 다음에)
+const diaFile = path.join(path.dirname(dataFile), 'diagrams.js');
+if (win.BOARD && fs.existsSync(diaFile)) { try { vm.runInNewContext(fs.readFileSync(diaFile, 'utf8'), { window: win }, { filename: diaFile }); } catch { /* 읽지 못하면 그림 id로 쓴다 */ } }
 const B = win.BOARD;
 if (!B) { console.error('window.BOARD가 없다'); process.exit(1); }
 
@@ -94,10 +99,11 @@ function mkDoc(kind, docName, outFile) {
     yet(what) { if (skip) return ''; left.push([cur, what]); return `${YET} ${what}`; },
     pic(f, what) {
       if (!f || skip) return;
-      const img = shotOf(f.id);
-      if (img) { figs++; out.push(`![${f.title}](${relTo(img)})`, '', `*그림 ${figs}. 보드의 「${f.title}」 창${what ? ` — ${what}` : ''}*`, ''); return; }
+      const img = shotOf(f.id), nos = nosOf(f.id), tag = nos.length ? ` (${nos.join(' · ')})` : '';   // 그림 아래 요구 번호
+      if (img) { figs++; out.push(`![${f.title}](${relTo(img)})`, '', `*그림 ${figs}. 보드의 「${f.title}」 창${what ? ` — ${what}` : ''}${tag}*`, ''); return; }
       if (!pics.some(p => p[0] === cur && p[1] === f.title)) pics.push([cur, f.title, f.id]);
-      out.push(`**[그림]** 보드의 「${f.title}」 창${what ? ` (${what})` : ''} — 찍어서 여기에 붙인다.`, '');
+      const inner = [what, nos.join(' · ')].filter(Boolean).join(' — ');
+      out.push(`**[그림]** 보드의 「${f.title}」 창${inner ? ` (${inner})` : ''} — 찍어서 여기에 붙인다.`, '');
     },
     head() {
       out.push(`# ${B.title || 'archi-board'} — ${docName}`, '',
@@ -159,6 +165,62 @@ const laneName = k => (lanes[k] && lanes[k][0]) || nameOf(k);
 const stepText = st => { const [a, b, t, , o = {}] = st; return a === b ? `${laneName(a)}: ${t} (안에서)` : `${laneName(a)} → ${laneName(b)}: ${t}${o.r ? ' (답)' : ''}`; };
 const actorOf = u => { const w = u.story && u.story.who; return w ? nameOf(w) : laneName(arr(u.lanes)[0] || (arr(u.steps)[0] || [])[0]); };
 const funcReqs = els.filter(e => e.t === 'requirement' && e.kind !== 'nonfunc');
+
+/* ───────── 요구 번호 — ab req의 번호 표를 읽는다 ───────── */
+// 번호가 어디에 닿는지(순서도 → 그림, realization → 순서도 같은 이어받기)는 ab req(rust/src/req.rs) 한 곳에만 둔다.
+// 여기서는 그 표를 읽어 분석서 추적표의 그림 · 순서도 칸과 그림 아래 번호로 옮기기만 한다.
+// ab는 --ab, ~/.archi-board/bin/ab, 저장소의 rust/target/release/ab 차례로 찾는다. PATH는 보지 않는다(맥의 /usr/sbin/ab는 다른 도구다).
+const trace = (() => {
+  const exe = process.platform === 'win32' ? '.exe' : '';
+  const home = process.env.HOME || process.env.USERPROFILE || '';
+  const cands = opt('--ab') ? [opt('--ab')] : [home && path.join(home, '.archi-board', 'bin', 'ab' + exe), path.resolve(here, '../../../rust/target/release/ab' + exe)].filter(Boolean);
+  const bin = cands.find(p => fs.existsSync(p));
+  if (!bin) return { why: 'ab가 없다' };
+  const r = spawnSync(bin, ['req', path.resolve(dataFile)], { encoding: 'utf8' });
+  const L = String(r.stdout || '').split('\n'), hi = L.findIndex(l => l.startsWith('| 번호 |'));
+  if (hi < 0) return { why: `${bin}가 번호 표를 내지 않았다(req를 모르는 옛 판일 수 있다)`, bin };
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, '|'));
+  const head = cells(L[hi]), list = c => (c === '—' ? [] : c.split(' · ').map(s => s.replace(/\(놓이는 곳\)$/, '')));
+  const rows = [];
+  for (let i = hi + 2; i < L.length && L[i].startsWith('|'); i++) {
+    const c = Object.fromEntries(cells(L[i]).map((v, k) => [head[k], v]));
+    rows.push({ no: c['번호'], boxes: list(c['채우는 상자']), dias: list(c['그림']), ucs: list(c['순서도']), objs: list(c['객체']), data: list(c['데이터']), work: list(c['일']) });
+  }
+  return { bin, rows, byNo: Object.fromEntries(rows.map(r => [r.no, r])) };
+})();
+// 그림 칸 — 보드 옆 diagrams.js와 그리개의 종류 이름(engine/v1/diagram.js)으로 쓴다.
+// 같은 것에서 나온 그림은 한데 묶고 무엇에서 나왔는지를 이 문서의 번호로 단다: "시퀀스 · 액티비티 (U_03) · 요구 (FR-1)"
+const diaCell = (() => {
+  const dias = B.diagrams || {}, dgFile = path.resolve(here, '../../../engine/v1/diagram.js');
+  let types = {};
+  try { const w2 = {}; new Function('window', fs.readFileSync(dgFile, 'utf8'))(w2); types = w2.ArchiDiagram.text.ko.types || {}; } catch { /* 그리개가 없으면 종류 이름 없이 */ }
+  const get = id => (Array.isArray(dias) ? dias.find(x => x && x.id === id) : dias[id]);
+  const from = (d, depth = 0) => {   // 그림이 나온 곳 — 순서도면 U_NN, 번호 있는 요구면 그 번호, 다른 그림이면 그 그림이 나온 곳
+    if (d.t) return strip(d.t);
+    const of = typeof d.of === 'string' ? d.of : null; if (!of) return '';
+    const u = usecases.find(x => x.id === of); if (u) return u.no;
+    if (get(of) && depth < 4) return from(get(of), depth + 1);
+    return byId[of] ? (byId[of].no || byId[of].n) : of;
+  };
+  return ids => {
+    const groups = new Map();
+    ids.forEach(id => { const d = get(id), k = d ? from(d) : id, w = d ? String((types[d.type] || [d.type])[0]).replace(/ 다이어그램$/, '') : '';
+      groups.set(k, [...(groups.get(k) || []), w].filter(Boolean)); });
+    return [...groups].map(([k, ws]) => ws.length ? `${uniq(ws, x => x).join(' · ')} (${k})` : k).join(' · ');
+  };
+})();
+// 그림(창) 하나에 닿는 번호 — 번호 표의 곳(상자 · 그림 · 순서도 · 객체 · 데이터 · 일)이 그 창에 놓였으면 닿는다
+const placeFrames = r => {
+  const fs_ = new Set(), add = f => f && fs_.add(f);
+  const elF = id => (byId[id] && byId[id].f) || (arr(B.cards).find(c => c.id === id) || {}).f;
+  r.boxes.forEach(id => add(elF(id))); r.work.forEach(id => add(elF(id)));
+  r.ucs.forEach(id => add((arr(B.usecases).find(u => u.id === id) || {}).f));
+  r.dias.forEach(id => { all.filter(e => e.rep && e.rep.dia === id).forEach(e => add(e.f)); arr(B.cards).filter(c => c.dia === id).forEach(c => add(c.f)); });
+  if (r.objs.length) add((frames.find(f => f.layout === 'objects') || {}).id);
+  if (r.data.length) add((frames.find(f => f.layout === 'datamap') || {}).id);
+  return fs_;
+};
+const nosOf = fid => trace.rows ? trace.rows.filter(r => placeFrames(r).has(fid)).map(r => r.no) : [];
 const rules = () => uniq([...els.filter(e => ['principle', 'constraint', 'course'].includes(e.t)), ...els.filter(e => e.t === 'requirement' && e.kind === 'nonfunc')]);
 
 /* ───────── 프로젝트 관리 계획서 ───────── */
@@ -411,9 +473,15 @@ function req(outFile) {
 
   D.h(6, '요구사항 추적표');
   const rq = all.filter(e => e.t === 'requirement');
-  if (rq.length) D.p(table(['번호', '요구', '인수 기준', '확인 방법', '채우는 칸', '시험', '상태'], rq.map(e => [e.no, e.n, e.accept, M.RVER[e.verify],
-    rels.filter(r => r.k === 'realization' && r.b === e.id).map(r => nameOf(r.a)).join(' · '), arr(e.tests).join(' · '), WORD[e.s]])));
+  // 그림 · 순서도 칸은 ab req의 번호 표에서 — 번호 꼴(FR-1)이 아닌 줄(대응표의 '계획서 1.2')은 표에 없어 —로 남는다
+  const ucName = id => { const u = usecases.find(x => x.id === id); return u ? `${u.no} ${u.t}` : id; };
+  const hit = e => (trace.byNo && trace.byNo[e.no]) || null;
+  if (rq.length) D.p(table(['번호', '요구', '인수 기준', '확인 방법', '채우는 칸', '그림', '순서도', '시험', '상태'], rq.map(e => [e.no, e.n, e.accept, M.RVER[e.verify],
+    rels.filter(r => r.k === 'realization' && r.b === e.id).map(r => nameOf(r.a)).join(' · '),
+    hit(e) ? diaCell(hit(e).dias) : '', hit(e) ? hit(e).ucs.map(ucName).join(' · ') : '', arr(e.tests).join(' · '), WORD[e.s]])));
   else D.p(D.yet('요구사항 추적표 — 보드에 요구 상자가 없다'), '');
+  if (rq.length && !trace.rows) D.p(D.yet(`그림 · 순서도 칸 — ${trace.why}. get-ab.sh로 ab를 받거나 --ab <ab 길>로 다시 뽑는다`), '');
+  else if (rq.length) D.p('그림 · 순서도 칸은 `ab req`의 번호 표에서 옮겼다 — 순서도에서 나온 그림, 채우는 상자에서 이어받은 순서도까지 들어간다. 그림 아래 괄호 안의 번호는 그 창에 닿는 요구 번호다.', '');
 
   D.tail(7);
   return D;
@@ -468,6 +536,7 @@ mark{background:#fff0b8;color:#6b4e00;border-radius:1mm;padding:0 1mm;font-weigh
 }
 
 /* ───────── 쓰기 ───────── */
+console.log(trace.rows ? `요구 번호: ab req의 번호 표 ${trace.rows.length}줄을 읽었다 (${trace.bin})` : `요구 번호: ${trace.why} — 추적표의 그림 · 순서도 칸과 그림 아래 번호를 비운다`);
 for (const [file, make, name] of [[outPlan, plan, '프로젝트 관리 계획서'], [outReq, req, '요구사항 분석서']]) {
   if (!file) continue;
   const D = make(file);
