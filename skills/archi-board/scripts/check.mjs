@@ -93,8 +93,6 @@ arr(B.relations).forEach(r => {
   if (!eid.has(b)) err(`관계 ${a} → ${b}: ${b}가 상자에 없다`);
   if (!model.RELS[t]) err(`관계 ${a} → ${b}: 모르는 관계 ${t}`);
 });
-// 요구가 있음 · 일부인데 채우는 상자(realization 선)가 없으면 알린다
-els.filter(x => x.t === 'requirement' && (x.s === 'done' || x.s === 'part')).forEach(x => { if (!arr(B.relations).some(r => (Array.isArray(r) ? r[1] === x.id && r[2] === 'realization' : r.to === x.id && r.type === 'realization'))) warn(`요구 ${x.id}: 상태가 ${x.s}인데 이 요구를 채우는 상자가 없다 — 채우는 상자에서 realization 선을 잇는다`); });
 arr(B.flows).forEach(x => { const [a, b] = Array.isArray(x) ? x : [x.from, x.to]; [a, b].forEach(id => { if (!fid.has(id)) err(`흐름 ${a} → ${b}: 없는 창 ${id}`); }); });
 arr(B.tour).forEach((t, i) => {
   arr(t.f).forEach(id => { if (!fid.has(id)) err(`따라가기 ${i + 1}: 없는 창 ${id}`); });
@@ -357,6 +355,42 @@ if (B.diagrams && typeof B.diagrams === 'object') {
     list.forEach(([id, d]) => { const r = w2.ArchiDiagram.check(Object.assign({}, d, { id }), B); r.errs.forEach(err); r.warns.forEach(warn); });
   }
 }
+
+// 요구 번호 따라가기 — reqs 칸(그림 · 마디 · 순서도 · 객체 · 놓이는 곳 · 데이터 · 카드 · wp 상자). ab check(rust/src/reqs.rs)와 같은 규칙 · 같은 글 · 같은 차례다. 고치면 둘 다 고친다
+{
+  const NO = /^[A-Z][A-Z0-9]{0,5}-\d{1,4}(\.\d{1,3})?$/;
+  const owners = new Map(), used = new Set(), own = (no, x) => owners.set(no, [...(owners.get(no) || []), x]);
+  els.filter(x => x.t === 'requirement' && typeof x.no === 'string' && NO.test(x.no)).forEach(x => own(x.no, {id: x.id, s: x.s}));
+  arr(B.usecases).filter(u => typeof u.no === 'string' && NO.test(u.no)).forEach(u => own(u.no, {id: u.id, s: ''}));
+  owners.forEach((xs, no) => { if (xs.length > 1) err(`요구 번호 ${no}가 겹친다: ${xs.map(x => x.id).join(' · ')} — 한 번호는 요구 하나에만 쓴다`); });
+  const look = (w, v) => {
+    if (v == null) return;
+    if (!Array.isArray(v) || !v.every(r => typeof r === 'string')) { err(`${w}: reqs는 번호 글의 배열이다 — reqs: ['FR-1']`); return; }
+    const seen = new Set();
+    v.forEach(r => {
+      if (seen.has(r)) { warn(`${w}: reqs에 ${r}가 두 번 있다`); return; }
+      seen.add(r);
+      if (!NO.test(r)) warn(`${w}: reqs의 ${r}는 번호 꼴이 아니다 — FR-1 · NFR-2 · FR-3.1처럼 대문자 접두와 숫자로 쓴다`);
+      else if (!owners.has(r)) err(`${w}: reqs의 ${r}는 요구 상자에 없다 — 번호를 고치거나 요구 상자를 더한다`);
+      else { used.add(r); if (owners.get(r).every(x => x.s === 'gone')) warn(`${w}: reqs의 ${r}는 뺀 요구(gone)다 — 번호를 지우거나 다른 요구로 바꾼다`); }
+    });
+  };
+  els.filter(x => x.reqs != null).forEach(x => { if (x.t === 'wp') look(`상자 ${x.id}`, x.reqs); else warn(`상자 ${x.id}: reqs는 일 묶음(wp) 상자에만 둔다 — 요구와는 realization 선으로 잇는다`); });
+  arr(B.cards).forEach(x => look(`카드 ${x.id}`, x.reqs));
+  arr(B.usecases).forEach(u => look(`순서도 ${u.id}`, u.reqs));
+  Object.entries(objs).forEach(([id, o]) => look(`객체 ${id}`, o && o.reqs));
+  arr(DMAP && DMAP.stores).forEach(x => look(`놓이는 곳 ${x.id}`, x.reqs));
+  arr(DMAP && DMAP.data).forEach(x => look(`데이터 ${x.id}`, x.reqs));
+  const dias = !B.diagrams || typeof B.diagrams !== 'object' ? [] : Array.isArray(B.diagrams) ? B.diagrams.map(d => [d && d.id != null ? d.id : '', d]) : Object.entries(B.diagrams);
+  dias.forEach(([id, d]) => { if (!d || typeof d !== 'object') return; look(`그림 ${id}`, d.reqs); arr(d.nodes).forEach(n => n && look(`그림 ${id} 마디 ${n.id == null ? '' : n.id}`, n.reqs)); });
+  // 요구가 있음 · 일부인데 아무것도 닿지 않으면(선 · reqs · tests 모두 없음) 끊김. 선은 있는데 채우는 선(realization)만 없으면 예전 경고
+  const rel = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type]);
+  els.filter(x => x.t === 'requirement' && (x.s === 'done' || x.s === 'part')).forEach(x => {
+    if (!rel.some(r => r[0] === x.id || r[1] === x.id) && !arr(x.tests).length && !(typeof x.no === 'string' && used.has(x.no))) warn(`요구 ${x.id}: 상태가 ${x.s}인데 어디에도 이어지지 않았다 — 채우는 상자에서 realization 선을 잇거나, 그림 · 순서도의 reqs에 번호를 적거나, tests를 적는다`);
+    else if (!rel.some(r => r[1] === x.id && r[2] === 'realization')) warn(`요구 ${x.id}: 상태가 ${x.s}인데 이 요구를 채우는 상자가 없다 — 채우는 상자에서 realization 선을 잇는다`);
+  });
+}
+
 
 warns.forEach(t => console.log('경고 ·', t));
 errs.forEach(t => console.log('잘못 ·', t));
