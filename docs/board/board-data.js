@@ -492,7 +492,7 @@ window.BOARD = {
      rep: {dia: 'req_fr1', cap: '요구 다이어그램: FR-1과 여기서 나온 유스케이스', k: '요구분석 · 기능적 요구',
       p: ['구조를 설명하는 문서를 따로 써야 하는 것이 불편했습니다. 그래서 코드를 읽어 구조를 보드 한 장으로 그리는 것을 첫 요구로 정했습니다.', '"무엇을 하느냐"를 적은 것이라 기능적 요구입니다.', '부품, 오가는 길, 데이터 차례로 코드를 읽고, 코드에 있는 것만 상자와 선으로 옮깁니다.'],
       rows: [['불편했던 것', '구조를 설명하는 문서를 따로 써야 했다']],
-      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
+      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md'}}},
     {f: 'v_design', id: 'nf1', t: 'requirement', n: '엔진이 좋아지면 만든 보드도 좋아진다', sub: 'NFR-1', s: 'done', row: 1, col: 0,
      no: 'NFR-1', kind: 'nonfunc', accept: '보드 파일을 고치지 않고 열어도 새 엔진으로 그려진다.', verify: 'demonstration',
      rep: {dia: 'req_nfr1', k: '요구분석 · 비기능적 요구',
@@ -500,7 +500,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '새 기능이 나오면 보드를 다시 만들어야 한다']
       ],
-      src: {t: '엔진이 좋아지면 다시 만들지 않아도 보드가 바뀐다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#업데이트가-저절로-되는-두-곳'}}},
+      src: {t: '엔진이 좋아지면 다시 만들지 않아도 보드가 바뀐다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#업데이트가-저절로-되는-두-곳'}}},
     {f: 'v_design', id: 'fr2', t: 'requirement', n: '처음 보는 사람용과 만드는 사람용을 나눈다', sub: 'FR-2', s: 'done', row: 1, col: 1,
      no: 'FR-2', kind: 'func', accept: '전환 단추를 누르면 두 쪽이 바뀌고, 처음 보는 사람 쪽에는 앞면 창만 보인다.', verify: 'demonstration',
      rep: {dia: 'req_fr2', k: '요구분석 · 기능적 요구',
@@ -508,7 +508,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '처음 보는 사람이 첫 화면에서 길을 잃었다']
       ],
-      src: {t: '보드는 앞면과 뒷면이 있다. 오른쪽 위 더 보기의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '보드는 앞면과 뒷면이 있다. 오른쪽 위 더 보기의 처음 보는 사람 / 만드는 사람으로 바꾼다(엔진 1.2).', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'nf2', t: 'requirement', n: '5초 안에 무엇인지 안다', sub: 'NFR-2', s: 'part', row: 1, col: 1,
      no: 'NFR-2', kind: 'nonfunc', accept: '5초 뒤에 무엇이고 누구를 돕는지, 어떤 차례로 쓰는지를 자기 말로 답한다.', verify: 'demonstration',
      rep: {dia: 'req_nfr2', cap: '요구 다이어그램: NFR-2와 여기서 나온 유스케이스', k: '요구분석 · 비기능적 요구',
@@ -525,7 +525,7 @@ window.BOARD = {
       rows: [
        ['불편했던 것', '바뀔 때마다 그림을 하나씩 찾아 고쳤다']
       ],
-      src: {t: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'fr4', t: 'requirement', n: '보드에서 분석서와 계획서를 만든다', sub: 'FR-4', s: 'done', row: 1, col: 3,
      no: 'FR-4', kind: 'func', accept: '보드 하나로 두 문서의 초안이 나오고, 보드에 없는 칸은 [아직]으로 남는다.', verify: 'test', tests: ['tools/test-plan.mjs'],
      rep: {dia: 'req_fr4', k: '요구분석 · 기능적 요구',
@@ -533,7 +533,7 @@ window.BOARD = {
       rows: [
        ['필요했던 것', '모델과 문서를 따로 쓰지 않는 것']
       ],
-      src: {t: '보드에 그린 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 프로젝트 관리 계획서 · 요구사항 분석서 초안(마크다운)을 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#보드에서-계획서-뽑기'}}},
+      src: {t: '보드에 그린 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 프로젝트 관리 계획서 · 요구사항 분석서 초안(마크다운)을 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#보드에서-계획서-뽑기'}}},
     // 2 기능 (유스케이스)
     {f: 'v_design', id: 'fn1', t: 'bservice', n: '보드를 만든다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 0,
      rep: {dia: [{dia: 'uc_all', hl: ['make', 'check']}, 'act_create'], k: '기능적 모델 · 유스케이스', of: 'uc_create',
@@ -546,7 +546,7 @@ window.BOARD = {
     {f: 'v_design', id: 'fn3', t: 'bservice', n: '다시 볼 곳을 찾는다', sub: '유스케이스 · 평가자', s: 'done', row: 2, col: 2,
      rep: {dia: [{dia: 'uc_all', hl: ['impact']}, 'act_impact'], k: '기능적 모델 · 유스케이스', of: 'uc_eval', img: 'scr-impact', cap: '실제 화면: 요구가 바뀌면 다시 볼 곳만 밝게 남는다',
       p: ['요구를 누르면 그 요구를 채운 칸이 나오고, 요구가 바뀌면 다시 봐야 할 칸만 밝게 남는 기능입니다.', '요구 하나가 여러 칸에 걸쳐 있어서, 사람이 하나씩 찾으면 빠뜨리기 쉽습니다.', '누른 요구에서 이어진 선을 두 걸음까지 따라가 모읍니다.'],
-      src: {t: '요구가 바뀌었으면 요구 상자부터 고치고 "이 요구가 바뀌면"(터미널은 ab impact)으로 다시 볼 곳을 모은다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '요구가 바뀌었으면 요구 상자부터 고치고 "이 요구가 바뀌면"(터미널은 ab impact)으로 다시 볼 곳을 모은다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_design', id: 'fn4', t: 'bservice', n: '분석서를 뽑는다', sub: '유스케이스 · 만드는 사람', s: 'done', row: 2, col: 3,
      rep: {dia: [{dia: 'uc_all', hl: ['plan', 'shot', 'check']}, 'act_plan'], k: '기능적 모델 · 유스케이스', of: 'uc_plan', img: 'scr-doc', cap: '실제 화면: 이 보드에서 뽑은 요구사항 분석서',
       p: ['지금까지 그린 모델로 요구사항 분석서와 프로젝트 관리 계획서의 초안을 뽑는 기능입니다. 보드에 없는 칸은 [아직]으로 남깁니다.', '같은 내용을 그림과 문서에 두 번 쓰지 않으려는 것입니다.', '먼저 점검하고, 창 사진을 찍고, 항목마다 정해 둔 보드 칸을 읽어 옮깁니다.'],
@@ -597,7 +597,7 @@ window.BOARD = {
     {f: 'v_design', id: 'dy1', t: 'bprocess', n: '말 한마디 뒤의 차례', sub: '시퀀스 다이어그램 · 아홉 칸', s: 'done', row: 4, col: 0,
      rep: {dia: [{dia: 'seq_create', cap: '시퀀스 다이어그램: 실선은 요청, 점선은 응답'}, {dia: 'com_create', noPres: true, cap: '커뮤니케이션 다이어그램: 같은 차례를 누가 누구와 이어졌나로 본다'}], k: '동적 모델 · 시퀀스 다이어그램', of: 'uc_create', table: 'seq',
       p: ['"보드 만들어 줘" 한마디 뒤에 누가 누구에게 무엇을 보내는지 시간 순서로 그렸습니다. 4 ~ 7번은 잘못이 0개가 될 때까지 되풀이합니다. 표의 줄을 누르면 순서도에서 그 칸이 켜집니다.', '클래스만으로는 무엇이 먼저인지 보이지 않아서 오가는 차례를 따로 그렸습니다.'],
-      src: {t: '엔진이 그린다. index.html이 공용 주소의 엔진(engine/v1/)을 불러와 데이터를 그린다.', at: 'README · 어떻게 동작하나 4번', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '엔진이 그린다. index.html이 공용 주소의 엔진(engine/v1/)을 불러와 데이터를 그린다.', at: 'README · 어떻게 동작하나 4번', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_design', id: 'dy2', t: 'bprocess', n: '처음 열기 · 화면의 상태', sub: '시퀀스 · 상태 다이어그램', s: 'done', row: 4, col: 1,
      rep: {k: '동적 모델 · 시퀀스와 상태', of: 'uc_first', table: 'seq',
       dia: [{dia: 'seq_follow', n: '시퀀스', table: 'seq'}, {dia: 'st_follow', n: '상태', cap: '상태 다이어그램: H는 닫으면 보던 쪽으로 돌아간다는 표시', table: 'state', rows: [
@@ -728,7 +728,7 @@ window.BOARD = {
        ['더 보기의 보는 쪽 단추', '만드는 사람 쪽으로 바뀐다'],
        ['흐름 따라가기 단추', '창을 차례로 비추며 설명을 띄운다']
       ],
-      src: {t: '누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_design', id: 'ui3', t: 'aiface', n: '이어진 것만 밝게', sub: '다시 볼 곳 비추기', s: 'done', row: 7, col: 2,
      rep: {k: 'UI 설계 · 화면', table: 'screen', img: 'scr-impact', cap: '실제 화면: "이 요구가 바뀌면"을 누른 뒤',
       p: ['나머지 칸은 색을 빼고, 다시 볼 칸만 색이 남게 했습니다. 글은 모두 읽을 수 있습니다.', '나머지를 지워 버리면 전체에서 어디쯤인지 알 수 없습니다.', '상자의 자리는 그대로 두고 바탕과 글의 색만 바꿉니다.'],
@@ -748,7 +748,7 @@ window.BOARD = {
        ['[아직] 표시', '사람이 채울 칸을 바로 찾는다'],
        ['문서 끝의 남은 칸 목록', '하나씩 채우고 지운다']
       ],
-      src: {t: '--html은 PDF로 인쇄할 수 있는 A4 문서를 함께 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#보드에서-계획서-뽑기'}}},
+      src: {t: '--html은 PDF로 인쇄할 수 있는 A4 문서를 함께 쓴다.', at: 'README · 보드에서 계획서 뽑기', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#보드에서-계획서-뽑기'}}},
     // 8 확인
     {f: 'v_design', id: 'ok1', t: 'assessment', n: '점검 잘못 0개 → 배포', sub: '자동 점검', s: 'done', row: 8, col: 0,
      rep: {dia: 'act_deploy', k: '확인 · 점검과 배포', table: 'check',
@@ -833,7 +833,7 @@ window.BOARD = {
        ['넘기는 것', '그리는 AI에게 할 일'],
        ['잘못되면', '프로젝트 폴더가 아니면 읽을 코드가 없다']
       ],
-      src: {t: '그다음 프로젝트 폴더에서 "이 프로젝트 아키텍처 보드 만들어줘"라고 말하면 된다. 결과는 docs/board/에 생긴다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#설치--claude-code에서-두-줄'}}},
+      src: {t: '그다음 프로젝트 폴더에서 "이 프로젝트 아키텍처 보드 만들어줘"라고 말하면 된다. 결과는 docs/board/에 생긴다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#설치--claude-code에서-두-줄'}}},
     {f: 'v_proc', id: 'pe_start', t: 'bevent', n: '코드나 요구가 바뀜', sub: '고치기 · 훅 메모', s: 'done', row: 1, col: 2,
      rep: {k: '고치기 · 시작', table: 'work',
       p: ['코드나 요구가 바뀌면 고치기가 시작됩니다. 사람이 "보드 업데이트해줘"라고 말해도 되고, 훅이 먼저 알려 주기도 합니다.', '훅은 정해진 때에 저절로 도는 작은 프로그램입니다. Claude가 고친 파일을 보드가 근거로 쓰고 있으면 "보드도 다시 보라"는 메모를 남깁니다.', '훅은 일을 막지 않고, 같은 파일은 한 번의 대화에서 한 번만 알립니다.'],
@@ -855,7 +855,7 @@ window.BOARD = {
        ['넘기는 것', '그리는 AI에게 할 일'],
        ['잘못되면', '이 도구로 묶은 파일이 아니면 꺼낼 수 없다']
       ],
-      src: {t: '묶은 파일만 남아 있으면 unpack.mjs가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
+      src: {t: '묶은 파일만 남아 있으면 unpack.mjs가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#인터넷-없이--claudeai-아티팩트로'}}},
 
     {f: 'v_proc', id: 'pm_q1', t: 'assessment', n: '내용 파일이 이미 있나?', sub: '판단', row: 2, col: 0,
      rep: {k: '만들기 · 갈림길', table: 'branch',
@@ -1030,7 +1030,7 @@ window.BOARD = {
        ['넘기는 것', '잘못 0개인 내용 파일'],
        ['잘못되면', '0개가 될 때까지 되풀이한다']
       ],
-      src: {t: 'check.mjs가 없는 id · 잘못된 종류 · 숫자 범위 · 근거 빠짐을 브라우저 없이 찾는다.', at: 'README · 어떻게 동작하나 3번', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: 'check.mjs가 없는 id · 잘못된 종류 · 숫자 범위 · 근거 빠짐을 브라우저 없이 찾는다.', at: 'README · 어떻게 동작하나 3번', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_proc', id: 'pu_q', t: 'assessment', n: '점검에 잘못이 있나?', sub: '판단', row: 5, col: 4,
      rep: {k: '꺼내기 · 갈림길', table: 'branch',
       p: ['묶기 전에 같은 점검을 돌립니다.', '묶고 나면 파일 하나에 다 들어가서 잘못을 찾기가 더 어렵습니다. 그래서 묶기 전에 잘못을 0개로 만듭니다.'],
@@ -1073,7 +1073,7 @@ window.BOARD = {
        ['넘기는 것', '사람이 확인할 목록'],
        ['잘못되면', '근거를 못 대는 상태는 바꾸지 않는다']
       ],
-      src: {t: '상태를 바꿀 때는 근거(파일 · 커밋)를 대화에서 말해 준다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '상태를 바꿀 때는 근거(파일 · 커밋)를 대화에서 말해 준다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_proc', id: 'pu_end', t: 'bevent', n: '다시 묶어 같은 주소로', sub: '끝 · 저절로 안 바뀜', s: 'done', row: 6, col: 4,
      rep: {k: '꺼내기 · 끝', table: 'work',
       p: ['고친 내용과 지금의 엔진을 다시 한 파일로 묶어, 전에 쓰던 주소에 올립니다.', '묶은 파일은 엔진이 안에 들어 있어서 저절로 바뀌지 않습니다. 엔진이 새로 나오면 같은 명령으로 다시 묶습니다.'],
@@ -1112,7 +1112,7 @@ window.BOARD = {
       rows: [
        ['보는 차례', ['앞면 한 장 그림', '흐름 따라가기', '만들기 · 고치기 순서도의 "금지" 칸', '객체 지도의 파일 자리']]
       ],
-      src: {t: '부품 하나를 카드 하나로. 맡은 일, 안에서 도는 순서, 받는 입구, 실패할 때, 꼭 지킬 약속, 고칠 때 볼 파일', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '부품 하나를 카드 하나로. 맡은 일, 안에서 도는 순서, 받는 입구, 실패할 때, 꼭 지킬 약속, 고칠 때 볼 파일', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_usecase', id: 'vu_maker', t: 'bactor', n: '만드는 사람', sub: '개발하는 사람 · 그리는 AI', d: '말 한마디로 보드를 만들고, 코드가 바뀌면 그 칸만 고치고 싶다.', s: 'done', row: 1, col: 3, see: 'ba_builder'},
     {f: 'v_usecase', id: 'vu_w1', t: 'bservice', n: '5초 안에 무엇인지 안다', s: 'done', row: 2, col: 0,
      rep: {k: '하고 싶은 일 · 유스케이스', of: 'uc_first', dia: 'act_follow',
@@ -1121,15 +1121,15 @@ window.BOARD = {
     {f: 'v_usecase', id: 'vu_w2', t: 'bservice', n: '요구와 근거를 맞춰 본다', s: 'done', row: 2, col: 1,
      rep: {k: '하고 싶은 일 · 유스케이스', of: 'uc_eval', dia: 'act_impact',
       p: ['평가자가 요구 하나를 누르고, 그 요구에 답한 칸이 어디인지 맞춰 보는 일입니다.', '요구 상자를 누르면 다 됐는지 판정하는 한 문장과, 그것을 채운 칸이 나옵니다. "이 요구가 바뀌면"을 누르면 다시 볼 칸만 밝게 남습니다.'],
-      src: {t: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_usecase', id: 'vu_w3', t: 'bservice', n: '길을 따라가며 익힌다', s: 'done', row: 2, col: 2,
      rep: {k: '하고 싶은 일 · 유스케이스', of: 'uc_explore', dia: 'seq_follow',
       p: ['새 팀원이 창을 차례로 따라가며 구조를 익히는 일입니다.', '혼자 헤매지 않게 따라가기가 창을 하나씩 비추고, 순서도는 한 칸씩 눌러 누가 누구에게 무엇을 보내는지 보여 줍니다.', '더 깊이 알고 싶으면 만드는 사람 쪽으로 바꿔 부품 카드와 파일 자리까지 내려갑니다.'],
-      src: {t: '사람과 부품 사이를 오가는 차례. 한 칸씩 따라가며, 객체 지도 위에서 같은 흐름을 점으로 볼 수 있다', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '사람과 부품 사이를 오가는 차례. 한 칸씩 따라가며, 객체 지도 위에서 같은 흐름을 점으로 볼 수 있다', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_usecase', id: 'vu_w4', t: 'bservice', n: '말 한마디로 만들고 고친다', s: 'done', row: 2, col: 3,
      rep: {k: '하고 싶은 일 · 유스케이스', of: 'uc_create', dia: 'act_create',
       p: ['만드는 사람이 말 한마디로 보드를 받고, 코드가 바뀌면 그 칸만 고쳐 쓰는 일입니다.', '손으로 그리면 한 번은 그려도 계속 고치지는 못합니다. 그래서 읽고 적고 점검하는 일을 AI와 틀린 곳 찾는 도구가 맡습니다.'],
-      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
+      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md'}}},
     {f: 'v_usecase', id: 'vu_o1', t: 'aiface', n: '앞면 한 장 그림', sub: '흐름 · 구성과 위치', s: 'done', row: 5, col: 0, see: 'v_arch',
      rep: {k: '화면 · 여는 칸', table: 'screen',
       p: ['보드를 열면 맨 먼저 나오는 창입니다. 지키는 것, 쓰는 사람, 보는 화면, 만드는 차례, 받쳐 주는 것을 위에서 아래로 놓았습니다.', '한 장에 다 담되 상자는 25개 안쪽으로 두어, 처음 보는 사람이 한눈에 훑을 수 있게 했습니다.'],
@@ -1156,7 +1156,7 @@ window.BOARD = {
        ['누르면 되는 것', ['갈림길을 누르면 예 · 아니오일 때 가는 곳', '흐름 따라가기의 다음 · 이전']],
        ['어느 파일', ['docs/board/board-data.js — v_proc 창 · tour']]
       ],
-      src: {t: '큰 그림에서 세부로 안내하는 "흐름 따라가기" 차례', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '큰 그림에서 세부로 안내하는 "흐름 따라가기" 차례', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_usecase', id: 'vu_o4', t: 'aiface', n: '절차서와 틀린 곳 찾는 도구', sub: '만들기 · 고치기 절차', s: 'done', row: 5, col: 3, see: 'ac_skill'},
 
     // =========================================================================
@@ -1171,7 +1171,7 @@ window.BOARD = {
        ['누가 고치나', '쓰는 사람'],
        ['어떻게 닿나', '내 컴퓨터에서 바로 연다. 엔진을 받을 때만 공용 주소에 닿는다']
       ],
-      src: {t: 'docs/board/index.html을 브라우저로 열면 된다(엔진을 받으려면 인터넷이 필요하다).', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#설치--claude-code에서-두-줄'}}},
+      src: {t: 'docs/board/index.html을 브라우저로 열면 된다(엔진을 받으려면 인터넷이 필요하다).', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#설치--claude-code에서-두-줄'}}},
     {f: 'v_place', id: 'ps_plugin', t: 'acomp', n: 'Claude Code 플러그인', sub: '스킬 · 훅 · 점검 명령', d: '설치하면 스킬과 "보드도 다시 보라" 훅이 함께 켜진다.', s: 'done', see: 'ac_skill',
      rep: {k: '놓인 자리', table: 'place',
       p: ['Claude Code에 설치하는 꾸러미입니다. 절차서, 틀린 곳 찾는 도구, 코드를 고치면 알려 주는 훅이 함께 들어 있습니다.', '따로따로 받으면 절차서는 새것인데 틀린 곳 찾는 도구는 옛것인 일이 생깁니다. 그래서 한 꾸러미로 묶어 두 줄로 설치합니다.'],
@@ -1180,7 +1180,7 @@ window.BOARD = {
        ['누가 고치나', '관리자가 고치고, 쓰는 사람은 받기만 한다'],
        ['어떻게 닿나', '/plugin marketplace add · /plugin install 두 줄']
       ],
-      src: {t: '플러그인을 설치하면 Claude Code 훅(hooks/hooks.json)이 함께 켜져', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '플러그인을 설치하면 Claude Code 훅(hooks/hooks.json)이 함께 켜져', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_place', id: 'ps_proj', t: 'dobject', n: '프로젝트의 보드 폴더', sub: 'docs/board/ · 틀과 내용 두 파일', d: '틀(index.html)과 내용(board-data.js). 엔진은 여기 없다.', s: 'done', see: 'do_bdata',
      rep: {k: '놓인 자리', table: 'place',
       p: ['내 프로젝트 안에 생기는 폴더입니다. 파일은 둘뿐입니다.', '엔진까지 여기에 두면 보드마다 엔진을 따로 고쳐야 합니다. 그래서 엔진은 두지 않고, 틀이 공용 주소를 가리키게 했습니다.', '프로젝트와 같은 폴더에 있으니 코드와 함께 저장소에 남길 수 있습니다.'],
@@ -1189,7 +1189,7 @@ window.BOARD = {
        ['누가 고치나', '그리는 AI가 내용만 고친다'],
        ['어떻게 닿나', 'index.html을 브라우저로 연다']
       ],
-      src: {t: 'index.html 틀 (고치지 않는다)', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: 'index.html 틀 (고치지 않는다)', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_place', id: 'ps_browser', t: 'aiface', n: '브라우저의 보드 화면', sub: '보기 기억은 이 브라우저에만', s: 'done', see: 'ac_canvas'},
     {f: 'v_place', id: 'ps_admin', t: 'brole', n: '관리자', sub: '엔진 · 스킬을 고친다', s: 'done', row: 4, col: 3, see: 'node_cdn',
      rep: {k: '놓인 자리 · 맡은 사람', of: 'ps_admin',
@@ -1198,7 +1198,7 @@ window.BOARD = {
        ['고치는 자리', ['엔진 원본', '절차서 원본', '자동 점검']],
        ['손대지 않는 자리', ['쓰는 사람의 프로젝트', 'claude.ai에 올린 보드']]
       ],
-      src: {t: 'engine/v1/board.js · board.css · diagram.js 그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
+      src: {t: 'engine/v1/board.js · board.css · diagram.js 그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#구조'}}},
     {f: 'v_place', id: 'ps_repo', t: 'node', n: '공개 저장소 · 관리자 전용', d: 'GitHub · 관리자만 고친다', s: 'done', row: 5, col: 0, span: 4, kids: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab'], chain: false,
      rep: {k: '놓인 자리', dia: ['pkg_repo', {dia: 'dep_place', hl: ['ps_skillsrc', 'ps_enginesrc', 'ps_ci', 'ps_ab']}], table: 'place',
       p: ['엔진과 절차서의 원본이 사는 GitHub 저장소입니다. 누구나 볼 수 있고, 고쳐 넣는 것은 관리자만 합니다.', '원본이 한 곳에 있어야 무엇이 맞는 판인지 헷갈리지 않습니다. 여기서 바뀐 것이 쓰는 사람의 보드와 플러그인으로 퍼집니다.', '공개된 곳이라 사람 이름이나 비밀번호는 넣지 않습니다.'],
@@ -1207,7 +1207,7 @@ window.BOARD = {
        ['누가 고치나', '관리자만. 점검이 초록이어야 main에 병합된다'],
        ['어떻게 닿나', 'github.com/gamercross/archi-board']
       ],
-      src: {t: 'version을 일부러 비워 두었다. 그래서 이 저장소에 푸시할 때마다 새 버전으로 친다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#업데이트가-저절로-되는-두-곳'}}},
+      src: {t: 'version을 일부러 비워 두었다. 그래서 이 저장소에 푸시할 때마다 새 버전으로 친다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#업데이트가-저절로-되는-두-곳'}}},
     {f: 'v_place', id: 'ps_skillsrc', t: 'artifact', n: '스킬 원본', sub: 'skills/archi-board/', s: 'done', see: 'ac_skill',
      rep: {k: '놓인 자리', table: 'place',
       p: ['AI가 따르는 글과 도구의 원본입니다. 플러그인으로 설치하면 이것이 내 컴퓨터로 옵니다.', 'AI가 하는 일을 바꾸고 싶으면 프로그램이 아니라 이 글을 고칩니다.'],
@@ -1216,7 +1216,7 @@ window.BOARD = {
        ['누가 고치나', '관리자'],
        ['어떻게 닿나', '저장소의 skills/archi-board/ 폴더. 쓰는 사람은 플러그인으로 받는다']
       ],
-      src: {t: 'skills/archi-board/SKILL.md Claude가 따르는 절차', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#구조'}}},
+      src: {t: 'skills/archi-board/SKILL.md Claude가 따르는 절차', at: 'README · 구조', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#구조'}}},
     {f: 'v_place', id: 'ps_enginesrc', t: 'artifact', n: '엔진 원본', sub: 'engine/v1/', s: 'done', see: 'ac_engine',
      rep: {k: '놓인 자리', table: 'place',
       p: ['화면을 그리는 프로그램의 원본입니다. 그리는 코드(board.js · diagram.js)와 생김새(board.css)로 되어 있습니다.', '폴더 이름의 v1은 내용 파일의 형식 번호와 짝입니다. 형식이 같은 동안에는 이 폴더 안에서 좋아집니다.'],
@@ -1254,7 +1254,7 @@ window.BOARD = {
        ['누가 고치나', '직접 고치지 않는다. 관리자가 저장소의 main을 바꾸면 따라 바뀐다'],
        ['어떻게 닿나', 'gamercross.github.io/archi-board']
       ],
-      src: {t: '예시 보드: https://gamercross.github.io/archi-board/', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
+      src: {t: '예시 보드: https://gamercross.github.io/archi-board/', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md'}}},
     {f: 'v_place', id: 'ps_engineurl', t: 'tservice', n: '엔진 공용 주소', sub: 'engine/v1/ · 모든 보드가 불러간다', s: 'done', see: 'node_cdn',
      rep: {k: '놓인 자리', table: 'place',
       p: ['보드 틀이 엔진을 불러오는 주소입니다. 틀에는 생김새 한 줄과 그리는 코드 한 줄, 모두 두 줄이 적혀 있습니다.', '이 주소가 바뀌면 이미 만든 보드가 엔진을 찾지 못합니다. 그래서 주소는 그대로 두고 그 안의 엔진만 좋아지게 합니다.'],
@@ -1272,7 +1272,7 @@ window.BOARD = {
        ['언제 만드나', '쓰던 칸의 뜻을 바꾸거나 없애야 할 때'],
        ['그때 v1은', '그대로 남아 옛 보드를 계속 그린다']
       ],
-      src: {t: '형식을 깨는 바꿈이 필요하면 engine/v2/를 새로 만들고 데이터는 format: 2로 한다. 그동안 v1은 그대로 둔다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}}},
+      src: {t: '형식을 깨는 바꿈이 필요하면 engine/v2/를 새로 만들고 데이터는 format: 2로 한다. 그동안 v1은 그대로 둔다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#엔진을-고칠-때-관리자'}}},
     {f: 'v_place', id: 'ps_claude', t: 'node', n: 'claude.ai', d: '올리면 생기는 곳', s: 'done', row: 7, col: 2, span: 2, kids: ['ps_art'], chain: false,
      rep: {k: '놓인 자리', dia: {dia: 'dep_place', hl: ['ps_art']}, table: 'place',
       p: ['보드를 파일 하나로 묶어 claude.ai에 올리면 생기는 자리입니다. 꼭 써야 하는 곳은 아닙니다.', '여기서는 파일 하나만 올리므로 엔진까지 묶어서 올립니다. 카드에 메모를 남기는 기능은 이 자리에서만 됩니다.'],
@@ -1313,7 +1313,7 @@ window.BOARD = {
       rows: [
        ['이 창의 보기', ['스킬 원본', '엔진 원본', '자동 점검', '엔진 공용 주소']]
       ],
-      src: {t: '엔진에 없는 기능이 필요하면 이 저장소에 이슈로 남긴다.', at: 'README · 지키는 것', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#지키는-것'}}},
+      src: {t: '엔진에 없는 기능이 필요하면 이 저장소에 이슈로 남긴다.', at: 'README · 지키는 것', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#지키는-것'}}},
     {f: 'v_place', id: 'lg_todo', t: 'artifact', n: '아직 안 지은 것', sub: '점선 · "아직" 표', s: 'todo',
      rep: {k: '읽는 법', table: 'place',
       p: ['점선 상자는 아직 짓지 않은 것입니다. 귀퉁이에 "아직"이 붙습니다.', '지우지 않고 남겨 두는 까닭은, 없는 것도 있는 것처럼 보이지 않게 하면서 앞으로 들어올 자리를 알리기 위해서입니다.'],
@@ -1334,7 +1334,7 @@ window.BOARD = {
        ['읽는 곳', '그리는 AI'],
        ['보드로 옮기지 않는 것', '키 · 토큰 · 비밀번호 · 서버 주소 · 사람 이름']
       ],
-      src: {t: '키 · 토큰 · 비밀번호 · 서버 주소 · 사람 이름은 보드에 쓰지 않는다. 환경 변수는 이름까지만.', at: 'README · 지키는 것', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#지키는-것'}}},
+      src: {t: '키 · 토큰 · 비밀번호 · 서버 주소 · 사람 이름은 보드에 쓰지 않는다. 환경 변수는 이름까지만.', at: 'README · 지키는 것', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#지키는-것'}}},
     {f: 'v_dataflow', id: 'df_req', t: 'bobject', n: '요구 문서', sub: 'PRD · README의 요구 번호', s: 'done', row: 1, col: 1,
      rep: {k: '데이터 · 들어오는 것', table: 'data',
       p: ['무엇을 만들어야 하는지 적은 문서입니다. 요구 문서(PRD라고도 합니다)나 README의 기능 목록에 있는 문장과 번호를 가져옵니다.', '요구를 보드의 상자로 옮겨 두면, 어느 부품이 그 요구를 채우는지 선으로 이을 수 있습니다. 요구가 바뀌었을 때 다시 볼 곳도 그 선을 따라 찾습니다.'],
@@ -1480,7 +1480,7 @@ window.BOARD = {
        ['답하는 칸', ['고치기 순서도', '"바뀜" 표시', '"이것이 바뀌면" 비추기', '올릴 때마다 도는 점검']],
        ['아직인 것', ['바꿈을 누가 정하고 승인하나', '이름 붙이는 규칙 · 담당']]
       ],
-      src: {t: '고친 상자에는 ch를 달아 \'바뀜\' 표시를 붙인다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '고친 상자에는 ch를 달아 \'바뀜\' 표시를 붙인다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'v_course_plan', id: 'cp_r6', t: 'requirement', n: '개발 환경', sub: '계획서 5.1 ~ 5.3', no: '계획서 5.1 ~ 5.3', accept: '무엇이 어디서 도는지 보인다.', verify: 'inspection', s: 'part', row: 6, col: 0,
      rep: {k: '과목 요구 · 계획서', table: 'req',
       p: ['무엇 위에서 만들고 돌리는지 적는 항목입니다. 하드웨어, 소프트웨어, 그 밖의 환경으로 나뉩니다.', '환경이 적혀 있어야 다른 사람이 같은 것을 다시 돌려 볼 수 있습니다.'],
@@ -1497,7 +1497,7 @@ window.BOARD = {
        ['답하는 칸', ['자리 네 곳', '자리마다 든 것과 고치는 사람']],
        ['아직인 것', ['하드웨어 사양', '기타 개발 환경']]
       ],
-      src: {t: '점검 스크립트는 Node 18 이상이 있어야 돈다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#설치--claude-code에서-두-줄'}}},
+      src: {t: '점검 스크립트는 Node 18 이상이 있어야 돈다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#설치--claude-code에서-두-줄'}}},
     {f: 'v_course_plan', id: 'cp_r7', t: 'requirement', n: '산출물 · 작성일 · 담당자', sub: '계획서 6.1 · 6.2', no: '계획서 6.1 · 6.2', accept: '산출물마다 날짜와 담당이 보인다.', verify: 'inspection', s: 'part', row: 7, col: 0,
      rep: {k: '과목 요구 · 계획서', table: 'req',
       p: ['만들어 낼 것의 목록과, 저마다 언제 누가 쓰는지 적는 항목입니다.', '산출물은 만들어서 남기는 것을 말합니다. 문서일 수도 있고 프로그램일 수도 있습니다.'],
@@ -1584,7 +1584,7 @@ window.BOARD = {
        ['답하는 칸', ['누가 · 무엇을 · 왜', '장면마다 보는 것과 안에서 일어나는 일', '갈래 · 끝나면 남는 것']],
        ['아직인 것', '중요도 · 종류']
       ],
-      src: {t: '누가 · 무엇을 · 왜가 먼저 나오고, 장면을 하나씩 따라가면', at: 'README · 유저 스토리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#유저-스토리'}}},
+      src: {t: '누가 · 무엇을 · 왜가 먼저 나오고, 장면을 하나씩 따라가면', at: 'README · 유저 스토리', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#유저-스토리'}}},
     {f: 'v_course_req', id: 'cr_r3', t: 'requirement', n: '정적 분석 · CRC 카드', sub: '분석서 3.1 · 3.2', no: '분석서 3.1 · 3.2', accept: '부품마다 맡은 일과 함께 일하는 부품이 보인다.', verify: 'inspection', s: 'done', row: 3, col: 0,
      rep: {k: '과목 요구 · 분석서', dia: 'cls_all', table: 'req',
       p: ['시스템이 무엇으로 이루어졌는지, 부품마다 무엇을 맡는지 적는 항목입니다.', 'CRC 카드는 부품 하나를 카드 하나로 두고 맡은 일(책임)과 함께 일하는 부품(협력)을 적는 방법입니다.'],
@@ -1684,7 +1684,7 @@ window.BOARD = {
        ['올리기 전에', ['엔진 문법 검사', '보드 둘 점검', '쇼케이스와 계획서 견본 다시 만들기']],
        ['하지 않는 것', '쓰고 있는 칸의 뜻을 바꾸기 · 칸 지우기']
       ],
-      src: {t: '이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}}},
+      src: {t: '이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#엔진을-고칠-때-관리자'}}},
 
     // 띠 2: 2계층 · 사용자 인터페이스 (row: 2)
     {f: 'v_arch', id: 'va_ui_sw', t: 'aiface', n: '보는 사람 고르기', sub: '처음 보는 사람 · 만드는 사람', d: '누가 보느냐에 따라 필요한 창과 단추만 보여 주는 단추. 더 보기와 창 고르기 판에 있다.', row: 2, col: 0, see: 'ac_shell'},
@@ -1737,7 +1737,7 @@ window.BOARD = {
       ],
       src: [
        {t: '처음에는 앞면 두 장 + 객체 지도 + 데이터 지도 + 유즈케이스 2~3개로 시작하고, start는 한 장 그림으로 둔다.', at: '보드 그리는 절차서 · 새로 만들 때 5번', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/SKILL.md#새로-만들-때'},
-       {t: '코드가 바뀌면 "보드 업데이트해줘"라고 한다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}
+       {t: '코드가 바뀌면 "보드 업데이트해줘"라고 한다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}
       ]}},
     {f: 'v_bpmn', id: 'vb_s1', t: 'bprocess', n: '볼 사람 정하고 앞면부터', d: '누가 볼지 한 줄로 정하고, 한 장 그림과 차례 그림을 쉬운 말로 먼저 그린다.', see: 'bp_front'},
     {f: 'v_bpmn', id: 'vb_s2', t: 'bprocess', n: '부품 · 길 · 데이터 모으기', d: '시작점부터 부품, 오가는 순서, 데이터가 놓이는 곳을 코드에서 찾는다.', see: 'bp_read'},
@@ -1760,7 +1760,7 @@ window.BOARD = {
        ['손으로 받기', '/plugin marketplace update archi-board 다음 /reload-plugins'],
        ['엔진은', '따로 움직인다 — 보드를 열 때마다 공용 주소에서 받는다']
       ],
-      src: {t: '다른 사람의 마켓플레이스는 기본이 꺼짐이다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#업데이트가-저절로-되는-두-곳'}}},
+      src: {t: '다른 사람의 마켓플레이스는 기본이 꺼짐이다.', at: 'README · 업데이트가 저절로 되는 두 곳', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#업데이트가-저절로-되는-두-곳'}}},
     {f: 'v_bpmn', id: 'vb_in2', t: 'tservice', n: '틀린 곳 찾기 · 다시 꺼내 보기', sub: '열지 않고도 잘못을 찾는다', d: '도구로 틀린 곳을 찾고, 묶었다 꺼낸 내용이 처음과 같은지 맞춰 본다.', row: 5, col: 2, see: 'ac_check'},
     {f: 'v_bpmn', id: 'vb_in3', t: 'tservice', n: '엔진을 나눠 주는 곳 · 묶기', sub: '온라인은 늘 새것 · 오프라인은 한 파일', d: '공용 주소에서 엔진을 받아 그리고, 인터넷이 없으면 한 파일로 연다.', row: 5, col: 3, see: 'ac_engine',
      rep: {k: '받쳐 주는 것 · 엔진을 받는 길', table: 'place', cols: ['견주는 것', '온라인', '오프라인'],
@@ -1771,7 +1771,7 @@ window.BOARD = {
        ['새 엔진이 나오면', '저절로 바뀐다', '다시 묶는다'],
        ['알맞은 때', '평소에 볼 때', '인터넷이 없는 곳 · claude.ai에 올릴 때']
       ],
-      src: {t: '엔진이 안에 들어 있으므로 저절로 바뀌지 않는다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
+      src: {t: '엔진이 안에 들어 있으므로 저절로 바뀌지 않는다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#인터넷-없이--claudeai-아티팩트로'}}},
 
     // =========================================================================
     // 3. 앞면 창 3: v_method (모범사례와 방법론 한 장 그림) — 15개 상자, 쉬운 말
@@ -1787,7 +1787,7 @@ window.BOARD = {
        ['그래서 정한 것', ['코드에 있는 것만 적는다', '기준을 먼저 쓰고 값마다 근거를 단다']],
        ['지켜지는 곳', ['근거가 빠진 값에 나오는 경고', '차트 옆의 기준과 근거']]
       ],
-      src: {t: '같은 코드를 보고 점수가 달라지지 않도록 값의 기준(rubric)을 먼저 쓰고, 값마다 근거(basis)를 단다.', at: 'README · 판단 · 차트', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#판단--차트'}}},
+      src: {t: '같은 코드를 보고 점수가 달라지지 않도록 값의 기준(rubric)을 먼저 쓰고, 값마다 근거(basis)를 단다.', at: 'README · 판단 · 차트', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#판단--차트'}}},
     {f: 'v_method', id: 'vm_g1', t: 'goal', n: '누구나 믿고 읽는 보드', sub: '맞고 · 읽기 쉽고 · 고치기 쉽다', d: '코드에 있는 것만 담으면서, 처음 보는 사람과 개발자 모두에게 쓸모 있게.', row: 0, col: 3, see: 'g_oneword'},
 
     // 띠 0.5: 적용한 표준과 방법론 (row: 0.5)
@@ -1802,7 +1802,7 @@ window.BOARD = {
        ['기술', '어디서 도나: 컴퓨터 · 주소 · 파일'],
        ['이행', '어떤 순서로 만드나: 단계 · 일 묶음']
       ],
-      src: {t: '동기 · 전략 · 업무 · 프로그램 · 기술 · 이행 층으로 나눈 상자와 선.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '동기 · 전략 · 업무 · 프로그램 · 기술 · 이행 층으로 나눈 상자와 선.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_method', id: 'vm_m2', t: 'capability', n: '차례로 이어 그린다', sub: '시작 · 걸음 · 누가 하나', d: '가만히 있는 그림으로는 안 보이는 순서와 갈래를 그린다. 표준 이름은 BPMN과 순서도다.', row: 0.5, col: 1, see: 'bpmn_loop',
      rep: {k: '그리는 방법', table: 'work', cols: ['그림', '보여 주는 것'],
       p: ['일이 벌어지는 순서를 이어 그리는 방법입니다. 시작, 걸음, 갈림길, 끝을 차례대로 놓습니다.', '무엇이 있는지만 그린 그림으로는 무엇이 먼저인지 알 수 없습니다. 그래서 앞면에는 걸음을 한 줄로 잇고, 뒷면에는 누가 누구에게 무엇을 보내는지 칸마다 적습니다.', '업무 순서를 그리는 표준으로는 BPMN이 있습니다. 여기서는 그 기호를 그대로 옮기지 않고, 시작 사건에서 걸음으로 이어 가는 방식을 씁니다.'],
@@ -1812,7 +1812,7 @@ window.BOARD = {
        ['유즈케이스 순서도', '사람과 부품 사이에 오가는 차례'],
        ['유저 스토리', '그 차례를 누가 · 왜 · 어떤 장면으로']
       ],
-      src: {t: '시작 사건 하나에서 틀 안의 단계를 왼쪽 → 오른쪽으로. 아래 띠는 그 단계를 돕는 프로그램', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '시작 사건 하나에서 틀 안의 단계를 왼쪽 → 오른쪽으로. 아래 띠는 그 단계를 돕는 프로그램', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'v_method', id: 'vm_m3', t: 'capability', n: '코드에서 찾아 그린다', sub: '시작점 → 오가는 길 → 데이터', d: '코드에 정말 있는 것만 그리고, 아직 없는 것은 점선으로 나눈다.', row: 0.5, col: 2, see: 'ac_skill',
      rep: {k: '그리는 방법', table: 'work', cols: ['차례', '찾는 것', '나오는 그림'],
       p: ['이미 있는 코드를 읽어 거꾸로 설계 그림을 얻는 방법입니다.', '설계 그림이 없거나 코드와 달라져 있으면 그림부터 믿고 시작할 수 없습니다. 그래서 프로그램이 시작되는 곳을 찾고, 부르는 곳을 따라가고, 저장하는 곳을 찾는 차례로 읽습니다.', '이런 일을 역공학(만든 것을 보고 설계를 알아내기)이라고 부릅니다.'],
@@ -1896,7 +1896,7 @@ window.BOARD = {
        ['넘기는 것', '점검에서 잘못 0개인 보드와, 남은 경고'],
        ['하지 않는 것', ['코드에 없는 것을 적기', '키 · 비밀번호 · 사람 이름 적기', '5초 시험의 통과를 대신 정하기']]
       ],
-      src: {t: '내용 — 스킬이 쓰고 고치는 파일은 이것 하나', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '내용 — 스킬이 쓰고 고치는 파일은 이것 하나', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'bpmn_loop', id: 'bp_front', t: 'bprocess', n: '1. 청중 정의 · 앞면 설계', d: '누가 보는지 정의하고 네 질문에 답하는 앞면(한 장 그림 · 차례 그림)을 쉬운 말로 먼저 구성한다.', s: 'done', c: 'skills/archi-board/references/audience.md',
      rep: {k: '하는 일 · 첫 걸음', table: 'work',
       p: ['누가 볼지 한 줄로 정하고, 처음 보는 사람이 볼 그림을 먼저 그리는 걸음입니다.', '부품 지도부터 그리면 만드는 사람만 알아보는 보드가 됩니다. 그래서 "이게 뭐지, 누구를 돕지, 어떤 차례로 쓰지, 무엇이 받쳐 주지" 네 질문에 답하는 그림부터 그립니다.', '그림은 두 장이 기본입니다. 위에서 아래로 읽는 한 장 그림과, 왼쪽에서 오른쪽으로 읽는 차례 그림입니다.'],
@@ -1918,7 +1918,7 @@ window.BOARD = {
        ['넘기는 것', '부품 목록 · 순서도 · 데이터 목록'],
        ['잘못되면', '모르는 칸은 비운다. 큰 저장소는 폴더마다 나눠 읽는다']
       ],
-      src: {t: '코드를 읽는다. 부품 → 오가는 길 → 데이터 → (있으면) 목적 · 계획 순서로, 코드에서 확인되는 것만 모은다.', at: 'README · 어떻게 동작하나 1번', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '코드를 읽는다. 부품 → 오가는 길 → 데이터 → (있으면) 목적 · 계획 순서로, 코드에서 확인되는 것만 모은다.', at: 'README · 어떻게 동작하나 1번', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
     {f: 'bpmn_loop', id: 'bp_write', t: 'bprocess', n: '3. 데이터 합성 · 채점', d: 'board-data.js를 쓴다 — 상자 · 지도 · 판단 차트.', s: 'done', c: 'skills/archi-board/references/data-format.md',
      rep: {k: '하는 일 · 셋째 걸음', table: 'work',
       p: ['모은 사실을 보드 내용 파일 하나에 적는 걸음입니다. 창, 상자, 선, 순서도, 데이터가 모두 이 파일에 들어갑니다.', '화면을 그리는 일까지 AI가 하면 보드마다 꼴이 달라집니다. 그래서 AI는 내용만 적고, 그리는 일은 엔진이 맡습니다.', '위험한 정도 같은 값을 매길 때는 기준을 먼저 쓰고, 값마다 근거를 답니다.'],
@@ -1962,7 +1962,7 @@ window.BOARD = {
        ['넘기는 것', '고친 내용 파일과 바뀐 곳의 목록'],
        ['잘못되면', '기능이 바뀌었는데 앞면을 안 고치면 처음 보는 사람이 옛 그림을 본다']
       ],
-      src: {t: '바뀐 부품 · 데이터 · 순서만 다시 읽어 그 칸만 고친다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#어떻게-동작하나'}}},
+      src: {t: '바뀐 부품 · 데이터 · 순서만 다시 읽어 그 칸만 고친다.', at: 'README · 어떻게 동작하나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#어떻게-동작하나'}}},
 
     // =========================================================================
     // 5. 뒷면 창: arch_4tier (ArchiMate 4계층 상세 아키텍처, layout: 'rows')
@@ -1994,7 +1994,7 @@ window.BOARD = {
        ['그래서 정한 것', '말 한마디로 만들고, 코드가 바뀌면 바뀐 칸만 고친다'],
        ['지켜지는 곳', ['말 한마디에서 보드가 열리기까지 (차례 그림)', '만들기 · 고치기 · 꺼내기 순서도']]
       ],
-      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.md'}}},
+      src: {t: '구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.', at: 'README 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md'}}},
     {f: 'arch_4tier', id: 'pr_dual', t: 'principle', n: '원칙 1 · 앞면(청중) 우선 설계', d: '부품 나열 전에 처음 보는 사람용 앞면(25상자 · 22자 이내 · 쉬운 말)부터 만든다.', c: 'skills/archi-board/references/audience.md',
      rep: {k: '지키는 것 · 원칙', table: 'why',
       p: ['처음 보는 사람이 첫 화면에서 5초 안에 무엇인지 알아보게 하자는 원칙입니다.', '부품부터 그려 놓으면 코드를 모르는 사람은 길을 잃습니다. 그래서 쉬운 말로 된 앞면을 먼저 만들고, 자세한 뒷면은 나중에 만듭니다.', '정말 5초 안에 알아보는지는 사람에게 보여 주고 물어야 압니다. 이 보드로 해 본 기록은 아직 없습니다.'],
@@ -2021,7 +2021,7 @@ window.BOARD = {
        ['그래서 정한 것', ['v1 안에서는 칸을 더하기만 한다', '깨는 바꿈은 v2로 따로 낸다']],
        ['지켜지는 곳', ['순서도의 "금지 · 엔진 파일 고치기"', '올릴 때마다 보드 둘을 점검']]
       ],
-      src: {t: 'v1 안에서는 칸을 더하기만 한다. 이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}}},
+      src: {t: 'v1 안에서는 칸을 더하기만 한다. 이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#엔진을-고칠-때-관리자'}}},
 
     // [전략 층 - str]
     {f: 'arch_4tier', id: 'cap_dualview', t: 'capability', n: '청중 적응형 이중 뷰포인트', d: '하나의 데이터(board-data.js)로 비전공자용 큰 그림과 개발자용 상세 지도를 동시에 제공.', c: 'engine/v1/board.js',
@@ -2043,7 +2043,7 @@ window.BOARD = {
       ],
       src: [
        {t: '엔진은 공용 주소에서 — v1 안에서 좋아지면 이 보드도 저절로 바뀐다. 이 두 줄은 고치지 않는다.', at: '보드 틀', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/assets/board.html'},
-       {t: 'v1 안에서는 칸을 더하기만 한다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#엔진을-고칠-때-관리자'}
+       {t: 'v1 안에서는 칸을 더하기만 한다.', at: 'README · 엔진을 고칠 때', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#엔진을-고칠-때-관리자'}
       ]}},
     {f: 'arch_4tier', id: 'cap_selfserve', t: 'capability', n: '외부 사용자 셀프 온보딩', d: '처음 방문한 외부 사용자가 쇼케이스와 가이드 투어로 즉시 스킬을 이해하고 도입하는 역량.', s: 'done', c: 'index.html',
      rep: {k: '할 수 있는 것', table: 'why',
@@ -2071,7 +2071,7 @@ window.BOARD = {
       ],
       src: [
        {t: '보드는 두 사람이 본다. 처음 보는 사람(사용자 · 평가자 · 새 팀원)과 만드는 사람(개발자)이다.', at: '앞면 만드는 법 · 첫머리', href: 'https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/audience.md'},
-       {t: '그다음 프로젝트 폴더에서 "이 프로젝트 아키텍처 보드 만들어줘"라고 말하면 된다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#설치--claude-code에서-두-줄'}
+       {t: '그다음 프로젝트 폴더에서 "이 프로젝트 아키텍처 보드 만들어줘"라고 말하면 된다.', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#설치--claude-code에서-두-줄'}
       ]}},
     {f: 'arch_4tier', id: 'be_req', t: 'bevent', n: '보드 생성 · 업데이트 · 번들 요청', d: '사용자가 에이전트에게 자연어로 보드 작업이나 단일 파일 묶기를 지시하는 BPMN 시작 사건.', s: 'done', c: 'skills/archi-board/SKILL.md',
      rep: {k: '시작', table: 'work',
@@ -2084,8 +2084,8 @@ window.BOARD = {
        ['잘못되면', '플러그인이 없으면 먼저 두 줄로 설치한다']
       ],
       src: [
-       {t: '"아키텍처 보드 만들어줘" · "구조를 한 장으로 그려줘"', at: 'README · 이렇게 말하면 쓰인다', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#이렇게-말하면-쓰인다'},
-       {t: '/plugin install archi-board@archi-board', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#설치--claude-code에서-두-줄'}
+       {t: '"아키텍처 보드 만들어줘" · "구조를 한 장으로 그려줘"', at: 'README · 이렇게 말하면 쓰인다', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#이렇게-말하면-쓰인다'},
+       {t: '/plugin install archi-board@archi-board', at: 'README · 설치', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#설치--claude-code에서-두-줄'}
       ]}},
     {f: 'arch_4tier', id: 'bs_understand', t: 'bservice', n: '5초 프로젝트 구조 파악 서비스', d: '누가 쓰나 · 받는 도움 · 하는 일 · 바탕 기술을 위에서 아래 띠로 즉시 전달하는 서비스.', s: 'done', c: 'skills/archi-board/references/audience.md',
      rep: {k: '받는 도움', dia: 'act_follow', table: 'work',
@@ -2097,7 +2097,7 @@ window.BOARD = {
        ['넘기는 것', '무엇 · 누구 · 차례 · 받쳐 주는 것'],
        ['잘못되면', '길을 잃으면 흐름 따라가기가 창을 차례로 짚는다']
       ],
-      src: {t: '누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#무엇이-그려지나'}}},
+      src: {t: '누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩.', at: 'README · 무엇이 그려지나', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#무엇이-그려지나'}}},
     {f: 'arch_4tier', id: 'bs_audit', t: 'bservice', n: '아키텍처 · 데이터 · 위험도 감사', d: '부품별 책임, 데이터 수명 주기, 정량 위험도(열지도)를 근거와 함께 점검하는 서비스.', s: 'done', c: 'skills/archi-board/references/reading-code.md',
      rep: {k: '받는 도움', dia: 'act_impact', table: 'work',
       p: ['만드는 사람이 부품의 책임, 데이터가 남는 곳, 이어진 정도를 한자리에서 살펴보게 해 주는 도움입니다.', '고치기 전에 이것을 보면 어디까지 흔들리는지 미리 알 수 있습니다. 값에는 무엇을 셌는지가 함께 나옵니다.', '위험한 정도를 매긴 차트는 이 보드에 아직 없습니다. 지금 있는 것은 모두 센 값입니다.'],
@@ -2108,7 +2108,7 @@ window.BOARD = {
        ['넘기는 것', '고치기 전에 볼 목록'],
        ['잘못되면', '근거가 없는 값은 "근거 없음"으로 드러난다']
       ],
-      src: {t: '엔진이 열지도 · 막대 · 흐름도로 그리고, 창 · 상자 · 객체 · 데이터 패널에서도 연결해 보여 준다.', at: 'README · 판단 · 차트', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#판단--차트'}}},
+      src: {t: '엔진이 열지도 · 막대 · 흐름도로 그리고, 창 · 상자 · 객체 · 데이터 패널에서도 연결해 보여 준다.', at: 'README · 판단 · 차트', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#판단--차트'}}},
 
     // [프로그램 층 - app : 2계층 사용자 인터페이스(UI) & 3계층 기능(Function)]
     {f: 'arch_4tier', id: 'ac_shell', t: 'aiface', n: '귀퉁이 단추', d: '이름 · 더 보기 · 창 고르기(작은 지도) · 전체 보기 · 확대 · 흐름 따라가기. 위 띠 없이 보드 위에 뜬다(엔진 1.8).', s: 'done', c: 'engine/v1/board.js'},
@@ -2158,7 +2158,7 @@ window.BOARD = {
     {f: 'arch_4tier', id: 'art_single', t: 'artifact', n: 'board.single.html', d: '인터넷 없이 열리는 한 파일 사본.', s: 'done', c: 'skills/archi-board/scripts/inline.mjs', see: 'd_single',
      rep: {k: '데이터 · 묶은 한 파일', of: 'd_single', table: 'data',
       p: ['엔진과 보드 내용을 파일 하나에 넣은 사본입니다. 인터넷이 없어도 열리고, 파일 하나만 보내면 됩니다.', '보통 보드는 엔진을 인터넷에서 받아야 열립니다. 발표장처럼 인터넷을 믿을 수 없는 곳에서는 이 파일을 씁니다.', '대신 묶은 때의 엔진에 멈춰 있습니다. 엔진이 새로 나오면 다시 묶습니다.'],
-      src: {t: 'board.single.html은 엔진을 안에 넣은 한 파일 사본이다. 인터넷 없이 열거나 claude.ai 아티팩트로 올릴 때 쓴다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
+      src: {t: 'board.single.html은 엔진을 안에 넣은 한 파일 사본이다. 인터넷 없이 열거나 claude.ai 아티팩트로 올릴 때 쓴다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#인터넷-없이--claudeai-아티팩트로'}}},
 
     // =========================================================================
     // 6. 뒷면 창: roadmap (이행 로드맵, layout: 'time')
@@ -2234,7 +2234,7 @@ window.BOARD = {
        ['왜', '다른 프로젝트를 그린 모습도 보여 주려고'],
        ['어디서 보나', '공개 주소의 "더 보기"와 "가이드"']
       ],
-      src: {t: '오른쪽 위 더 보기에서 보드를 바꾼다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.md#인터넷-없이--claudeai-아티팩트로'}}},
+      src: {t: '오른쪽 위 더 보기에서 보드를 바꾼다.', at: 'README · 인터넷 없이', href: 'https://github.com/gamercross/archi-board/blob/main/README.ko.md#인터넷-없이--claudeai-아티팩트로'}}},
     {f: 'roadmap', id: 'wp_cta', t: 'wp', n: '투어 배너 · 코치마크', s: 'done', col: 2, when: '11/03', who: '엔진 UX', c: 'engine/v1/board.js',
      rep: {k: '만든 일', table: 'step',
       p: ['흐름 따라가기 단추 곁에 안내를 한 번 띄우고, 보드를 움직이는 법을 한 줄로 알려 주는 일입니다.', '따라가기는 처음 온 사람이 맨 먼저 누를 단추입니다. 그래서 오른쪽 아래에 늘 두고, 처음 한 번만 말풍선으로 알립니다. 닫거나 무엇이든 누르면 다시 뜨지 않습니다.'],

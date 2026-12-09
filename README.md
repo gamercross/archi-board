@@ -1,171 +1,185 @@
 # archi-board
 
-한국어 · [English](README.en.md)
+**Say one sentence in Claude Code and get an architecture board of your codebase.**
 
-프로젝트 코드를 읽어 **무한 보드 한 장**으로 그려 주는 Claude Code 스킬이다.
-구조를 설명하는 문서를 따로 쓰지 않아도, "이 프로젝트 아키텍처 보드 만들어줘" 한마디로 브라우저에서 끌고 확대하며 볼 수 있는 지도가 생긴다.
+English · [한국어](README.ko.md)
 
-예시 보드: https://gamercross.github.io/archi-board/
+[![check](https://github.com/gamercross/archi-board/actions/workflows/check.yml/badge.svg)](https://github.com/gamercross/archi-board/actions/workflows/check.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 무엇이 그려지나
+![A sample board: the whole board, then the one-page picture, then a click on "Memo server" opens its card and one part inside it](docs/media/demo.gif)
 
-보드는 **앞면과 뒷면**이 있다. 오른쪽 위 **더 보기**의 **처음 보는 사람 / 만드는 사람**으로 바꾼다(엔진 1.2).
+<sub>A sample board for a made-up memo app. Zoom from the whole board to one picture, click a box, step inside it.</sub>
 
-| 앞면 — 처음 보는 사람(사용자 · 평가자 · 새 팀원) | 보여 주는 것 |
-|---|---|
-| **한 장 그림** | 누가 쓰고 → 무엇을 받고 → 어떤 차례로 하고 → 무엇이 받쳐 주나를 위에서 아래로 띠 하나씩. 쉬운 말, 늘 보이는 선, 상자 귀퉁이의 ArchiMate 표기 그림 |
-| **차례 그림** | 시작 사건 하나에서 틀 안의 단계를 왼쪽 → 오른쪽으로. 아래 띠는 그 단계를 돕는 프로그램 |
+**Try it without installing:** [gamercross.github.io/archi-board/en](https://gamercross.github.io/archi-board/en/). That board was drawn by archi-board from this repository.
 
-| 뒷면 — 만드는 사람 | 보여 주는 것 |
-|---|---|
-| **ArchiMate 창** | 동기 · 전략 · 업무 · 프로그램 · 기술 · 이행 층으로 나눈 상자와 선. 상자마다 상태(있음 · 일부 · 없음 · 후보 · 뺌)와 코드 위치 |
-| **객체 지도** | 부품 하나를 카드 하나로. 맡은 일, 안에서 도는 순서, 받는 입구, 실패할 때, 꼭 지킬 약속, 고칠 때 볼 파일 |
-| **데이터 지도** | 데이터가 놓이는 곳(브라우저 · 파일 · 데이터베이스 …)과, 데이터마다 쓰는 부품 · 읽는 부품 · 한도 · 사라지는 때 |
-| **유즈케이스 순서도** | 사람과 부품 사이를 오가는 차례. 한 칸씩 따라가며, 객체 지도 위에서 같은 흐름을 점으로 볼 수 있다 |
-| **유저 스토리** | 순서도 카드를 누르면 누가 무엇을 원해서 어떤 장면을 지나는지가 먼저 열리고, 장면을 따라가면 순서도의 칸이 같이 움직인다. 사용자가 보는 것에는 근거를 단다 |
-| **요구 · 바뀌면 다시 볼 곳** | 요구(PRD 한 줄)마다 번호 · 인수 기준 · 확인 방법 · 시험. 요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다. 바뀐 상자에는 '바뀜' 표시(엔진 1.6) |
-| **객체 안으로** | 객체를 누르면 안쪽 부품과 가진 것 · 하는 일 · 이어진 것 · 원본이 나온다. 부품을 누르면 한 단계 더 들어가고, 위의 길이나 Esc로 나온다. 앞면의 상자를 눌러도 같은 안쪽이 나온다(엔진 1.7) |
-| **다이어그램 열네 종류** | 유스케이스 · 액티비티 · 자료 흐름도 · 클래스 · 객체 · 패키지 · 컴포넌트 · 배치 · 안쪽 구조 · 시퀀스 · 커뮤니케이션 · 상태 · ER · 요구. 내용만 적으면 엔진이 표준 표기로 그린다 |
-| **보고서** | 상자를 누르면 옆 칸에 글 → 그림 → 표 → 원본이 나온다. 요구 · 기능 · 사람 · 순서 · CRC 표는 보드 칸에서 저절로 만든다(엔진 1.7) |
-| **판단 · 차트** | 사람이나 AI가 코드를 보고 매긴 값(열지도 · 막대 · 흐름도). 값마다 근거와 기준을 함께 둔다 |
-| **카드 창 · 화면 사진** | 장면 · 단계 카드, 화면 사진, 앱 × 유즈케이스 표 |
-| **설계 지도 · 발표** | 요구 → 기능 → 정적 · 동적 · 구조 · 데이터 · 화면 · 확인을 기능마다 한 줄기로. **발표 모드**를 누르면 빈 지도에서 시작해 한 칸씩 채워지고, N을 누르면 할 말이 나온다(엔진 1.7) |
-| **따라가기** | 큰 그림에서 세부로 안내하는 "흐름 따라가기" 차례 |
-| **네 귀퉁이** | 위 띠가 없다. 보드가 화면을 다 쓰고 단추는 귀퉁이에 뜬다 — 왼쪽 위 이름 · 오른쪽 위 **더 보기** · 왼쪽 아래 작은 지도(누르면 **창 고르기**: 보드의 실제 자리 지도 + 번호가 같은 목록) · 오른쪽 아래 전체 보기 · 확대 · **흐름 따라가기**. Shift + ← →로 앞 · 다음 창(엔진 1.8) |
-
-처음에는 **앞면 두 장 + 객체 지도 + 데이터 지도 + 유즈케이스 2~3개**로 시작하고, 필요하면 ArchiMate 창과 차트를 더한다. 앞면을 만드는 법은 [audience.md](skills/archi-board/references/audience.md).
-
-## 어떻게 동작하나
-
-보드는 **파일 두 개**다.
-
-```
-docs/board/
-├── index.html       틀 (고치지 않는다)
-└── board-data.js    내용 — 스킬이 쓰고 고치는 파일은 이것 하나
-```
-
-1. **코드를 읽는다.** 부품 → 오가는 길 → 데이터 → (있으면) 목적 · 계획 순서로, 코드에서 확인되는 것만 모은다. 모르는 칸은 비워 두고 지어내지 않는다.
-2. **`board-data.js`를 쓴다.** 형식은 [`data-format.md`](skills/archi-board/references/data-format.md), 읽는 법은 [`reading-code.md`](skills/archi-board/references/reading-code.md).
-3. **점검한다.** `check.mjs`가 없는 id · 잘못된 종류 · 숫자 범위 · 근거 빠짐을 브라우저 없이 찾는다.
-4. **엔진이 그린다.** `index.html`이 공용 주소의 엔진(`engine/v1/`)을 불러와 데이터를 그린다. 엔진이 좋아지면 데이터를 다시 만들지 않아도 보드가 바뀐다.
-
-코드가 바뀌면 "보드 업데이트해줘"라고 한다. 바뀐 부품 · 데이터 · 순서만 다시 읽어 그 칸만 고친다. 상태를 바꿀 때는 근거(파일 · 커밋)를 대화에서 말해 준다.
-요구가 바뀌었으면 요구 상자부터 고치고 "이 요구가 바뀌면"(터미널은 `ab impact`)으로 다시 볼 곳을 모은다. 고친 상자에는 `ch`를 달아 '바뀜' 표시를 붙인다. 플러그인을 설치하면 Claude Code 훅(`hooks/hooks.json`)이 함께 켜져, 보드가 근거로 쓰는 파일을 고칠 때 "보드도 다시 보라"는 메모를 Claude에게 남긴다(막지 않고, 같은 파일은 세션에 한 번).
-
-### 다이어그램
-
-"클래스 다이어그램 그려줘", "시퀀스 다이어그램 그려줘"라고 하면 스킬이 **무엇이 있고 무엇이 이어지나**만 `diagrams`에 적고, 엔진이 UML · SysML · ER · DFD 표기로 그린다. 시퀀스 · 커뮤니케이션 · 액티비티는 이미 적은 순서도에서, 안쪽 구조 · 패키지는 객체 지도에서, 요구는 요구 상자에서 저절로 나온다.
-종류를 말하지 않으면 전체 클래스 한 장과 기능마다 시퀀스 한 장이 기본이다. 어떤 질문에 어떤 종류를 쓰는지, 종류마다 예 한 토막, 표기 표는 [diagrams.md](skills/archi-board/references/diagrams.md). 그려진 모습은 예시 보드의 "표준 그림" 창에 한 장씩 있다. 타이밍 · 인터랙션 개요 다이어그램은 아직 못 그린다.
-
-### 유저 스토리
-
-순서도 카드(객체 카드 안의 작은 순서도, 창 아래 순서도의 ▶)를 누르면 이야기가 열린다.
-누가 · 무엇을 · 왜가 먼저 나오고, 장면을 하나씩 따라가면 오른쪽 패널의 "사용자가 보는 것 · 안에서 일어나는 일 · 안 되면"과 보드의 순서도가 같이 움직인다. 끝에는 남는 것과 갈래, 닿은 객체와 데이터가 나온다.
-`usecases`에 `story` 칸을 더하면 되고, 없어도 지금 있는 칸이 그대로 장면이 된다. `sees`(사용자가 보는 것)에는 판단 · 차트처럼 근거(`basis`)를 달고, 근거가 없으면 점검이 경고한다.
-
-### 판단 · 차트
-
-코드가 숫자를 주지 않는 값(위험도 · 복잡도 · 진척 · 흐름의 양)은 사람이나 AI가 판단해 `insights`에 적는다.
-엔진이 열지도 · 막대 · 흐름도로 그리고, 창 · 상자 · 객체 · 데이터 패널에서도 연결해 보여 준다. `layout: 'insight'` 창을 두면 패널을 열지 않아도 **보드 위에** 차트와 함께 ① 값의 기준 ② 칸마다 붙은 근거 ③ 코드 위치, 그리고 "값을 만든 순서"(기준 → 값 → 근거 → 그림)가 보인다.
-같은 코드를 보고 점수가 달라지지 않도록 **값의 기준(`rubric`)을 먼저 쓰고, 값마다 근거(`basis`)를 단다.** 근거가 없으면 점검이 경고하고, 패널에도 "근거 없음"이 뜬다.
-
-### 이렇게 말하면 쓰인다
-
-- "아키텍처 보드 만들어줘" · "구조를 한 장으로 그려줘"
-- "객체 지도 · 데이터 지도 그려줘" · "ArchiMate로 그려줘"
-- "클래스 다이어그램 그려줘" · "시퀀스 다이어그램 그려줘" · "이 기능을 액티비티로 그려줘"
-- "설계 지도 그려줘" · "이 보드로 발표하게 해줘"
-- "보드 업데이트해줘" · "board-data.js 고쳐줘"
-- "부품별 위험도를 열지도로 보여줘"
-
-### 지키는 것
-
-- 키 · 토큰 · 비밀번호 · 서버 주소 · 사람 이름은 보드에 쓰지 않는다. 환경 변수는 **이름**까지만.
-- 엔진 파일을 프로젝트에 복사해 고치지 않는다. 엔진에 없는 기능이 필요하면 이 저장소에 이슈로 남긴다.
-
-## 설치 — Claude Code에서 두 줄
+## Install — two lines in Claude Code
 
 ```
 /plugin marketplace add gamercross/archi-board
 /plugin install archi-board@archi-board
 ```
 
-그다음 프로젝트 폴더에서 "이 프로젝트 아키텍처 보드 만들어줘"라고 말하면 된다. 결과는 `docs/board/`에 생긴다.
-`docs/board/index.html`을 브라우저로 열면 된다(엔진을 받으려면 인터넷이 필요하다). 점검 스크립트는 Node 18 이상이 있어야 돈다.
+Then, in your project folder, say "Make an architecture board for this project". The result appears in `docs/board/`.
+Open `docs/board/index.html` in a browser. It needs internet, because it loads the drawing engine from this repository's GitHub Pages ([why](#two-places-that-update-themselves)). The skill checks the board it writes with a small Node script, so you need Node 18 or later.
 
-## 업데이트가 저절로 되는 두 곳
+What you get:
 
-| 무엇 | 어떻게 |
+- A plain picture for newcomers: who uses the project, what they get from it, the order things happen in, and what runs underneath.
+- Maps for the people who build it: objects, data, use case flows, and 14 standard diagrams such as class, sequence and ER.
+- Every box points to the file it came from. If the code doesn't show something, the board leaves it blank.
+
+## What gets drawn
+
+A board has a **front and a back**. Switch with **newcomers / builders** under **More** at the top right (engine 1.2).
+
+| Front — newcomers (users · evaluators · new teammates) | What it shows |
 |---|---|
-| **이미 만든 보드** | 보드는 엔진을 `https://gamercross.github.io/archi-board/engine/v1/`에서 불러온다. 엔진이 좋아지면 다시 만들지 않아도 보드가 바뀐다. |
-| **스킬** | `/plugin` → Marketplaces → `archi-board` → **Enable auto-update**를 한 번 켠다. 다른 사람의 마켓플레이스는 기본이 꺼짐이다. 손으로 받으려면 `/plugin marketplace update archi-board` 다음 `/reload-plugins`를 한다. |
+| **One-page picture** | Who uses it → what they get → in what order → what supports it, one band each from top to bottom. Plain words, lines that are always visible, and an ArchiMate symbol in the corner of each box |
+| **Step picture** | From one start event, the steps inside a frame go left → right. The band below is the programs that help each step |
 
-`version`을 일부러 비워 두었다. 그래서 이 저장소에 푸시할 때마다 새 버전으로 친다.
+| Back — builders | What it shows |
+|---|---|
+| **ArchiMate frames** | Boxes and lines split into motivation, strategy, business, application, technology and implementation layers. Each box has a status (done · partial · missing · candidate · dropped) and its place in the code |
+| **Object map** | One card per part: its job, the order it runs in, its entry points, what happens on failure, promises it must keep, and files to look at when fixing it |
+| **Data map** | Where data sits (browser · file · database …), and for each piece of data, the parts that write it, the parts that read it, its limits and when it goes away |
+| **Use case flowcharts** | The order in which people and parts talk. Follow it one step at a time, and see the same flow as dots on the object map |
+| **User stories** | Click a flowchart card and you first see who wants what and which scenes they pass through. As you follow the scenes, the flowchart moves with you. What the user sees comes with evidence |
+| **Requirements · places to recheck** | Each requirement (one line of the PRD) has a number, acceptance criteria, a verification method and tests. Click a requirement, then "If this requirement changes", and the boxes, objects, data, flowcharts and tests to recheck all stay bright. Changed boxes get a "changed" mark (engine 1.6) |
+| **Inside an object** | Click an object to see its inner parts, what it has, what it does, what it connects to and its source. Click a part to go one level deeper; go back with the path at the top or Esc. Clicking a box on the front shows the same inside (engine 1.7) |
+| **Fourteen kinds of diagram** | Use case · activity · data flow · class · object · package · component · deployment · composite structure · sequence · communication · state · ER · requirement. You write only the content, and the engine draws it in standard notation |
+| **Report** | Click a box and the side panel shows text → picture → table → source. Requirement, function, person, step and CRC tables are made from board fields (engine 1.7) |
+| **Judgments · charts** | Values that a person or an AI scored after reading the code (heatmap · bar chart · sankey). Each value comes with evidence and a rubric |
+| **Card frames · screenshots** | Scene and step cards, screenshots, and an app × use case table |
+| **Design map · presenting** | Requirement → function → static · dynamic · structure · data · screens · verification, one thread per function. In **presentation mode** you start from an empty map, fill it one cell at a time, and press N to see what to say (engine 1.7) |
+| **Guided tour** | Leads from the big picture to the details, in order |
+| **Four corners** | There is no top bar. The board uses the whole screen and the buttons float in the corners — the name at the top left · **More** at the top right · a small map at the bottom left (click it to **choose a frame**: a map of where the frames really sit, plus a list with the same numbers) · fit all · zoom · the **guided tour** at the bottom right. Shift + ← → moves to the previous · next frame (engine 1.8) |
 
-## 인터넷 없이 · claude.ai 아티팩트로
+Start with **two front pictures + object map + data map + 2–3 use cases**, and add ArchiMate frames and charts if you need them. How to make the front: [audience.md](skills/archi-board/references/audience.md).
 
-`board.single.html`은 엔진을 안에 넣은 한 파일 사본이다. 인터넷 없이 열거나 claude.ai 아티팩트로 올릴 때 쓴다.
-엔진이 안에 들어 있으므로 **저절로 바뀌지 않는다.** 스킬에게 "보드 다시 묶어줘"라고 하면 새 엔진으로 다시 묶는다.
-묶은 파일만 남아 있으면 `unpack.mjs`가 데이터를 꺼내 주므로, 고친 뒤 다시 묶을 수 있다.
+## How it works
 
-보드는 한국어와 영어로 볼 수 있다. 더 보기에서 고르거나 주소에 `?lang=en`을 붙인다([영어로 열기](https://gamercross.github.io/archi-board/en/)). 내 보드를 처음부터 영어로 쓰려면 `lang: 'en'`, 두 말로 보여 주려면 글 표 `texts`를 적는다([형식](skills/archi-board/references/data-format.md#texts--같은-보드를-두-말로)).
-
-이 저장소의 쇼케이스는 꼴이 둘이다.
-
-- **공개 페이지**(루트 `index.html`)는 가볍다. 엔진 · 스타일 · 첫 보드만 들어 있고(압축 220KB쯤), 화면 사진 · 다이어그램 그리개 · 메모 앱 보드 · 영어 글은 쓸 때 옆 파일에서 받는다. 글꼴도 보이는 글자만 먼저 받는다. 옆 파일의 주소 뒤에는 내용으로 만든 짧은 표(`?v=`)가 붙어 새로 올린 뒤 옛것이 섞이지 않는다.
-- **한 파일**은 그 모두를 안에 넣은 사본이다. 오른쪽 위 **더 보기 → 한 파일로 내려받기**로 받으면 인터넷 없이도 두 보드 · 발표 모드 · 스튜디오 · 가이드가 두 말로 열리고, claude.ai 아티팩트로도 올릴 수 있다. 터미널에서는 `node tools/build-showcase.mjs --single 자리.html`이 같은 파일을 만든다.
-
-더 보기에서 보드도 바꾼다. 쇼케이스는 제 로고와 메뉴를 엔진이 내어 주는 칸에 싣는다 — `ArchiBoard.slot('brand')`(왼쪽 위) · `slot('menu-top')` · `slot('menu-end')`(더 보기의 맨 위 · 맨 아래), 줄의 꼴은 `.mm-i` · 묶음 제목은 `.mm-h`(엔진 1.8). 링크를 보낼 때 나오는 그림은 `showcase/og.png`(실제 보드 화면)다.
-
-## 보드에서 계획서 뽑기
-
-보드에 그린 정적 그림 · 동적 그림 · 데이터 흐름 · 요구 상자를 읽어 **프로젝트 관리 계획서 · 요구사항 분석서 초안**(마크다운)을 쓴다. 스킬에게 "보드로 계획서 뽑아줘"라고 하거나 직접 돌린다.
-
-```
-node skills/archi-board/scripts/shots.mjs docs/board out/shots       # 창 사진 (playwright-cli가 있을 때)
-node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan out/계획서.md --req out/분석서.md --shots out/shots --html
-```
-
-창 사진이 있으면 그림 자리에 그 창의 사진이 들어가고, `--html`은 PDF로 인쇄할 수 있는 A4 문서를 함께 쓴다.
-
-보드에 없는 칸(팀 미팅 · 사람 이름 · 날짜 · 하드웨어 사양 · 리스크 대응 등)은 지어내지 않고 `[아직]`으로 남기고, 문서 끝과 터미널에 모아 보여 준다 — 그 칸은 사람이 채운다. 항목마다 읽는 곳은 [plan.md](skills/archi-board/references/plan.md), 이 저장소 보드에서 뽑은 견본은 [docs/board/plan/](docs/board/plan/).
-
-## 구조
+A board is **two files**.
 
 ```
-index.html                          공개 페이지 — 엔진 · 스타일 · 첫 보드가 들어 있고 나머지는 쓸 때 받는다 (tools/build-showcase.mjs가 만든다)
-en/index.html                       영어 링크 — 미리보기가 영어이고, 열면 같은 보드가 영어로 열린다
-showcase/index.src.html             index.html의 원본 틀 (사이트 띠 · 스튜디오 · 가이드) — 영어 글은 showcase/text.en.js, 한 파일로 묶는 함수는 showcase/single.js
-docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html, 영어 글은 text/en.tsv로 만든 board-text.en.js)
-tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
-engine/v1/board.js · board.css · diagram.js  그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
-skills/archi-board/SKILL.md         Claude가 따르는 절차
-skills/archi-board/references/      데이터 형식 · 코드 읽는 법 · 다이어그램(diagrams.md) · 설계 지도와 발표(design-map.md)
-skills/archi-board/assets/          보드 틀 (index.html)
-skills/archi-board/scripts/         check.mjs (점검) · inline.mjs (한 파일로 묶기) · unpack.mjs (묶은 파일에서 데이터 꺼내기) · plan.mjs (계획서 뽑기) · shots.mjs (창 사진 찍기)
-docs/board/plan/                    이 저장소 보드에서 뽑은 계획서 · 분석서 견본과 창 사진(shots/) (tools/test-plan.mjs --write가 쓴다)
-examples/memo/                      예시 보드 (작은 메모 앱)
+docs/board/
+├── index.html       the shell (don't edit)
+└── board-data.js    the content — the only file the skill writes and edits
 ```
 
-## 엔진을 고칠 때 (관리자)
+1. **It reads the code.** In the order parts → paths → data → (if any) purpose and plan, it gathers only what the code confirms. Unknown fields stay blank; it does not make things up.
+2. **It writes `board-data.js`.** The format is in [`data-format.md`](skills/archi-board/references/data-format.md), and how it reads code is in [`reading-code.md`](skills/archi-board/references/reading-code.md).
+3. **It checks.** `check.mjs` finds missing ids, wrong kinds, numbers out of range and missing evidence, without a browser.
+4. **The engine draws.** `index.html` loads the engine from a shared URL (`engine/v1/`) and draws the data. When the engine improves, the board changes and you don't remake the data.
 
-- **v1 안에서는 칸을 더하기만 한다.** 이미 있는 칸의 뜻을 바꾸거나 칸을 지우면 모든 사람의 보드가 깨진다.
-- 형식을 깨는 바꿈이 필요하면 `engine/v2/`를 새로 만들고 데이터는 `format: 2`로 한다. 그동안 `v1`은 그대로 둔다.
-- 푸시 전에 확인할 것:
+When code changes, say "Update the board". It rereads only the changed parts, data and steps, and fixes only those cells. When it changes a status, it gives the evidence (file · commit) in the conversation.
+If a requirement changed, fix the requirement box first, then gather the places to recheck with "If this requirement changes" (`ab impact` in the terminal). Add `ch` to fixed boxes to show the "changed" mark. Installing the plugin also turns on a Claude Code hook (`hooks/hooks.json`). When Claude edits a file the board uses as evidence, the hook leaves Claude a note: "Recheck the board too". It does not block, and it speaks once per file per session.
+
+### Diagrams
+
+Say "Draw a class diagram" or "Draw a sequence diagram". The skill writes only **what exists and what connects** in `diagrams`, and the engine draws it in UML, SysML, ER or DFD notation. Sequence, communication and activity diagrams come from flowcharts you already have; composite structure and package diagrams come from the object map; requirement diagrams come from requirement boxes.
+If you don't name a kind, the default is one class diagram of the whole system and one sequence diagram per function. Which kind answers which question, a short example of each, and the notation table are in [diagrams.md](skills/archi-board/references/diagrams.md). The "Standard diagrams" frame on the sample board has one of each. It cannot draw timing or interaction overview diagrams yet.
+
+### User stories
+
+Click a flowchart card (the small flowchart inside an object card, or ▶ on a flowchart under a frame) and its story opens.
+Who, what and why come first. As you follow the scenes one by one, "What the user sees", "What happens inside" and "If it fails" in the right panel move together with the flowchart on the board. At the end you see what is left, the branches, and the objects and data it touched.
+Add a `story` field to `usecases`; without it, the fields you already have become the scenes. `sees` (what the user sees) needs evidence (`basis`), like judgments and charts. If it is missing, the check warns.
+
+### Judgments · charts
+
+Some values don't come from code as numbers: risk, complexity, progress, the size of a flow. A person or an AI judges them and writes them in `insights`.
+The engine draws heatmaps, bar charts and sankeys, and links them in the frame, box, object and data panels too. With a `layout: 'insight'` frame, you see these **on the board** without opening a panel: the chart, ① the rubric, ② the evidence for each cell, ③ the place in the code, and "how the values were made" (rubric → value → evidence → picture).
+So that scores for the same code don't differ, **write the rubric (`rubric`) first and give evidence (`basis`) for each value.** If evidence is missing, the check warns and the panel says "no evidence".
+
+### Things you can say
+
+- "Make an architecture board" · "Draw the structure on one page"
+- "Draw an object map and a data map" · "Draw it in ArchiMate"
+- "Draw a class diagram" · "Draw a sequence diagram" · "Draw this function as an activity diagram"
+- "Draw a design map" · "Let me present with this board"
+- "Update the board" · "Fix board-data.js"
+- "Show the risk of each part as a heatmap"
+
+### What it promises
+
+- Keys, tokens, passwords, server addresses and people's names never go on a board. For environment variables, only the **name**.
+- Don't copy engine files into your project and edit them. If you need a feature the engine lacks, open an issue in this repository.
+
+## Two places that update themselves
+
+| What | How |
+|---|---|
+| **Boards you already made** | A board loads the engine from `https://gamercross.github.io/archi-board/engine/v1/`. When the engine improves, the board changes without being made again. |
+| **The skill** | Turn on `/plugin` → Marketplaces → `archi-board` → **Enable auto-update** once. For other people's marketplaces, the default is off. To update by hand, run `/plugin marketplace update archi-board`, then `/reload-plugins`. |
+
+`version` is left empty on purpose. So every push to this repository counts as a new version.
+
+## Without internet · as a claude.ai artifact
+
+`board.single.html` is a one-file copy with the engine inside. Use it to open a board without internet or to publish it as a claude.ai artifact.
+The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
+If only the bundle is left, `unpack.mjs` takes the data out, so you can fix it and bundle it again.
+
+A board can be read in English or Korean. Choose one under More, or add `?lang=en` to the address ([open in English](https://gamercross.github.io/archi-board/en/)). To write a board in English from the start, set `lang: 'en'`; to show one board in both languages, add a text table with `texts`.
+
+The showcase in this repository comes in two forms.
+
+- **The public page** (`index.html` at the root) is light. Only the engine, the styles and the first board are inside (about 220KB compressed). Screenshots, the diagram renderer, the memo app board and the English text are fetched from the files next to it when they are used. Fonts load only the characters on screen first. Each of those addresses ends with a short tag made from the content (`?v=`), so old and new files never mix after an update.
+- **The single file** is a copy with everything inside. Get it from **More → Download as one file** at the top right. Both boards, presentation mode, the studio and the guide open without internet in both languages, and you can publish it as a claude.ai artifact. In a terminal, `node tools/build-showcase.mjs --single place.html` makes the same file.
+
+More is also where you switch boards. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
+
+## Generate a plan from the board
+
+It reads the static pictures, dynamic pictures, data flows and requirement boxes on the board and writes **drafts of a project management plan and a requirements analysis** (markdown). Tell the skill "Make a plan from the board", or run it yourself.
+
+```
+node skills/archi-board/scripts/shots.mjs docs/board out/shots       # frame shots (if you have playwright-cli)
+node skills/archi-board/scripts/plan.mjs docs/board/board-data.js --plan out/plan.md --req out/analysis.md --shots out/shots --html
+```
+
+If there are frame shots, each picture slot gets the shot of its frame. `--html` also writes an A4 document you can print to PDF.
+
+It does not make up cells the board lacks (team meetings · people's names · dates · hardware specs · risk responses and so on). They stay as `[아직]` ("not yet") and are listed at the end of the document and in the terminal. People fill those cells. Where each item is read from is in [plan.md](skills/archi-board/references/plan.md), and samples generated from this repository's board are in [docs/board/plan/](docs/board/plan/).
+
+## Structure
+
+```
+index.html                          the public page — engine, styles and the first board inside, the rest fetched when used (made by tools/build-showcase.mjs)
+en/index.html                       the English link — its preview is in English and it opens the same board in English
+showcase/index.src.html             the source shell of index.html (site bar · studio · guide) — its English is in showcase/text.en.js, and showcase/single.js packs everything into one file
+docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html; its English is in board-text.en.js, built from text/en.tsv)
+tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
+engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
+skills/archi-board/SKILL.md         the procedure Claude follows
+skills/archi-board/references/      data format · how to read code · diagrams (diagrams.md) · design map and presenting (design-map.md)
+skills/archi-board/assets/          the board shell (index.html)
+skills/archi-board/scripts/         check.mjs (check) · inline.mjs (bundle into one file) · unpack.mjs (take data out of a bundle) · plan.mjs (generate a plan) · shots.mjs (take frame shots)
+docs/board/plan/                    sample plan and analysis generated from this repository's board, with frame shots (shots/) (written by tools/test-plan.mjs --write)
+examples/memo/                      a sample board (a small memo app)
+docs/media/demo.gif                 the moving picture at the top of this README (the memo app board, recorded from the real page)
+docs/launch/                        launch notes: what popular READMEs share (readme-study.md) and post drafts (posts.md)
+```
+
+## When changing the engine (maintainer)
+
+- **Inside v1, only add fields.** If you change the meaning of an existing field or remove it, everyone's boards break.
+- If a change must break the format, make a new `engine/v2/` and give the data `format: 2`. Leave `v1` as it is meanwhile.
+- Check before you push:
   - `node --check engine/v1/board.js`
-  - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (스킬 아키텍처 보드는 `docs/board/board-data.js`)
-  - 엔진이나 보드 데이터를 고쳤다면 `node tools/build-showcase.mjs`로 루트 `index.html`을 다시 만든다 (CI가 `--check`로 같은지 본다)
-  - 공개 페이지(`showcase/` · 글꼴 · 그림 · 엔진의 늦게 받는 길)를 고쳤다면 `node tools/test-light.mjs`(브라우저로 첫 화면에 받는 것 · 그림 · 스튜디오 · 한 파일 · 폰을 본다)와 `node tools/measure.mjs`(느린 폰에서 눌리는 때). `--size`는 CI도 돌린다: `index.html`이 압축 300KB를 넘으면 실패
-  - 보드에 넣은 화면이 바뀌었다면 영어 사진도 같이 — `node docs/board/models/src/shoot-en.mjs`
-   - 엔진 · 사이트 · 보드에 한국어 글을 더했다면 영어도 같이 — `node tools/test-english.mjs`가 빠진 줄을 찾는다(`playwright-cli`가 있으면 모든 화면을 영어로 열어 한글과 잘린 글을 센다)
-  - 보드 데이터나 `plan.mjs`를 고쳤다면 `node tools/test-plan.mjs --write`로 계획서 견본(`docs/board/plan/`)을 다시 쓴다 (CI가 같은지 본다). 보드 그림이 바뀌었으면 그 전에 `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <견본에 쓰는 창>`으로 사진도 다시 찍는다
-  - 차트를 고쳤다면 예시 보드의 `판단 · 차트` 단추로 세 가지가 다 그려지는지 본다
-  - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
-  - 예시 보드를 브라우저로 한 번 연다
-  - 화면 틀(귀퉁이 단추 · 창 고르기 · 더 보기)을 고쳤다면 `node tools/test-diagram.mjs` — 늘 보이는 단추가 1440에서 7개 · 390에서 4개를 넘지 않는지, 위쪽 높이가 56px 아래인지 센다(`playwright-cli`가 있으면 실제로 열어서도 센다). 새 단추는 더 보기에 넣는다
-  - CI(`.github/workflows/check.yml`)도 같은 것을 돈다.
+  - `node skills/archi-board/scripts/check.mjs examples/memo/board-data.js` (for the skill's own board, `docs/board/board-data.js`)
+  - If you changed the engine or board data, remake the root `index.html` with `node tools/build-showcase.mjs` (CI compares it with `--check`)
+  - If you changed the public page (`showcase/`, fonts, pictures, or what the engine fetches late), run `node tools/test-light.mjs` (in a browser: what the first screen fetches, pictures, studio, single file, phones) and `node tools/measure.mjs` (when a slow phone can press the board). CI runs `--size` too: it fails when `index.html` is over 300KB compressed
+  - If a screen shown in the board changed, retake the English photos: `node docs/board/models/src/shoot-en.mjs`
+  - If you added Korean text to the engine, the site or a board, add its English too. `node tools/test-english.mjs` lists what is missing
+  - If you changed board data or `plan.mjs`, rewrite the plan samples (`docs/board/plan/`) with `node tools/test-plan.mjs --write` (CI compares them). If board pictures changed, first retake the shots with `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <frames used in the samples>`
+  - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
+  - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
+  - Open the sample board in a browser once
+  - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
+  - CI (`.github/workflows/check.yml`) runs the same things.
 
-## 라이선스
+## License
 
 MIT

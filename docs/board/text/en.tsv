@@ -310,13 +310,23 @@ ield3f	So a board holds only content, and the engine that draws it loads from a 
 km4u7g	Each new feature meant remaking the boards
 vmip9u	When the engine improves, the board changes without being made again.
 b6c3vr	README · Two places that update themselves
-n1d5b8	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EA%B0%80-%EC%A0%80%EC%A0%88%EB%A1%9C-%EB%90%98%EB%8A%94-%EB%91%90-%EA%B3%B3
+yau010	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%97%85%EB%8D%B0%EC%9D%B4%ED%8A%B8%EA%B0%80-%EC%A0%80%EC%A0%88%EB%A1%9C-%EB%90%98%EB%8A%94-%EB%91%90-%EA%B3%B3
+opupfd	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EB%AC%B4%EC%97%87%EC%9D%B4-%EA%B7%B8%EB%A0%A4%EC%A7%80%EB%82%98
+5btrtg	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EB%B3%B4%EB%93%9C%EC%97%90%EC%84%9C-%EA%B3%84%ED%9A%8D%EC%84%9C-%EB%BD%91%EA%B8%B0
+yo5lv3	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%99%EC%9E%91%ED%95%98%EB%82%98
+7gd9pn	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%84%A4%EC%B9%98--claude-code%EC%97%90%EC%84%9C-%EB%91%90-%EC%A4%84
+rbd1we	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%9D%B8%ED%84%B0%EB%84%B7-%EC%97%86%EC%9D%B4--claudeai-%EC%95%84%ED%8B%B0%ED%8C%A9%ED%8A%B8%EB%A1%9C
+r44p1l	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EA%B5%AC%EC%A1%B0
+kpb1t5	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%97%94%EC%A7%84%EC%9D%84-%EA%B3%A0%EC%B9%A0-%EB%95%8C-%EA%B4%80%EB%A6%AC%EC%9E%90
+jg6h8i	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%A7%80%ED%82%A4%EB%8A%94-%EA%B2%83
+a91i07	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%9C%A0%EC%A0%80-%EC%8A%A4%ED%86%A0%EB%A6%AC
+o71qjt	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%ED%8C%90%EB%8B%A8--%EC%B0%A8%ED%8A%B8
+546k4e	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%9D%B4%EB%A0%87%EA%B2%8C-%EB%A7%90%ED%95%98%EB%A9%B4-%EC%93%B0%EC%9D%B8%EB%8B%A4
 9coyyp	One side for each audience
 i7miyo	Pressing the switch changes sides, and the newcomers' side shows only front frames.
 e9ohtp	There was only a map for builders, so newcomers got lost on the first screen. So we decided to split the board into a front and a back.
 7fg79t	Newcomers got lost on the first screen
 rqg7mz	README · What gets drawn
-j5ozhr	https://github.com/gamercross/archi-board/blob/main/README.md#%EB%AC%B4%EC%97%87%EC%9D%B4-%EA%B7%B8%EB%A0%A4%EC%A7%80%EB%82%98
 cdmebe	Clear in 5 seconds
 rpm1hy	After 5 seconds, people say in their own words what it is, who it helps and in what order it is used.
 9yfxuz	Requirement diagram: NFR-2 and the use cases that came from it
@@ -342,7 +352,6 @@ bfqcp3	What we needed
 a2ifhn	Not writing models and documents separately
 j4jocf	It reads the static pictures, dynamic pictures, data flows and requirement boxes on the board and writes drafts (markdown) of the project management plan and the requirements analysis.
 t58j14	README · Generate a plan from the board
-rah2li	https://github.com/gamercross/archi-board/blob/main/README.md#%EB%B3%B4%EB%93%9C%EC%97%90%EC%84%9C-%EA%B3%84%ED%9A%8D%EC%84%9C-%EB%BD%91%EA%B8%B0
 1gd0gq	Make a board
 fkecjn	Use case · builders
 cn8fa4	Functional model · use case
@@ -367,7 +376,6 @@ vc9l00	One requirement spans many cells, so a person looking one by one easily m
 9qvvft	It follows the lines from the clicked requirement up to two steps and gathers what it finds.
 6p1gbp	If a requirement changed, fix the requirement box first, then gather the places to recheck with "If this requirement changes" (ab impact in the terminal).
 fh2sgn	README · How it works
-x0lfi2	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%99%EC%9E%91%ED%95%98%EB%82%98
 yxgbmc	Generate the analysis
 p4viae	The requirements analysis generated from this board, its table shown in English
 j47tfj	It generates drafts of the requirements analysis and the project management plan from the models drawn so far. Cells missing from the board stay as [TBD].
@@ -807,7 +815,6 @@ ntr8tu	If it goes wrong
 bu1jgd	Outside a project folder there is no code to read
 gzl5c0	Then, in the project folder, say "Make an architecture board for this project". The result appears in docs/board/.
 wc1wex	README · Install
-omiqmq	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%84%A4%EC%B9%98--claude-code%EC%97%90%EC%84%9C-%EB%91%90-%EC%A4%84
 g6sw2n	Code or needs changed
 jforlv	Fix · hook note
 ljwfbn	Fix · start
@@ -831,7 +838,6 @@ xgx3sr	Asks to have the content fixed
 2diok3	A file not bundled by this tool cannot be unpacked
 atjilj	If only the bundle is left, unpack.mjs takes the data out, so you can fix it and bundle it again.
 zpa31x	README · Without internet
-26qats	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%9D%B8%ED%84%B0%EB%84%B7-%EC%97%86%EC%9D%B4--claudeai-%EC%95%84%ED%8B%B0%ED%8C%A9%ED%8A%B8%EB%A1%9C
 cz6zi9	Is there a content file?
 x56iv8	Decision
 5flvww	Make · branch
@@ -1177,7 +1183,6 @@ k2idii	Users' projects
 e76sft	Boards published on claude.ai
 cu7i39	engine/v1/board.js · board.css · diagram.js the drawing engine (served by GitHub Pages; other people's boards load it)
 zzvjzu	README · Structure
-dn5atd	https://github.com/gamercross/archi-board/blob/main/README.md#%EA%B5%AC%EC%A1%B0
 ondkzx	Public repo · maintainer
 2ykegg	GitHub · only the maintainer edits
 jlm7eg	The GitHub repository where the sources of the engine and the guide live. Anyone can view it; only the maintainer puts in changes.
@@ -1259,7 +1264,6 @@ c0qa27	And v1 then
 6fv8rv	Stays as it is and keeps drawing old boards
 v28u54	If a change must break the format, make a new engine/v2/ and give the data format: 2. Leave v1 as it is meanwhile.
 2xkhva	README · When changing the engine
-t5ub9r	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%97%94%EC%A7%84%EC%9D%84-%EA%B3%A0%EC%B9%A0-%EB%95%8C-%EA%B4%80%EB%A6%AC%EC%9E%90
 x2o43r	Appears when you publish
 eh4qsm	The place you get when you bundle a board into one file and publish it on claude.ai. You don't have to use it.
 nlqxj7	You publish only one file here, so the engine is bundled in too. Leaving notes on cards works only here.
@@ -1301,7 +1305,6 @@ mc1bd0	Green boxes are things only the maintainer edits. Users just receive and 
 7llk40	If users copy and edit these, they don't get new features. If you want something changed, open an issue in the repository.
 bne71c	If you need a feature the engine lacks, open an issue in this repository.
 v0i6s6	README · What it promises
-3iuhv6	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%A7%80%ED%82%A4%EB%8A%94-%EA%B2%83
 xv0h7x	Not built yet
 jsfvep	Dotted · "not yet" mark
 4dht9t	Dotted boxes are things not built yet. They have "not yet" in the corner.
@@ -1612,7 +1615,6 @@ luhmh7	Branches · what is left at the end
 rjqw3x	Priority · kind
 wjjb6d	First comes who, what and why; then, as you follow the scenes one by one
 jj3emo	README · User stories
-xr53mo	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%9C%A0%EC%A0%80-%EC%8A%A4%ED%86%A0%EB%A6%AC
 yo9iy0	Analysis 3.1 · 3.2
 rab7s5	Each part shows its job and the parts it works with.
 d3xuwx	This item says what the system is made of and what each part is in charge of.
@@ -1873,7 +1875,6 @@ atigyw	The warning for values without evidence
 2mvvb3	The rubric and evidence next to the chart
 ri2zp8	So that scores for the same code don't differ, write the rubric (rubric) first and give evidence (basis) for each value.
 1crsnn	README · Judgments · charts
-3sky1y	https://github.com/gamercross/archi-board/blob/main/README.md#%ED%8C%90%EB%8B%A8--%EC%B0%A8%ED%8A%B8
 avk4pd	A board anyone can trust
 v2lxaf	Correct, easy to read, easy to update
 b7eu6r	Contains only what's in the code, and is useful to newcomers and developers alike.
@@ -2202,7 +2203,6 @@ m24c1i	Tells whether it is making, fixing or bundling
 gbtepp	If the plugin is missing, install it first with two lines
 gcn6dc	"Make an architecture board" · "Draw the structure on one page"
 mjv3s5	README · Things you can say
-amc2yy	https://github.com/gamercross/archi-board/blob/main/README.md#%EC%9D%B4%EB%A0%87%EA%B2%8C-%EB%A7%90%ED%95%98%EB%A9%B4-%EC%93%B0%EC%9D%B8%EB%8B%A4
 2zfnxl	See structure in 5 seconds
 z1b6cp	Tells you at once, in bands from top to bottom, who uses it · the help they get · the work · the base technology.
 ckj9y1	Help people get
