@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>archi-board v2</title>
+<meta name="description" content="archi-board engine v2 skeleton: a board read step by step — why, who, order, structure, data, placement, decisions.">
+<link rel="stylesheet" href="shell.css">
+</head>
+<body>
+<div class="v2">
+  <header class="sb">
+    <h1 class="sb-t" id="sbT"></h1>
+    <nav class="rail-w" id="railNav"><ol class="rail" id="rail"></ol></nav>
+    <div class="at"><span class="at-n" id="atN" aria-live="polite"></span>
+      <button class="nb" id="bPrev" type="button" disabled></button>
+      <button class="nb" id="bNext" type="button" disabled></button>
+    </div>
+  </header>
+  <main class="cv">
+    <iframe id="board" title="board"></iframe>
+    <section class="pane" id="pane"></section>
+  </main>
+  <aside class="sp" id="side" aria-labelledby="spQ"></aside>
+</div>
+<script src="../v1/diagram.js"></script>
+<script src="steps.js"></script>
+<script src="route.js"></script>
+<script src="adapters.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
