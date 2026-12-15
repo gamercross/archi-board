@@ -97,6 +97,7 @@ window.BOARD = {
     // 동적 = 차례대로 움직이는 것(흐름 · 절차 · 유즈케이스), 정적 = 어디에 무엇이 있나(구성과 위치 · 객체 지도 · 데이터 지도)
     {
       id: 'v_flow',
+      step: 'order',
       kicker: '동적 그림 1 · 흐름',
       title: '말 한마디가 보드가 되는 길',
       button: '보드가 되는 길',
@@ -260,6 +261,7 @@ window.BOARD = {
     },
     {
       id: 'practices',
+      step: 'why',
       kicker: '모범사례 · 방법론 카탈로그',
       title: '8대 아키텍처 방법론 & UI/UX 모범사례',
       weight: 4,

@@ -16,6 +16,7 @@
 | `ab scan <폴더>` | 새로 만들 때 코드를 읽기 전 | 언어 · 설정 파일 · 진입점 후보 · 경로 · 표 · 환경 변수 · 많이 불리는 파일 |
 | `ab check <board-data.js>` | 빠른 연결 점검 | id 겹침 · 없는 id를 가리키는 연결 · 요구 번호(`reqs`, `check.mjs`와 같은 규칙 · 같은 글). 글자 한도 · 종류 표는 하지 않으니 `check.mjs`를 돌린다 |
 | `ab req <board-data.js> [번호] [--prd PRD.md]` | 요구 번호가 어디에 닿는지 볼 때 · PRD가 바뀐 뒤 | 번호 표 · 번호 하나가 닿는 곳 · PRD와 어긋난 곳 — 아래 "ab req" |
+| `ab steps <board-data.js>` | 차례대로 보기(엔진 v2, `?engine=2`)에서 창이 어느 단계로 가는지 볼 때 · `step` 칸을 달기 전후 | 단계 순서 표(마크다운) — 모델마다 단계 · 이름 · 꼴 · 고른 까닭. `engine/v2/steps.js`와 바이트까지 같은 표 — 아래 "ab steps" |
 | `ab export <board-data.js> [--mermaid out.md] [--archimate out.xml]` | 다른 도구로 보낼 때 | `export.mjs`와 바이트까지 같은 파일 · 같은 끝 번호. Node 없이 돈다 |
 | `ab import <model.xml> <out board-data.js>` | ArchiMate 파일을 보드로 | `import-archimate.mjs`와 바이트까지 같은 파일 · 같은 안내 글 |
 | `ab inline <보드 폴더> [나갈 파일] [--engine 폴더]` | 인터넷 없이 · 아티팩트로 올릴 때 | `inline.mjs`와 바이트까지 같은 `board.single.html` · 같은 안내 글. 엔진은 `--engine` 폴더의 것(없으면 이 `ab`를 지을 때 넣은 것) |
@@ -29,6 +30,24 @@
 - `ab inline`은 `--engine <이 스킬 폴더>/../../engine/v1`을 늘 함께 준다. 주지 않으면 `ab`를 지을 때 넣은 엔진으로 묶어, 플러그인의 엔진이 더 새것이면 옛 엔진이 들어간다. `lang` · `texts`를 값으로 읽을 수 없는 보드(식이 든 파일)면 1로 멈춘다 — 그때는 `node inline.mjs`를 쓴다. `ab unpack`은 html을 글자로만 자르므로 그런 멈춤이 없다.
 - 훅의 차례: `~/.archi-board/bin/ab`가 있고 잘 돌면 그것(이 맥에서 9ms), 없거나 실패하면 `node board-hook.mjs`(117ms), Node도 없으면 조용히 끝. 어느 길이든 일을 막지 않고, 훅은 아무것도 내려받지 않는다.
 
+
+### ab steps — 단계 순서 표
+
+차례대로 보기(엔진 v2)는 보드를 일곱 단계(왜 → 누가 무엇을 → 차례 → 짜임 → 데이터 → 놓이는 곳 → 판단)로 읽힌다. 창 · 순서도 · 그림이 어느 단계로 가는지는 엔진이 보드 내용에서 고른다. `ab steps`는 그 결과를 표로 보여 준다. 보드를 고치지 않는다.
+
+```sh
+ab steps <board-data.js>     # 같은 폴더의 diagrams.js도 함께 읽는다
+```
+
+```
+| 단계 | 모델 | 이름 | 꼴 | 고른 까닭 |
+| 2 누가 무엇을 | `frame:big` | 메모 앱은 이렇게 돈다 | 한 장 그림 | 처음 여는 창 (start) |
+| 3 차례 | `frame:trip` | 3초 안에 남기기 | 차례 사슬 | 상자 8개 중 차례 6 |
+```
+
+- 표를 보고 창이 엉뚱한 단계에 있으면 그 창에 `step` 칸을 단다([data-format.md "frames"](data-format.md)). 다시 돌리면 "고른 까닭"이 `step 칸`으로 바뀐다. 맨 위 줄의 `step 칸 n`이 그렇게 손으로 정한 수다.
+- 고르는 규칙은 [engine/v2/README.md](../../../engine/v2/README.md)의 "How steps come out of board data"에 있다. 규칙은 `engine/v2/steps.js`와 `rust/src/steps.rs` 두 곳에 있고, CI(`rust/tests/steps.sh`)가 두 표를 글자까지 견준다.
+- 값으로 읽을 수 없는 보드(다른 스크립트의 값을 받아 만드는 `board-data.js`)는 읽지 못하고 1로 끝난다 — 그때는 저장소의 `node tools/steps.mjs <board-data.js>`도 같은 까닭으로 멈춘다. 브라우저에서 `?engine=2`로 열어 본다.
 
 ### ab req — 요구 번호 따라가기
 

@@ -6,6 +6,9 @@ on:
     paths:
       - 'rust/**'
       - 'engine/v1/**'
+      - 'engine/v2/steps.js'
+      - 'tools/steps.mjs'
+      - 'tools/fixtures/v2/**'
       - 'hooks/hooks.json'
       - 'skills/archi-board/scripts/board-hook.mjs'
       - 'skills/archi-board/scripts/export.mjs'
@@ -39,6 +42,8 @@ jobs:
         run: sh rust/tests/hookcmd.sh rust/target/release/ab
       - name: 묶기 · 꺼내기 차례 — ab가 없거나 망가지면 node 명령, PATH의 ab는 부르지 않는다
         run: sh rust/tests/packcmd.sh rust/target/release/ab
+      - name: ab steps — 단계 순서 표가 엔진 v2(node)와 바이트까지 같은지 · 견본과 같은지
+        run: sh rust/tests/steps.sh rust/target/release/ab
       - name: get-ab.sh — 확인값이 맞을 때만 놓는다(이 컴퓨터 안의 서버로)
         run: sh rust/tests/get-ab.sh rust/target/release/ab
       - name: Node 없이 훅 · 내보내기 · 가져오기 · 묶기 · 꺼내기
@@ -113,6 +118,7 @@ jobs:
             sh rust/tests/same.sh "$AB"
             sh rust/tests/hookcmd.sh "$AB"
             sh rust/tests/packcmd.sh "$AB"
+            sh rust/tests/steps.sh "$AB"
           fi
       - uses: actions/upload-artifact@v4
         with:

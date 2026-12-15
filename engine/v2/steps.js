@@ -1,8 +1,10 @@
 /*! archi-board engine v2 (skeleton) — step table. MIT License
  * Reads a format-1 board (window.BOARD) and returns the reading order: seven fixed steps, each with the models found on the board.
- *   ArchiSteps.plan(board)  → [{id, n, of, title, q, layer, models: [{key, kind, id, label, sub}]}]   (empty steps are left out; n is the step's place among the shown steps)
+ *   ArchiSteps.plan(board)  → [{id, n, of, title, q, layer, models: [{key, kind, id, label, sub, why?}]}]   (empty steps are left out; n is the step's place among the shown steps)
+ *   ArchiSteps.table(board) → the same plan as a markdown table, one row per model, with the rule that put it there. `ab steps` (rust/src/steps.rs) prints the same bytes.
  *   ArchiSteps.reqIndex(board) → {'FR-1': {id, name, s, keys: [model key], nodes: {diagramId: [nodeId]}, boxes: [element id]}}
- *   ArchiSteps.STEPS · ArchiSteps.stepOfFrame(frame, board) · ArchiSteps.stepOfDiagram(spec)
+ *   ArchiSteps.STEPS · ArchiSteps.placeFrame(frame, board) → {step, kind, why} · ArchiSteps.stepOfFrame(frame, board) · ArchiSteps.stepOfDiagram(spec)
+ * The rules live twice — here and in rust/src/steps.rs. Change both; rust/tests/steps.sh compares the two tables byte for byte.
  * No DOM. Runs in the browser (window.ArchiSteps) and in node (module.exports).
  * Optional override fields (format 1 only grows, v1 ignores them): frames[].step · diagrams.<id>.step — one of the step ids below.
  */
@@ -51,7 +53,7 @@ const DIA_NAME = {
 };
 // Frame layout → model name (for the picker's second line)
 const LAYOUT_NAME = {
-  view: ['한 장 그림', 'One-page picture'], map: ['설계 지도', 'Design map'], chain: ['차례 사슬', 'Sequence chain'], rows: ['층별 뷰', 'Layered view'],
+  view: ['한 장 그림', 'One-page picture'], pic: ['앞면 그림', 'Front picture'], map: ['설계 지도', 'Design map'], chain: ['차례 사슬', 'Sequence chain'], rows: ['층별 뷰', 'Layered view'],
   ring: ['메인 흐름 고리', 'Main loop'], time: ['간트', 'Gantt'], objects: ['객체 지도', 'Object map'], datamap: ['데이터 지도', 'Data map'],
   matrix: ['앱 × 유즈케이스 표', 'App × use case table'], screens: ['화면 사진', 'Screens'], cards: ['카드 창', 'Cards'], insight: ['판단 차트', 'Decision charts']
 };
@@ -69,34 +71,49 @@ function stepOfDiagram(spec) {
   return DIA_STEP[spec && spec.type] || null;
 }
 
-// The layer most of a frame's boxes live in, and its share (ties go to the earlier step)
+// The layer most of a frame's boxes live in: {top, count, n} (ties go to the earlier step; boxes of no layer do not vote)
 function topLayer(f, B) {
   const votes = {}; let n = 0;
   els(B).filter(e => e.f === f.id).forEach(e => { const s = TYPE_STEP[e.t]; if (s) { votes[s] = (votes[s] || 0) + 1; n++; } });
-  const top = Object.keys(votes).sort((a, b) => votes[b] - votes[a] || IDS.indexOf(a) - IDS.indexOf(b))[0] || null;
-  return {top, share: top ? votes[top] / n : 0};
+  const top = IDS.reduce((best, id) => (votes[id] || 0) > (votes[best] || 0) ? id : best, IDS[0]);
+  return votes[top] ? {top, count: votes[top], n} : {top: null, count: 0, n: 0};
 }
-// Which model a frame is. A view frame where half or more of the boxes share one layer answers that layer's question
-// (mostly steps → the sequence chain); a wider mix is the one-page picture.
-function frameKind(f, B) {
-  const L = f.layout || 'rows';
-  if (L === 'view' && f.map) return 'map';
-  if (L === 'view') { const t = topLayer(f, B); return t.share >= 0.5 && t.top === 'order' ? 'chain' : 'view'; }
-  return L;
+const half = t => t.count * 2 >= t.n;
+// The one-page picture — the frame a first-time reader opens on. `start` when it names a front picture (a view frame that is not the design map);
+// on a board with no such `start`, the first front picture whose boxes are a mix (no layer holds half). A frame with its own `step` is never it.
+function onePage(B) {
+  const V = arr(B && B.frames).filter(f => f && f.id && f.layout === 'view' && !f.map && !IDS.includes(f.step));
+  const s = V.find(f => f.id === B.start); if (s) return {id: s.id, by: 'start'};
+  const m = V.find(f => { const t = topLayer(f, B); return t.top && !half(t); });
+  return m ? {id: m.id, by: 'first'} : {id: '', by: ''};
 }
-function stepOfFrame(f, B) {
-  if (IDS.includes(f.step)) return f.step;
-  const k = frameKind(f, B);
-  if (k === 'view') { const t = topLayer(f, B); return t.share >= 0.5 && t.top !== 'judge' ? t.top : 'who'; }
-  const fixed = {map: 'why', chain: 'order', ring: 'order', time: 'judge', objects: 'build', datamap: 'data', matrix: 'build', screens: 'who', insight: 'judge'};
-  if (fixed[k]) return fixed[k];
-  if (k === 'cards') { // cards that hold diagrams follow their diagrams; plain scene cards are an order of scenes
-    const D = Object.fromEntries(diagrams(B)), votes = {};
-    arr(B.cards).filter(c => c.f === f.id).forEach(c => [].concat(c.dia || []).forEach(id => { const s = D[id] && stepOfDiagram(D[id]); if (s) votes[s] = (votes[s] || 0) + 1; }));
-    return Object.keys(votes).sort((a, b) => votes[b] - votes[a] || IDS.indexOf(a) - IDS.indexOf(b))[0] || 'order';
+const FIXED = {ring: 'order', time: 'judge', objects: 'build', datamap: 'data', matrix: 'build', screens: 'who', insight: 'judge'};
+// Where a frame goes: {step, kind, why}. `why` is the rule that decided — ['step'] · ['start'] · ['first'] · ['layout', name] · ['boxes', layer, count, of]
+// · ['mixed', layer, count, of] · ['dias', step, count, of] · ['cards'] · ['flow'] · ['none'].
+function placeFrame(f, B, one) {
+  const L = f.layout || 'rows', t = topLayer(f, B), boxes = ['boxes', t.top, t.count, t.n];
+  one = one || onePage(B);
+  let step, kind = L, why;
+  if (L === 'view' && f.map) { step = 'why'; kind = 'map'; why = ['layout', 'view + map']; }
+  else if (L === 'view' && one.id === f.id) { step = 'who'; why = [one.by]; }                     // the one-page picture
+  else if (L === 'view') { step = t.top || 'who'; why = t.top ? boxes : ['none']; }               // any other front picture answers the question of the layer it draws most
+  else if (FIXED[L]) { step = FIXED[L]; why = ['layout', L]; }
+  else if (L === 'cards') { // cards that hold diagrams follow their diagrams; plain cards are an order of scenes
+    const D = Object.fromEntries(diagrams(B)), votes = {}; let n = 0;
+    arr(B.cards).filter(c => c && c.f === f.id).forEach(c => [].concat(c.dia || []).forEach(id => { const s = D[id] && stepOfDiagram(D[id]); if (s) { votes[s] = (votes[s] || 0) + 1; n++; } }));
+    const top = IDS.reduce((best, id) => (votes[id] || 0) > (votes[best] || 0) ? id : best, IDS[0]);
+    step = n ? top : 'order'; why = n ? ['dias', top, votes[top], n] : ['cards'];
   }
-  return topLayer(f, B).top || 'build'; // rows and anything unknown
+  else if (t.top && half(t)) { step = t.top; why = boxes; }                                       // rows (and any layout not known here): one layer holds half or more
+  else if (t.top) { step = 'build'; why = ['mixed', t.top, t.count, t.n]; }                       // several layers stacked — the layered view itself
+  else if (arr(B.usecases).some(u => u && u.f === f.id)) { step = 'order'; why = ['flow']; }      // no boxes, only flowcharts
+  else { step = 'build'; why = ['none']; }
+  if (IDS.includes(f.step)) { step = f.step; why = ['step']; }
+  if (L === 'view' && !f.map && one.id !== f.id) kind = step === 'order' ? 'chain' : 'pic';
+  return {step, kind, why};
 }
+const frameKind = (f, B) => placeFrame(f, B).kind;
+const stepOfFrame = (f, B) => placeFrame(f, B).step;
 
 const L2 = (pair, lang) => pair ? pair[lang === 'en' ? 1 : 0] : '';
 
@@ -109,8 +126,9 @@ function plan(B, opt) {
   // 1. requirement numbers first — the thread every later step can be followed by
   if (REQ.length) add('why', {key: 'reqs', kind: 'reqs', id: '', label: lang === 'en' ? 'Requirement numbers' : '요구 번호', sub: REQ.map(r => r.no).slice(0, 4).join(' · ') + (REQ.length > 4 ? ' …' : '')});
   // 2. frames, in board order
-  arr(B && B.frames).forEach(f => { if (!f || !f.id) return; const k = frameKind(f, B);
-    add(stepOfFrame(f, B), {key: 'frame:' + f.id, kind: 'frame', id: f.id, label: f.button || f.title || f.id, sub: L2(LAYOUT_NAME[k] || LAYOUT_NAME.rows, lang), layout: k}); });
+  const one = onePage(B);
+  arr(B && B.frames).forEach(f => { if (!f || !f.id) return; const p = placeFrame(f, B, one);
+    add(p.step, {key: 'frame:' + f.id, kind: 'frame', id: f.id, label: f.button || f.title || f.id, sub: L2(LAYOUT_NAME[p.kind] || LAYOUT_NAME.rows, lang), layout: p.kind, why: p.why}); });
   // 3. use cases: the list answers "who · what", each flowchart answers "in what order"
   const UC = arr(B && B.usecases).filter(u => u && u.id);
   if (UC.length) add('who', {key: 'ucs', kind: 'ucs', id: '', label: lang === 'en' ? 'Use cases' : '유즈케이스', sub: lang === 'en' ? `${UC.length} use cases` : `${UC.length}개`});
@@ -119,7 +137,7 @@ function plan(B, opt) {
   // a diagram with no title takes the name of what it is drawn from (use case · box · object), else its id
   const OBJ = ((B && B.objectMap) || {}).objects || {}, nameOf = id => { const u = UC.find(x => x.id === id), e = E.find(x => x.id === id); return u ? u.t || u.s : e ? e.n : OBJ[id] ? OBJ[id].name : ''; };
   diagrams(B).forEach(([id, d]) => { const s = stepOfDiagram(d); if (!s) return; const of = [].concat(d.of || []).map(nameOf).filter(Boolean);
-    add(s, {key: 'dia:' + id, kind: 'dia', id, label: d.t || (of.length ? of.slice(0, 2).join(' · ') + (of.length > 2 ? ' …' : '') : id), sub: L2(DIA_NAME[d.type], lang)}); });
+    add(s, {key: 'dia:' + id, kind: 'dia', id, label: d.t || (of.length ? of.slice(0, 2).join(' · ') + (of.length > 2 ? ' …' : '') : id), sub: L2(DIA_NAME[d.type], lang), why: IDS.includes(d.step) ? ['step'] : ['type', d.type]}); });
   // 5. decision charts that have no frame of their own
   if (arr(B && B.insights).length && !arr(B.frames).some(f => f.layout === 'insight')) arr(B.insights).forEach(x => x && x.id && add('judge', {key: 'ins:' + x.id, kind: 'ins', id: x.id, label: x.t || x.title || x.id, sub: L2(LAYOUT_NAME.insight, lang)}));
   // 6. what to re-check when something changes — needs at least one requirement or changed box joined by a line
@@ -132,6 +150,36 @@ function plan(B, opt) {
 
   const shown = STEPS.filter(s => out[s.id].length);
   return shown.map((s, i) => ({id: s.id, n: i + 1, of: shown.length, title: s.title[lang] || s.title.ko, q: s.q[lang] || s.q.ko, layer: s.layer, models: out[s.id]}));
+}
+
+// The rule behind a row, in words
+const WHY = {
+  step: ['step 칸', 'step field'], start: ['처음 여는 창 (start)', 'opening frame (start)'], first: ['첫 앞면 그림 — 층이 섞임', 'first front picture — a mix of layers'],
+  cards: ['카드 창', 'cards'], flow: ['상자 없이 순서도만', 'flowcharts only, no boxes'], none: ['고를 근거 없음', 'nothing to go by']
+};
+function whyText(w, lang) {
+  if (!w) return '';
+  const en = lang === 'en', name = id => { const s = STEPS.find(x => x.id === id); return s ? s.title[en ? 'en' : 'ko'] : id; };
+  if (w[0] === 'layout') return (en ? 'layout ' : '레이아웃 ') + w[1];
+  if (w[0] === 'type') return (en ? 'diagram type ' : '그림 종류 ') + w[1];
+  if (w[0] === 'boxes') return en ? `${w[2]} of ${w[3]} boxes: ${name(w[1])}` : `상자 ${w[3]}개 중 ${name(w[1])} ${w[2]}`;
+  if (w[0] === 'mixed') return en ? `no layer holds half (${name(w[1])} ${w[2]} of ${w[3]})` : `절반을 채운 층 없음 (${name(w[1])} ${w[2]} / ${w[3]})`;
+  if (w[0] === 'dias') return en ? `${w[2]} of ${w[3]} diagrams: ${name(w[1])}` : `그림 ${w[3]}개 중 ${name(w[1])} ${w[2]}`;
+  return L2(WHY[w[0]], lang);
+}
+// The plan as a markdown table — what a person checks ("is every frame in the right step?"). One row per model, in reading order.
+function table(B, opt) {
+  const lang = (opt && opt.lang) || (B && B.lang === 'en' ? 'en' : 'ko'), en = lang === 'en';
+  const p = plan(B, {lang}), cell = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|');
+  const models = p.reduce((n, s) => n + s.models.length, 0), frames = arr(B && B.frames).filter(f => f && f.id);
+  const fixed = p.reduce((n, s) => n + s.models.filter(m => m.why && m.why[0] === 'step').length, 0);
+  const title = cell(B && B.title);
+  let out = '# ' + (title ? title + ' — ' : '') + (en ? 'step table' : '단계 순서 표') + '\n\n';
+  out += en ? `steps ${p.length} · models ${models} · frames ${frames.length} · step fields ${fixed}\n` : `단계 ${p.length} · 모델 ${models} · 창 ${frames.length} · step 칸 ${fixed}\n`;
+  if (!p.length) return out;
+  out += '\n' + (en ? '| Step | Model | Name | Kind | Why here |' : '| 단계 | 모델 | 이름 | 꼴 | 고른 까닭 |') + '\n|---|---|---|---|---|\n';
+  p.forEach(s => s.models.forEach(m => { out += `| ${s.n} ${cell(s.title)} | \`${cell(m.key)}\` | ${cell(m.label)} | ${cell(m.sub)} | ${cell(whyText(m.why, lang))} |\n`; }));
+  return out;
 }
 
 // Requirement number → every model it reaches. Simple rules (the full rules live in `ab req`): realization lines, `reqs` fields, `of` links.
@@ -162,7 +210,7 @@ function reqIndex(B) {
   return idx;
 }
 
-const API = {version: '2.0.0-skeleton', STEPS, GROUP, DIA_STEP, plan, reqIndex, stepOfFrame, stepOfDiagram, frameKind, elements: els};
+const API = {version: '2.0.0-skeleton', STEPS, GROUP, DIA_STEP, plan, table, whyText, reqIndex, placeFrame, onePage, stepOfFrame, stepOfDiagram, frameKind, elements: els};
 root.ArchiSteps = API;
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof window !== 'undefined' ? window : globalThis);
