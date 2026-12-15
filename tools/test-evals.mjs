@@ -23,7 +23,9 @@ const walk = (dir) => readdirSync(dir).flatMap((n) => {
 // 1. 본보기 프로젝트
 const files = walk(project).map((p) => relative(project, p).split('\\').join('/')).sort();
 if (files.length > 10) fail(`본보기 프로젝트 파일이 ${files.length}개다 — 열 개 안쪽으로 둔다`);
-const ran = spawnSync(process.execPath, ['--test', join(project, 'test') + '/'], {encoding: 'utf8'});
+// 시험 파일을 하나씩 넘긴다 — 폴더를 넘기면 Node 판에 따라 폴더를 파일처럼 돌리려다 멈춘다
+const tests = files.filter((f) => /^test\/.*\.test\.js$/.test(f)).map((f) => join(project, f));
+const ran = spawnSync(process.execPath, ['--test', ...tests], {encoding: 'utf8'});
 if (ran.status !== 0) fail('본보기 프로젝트의 시험이 지나지 않는다\n' + ran.stdout + ran.stderr);
 
 // 2. 정답 표 — evals/README.md의 「정답 표」 아래 표를 읽는다. 칸: 물음 | 파일 | 찾을 글 | 있어야 하나
