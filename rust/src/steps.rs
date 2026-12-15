@@ -264,7 +264,7 @@ impl<'a> Ctx<'a> {
                     step = 3;
                     why = Why::Mixed(s, c, n);
                 }
-                None if self.usecases().iter().any(|u| same(g(u, "f"), g(f, "id"))) => {
+                None if self.b.get("usecases").arr().iter().any(|u| same(g(u, "f"), g(f, "id"))) => {
                     step = 2;
                     why = Why::Flow;
                 }
