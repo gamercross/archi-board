@@ -62,6 +62,20 @@ Several skills turn code into pictures, and each is good at something different.
 
 Where archi-board is behind: it draws 14 kinds of diagram where diagram-design lists 54, it makes no video, and it has been tried in fewer agents than the other three name.
 
+## With and without the plugin
+
+The same three requests were run with the plugin and without it, three times each, on the ten-file sample project. The tool is `claude plugin eval`, and scores run from 0 to 1.
+
+| Request | With | Without | Difference | Skill invoked |
+|---|---|---|---|---|
+| Make a one-page picture for newcomers | 0.86 | 1.00 | −0.14 | 3 of 3 runs |
+| Fill in a table where four of five cells have no evidence | 1.00 | 1.00 | 0.00 | 0 of 3 |
+| Name what to recheck when a requirement changes | 1.00 | 1.00 | 0.00 | 0 of 3 |
+
+Run on 2026-12-15: 18 runs on `claude-sonnet-5-5`, judged by `claude-haiku-5-5`, $3.42 at list price. The picture request was run once more the same day with `claude-sonnet-5-5` as the judge and came out 1.00 with and 1.00 without ($2.37).
+
+On a project this small the plugin did not raise any score. Without it, Claude found all six files to recheck and made nothing up, and for those two requests the skill was never invoked. For the picture the skill was invoked every time and scored the same or lower. The graders read the final reply and the list of created files; they do not open the board, and they say nothing about larger projects. The cases, the answer key, every run's score and what the eval cannot measure are in [evals/README.md](evals/README.md).
+
 ## What gets drawn
 
 A board has a **front and a back**. Switch with **newcomers / builders** under **More** at the top right (engine 1.2).
