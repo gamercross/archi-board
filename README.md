@@ -1,6 +1,8 @@
 # archi-board
 
-**Say one sentence in Claude Code and get an architecture board of your codebase.**
+**A design board that lights up what to recheck when a requirement changes.**
+
+Say one sentence in Claude Code and it draws the board from your code and docs.
 
 English · [한국어](README.ko.md)
 
@@ -13,7 +15,9 @@ English · [한국어](README.ko.md)
 
 **Try it without installing:** [gamercross.github.io/archi-board/en](https://gamercross.github.io/archi-board/en/). That board was drawn by archi-board from this repository.
 
-## Install — two lines in Claude Code
+## Install
+
+In Claude Code, two lines:
 
 ```
 /plugin marketplace add gamercross/archi-board
@@ -28,6 +32,35 @@ What you get:
 - A plain picture for newcomers: who uses the project, what they get from it, the order things happen in, and what runs underneath.
 - Maps for the people who build it: objects, data, use case flows, and 14 standard diagrams such as class, sequence and ER.
 - Every box points to the file it came from. If the code doesn't show something, the board leaves it blank.
+
+### Other coding agents
+
+The skill is a plain Agent Skills folder (`skills/archi-board/`: `SKILL.md`, references and Node scripts), so other agents that read that format can load it. The table shows what was tried on one Mac with a copy of the ten-file sample project in [`evals/fixture/bookshelf`](evals/fixture/bookshelf). Each agent was asked "이 프로젝트 아키텍처 보드 만들어줘" ("Make an architecture board for this project"). The board it wrote was then checked by hand with `node skills/archi-board/scripts/check.mjs docs/board/board-data.js`.
+
+| Agent | How to install | What worked | What didn't, or wasn't checked | Tried |
+|---|---|---|---|---|
+| Claude Code 2.1.346 | The two lines above | Board, check script, the hook note, auto-update | | 2026-12-15 |
+| GitHub Copilot CLI 1.0.126 | `copilot plugin marketplace add gamercross/archi-board`, then `copilot plugin install archi-board@archi-board` | It made a board. The check reported 0 errors and 0 warnings | The installer listed one skill and no hook, so expect no "recheck the board" note | 2026-12-15 |
+| Antigravity CLI (`agy`) 1.5.31 | `git clone https://github.com/gamercross/archi-board`, then `agy plugin install ./archi-board` | It converted the Claude Code plugin (one skill, one hook) and made a board. The check reported 0 errors and 0 warnings | Whether the converted hook fires was not checked. The install takes a local folder | 2026-12-15 |
+| Gemini CLI 0.67.0 | `gemini skills install https://github.com/gamercross/archi-board.git --path skills/archi-board` | The install finished. With `--scope workspace` the skill folder landed in `.gemini/skills/archi-board/` | No board. The test account was refused ("This client is no longer supported for Gemini Code Assist for individuals"), so the skill never ran | 2026-12-15 |
+| Codex | Copy `skills/archi-board/` into the project's `.agents/skills/` or into `~/.agents/skills/`. The [Codex skills docs](https://developers.openai.com/codex/skills) name those folders | | **Not run.** Codex was not on the test machine. This row repeats the documented path and nothing more | docs read 2026-12-15 |
+
+Copilot CLI also listed the skill in `copilot skill list` when the folder was copied to a project's `.agents/skills/archi-board/`. That copy was not run.
+
+Two things work in Claude Code only: the hook that leaves a note when you edit a file the board cites, and publishing a board as a claude.ai artifact. The rest is a data file and Node scripts.
+
+## Which tool when
+
+Several skills turn code into pictures, and each is good at something different. The rows about other projects repeat what their own pages said on 2026-12-15. None of them was installed or run for this table.
+
+| If you want | Reach for | In its own words | Seen |
+|---|---|---|---|
+| A diagram from a description when there is no repository yet, a one-page answer to a question, a story video, or a walkthrough of a pull request | [archify](https://github.com/tt-a1i/archify) | "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs." | [README and description](https://github.com/tt-a1i/archify#readme), 2026-12-15 |
+| To find your way around a large codebase you don't know: a searchable graph of every file, function and class, guided tours, and which parts a code diff affects | [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | "Turn any code into an interactive knowledge graph you can explore, search, and ask questions about." Its feature list has "Diff Impact Analysis" and "Guided Tours". | [README and description](https://github.com/Egonex-AI/Understand-Anything#readme), 2026-12-15 |
+| One polished diagram in your own brand's colours and fonts, picked from many types | [diagram-design](https://github.com/cathrynlavery/diagram-design) | "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 54 diagram types." One of the types is "Requirement traceability". | [README](https://github.com/cathrynlavery/diagram-design#readme), 2026-12-15 |
+| To keep requirements tied to the design: click a requirement and see the boxes, objects, data, flows and tests to recheck. One board with a plain front for newcomers and a back for builders, in ArchiMate layers | archi-board | This repository | |
+
+Where archi-board is behind: it draws 14 kinds of diagram where diagram-design lists 54, it makes no video, and it has been tried in fewer agents than the other three name.
 
 ## What gets drawn
 
@@ -158,6 +191,7 @@ skills/archi-board/assets/          the board shell (index.html)
 skills/archi-board/scripts/         check.mjs (check) · inline.mjs (bundle into one file) · unpack.mjs (take data out of a bundle) · plan.mjs (generate a plan) · shots.mjs (take frame shots)
 docs/board/plan/                    sample plan and analysis generated from this repository's board, with frame shots (shots/) (written by tools/test-plan.mjs --write)
 examples/memo/                      a sample board (a small memo app)
+evals/                              with / without eval cases for `claude plugin eval`, a made-up ten-file sample project (fixture/bookshelf) and the answer key (README.md)
 docs/media/demo.gif                 the moving picture at the top of this README (the memo app board, recorded from the real page)
 docs/launch/                        launch notes: what popular READMEs share (readme-study.md) and post drafts (posts.md)
 ```
@@ -174,6 +208,7 @@ docs/launch/                        launch notes: what popular READMEs share (re
   - If a screen shown in the board changed, retake the English photos: `node docs/board/models/src/shoot-en.mjs`
   - If you added Korean text to the engine, the site or a board, add its English too. `node tools/test-english.mjs` lists what is missing
   - If you changed board data or `plan.mjs`, rewrite the plan samples (`docs/board/plan/`) with `node tools/test-plan.mjs --write` (CI compares them). If board pictures changed, first retake the shots with `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <frames used in the samples>`
+  - If you changed `evals/`, run `node tools/test-evals.mjs` (it checks the sample project and the answer key and calls no model). The eval itself costs model usage, so run it by hand: the command is in [evals/README.md](evals/README.md)
   - If you changed charts, see that all three kinds draw from the `Judgments · charts` button on the sample board
   - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
   - Open the sample board in a browser once

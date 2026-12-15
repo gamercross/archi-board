@@ -4,21 +4,33 @@
 
 ## 1. 깃허브 저장소 설명 · 토픽
 
-설명(About, 영어 한 줄):
+아직 바꾸지 않았다. 아래는 안이고, 고르고 넣는 것은 올리는 사람이 한다.
 
-> Claude Code skill: say one sentence, get an architecture board of your codebase — a one-page picture for newcomers, maps and 14 standard diagrams for builders.
+한국어 한 줄(README.ko.md 첫 줄과 같다):
 
-토픽(지금 있는 `main-project`에 더한다):
+> 요구가 바뀌면 어디를 다시 볼지 켜 주는 설계 보드
 
-`claude-code` `claude-code-plugin` `claude-skills` `agent-skills` `architecture` `architecture-diagram` `archimate` `uml` `diagrams` `documentation` `infinite-canvas` `developer-tools`
+설명(About, 영어 한 줄) 안 셋. 하나를 고르면 README.md · README.en.md의 첫 줄도 같은 글로 맞춘다. 지금 README에는 1번이 들어 있다.
+
+1. > A design board that lights up what to recheck when a requirement changes.
+2. > Change a requirement, and the board shows which designs, data and tests to look at again.
+3. > An architecture board, drawn from your code, that traces each requirement to the design, data and tests it touches.
+
+어느 안이든 뒤에 어떻게 얻는지를 붙인다:
+
+> … Drawn from your code by a Claude Code skill; also tried in Copilot CLI and Antigravity CLI.
+
+토픽 안(지금 있는 `main-project`는 그대로 두고 더한다). 전에 적어 둔 것에서 `infinite-canvas`를 빼고 `requirements-traceability` · `impact-analysis` · `github-copilot` · `antigravity`를 더했다. 뒤의 둘은 2026-12-15에 그 두 AI에서 보드가 나와 점검을 통과한 것을 보고 넣었다(README 설치 절의 표). Gemini CLI · Codex는 돌려 보지 못해 넣지 않았다.
+
+`claude-code` `claude-code-plugin` `claude-skills` `agent-skills` `architecture` `architecture-diagram` `archimate` `requirements-traceability` `impact-analysis` `uml` `diagrams` `documentation` `developer-tools` `github-copilot` `antigravity`
 
 웹사이트 칸: `https://gamercross.github.io/archi-board/` (지금 그대로)
 
 넣는 명령(올릴 사람이 확인하고 돌린다):
 
 ```
-gh repo edit gamercross/archi-board --description "…위 설명…"
-gh repo edit gamercross/archi-board --add-topic claude-code,claude-code-plugin,claude-skills,agent-skills,architecture,architecture-diagram,archimate,uml,diagrams,documentation,infinite-canvas,developer-tools
+gh repo edit gamercross/archi-board --description "…고른 설명…"
+gh repo edit gamercross/archi-board --add-topic claude-code,claude-code-plugin,claude-skills,agent-skills,architecture,architecture-diagram,archimate,requirements-traceability,impact-analysis,uml,diagrams,documentation,developer-tools,github-copilot,antigravity
 ```
 
 ## 2. GeekNews(긱뉴스) — Show GN
