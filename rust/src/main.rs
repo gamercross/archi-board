@@ -12,6 +12,7 @@ mod npath;
 mod req;
 mod reqs;
 mod scan;
+mod steps;
 mod text;
 mod trace;
 mod unpack;
@@ -27,6 +28,7 @@ const HELP: &str = "ab — archi-board 보조 도구
   ab impact <board-data.js> <id>        상자(보통 요구) 하나가 바뀌면 다시 볼 상자 · 객체 · 데이터 · 유즈케이스 · 시험 · 코드
   ab check <board-data.js>              id · 연결 · 요구 번호(reqs) 점검 (글자 한도 · 종류 표는 node check.mjs가 맡는다)
   ab req <board-data.js> [번호] [--prd PRD.md] [--md 파일] [--strict]   요구 번호 표 · 번호 하나가 닿는 곳 · PRD와 대 보기
+  ab steps <board-data.js>              엔진 v2의 단계 순서 표 — 창 · 순서도 · 그림이 일곱 단계 가운데 어디로 가는지와 고른 까닭 (마크다운 표)
   ab drift <board-data.js> [--root 폴더] 보드가 근거로 단 파일 · 줄이 코드에 있는지, 보드 뒤에 코드가 바뀌었는지
   ab scan  <폴더>                       코드베이스를 훑어 보드 재료를 모은다 (언어 · 경로 · 표 · 환경 변수 · 많이 불리는 파일)
   ab inline <보드 폴더> [나갈 파일] [--engine 폴더]   엔진과 데이터를 한 html로 묶는다 (node inline.mjs와 같은 파일)
@@ -97,6 +99,16 @@ fn main() {
             let root = a.iter().position(|x| x == "--root").and_then(|i| a.get(i + 1)).map(PathBuf::from);
             if !drift::run(&bd, &p, root) {
                 exit(1)
+            }
+        }
+        "steps" => {
+            let (p, bd) = load(1);
+            match reqs::diagrams(&bd, &p) {
+                Ok(d) => print!("{}", steps::table(&bd, &d)),
+                Err(e) => {
+                    eprintln!("diagrams.js를 읽지 못했다: {}", e);
+                    exit(1)
+                }
             }
         }
         "req" => exit(req::run(&a[1..])),

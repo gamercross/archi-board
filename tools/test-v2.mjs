@@ -4,6 +4,7 @@
 //   ② old-shaped boards (engine 1.0 rows · cards + gantt · front pictures only · no frames) still plan: every frame lands in exactly one step, empty steps are skipped
 //   ③ requirement numbers reach the expected models · ④ addresses round-trip and fall back · ⑤ every model has an adapter, every diagram model draws
 //   ⑥ switch.js opens the shell only with ?engine=2
+//   ⑦ the frame rules one by one (tools/fixtures/v2/rules.js) and the step table as text — `ab steps` prints the same table (rust/tests/steps.sh compares the bytes)
 // Usage: node tools/test-v2.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,6 +71,13 @@ function common(name, B) {
   ok(k.data.includes('dia:er_create') && k.data.includes('frame:data'), 'docs/board: data = ER + data map', k.data.join(' '));
   const ids = Object.keys(B.diagrams).filter(id => S.stepOfDiagram(B.diagrams[id]));
   ok(ids.every(id => p.some(s => s.models.some(m => m.key === 'dia:' + id))), 'docs/board: every drawable diagram is in a step');
+  // the two frames the rules cannot place carry a `step` field; without it the board still plans and only those two move back
+  ok(k.order.includes('frame:v_flow') && k.why.includes('frame:practices'), 'docs/board: step fields put "how a word becomes a board" in order and the method cards in why', JSON.stringify([k.order.slice(0, 5), k.why]));
+  ok(k.order.includes('frame:v_bpmn') && k.build.includes('frame:arch_4tier') && k.who.includes('frame:v_arch'), 'docs/board: a picture of mostly steps → order, the layered detail → structure, the opening frame → who');
+  const old = load('docs/board/board-data.js', 'docs/board/diagrams.js'); old.frames.forEach(f => { delete f.step; });
+  const ko = keys(common('docs/board without step', old)), where = (kk, key) => ORDER.find(s => (kk[s] || []).includes(key));
+  const moved = old.frames.map(f => 'frame:' + f.id).filter(key => where(k, key) !== where(ko, key));
+  ok(moved.join() === 'frame:v_flow,frame:practices' && where(ko, 'frame:v_flow') === 'build' && where(ko, 'frame:practices') === 'order', 'docs/board without step: same board, only the two frames fall back to the guess', moved.join());
 }
 {
   const B = load('tools/fixtures/v2/old-1.0.js'), p = common('old 1.0', B), k = keys(p);
@@ -90,6 +98,34 @@ function common(name, B) {
   const p = S.plan(load('tools/fixtures/v2/empty.js'));
   ok(Array.isArray(p) && p.length === 0, 'empty: no frames → no steps, no error');
   ok(R.fit({s: 'why', m: '', on: ''}, p).s === '', 'empty: the address falls back to nothing');
+}
+
+// ⑦ the rules, one frame each
+{
+  const B = load('tools/fixtures/v2/rules.js'), p = common('rules', B), k = keys(p);
+  const why = Object.fromEntries(p.flatMap(s => s.models.filter(m => m.why).map(m => [m.key, m.why.join(' ')])));
+  const at = (key, step, rule, name) => ok((k[step] || []).includes(key) && why[key] === rule, `rules: ${name}`, `${key} → ${ORDER.find(s => (k[s] || []).includes(key))} (${why[key]})`);
+  at('frame:big', 'who', 'start', 'the frame `start` names is the one-page picture, even when it is not first and is mostly steps');
+  at('frame:trip', 'order', 'boxes order 2 3', 'a front picture of mostly steps is a sequence chain');
+  at('frame:keep', 'data', 'boxes data 2 5', 'another front picture goes by the layer it draws most, even under half');
+  at('frame:bare', 'who', 'none', 'a front picture with no boxes stays with who · what');
+  at('frame:goals', 'why', 'boxes why 1 2', 'a layered frame goes to the layer that holds half (a tie goes to the earlier step)');
+  at('frame:stack', 'build', 'mixed why 2 5', 'a layered frame where no layer holds half is the layered view → structure');
+  at('frame:flows', 'order', 'flow', 'a frame with flowcharts and no boxes → order');
+  at('frame:blank', 'build', 'none', 'a frame with nothing to go by → structure');
+  at('frame:models', 'build', 'dias build 2 3', 'cards follow their diagrams');
+  at('frame:scenes', 'order', 'cards', 'plain cards are an order of scenes');
+  at('frame:said', 'judge', 'step', 'a step field wins on cards');
+  at('frame:path', 'order', 'step', 'a step field wins on a front picture');
+  at('dia:er', 'build', 'step', 'a step field wins on a diagram');
+  ok(p.flatMap(s => s.models).find(m => m.key === 'frame:path').layout === 'chain' && p.flatMap(s => s.models).find(m => m.key === 'frame:keep').layout === 'pic', 'rules: front pictures are named by where they land (chain in order, picture elsewhere)');
+  ok(S.onePage({frames: [{id: 'a', layout: 'view'}], elements: [['a', 'x', 'bprocess', 'X'], ['a', 'y', 'bprocess', 'Y']]}).id === '', 'rules: with no start, a first picture of one layer is not taken for the one-page picture');
+  const t = S.table(B), lines = t.split('\n');
+  ok(lines[0] === '# Rules \\| one of each board — 단계 순서 표' && lines[2] === '단계 7 · 모델 19 · 창 12 · step 칸 3', 'table: title (| escaped, line break folded) and counts', lines[0] + ' / ' + lines[2]);
+  ok(lines.filter(l => l.startsWith('| ')).length === 1 + 19 && lines.includes('| 4 짜임 | `frame:stack` | Layer by layer | 층별 뷰 | 절반을 채운 층 없음 (왜 2 / 5) |'), 'table: one row per model with the rule in words');
+  ok(t === fs.readFileSync(path.join(root, 'rust/tests/steps/rules.md'), 'utf8'), 'table: same bytes as the sample ab steps is held to (rust/tests/steps/rules.md)');
+  ok(S.table(load('tools/fixtures/v2/view-only.js')).split('\n').slice(0, 5).join('|') === '# Front only — step table||steps 5 · models 5 · frames 3 · step fields 1||| Step | Model | Name | Kind | Why here |', 'table: an English board gets an English table');
+  ok(S.table(load('tools/fixtures/v2/empty.js')) === '# Empty — 단계 순서 표\n\n단계 0 · 모델 0 · 창 0 · step 칸 0\n', 'table: a board with no steps is a title and a count');
 }
 
 // ④ addresses
