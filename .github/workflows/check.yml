@@ -52,6 +52,8 @@ jobs:
         run: sh rust/tests/req.sh rust/target/release/ab
       - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지 · 추적표의 요구 번호 → 그림 · 순서도 (ab req의 번호 표를 읽으니 ab를 지은 뒤)
         run: node tools/test-plan.mjs rust/target/release/ab
+      - name: 있이 / 없이 시험의 틀 — 본보기 프로젝트가 파일 열 개 안쪽이고 시험이 지나는지 · 정답 표의 줄마다 그 글이 그 파일에 있는지 · 채점 글에 스킬만 아는 낱말이 없는지(모델은 부르지 않는다)
+        run: node tools/test-evals.mjs
       - name: 훅 — 보드가 근거로 쓰는 파일을 고치면 Claude에게 메모를 남긴다
         run: |
           node -e "JSON.parse(require('fs').readFileSync('hooks/hooks.json','utf8'))"
