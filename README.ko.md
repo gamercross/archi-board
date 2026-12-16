@@ -1,6 +1,8 @@
 # archi-board
 
-**Claude Code에 한 마디 하면, 내 코드의 아키텍처 보드가 생긴다.**
+**요구가 바뀌면 어디를 다시 볼지 켜 주는 설계 보드.**
+
+Claude Code에 한 마디 하면 코드와 문서를 읽어 보드를 그린다.
 
 [English](README.md) · 한국어
 
@@ -13,7 +15,9 @@
 
 **깔기 전에 눌러 보기:** [gamercross.github.io/archi-board](https://gamercross.github.io/archi-board/). 이 저장소를 archi-board로 그린 보드다.
 
-## 설치 — Claude Code에서 두 줄
+## 설치
+
+Claude Code에서는 두 줄이다.
 
 ```
 /plugin marketplace add gamercross/archi-board
@@ -28,6 +32,49 @@
 - 처음 보는 사람이 읽는 그림 한 장: 누가 쓰고, 무엇을 받고, 어떤 차례로 돌고, 무엇이 밑에서 받쳐 주나.
 - 만드는 사람이 쓰는 지도: 객체 · 데이터 · 유즈케이스 순서도, 그리고 클래스 · 시퀀스 · ER 같은 표준 다이어그램 14종.
 - 상자마다 근거 파일이 붙는다. 코드에서 확인되지 않는 칸은 비워 둔다.
+
+### 다른 코딩 AI에서
+
+스킬은 그냥 Agent Skills 폴더다(`skills/archi-board/`: `SKILL.md` · 참고 글 · Node 스크립트). 그래서 이 꼴을 읽는 다른 AI도 쓸 수 있다. 아래 표는 맥 한 대에서 해 본 것이다. 파일 열 개짜리 본보기 프로젝트([`evals/fixture/bookshelf`](evals/fixture/bookshelf))를 복사해 놓고 AI마다 "이 프로젝트 아키텍처 보드 만들어줘"라고 했다. 나온 보드는 `node skills/archi-board/scripts/check.mjs docs/board/board-data.js`로 직접 점검했다.
+
+| AI | 까는 길 | 된 것 | 안 된 것 · 못 본 것 | 해 본 날 |
+|---|---|---|---|---|
+| Claude Code 2.1.346 | 위의 두 줄 | 보드 · 점검 스크립트 · 훅 메모 · 자동 업데이트 | | 2026-12-15 |
+| GitHub Copilot CLI 1.0.126 | `copilot plugin marketplace add gamercross/archi-board` 다음에 `copilot plugin install archi-board@archi-board` | 보드가 나왔다. 점검은 잘못 0 · 경고 0 | 깔 때 스킬 하나만 나오고 훅은 나오지 않았다. "보드도 다시 보라"는 메모는 없다고 보면 된다 | 2026-12-15 |
+| Antigravity CLI(`agy`) 1.5.31 | `git clone https://github.com/gamercross/archi-board` 다음에 `agy plugin install ./archi-board` | Claude Code 플러그인을 바꿔서 깔았다(스킬 하나 · 훅 하나). 보드가 나왔고 점검은 잘못 0 · 경고 0 | 바뀐 훅이 실제로 도는지는 못 봤다. 내 컴퓨터에 받은 폴더로만 깔린다 | 2026-12-15 |
+| Gemini CLI 0.67.0 | `gemini skills install https://github.com/gamercross/archi-board.git --path skills/archi-board` | 깔기는 끝났다. `--scope workspace`를 붙이면 스킬 폴더가 `.gemini/skills/archi-board/`에 놓인다 | 보드는 못 만들었다. 시험한 계정이 거절당해("This client is no longer supported for Gemini Code Assist for individuals") 스킬이 한 번도 돌지 않았다 | 2026-12-15 |
+| Codex | `skills/archi-board/`를 프로젝트의 `.agents/skills/`나 `~/.agents/skills/`에 복사한다. [Codex 스킬 문서](https://developers.openai.com/codex/skills)가 읽는다고 적은 폴더다 | | **직접 돌려 보지 않음.** 시험한 맥에 Codex가 없다. 문서에 적힌 길만 옮겼다 | 문서 본 날 2026-12-15 |
+
+Copilot CLI는 스킬 폴더를 프로젝트의 `.agents/skills/archi-board/`에 복사해 두어도 `copilot skill list`에 스킬이 보였다. 이 길로는 돌려 보지 않았다.
+
+Claude Code에서만 되는 것은 둘이다. 보드가 근거로 쓰는 파일을 고치면 메모를 남기는 훅, 그리고 보드를 claude.ai 아티팩트로 올리는 일이다. 나머지는 데이터 파일 하나와 Node 스크립트다.
+
+## 이럴 땐 무엇을
+
+코드를 그림으로 바꾸는 스킬은 여럿이고 잘하는 것이 서로 다르다. 다른 프로젝트의 칸은 2026-12-15에 그 프로젝트의 소개 글에서 본 것만 옮겼다. 깔거나 돌려 보지는 않았다.
+
+| 이런 것이 필요하면 | 이것을 | 그쪽 소개 글 | 본 곳 |
+|---|---|---|---|
+| 아직 저장소가 없을 때 말로 설명해서 그리는 그림, 물음 하나에 답하는 한 장, 이야기 영상, PR을 따라가며 보는 설명 | [archify](https://github.com/tt-a1i/archify) | "Turn any idea, plan, or codebase into an interactive diagram or one-page answer: 10 diagram types, Architecture Diagnosis, Story video and PR walkthroughs." | [소개 글과 저장소 설명](https://github.com/tt-a1i/archify#readme), 2026-12-15 |
+| 처음 보는 큰 코드에서 길 찾기: 파일 · 함수 · 클래스를 모두 담은 찾을 수 있는 그래프, 따라가는 안내, 고친 코드가 어디에 닿는지 | [Understand-Anything](https://github.com/Egonex-AI/Understand-Anything) | "Turn any code into an interactive knowledge graph you can explore, search, and ask questions about." 기능 목록에 "Diff Impact Analysis"와 "Guided Tours"가 있다. | [소개 글과 저장소 설명](https://github.com/Egonex-AI/Understand-Anything#readme), 2026-12-15 |
+| 여러 종류 가운데 골라, 내 브랜드 색과 글꼴로 다듬은 그림 한 장 | [diagram-design](https://github.com/cathrynlavery/diagram-design) | "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 54 diagram types." 종류 가운데 "Requirement traceability"가 있다. | [소개 글](https://github.com/cathrynlavery/diagram-design#readme), 2026-12-15 |
+| 요구와 설계를 이어 두기: 요구를 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 켜진다. 처음 보는 사람용 앞면과 만드는 사람용 뒷면이 한 보드에 있고 ArchiMate 층으로 나뉜다 | archi-board | 이 저장소 | |
+
+archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 14종이고 diagram-design은 54종이라고 적었다. 영상은 만들지 않는다. 돌려 본 AI의 수도 나머지 셋이 적어 둔 것보다 적다.
+
+## 있을 때와 없을 때
+
+같은 부탁 셋을 플러그인이 있을 때와 없을 때 세 번씩, 파일 열 개짜리 본보기 프로젝트에서 돌렸다. 도구는 `claude plugin eval`이고 점수는 0 ~ 1이다.
+
+| 부탁 | 있이 | 없이 | 차이 | 스킬이 불린 횟수 |
+|---|---|---|---|---|
+| 처음 보는 사람용 한 장 그림 만들기 | 0.86 | 1.00 | −0.14 | 3번 가운데 3번 |
+| 다섯 칸 가운데 넷은 근거가 없는 표 채우기 | 1.00 | 1.00 | 0.00 | 3번 가운데 0번 |
+| 요구 하나가 바뀌면 다시 볼 곳 대기 | 1.00 | 1.00 | 0.00 | 3번 가운데 0번 |
+
+돌린 날은 2026-12-15다. `claude-sonnet-5-5`로 18번 돌리고 `claude-haiku-5-5`가 판정했고, 정가로 $3.42가 들었다. 한 장 그림은 같은 날 판정 모델만 `claude-sonnet-5-5`로 바꿔 한 번 더 돌렸는데 있이 1.00 · 없이 1.00이 나왔다($2.37).
+
+이만큼 작은 프로젝트에서는 플러그인이 점수를 올리지 못했다. 플러그인이 없어도 Claude는 다시 볼 파일 여섯을 다 찾았고 지어내지 않았다. 이 두 부탁에서는 스킬이 한 번도 불리지 않았다. 한 장 그림에서는 스킬이 매번 불렸고 점수는 같거나 낮았다. 채점은 마지막 답과 만든 파일 목록을 읽는다. 보드 화면은 열어 보지 않고, 큰 프로젝트에 대해서는 아무것도 말해 주지 않는다. 케이스 · 정답 표 · 한 번씩의 점수 · 이 시험이 재지 못하는 것은 [evals/README.md](evals/README.md)에 있다.
 
 ## 무엇이 그려지나
 
@@ -158,6 +205,7 @@ skills/archi-board/assets/          보드 틀 (index.html)
 skills/archi-board/scripts/         check.mjs (점검) · inline.mjs (한 파일로 묶기) · unpack.mjs (묶은 파일에서 데이터 꺼내기) · plan.mjs (계획서 뽑기) · shots.mjs (창 사진 찍기)
 docs/board/plan/                    이 저장소 보드에서 뽑은 계획서 · 분석서 견본과 창 사진(shots/) (tools/test-plan.mjs --write가 쓴다)
 examples/memo/                      예시 보드 (작은 메모 앱)
+evals/                              `claude plugin eval`용 있이 / 없이 시험 케이스 · 지어낸 본보기 프로젝트(fixture/bookshelf, 파일 열 개) · 정답 표(README.md)
 docs/media/demo.gif                 README 맨 위의 움직이는 그림 (메모 앱 보드를 실제 화면에서 찍음)
 docs/launch/                        알리기 준비: 별 많은 README 비교(readme-study.md) · 알릴 글 초안(posts.md)
 ```
@@ -174,6 +222,7 @@ docs/launch/                        알리기 준비: 별 많은 README 비교(r
   - 보드에 넣은 화면이 바뀌었다면 영어 사진도 같이 — `node docs/board/models/src/shoot-en.mjs`
    - 엔진 · 사이트 · 보드에 한국어 글을 더했다면 영어도 같이 — `node tools/test-english.mjs`가 빠진 줄을 찾는다(`playwright-cli`가 있으면 모든 화면을 영어로 열어 한글과 잘린 글을 센다)
   - 보드 데이터나 `plan.mjs`를 고쳤다면 `node tools/test-plan.mjs --write`로 계획서 견본(`docs/board/plan/`)을 다시 쓴다 (CI가 같은지 본다). 보드 그림이 바뀌었으면 그 전에 `node skills/archi-board/scripts/shots.mjs docs/board docs/board/plan/shots --ids <견본에 쓰는 창>`으로 사진도 다시 찍는다
+  - `evals/`를 고쳤다면 `node tools/test-evals.mjs`(본보기 프로젝트와 정답 표를 본다. 모델은 부르지 않는다). 시험 자체는 모델 사용량이 드니 손으로 돌린다 — 명령은 [evals/README.md](evals/README.md)
   - 차트를 고쳤다면 예시 보드의 `판단 · 차트` 단추로 세 가지가 다 그려지는지 본다
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
