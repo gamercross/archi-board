@@ -4,13 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>archi-board v2</title>
-<meta name="description" content="archi-board engine v2 skeleton: a board read step by step — why, who, order, structure, data, placement, decisions.">
+<meta name="description" content="archi-board engine v2: a board read step by step — why, who, order, structure, data, placement, decisions.">
 <link rel="stylesheet" href="shell.css">
 </head>
 <body>
-<div class="v2">
+<div class="v2" id="v2">
   <header class="sb">
     <h1 class="sb-t" id="sbT"></h1>
+    <!-- who is looking: a place for three views. Only the first-time reader's view (the steps) exists so far -->
+    <div class="vw" id="vw" hidden>
+      <button class="nb vw-now" id="vwNow" type="button" aria-expanded="false" aria-controls="vwL"></button>
+      <div class="vw-l" id="vwL" role="group"></div>
+      <span class="sr" id="vwNote"></span>
+    </div>
     <nav class="rail-w" id="railNav"><ol class="rail" id="rail"></ol></nav>
     <div class="at"><span class="at-n" id="atN" aria-live="polite"></span>
       <button class="nb" id="bPrev" type="button" disabled></button>
@@ -18,8 +24,16 @@
     </div>
   </header>
   <main class="cv">
+    <!-- canvas tools come before the canvas in reading order: Tab reaches them without walking the whole board -->
+    <div class="tl" id="tools" role="group" hidden>
+      <button class="nb" id="zOut" type="button"></button>
+      <button class="nb" id="zIn" type="button"></button>
+      <button class="nb" id="bFit" type="button"></button>
+      <button class="nb" id="bFull" type="button" aria-pressed="false"></button>
+    </div>
     <iframe id="board" title="board"></iframe>
-    <section class="pane" id="pane"></section>
+    <section class="pane" id="pane" tabindex="-1"></section>
+    <p class="say" id="say" role="status"></p>
   </main>
   <aside class="sp" id="side" aria-labelledby="spQ"></aside>
 </div>

@@ -5,7 +5,10 @@
 //   ③ requirement numbers reach the expected models · ④ addresses round-trip and fall back · ⑤ every model has an adapter, every diagram model draws
 //   ⑥ switch.js opens the shell only with ?engine=2
 //   ⑦ the frame rules one by one (tools/fixtures/v2/rules.js) and the step table as text — `ab steps` prints the same table (rust/tests/steps.sh compares the bytes)
-// Usage: node tools/test-v2.mjs
+//   ⑧ the frame (stage 2): a step taken inside the board rides behind the shell's address (&in=) · the v1 door (chrome · path · zoom) and the shell that uses it, read as text
+//   ⑨ the same, opened (only when playwright-cli is installed · skipped with --no-browser, so CI reads ⑧ only): one set of buttons at 1440 and 390,
+//      and the back button undoes steps inside the board, then the model, then the step
+// Usage: node tools/test-v2.mjs [--no-browser]
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -150,5 +153,115 @@ function common(name, B) {
   ok(u && u.pathname === '/engine/v2/index.html' && u.searchParams.get('board') === 'http://x.test/examples/memo/index.html?lang=en' && u.hash === '#s=data', 'switch: ?engine=2 opens the shell with the board page (engine param removed, lang and v2 hash kept)', to);
 }
 
-console.log(`engine/v2: ${pass} passed, ${fail} failed`);
+// ⑧ the frame — addresses that carry a step inside the board, and the door between the shell and the v1 board
+{
+  ok(R.inner('#go=ac_api') === 'go:ac_api' && R.hash('go:ac_api') === '#go=ac_api', 'inner: a v1 address rides as key:arguments and comes back unchanged');
+  const v1 = ['#in=obj_api,store%2Fwrite,ac_web&m=build', '#fr=design', '#ust=save,2', '#go=%EC%83%81%EC%9E%90', '#mode=build'];
+  ok(v1.every(h => R.hash(R.inner(h)) === h), 'inner: every v1 address shape round-trips (arguments, encoded text, the builder side)', v1.map(h => R.inner(h)).join(' '));
+  ok(R.inner('#s=why&m=reqs') === '' && R.inner('#go=a&x=1') === '' && R.hash('go:a b') === '' && R.hash('nope') === '', 'inner: anything that is not a v1 address is dropped');
+  const st = {s: 'build', m: 'frame:objects', on: 'FR-1', in: 'go:ac_api;build'};
+  ok(R.format(st) === '#s=build&m=frame:objects&on=FR-1&in=go:ac_api;build', 'route: the step inside the board comes last in the address', R.format(st));
+  ok(R.same(R.parse(R.format(st)), st), 'route: parse(format(x)) = x with a step inside');
+  ok(R.parse('#s=build&in=<script>').in === '' && R.format({s: 'build', in: 'x y'}) === '#s=build', 'route: a malformed step inside is not carried');
+  const B = load('examples/memo/board-data.js'), p = S.plan(B), I = S.reqIndex(B);
+  ok(R.same(R.fit(st, p, I), st), 'route: a step inside stays with the model it was taken in');
+  ok(R.fit({s: 'build', m: 'frame:nope', on: '', in: 'go:ac_api'}, p, I).in === '' && R.fit({s: 'build', m: '', on: '', in: 'go:ac_api'}, p, I).in === '', 'route: when the model falls back, the step inside is dropped');
+  ok(R.same(R.fit({s: 'judge', m: 'impact', on: '', in: 'imp:rq_keep'}, p, I), {s: 'judge', m: 'impact', on: '', in: 'imp:rq_keep'}), 'route: a list model keeps the board step opened from one of its rows');
+
+  const v1js = fs.readFileSync(path.join(root, 'engine/v1/board.js'), 'utf8'), v1css = fs.readFileSync(path.join(root, 'engine/v1/board.css'), 'utf8');
+  const sh = fs.readFileSync(path.join(root, 'engine/v2/shell.js'), 'utf8'), html = fs.readFileSync(path.join(root, 'engine/v2/index.html'), 'utf8'), css = fs.readFileSync(path.join(root, 'engine/v2/shell.css'), 'utf8');
+  ok(/\bchrome: on =>/.test(v1js) && /\bpath: host =>/.test(v1js) && /\bzoom: f =>/.test(v1js), 'door: v1 offers ArchiBoard.chrome · path · zoom');
+  ok(/\.app\[data-chrome="off"\] :is\(\.top,\.hud,\.coach\)\{display:none!important\}/.test(v1css), 'door: chrome(false) hides the four corners and the coach mark');
+  ok(/if \(navHost\) try \{ navHost\.write\(s, how === 'push' \? 'push' : 'replace', navHash\(s\)\)/.test(v1js) && /if \(navHost\) navHost\.go\(d\)/.test(v1js), 'door: with a host, v1 writes no history of its own — steps and back · forward go to the host');
+  ok(/typeof AB\.chrome === 'function'/.test(sh) && /typeof AB\.path === 'function'/.test(sh) && /typeof AB\.zoom === 'function'/.test(sh), 'shell: a board on an older engine (no door) still opens');
+  const n = (src, re) => (src.match(re) || []).length;
+  ok(n(html, /<button\b/g) === 7 && n(html, /id="(zOut|zIn|bFit|bFull)"/g) === 4, 'shell: the page has one set of fixed buttons — previous · next, the view switch, zoom out · in · fit · full screen', String(n(html, /<button\b/g)));
+  ok(/const VIEWS = \['daily', 'work', 'first'\], VIEW = 'first';/.test(sh) && n(sh, /daily: '/g) === 2 && n(sh, /work: '/g) === 2, 'shell: three places for a view (ko · en), one of them built');
+  ok(/aria-disabled="true" aria-describedby="vwNote"/.test(sh) && /id="vwNote"/.test(html), 'shell: a view that is not built says so (label, description, a status line when pressed)');
+  ok(/\.v2\.full \.sp\{display:none\}/.test(css) && /requestFullscreen/.test(sh) && /fullscreenchange/.test(sh), 'shell: full screen gives the canvas the side panel\'s room and follows the browser leaving full screen');
+}
+
+// ⑨ the frame, opened in a browser
+let seen = '';
+{
+  const { execFileSync, execFile } = await import('node:child_process');
+  let cli = !process.argv.includes('--no-browser');
+  if (cli) try { execFileSync('playwright-cli', ['--version'], {stdio: 'ignore'}); } catch (e) { cli = false; }
+  if (!cli) seen = ' (browser walk skipped — playwright-cli is not installed, or --no-browser)';
+  else {
+    const http = await import('node:http'), os = await import('node:os');
+    const TYPE = {'.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp'};
+    const server = http.createServer((q, r) => { const file = path.join(root, decodeURIComponent(new URL(q.url, 'http://x').pathname)); if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { r.writeHead(404); return r.end(); } r.writeHead(200, {'content-type': (TYPE[path.extname(file)] || 'application/octet-stream') + '; charset=utf-8', 'cache-control': 'no-store'}); fs.createReadStream(file).pipe(r); });
+    await new Promise(done => server.listen(0, '127.0.0.1', done));
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-v2-')), run = args => new Promise((done, no) => execFile('playwright-cli', ['-s=archi-board-v2', ...args], {encoding: 'utf8', cwd: tmp, maxBuffer: 1 << 24}, (e, out, err) => (e ? no(new Error((err || out || e.message).toString())) : done(out))));
+    // The function below is turned into text and runs on the browser side — it cannot see anything outside itself; only __BASE__ is filled in.
+    const inPage = async page => {
+      const BASE = '__BASE__', out = {sizes: [], walk: []};
+      const board = () => page.frames().find(f => f !== page.mainFrame());
+      const open = async url => { await page.goto('about:blank'); await page.goto(BASE + url); await page.waitForFunction(() => document.querySelectorAll('.st').length > 0); await page.waitForTimeout(1200); };
+      const at = async () => (await page.evaluate(() => location.hash)) + ' | ' + await board().evaluate(() => document.getElementById('panel').hidden ? '-' : document.getElementById('pT').textContent) + ' | ' + await page.evaluate(() => document.getElementById('pane').hidden ? 'board' : 'pane');
+      const step = async (name, fn) => { await fn(); await page.waitForTimeout(700); out.walk.push([name, await at()]); };
+      for (const [w, h] of [[1440, 900], [390, 844]]) {
+        await page.setViewportSize({width: w, height: h});
+        await open('examples/memo/index.html?engine=2#s=build&m=frame:objects');
+        out.sizes.push(Object.assign({w}, await page.evaluate(() => { const vis = el => el.offsetParent !== null && el.getBoundingClientRect().width > 2;
+          return {over: document.documentElement.scrollWidth > innerWidth, tools: [...document.querySelectorAll('#tools button')].filter(vis).length, views: [...document.querySelectorAll('.vb')].filter(vis).length, viewBtn: vis(document.getElementById('vwNow')), bar: Math.round(document.querySelector('.sb').getBoundingClientRect().height),
+            small: [...document.querySelectorAll('button')].filter(b => vis(b) && (b.getBoundingClientRect().width < 24 || b.getBoundingClientRect().height < 24)).length, unnamed: [...document.querySelectorAll('button')].filter(b => vis(b) && !(b.getAttribute('aria-label') || b.textContent.trim())).length}; }),
+          {corners: await board().evaluate(() => [...document.querySelectorAll('.top button,.top a,.hud button,.coach button')].filter(el => el.offsetParent !== null).length)}));
+      }
+      await page.setViewportSize({width: 1440, height: 900});
+      await open('examples/memo/index.html?engine=2');
+      await step('start', async () => {});
+      await step('step', () => page.click('.st[data-s="build"]'));
+      await step('model', () => page.click('.mb[data-m="frame:objects"]'));
+      await step('inside 1', () => board().click('#pB [data-obj]'));
+      await step('inside 2', () => board().click('#pB [data-obj], #pB [data-go]'));
+      for (const name of ['back 1', 'back 2', 'back 3', 'back 4']) await step(name, () => page.goBack());
+      await step('forward ×3', async () => { for (let i = 0; i < 3; i++) { await page.goForward(); await page.waitForTimeout(300); } });
+      await step('reload', async () => { await page.reload(); await page.waitForFunction(() => document.querySelectorAll('.st').length > 0); await page.waitForTimeout(900); });
+      await step('panel ←', () => board().click('#pTr .ptr-b'));
+      await step('keys in board', async () => { await board().evaluate(() => document.getElementById('board').focus()); await board().press('body', 'Shift+ArrowRight'); });
+      await step('list', () => page.click('.st[data-s="judge"]'));
+      await step('list model', () => page.click('.mb[data-m="impact"]'));
+      await step('row', () => page.click('#pane [data-box]'));
+      await step('back to list', () => page.goBack());
+      await open('engine/v2/index.html?board=../../examples/memo/index.html#s=build&m=frame:objects&in=obj:ac_web;build');
+      await step('sent', async () => {});
+      await step('sent back', () => page.goBack());
+      return 'V2' + encodeURIComponent(JSON.stringify(out)) + 'V2';
+    };
+    const code = path.join(tmp, 'walk.js'); fs.writeFileSync(code, inPage.toString().replace('__BASE__', `http://127.0.0.1:${server.address().port}/`));
+    try {
+      await run(['open', 'about:blank']);
+      const res = JSON.parse(decodeURIComponent((await run(['run-code', '--filename=' + code])).split('V2')[1]));
+      res.sizes.forEach(z => {
+        ok(z.corners === 0, `opened ${z.w}: no v1 corner button shows inside the shell`, String(z.corners));
+        ok(z.tools === 4 && (z.w > 1100 ? z.views === 3 && !z.viewBtn : z.views === 0 && z.viewBtn), `opened ${z.w}: one set — four canvas tools, the view switch (${z.w > 1100 ? 'three places' : 'one button that opens the three'})`, JSON.stringify(z));
+        ok(!z.over && z.bar <= 60 && !z.small && !z.unnamed, `opened ${z.w}: nothing overflows sideways, the bar is ${z.bar}px, every button is 24px or more and has a name`, JSON.stringify(z));
+      });
+      const W = Object.fromEntries(res.walk), is = (name, want) => ok(W[name] === want, `walk: ${name}`, `${W[name]}  (want ${want})`);
+      is('start', '#s=why&m=reqs | - | pane');
+      is('model', '#s=build&m=frame:objects | 객체 지도 | board');
+      is('inside 1', '#s=build&m=frame:objects&in=obj:ba_user;build | 사용자 | board');
+      ok(/&in=(obj|go):/.test(W['inside 2']) && W['inside 2'] !== W['inside 1'], 'walk: a second step inside the board is a second address', W['inside 2']);
+      is('back 1', W['inside 1']);                       // steps inside the board come back first,
+      is('back 2', W.model);                             // then the model,
+      is('back 3', W.step);                              // then the step
+      is('back 4', W.start);
+      is('forward ×3', W['inside 1']);
+      is('reload', W['inside 1']);
+      is('panel ←', W.model);                            // the ← in the board's own side panel walks the same history
+      ok(W['keys in board'].startsWith('#s=data&m=frame:data |'), 'walk: Shift + → inside the board moves to the next step, and is not kept as a step inside the board', W['keys in board']);
+      is('list model', '#s=judge&m=impact | - | pane');
+      ok(/^#s=judge&m=impact&in=imp:[^ ]+ \| .+ \| board$/.test(W.row), 'walk: a row of a list opens on the board as a step inside that model', W.row);
+      is('back to list', W['list model']);
+      is('sent', '#s=build&m=frame:objects&in=obj:ac_web;build | 웹 화면 | board');
+      is('sent back', W.model);                          // a sent address opens the step inside; back returns to the model, not out of the board
+      seen = ' · opened at 1440 and 390, history walked';
+    } catch (e) { ok(false, 'the browser walk ran', e.message.split('\n')[0]); }
+    finally { try { await run(['close']); } catch (e) { /* already closed */ } server.close(); fs.rmSync(tmp, {recursive: true, force: true}); }
+  }
+}
+
+console.log(`engine/v2: ${pass} passed, ${fail} failed${seen}`);
 process.exit(fail ? 1 : 0);
