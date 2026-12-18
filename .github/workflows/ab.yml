@@ -9,6 +9,9 @@ on:
       - 'engine/v2/steps.js'
       - 'tools/steps.mjs'
       - 'tools/fixtures/v2/**'
+      - 'engine/v2/chunks.js'
+      - 'tools/test-chunks.mjs'
+      - 'examples/blocks/**'
       - 'hooks/hooks.json'
       - 'skills/archi-board/scripts/board-hook.mjs'
       - 'skills/archi-board/scripts/export.mjs'
@@ -44,6 +47,10 @@ jobs:
         run: sh rust/tests/packcmd.sh rust/target/release/ab
       - name: ab steps — 단계 순서 표가 엔진 v2(node)와 바이트까지 같은지 · 견본과 같은지
         run: sh rust/tests/steps.sh rust/target/release/ab
+      - name: ab blocks — 블록 폴더에서 뽑은 본보기가 지금 블록과 같은지 · 블록 하나를 고치면 그 덩어리 파일만 · 처음 받는 요약 150KB 안
+        run: sh rust/tests/blocks.sh rust/target/release/ab
+      - name: 나눠 받는 보드 — 받개(engine/v2/chunks.js)가 모두 편 것과 ab blocks --one이 같은 보드인지
+        run: node tools/test-chunks.mjs rust/target/release/ab --no-browser
       - name: get-ab.sh — 확인값이 맞을 때만 놓는다(이 컴퓨터 안의 서버로)
         run: sh rust/tests/get-ab.sh rust/target/release/ab
       - name: Node 없이 훅 · 내보내기 · 가져오기 · 묶기 · 꺼내기
@@ -119,6 +126,7 @@ jobs:
             sh rust/tests/hookcmd.sh "$AB"
             sh rust/tests/packcmd.sh "$AB"
             sh rust/tests/steps.sh "$AB"
+            sh rust/tests/blocks.sh "$AB"
           fi
       - uses: actions/upload-artifact@v4
         with:
