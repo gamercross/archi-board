@@ -87,6 +87,7 @@ function start() {
     '<div id="big" hidden role="dialog" aria-modal="true" aria-labelledby="big-t"><div class="bh"><h2 id="big-t"></h2><div class="bz" role="group" aria-label="' + say('그림 크기', 'Drawing size') + '">' +
     '<button type="button" id="big-out" aria-label="' + say('작게', 'Zoom out') + '">' + ICM + '</button><button type="button" id="big-in" aria-label="' + say('크게', 'Zoom in') + '">' + ICP + '</button>' +
     '<button type="button" id="big-fit">' + say('한눈에', 'Whole') + '</button></div><button type="button" id="big-x">' + say('닫기', 'Close') + '</button></div>' +
+    '<p class="dhint" id="big-hint" hidden>' + say('그림을 옆으로 밀면 나머지가 보여요.', 'Swipe the drawing sideways for the rest.') + '</p>' +
     '<div class="dv dia" id="big-v" tabindex="0" aria-label="' + say('그림. 끌어서 옮기고, 두 손가락 벌리기나 + - 로 키운다. 0은 한눈에', 'Drawing. Drag to move; pinch or + - to zoom. 0 shows it whole') + '"></div></div>');
   var body = doc.body, stage = $('#stage'), world = $('#world'), wires = $('#wires'), cardsEl = $('#cards'), panel = $('#panel'), marks = $('#marks'), help = $('#help');
 
@@ -343,6 +344,8 @@ function start() {
       if (n < past.length) past.length = n; else if (n > past.length) past.push(cur);
       cur = found(t);
       render(true);
+      // 주소를 고쳐 들어온 걸음(기록에 적어 둔 것이 없다)은 누른 것과 같다: 폰이면 크게 보기부터. 한 번 적어 두면 뒤로 · 앞으로 다시 올 때는 칸만 보인다
+      if (!e.state && hist) { try { history.replaceState({ s: ser(cur), n: past.length }, '', location.hash || '#'); } catch (err) { hist = false; } bigFirst(); }
     });
   });
 
@@ -487,6 +490,7 @@ function start() {
     }
     var e = diaNow(), n = list.indexOf(e), h = '<section class="dg" aria-label="' + say('그림', 'Drawing') + '"><div class="dbar">';
     if (list.length > 1) h += '<div class="dtabs" role="group" aria-label="' + say('그림 고르기', 'Pick a drawing') + '">' + list.map(function (x, i) { return '<button type="button" data-dia="' + i + '" aria-pressed="' + (i === n) + '">' + esc(x.name || typeName(x.spec.type)) + '</button>'; }).join('') + '</div>';
+    h += '<p class="dhint" id="dslide" hidden>' + say('그림을 옆으로 밀면 나머지가 보여요.', 'Swipe the drawing sideways for the rest.') + '</p>'; // 좁은 화면에서 그림이 칸보다 넓을 때만 보인다(sizeDia)
     h += '<button type="button" data-big>' + ic.big + say('크게 보기', 'Larger') + '</button></div>';
     h += '<div class="dv dia" id="dv" tabindex="0" role="group" data-id="' + esc(e.id) + '" aria-label="' + esc(say('그림: ', 'Drawing: ') + (e.name || typeName(e.spec.type)) + say('. 누르거나 Enter를 누르면 크게 보기', '. Press it, or Enter, for a larger view')) + '" aria-describedby="dcap"></div>';
     h += '<p class="dcap" id="dcap"><span class="ty">' + esc(typeName(e.spec.type)) + (list.length === 1 && e.name ? ' · ' + esc(e.name) : '') + '</span>' + (e.says ? ' — ' + esc(e.says) : '') + '</p><p class="dhint" id="dhint"></p>';
@@ -524,13 +528,21 @@ function start() {
   //   칸은 판 위에 겹쳐 열린다. 판(자리 · 배율 · 스크롤)은 건드리지 않는다.
   //   누른 카드를 안 가리는 너비에서도 거의 그만큼(9할) 크게 보이면 가리지 않는 쪽을 쓴다.
   var PAD = 42, TW = 340, pwBase = 420, phBase = 240;
+  // 머리(제목 · 개수 줄 · 「쓰는 법」)가 화면에 보이는 아래 끝. 화면 밖으로 밀려 올라갔으면 0
+  var headB = function () { return Math.max(0, Math.round($('#top').getBoundingClientRect().bottom)); };
+  // 폰의 아래 칸이 위에 남기는 자리: 판이 한 줄(64px). 머리가 보이면 그 아래에 알약 한 줄(60px)이 더 들어가게 남긴다.
+  //   그러면 칸이 화면의 62%에 못 미치는 작은 화면에서는 남기지 않는다(그때는 알약을 칸이 열린 동안 감춘다 — drawMarks)
+  var topGap = function () {
+    var hb = headB(), want = hb + 60;
+    return side === 'bottom' && want > 64 && innerHeight - want >= innerHeight * 0.62 ? want : 64;
+  };
   function sizeDia() {
     var box = $('#dv', panel), e = diaNow(), vw = innerWidth, phone = vw < 700, tight = small(), keep = panel.scrollTop;
     var setW = function (W) { panel.style.setProperty('--pw', Math.round(W) + 'px'); panel.classList.toggle('one', !phone && W >= 560); panel.style.setProperty('--phh', $('.ph', panel).offsetHeight + 'px'); };
     panel.classList.remove('duo'); panel.classList.remove('slide');
     if (!box || !e) { if (phone) { panel.classList.remove('one'); panel.style.setProperty('--ph', phBase + 'px'); } else setW(pwBase); return; }
     panel.scrollTop = 0;
-    box.style.height = ''; box.innerHTML = ''; box.classList.remove('over');
+    box.style.height = ''; box.innerHTML = ''; box.classList.remove('over'); $('#dslide', panel).hidden = true;
     // 그림과 그 뜻 한 줄은 열자마자 다 보인다. 그 아래 누르는 법 한 줄은 자리가 남으면 보이고, 아니면 칸을 조금 내리면 나온다(그림을 줄여 자리를 내지 않는다)
     var list = shapes(e), cap = $('#dcap', panel), hint = $('#dhint', panel);
     var under = function () { return (cap ? cap.offsetHeight + 8 : 0) + 14; };
@@ -538,7 +550,7 @@ function start() {
     var c, rm;
     if (phone) {
       // 폰: 칸은 아래(위)에서 올라온다. 그림과 그 뜻 한 줄이 다 보이는 높이까지만 연다(위에 판이 한 줄 남게)
-      var maxPh = Math.max(phBase, innerHeight - 64);
+      var maxPh = Math.max(phBase, innerHeight - topGap());
       panel.classList.remove('one');
       panel.style.setProperty('--ph', maxPh + 'px');
       rm = room(); c = readIn(e, rm.w, rm.h, 1);
@@ -580,11 +592,11 @@ function start() {
     var dh = Number(box.firstElementChild.getAttribute('height')), over = tight && Number(box.firstElementChild.getAttribute('width')) > box.clientWidth + 0.5;
     box.style.height = dh + 'px';
     if (over) { // 그림만 옆으로 민다: 칸은 그림 높이 그대로(옆 스크롤 막대가 자리를 먹으면 그만큼 더)
-      box.classList.add('over'); panel.classList.add('slide');
+      box.classList.add('over'); panel.classList.add('slide'); $('#dslide', panel).hidden = false; // 옆으로 밀 수 있다는 한 줄은 그림 위, 「크게 보기」 단추 옆에(열자마자 보이게)
       if (box.offsetHeight > box.clientHeight) box.style.height = (dh + box.offsetHeight - box.clientHeight) + 'px';
       toStart(box, c.v);
     }
-    hint.textContent = (over ? say('그림을 옆으로 밀면 나머지가 보여요. ', 'Swipe the drawing sideways for the rest. ') : '') + say('그림을 누르면 크게 보여요.', 'Press the drawing for a larger view.') + (d.links ? say(' 밑줄 친 상자를 누르면 그 블록이 열려요.', ' An underlined box opens that block.') : '');
+    hint.textContent = say('그림을 누르면 크게 보여요.', 'Press the drawing for a larger view.') + (d.links ? say(' 밑줄 친 상자를 누르면 그 블록이 열려요.', ' An underlined box opens that block.') : '');
     if (phone) {
       var need = Math.ceil(box.getBoundingClientRect().top - panel.getBoundingClientRect().top + box.offsetHeight + under() + hint.offsetHeight + 2 + (panel.offsetHeight - panel.clientHeight));
       panel.style.setProperty('--ph', Math.max(phBase, Math.min(maxPh, need)) + 'px');
@@ -595,11 +607,13 @@ function start() {
   //   넓은 화면: 처음에는 통째로 보인다. 키우기(단추 · 두 손가락 벌리기 · Ctrl+바퀴 · + -)와 끌기는 사람이 한다. 「한눈에」는 처음 크기.
   //   좁은 화면(폰 · 눕힌 폰): 처음부터 가장 작은 글자가 14px 이상인 배율로, 그림의 처음(시작점 · 왼쪽 위)부터 보인다. 통째로 맞춰도 14px이 넘으면 통째로.
   //     「한눈에」는 통째로(가장 크게 담기는 꼴), 거기서 +는 다시 처음 열린 크기와 자리. 열린 뒤에는 사람이 움직일 때만 움직인다.
-  var big = $('#big'), bigV = $('#big-v'), bigOn = false, bigHist = false, bigFrom = 'btn', bigS = null, under = ['#top', '#help', '#stage', '#marks', '#panel'];
+  var big = $('#big'), bigV = $('#big-v'), bigTip = $('#big-hint'), bigOn = false, bigHist = false, bigFrom = 'btn', bigS = null, under = ['#top', '#help', '#stage', '#marks', '#panel'];
   function syncBig() {
     var off = function (q, on) { $(q).setAttribute('aria-disabled', on ? 'true' : 'false'); };
     var low = !bigS || bigS.k <= bigS.k0 + 0.001;
     off('#big-out', low); off('#big-fit', low && (!bigS || bigS.v === bigS.whole.v)); off('#big-in', !bigS || bigS.k >= bigS.max - 0.001);
+    // 안내 줄의 자리는 열 때 정해 두고, 그림이 칸보다 넓은 동안만 글이 보인다(자리를 넣었다 뺐다 하면 그림이 움직인다)
+    bigTip.style.visibility = bigS && bigV.scrollWidth > bigV.clientWidth + 1 ? '' : 'hidden';
   }
   // 꼴 하나(c = {v, k})를 그리고, 그 꼴의 통째 배율(k0) · 14px 배율(k14) · 가장 큰 배율을 잡는다. first: 그림의 처음부터 보이게 놓는다
   function showBig(c, first) {
@@ -612,7 +626,12 @@ function start() {
     syncBig();
   }
   function fitBig(e) {
+    bigTip.hidden = true;
     var W = bigV.clientWidth, H = bigV.clientHeight, whole = bestIn(shapes(e), W - 32, H - 32, 2), read = small() ? readIn(e, W - 32, H - 32, 2) : null;
+    if (read && !read.whole && read.ox > 0) { // 좁은 화면에서 그림이 칸보다 넓게 열린다: 그림 위에 「옆으로 밀면」 한 줄을 두고, 줄어든 높이로 다시 잰다
+      bigTip.hidden = false;
+      H = bigV.clientHeight; whole = bestIn(shapes(e), W - 32, H - 32, 2); read = readIn(e, W - 32, H - 32, 2);
+    }
     bigS = { e: e, W: W, H: H, up: !!read, whole: read && read.whole ? read : whole, read: read && !read.whole ? read : null };
     showBig(read || whole, true);
   }
@@ -778,10 +797,11 @@ function start() {
   // ---- 화면 밖 · 칸에 가려진 이어진 카드: 가장자리에 작은 표시. 누를지는 사람이 정한다(누르면 고른 것만 바뀜).
   var markEls = {};
   function drawMarks() {
-    var want = {};
+    var want = {}, tight = small();
     if (cur.g != null) {
       var vw = innerWidth, vh = innerHeight, free = { l: 0, t: mode === 'board' ? stage.getBoundingClientRect().top : 0, r: vw, b: vh };
       if (!panel.hidden) { var p = panel.getBoundingClientRect(); if (side === 'right') free.r = p.left; else if (side === 'left') free.l = p.right; else if (side === 'bottom') free.b = p.top; else free.t = p.bottom; }
+      if (tight) free.t = Math.max(free.t, headB()); // 좁은 화면: 알약은 머리(제목 · 개수 줄 · 「쓰는 법」) 아래에만 놓는다
       els.forEach(function (el, i) {
         if (!el.classList.contains('on')) return;
         var r = rectOf(i), iw = Math.min(r.r, free.r) - Math.max(r.l, free.l), ih = Math.min(r.b, free.b) - Math.max(r.t, free.t);
@@ -792,7 +812,7 @@ function start() {
       });
     }
     Object.keys(markEls).forEach(function (i) { if (!want[i] || markEls[i].dataset.d !== want[i].d) { markEls[i].remove(); delete markEls[i]; } });
-    var taken = { l: [], r: [], u: [], d: [] };
+    var taken = { l: [], r: [], u: [], d: [] }, put = [];
     Object.keys(want).forEach(function (i) {
       var w = want[i], f = w.free, el = markEls[i];
       if (!el) {
@@ -803,6 +823,21 @@ function start() {
         marks.appendChild(el);
       }
       var mw = el.offsetWidth, mh = el.offsetHeight, x, y;
+      if (tight) {
+        // 좁은 화면: 머리 아래 · 칸 밖의 자리 안에서, 먼저 놓인 알약과 6px 넘게 떨어진 가장 가까운 자리에 놓는다. 자리가 없으면 그 알약은 칸이 열린 동안 감춘다
+        var along = w.d === 'u' || w.d === 'd', lo = along ? f.l + 8 : f.t + 8, hi = along ? f.r - 8 - mw : f.b - 8 - mh;
+        var fix = along ? (w.d === 'u' ? f.t + 8 : f.b - 8 - mh) : (w.d === 'l' ? f.l + 8 : f.r - 8 - mw), aim = Math.max(lo, Math.min(hi, along ? w.cx - mw / 2 : w.cy - mh / 2));
+        var box = function (v) { return along ? { x: v, y: fix } : { x: fix, y: v }; };
+        var clash = function (v) { var p = box(v); return put.some(function (o) { return p.x < o.x + o.w + 6 && o.x < p.x + mw + 6 && p.y < o.y + o.h + 6 && o.y < p.y + mh + 6; }); };
+        var tries = [aim];
+        put.forEach(function (o) { tries.push(along ? o.x + o.w + 6 : o.y + o.h + 6, along ? o.x - 6 - mw : o.y - 6 - mh); });
+        tries = tries.filter(function (v) { return v >= lo - 0.5 && v <= hi + 0.5 && !clash(v); }).sort(function (a, b) { return Math.abs(a - aim) - Math.abs(b - aim); });
+        if (f.b - f.t < mh + 16 || f.r - f.l < mw + 16 || !tries.length) { el.remove(); delete markEls[i]; return; }
+        var at = box(tries[0]);
+        put.push({ x: at.x, y: at.y, w: mw, h: mh });
+        el.style.left = Math.round(at.x) + 'px'; el.style.top = Math.round(at.y) + 'px';
+        return;
+      }
       if (w.d === 'l' || w.d === 'r') { x = w.d === 'l' ? f.l + 8 : f.r - 8 - mw; y = Math.max(f.t + 8, Math.min(f.b - 8 - mh, w.cy - mh / 2)); taken[w.d].forEach(function (o) { if (Math.abs(o - y) < mh + 6) y = o + mh + 6; }); taken[w.d].push(y); }
       else { y = w.d === 'u' ? f.t + 8 : f.b - 8 - mh; x = Math.max(f.l + 8, Math.min(f.r - 8 - mw, w.cx - mw / 2)); taken[w.d].forEach(function (o) { if (Math.abs(o - x) < mw + 6) x = o + mw + 6; }); taken[w.d].push(x); }
       el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
@@ -965,6 +1000,7 @@ function start() {
     cur = found(first);
     try { history.replaceState({ s: ser(cur), n: 0 }, '', location.hash || '#'); } catch (e) { hist = false; }
     render(false);
+    bigFirst(); // 폰에서 블록 주소로 들어와도 누를 때와 같다: 크게 보기부터, 닫으면 그 블록의 칸
   });
 
   // 시험과 틀이 읽는 값: 판의 자리 · 배율 · 스크롤 · 고른 것
