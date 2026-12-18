@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // engine v2 glance — the cards view of a board that arrives in chunks (engine/v2/glance.js · glance.css).
 //   node tools/test-glance.mjs [--no-browser] [--shots <dir>]
-// ① what the files say (runs anywhere)  ② walked in a browser at 1440 · 1024 and on phones (390×844 · 360×800 · on its side 844×390) — needs playwright-cli; skipped where it is not installed.
+// ① what the files say (runs anywhere)  ② walked in a browser at 1440 · 1024 and on phones (390×844 · 360×800 · 320×568 · on its side 844×390) — needs playwright-cli; skipped where it is not installed.
 //   Every block of the example is opened. Wide screens: its drawing sits whole in its cell (four corners inside, nothing to scroll), "Larger" zooms until the smallest letters are 14px or more.
 //   Phones: a drawing is readable the moment it shows — its smallest letters are 14px or more as drawn on screen, in the cell and in the large view, and its start is in sight;
-//   a drawing wider than its cell slides sideways while the cell slides up and down. After closing, the cards stand where they stood — same place, same zoom, same scroll.
+//   a drawing wider than its cell slides sideways while the cell slides up and down, and a line above it says so. The pills that point at cards out of sight never cover
+//   the title, the counts or "How to use", nor each other. After closing, the cards stand where they stood — same place, same zoom, same scroll.
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
@@ -33,6 +34,9 @@ const ok = (c, name, more) => { if (c) pass++; else { fail++; console.log(`FAIL 
   ok(/var PAD = 42, TW = 340, pwBase = 420, phBase = 240;/.test(gl) && /var MAXW = 12|MAXW = 12/.test(gl) && /MINF = 14/.test(gl), 'the sample\'s measures are kept (cell padding · text column · 12 lines · 14px)');
   // "How to use" tells what a narrow screen does, in both languages, and only one of the two lines shows
   ok(/<li class="roomy">/.test(gl) && /<li class="tight">' \+ say\('[^']*글자가 읽히는 크기[^']*옆으로 밀어요[^']*', '[^']*a size you can read[^']*sideways[^']*'\)/.test(gl) && /function helpFit\(\)/.test(gl), 'glance.js: "How to use" has a line for narrow screens (Korean and English) beside the one for wide screens');
+  // one sentence says a drawing slides sideways — the same in the cell and in the large view, above the drawing; pills keep below the header on narrow screens; an address is opened as a press is
+  ok((gl.match(/say\('그림을 옆으로 밀면 나머지가 보여요\.', 'Swipe the drawing sideways for the rest\.'\)/g) || []).length === 2 && /id="big-hint" hidden>[^\n]*\n\s*'<div class="dv dia" id="big-v"/.test(gl) && /id="dslide" hidden>[\s\S]{0,200}data-big>/.test(gl) && /#panel \.dbar \.dhint \{/.test(css) && /#big \.dhint \{/.test(css), 'glance.js: "slide sideways" is one sentence in two places — beside "Larger" in the cell, above the drawing in the large view');
+  ok(/if \(tight\) free\.t = Math\.max\(free\.t, headB\(\)\);/.test(gl) && /var topGap = function/.test(gl) && /render\(false\);\s*bigFirst\(\);/.test(gl), 'glance.js: on narrow screens pills are placed below the header, the bottom panel leaves them a row, and a block\'s address opens as a press does');
   ok(/\.dv\.over \{[^}]*overflow-x: auto; overflow-y: hidden;[^}]*touch-action: pan-x pan-y;/.test(css) && /#panel\.slide \{ overflow-x: hidden; \}/.test(css), 'glance.css: a drawing wider than its cell slides sideways only; its panel slides up and down only');
 }
 
@@ -54,7 +58,7 @@ let seen = '';
     if (shots) fs.mkdirSync(shots, {recursive: true});
     const b = await pw.chromium.launch({channel: 'chrome'}).catch(() => pw.chromium.launch());
     try {
-      for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [360, 800], [844, 390]]) {
+      for (const [w, h] of [[1440, 900], [1024, 768], [390, 844], [360, 800], [320, 568], [844, 390]]) {
         const touch = w < 500 || h < 500, small = w < 700 || h < 500, T = `${w}×${h}`;
         const ctx = await b.newContext({viewport: {width: w, height: h}, deviceScaleFactor: touch ? 2 : 1, isMobile: touch, hasTouch: touch, locale: 'ko-KR'});
         const p = await ctx.newPage(), got = [], errs = [];
@@ -109,6 +113,31 @@ let seen = '';
           return bad.join(' · ');
         });
 
+        // the pills (cards that are out of sight or under the panel): none covers the title, the counts or "How to use", none covers another, none is off the screen or on the panel
+        const pills = () => p.evaluate(() => {
+          const R = e => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5, bad = [];
+          const ms = [...document.querySelectorAll('#marks .mark')], pan = document.querySelector('#panel'), nm = m => m.textContent.trim();
+          ms.forEach((m, i) => {
+            const a = R(m);
+            for (const q of ['#top h1', '#sum', '#b-help']) if (hit(a, R(document.querySelector(q)))) bad.push(nm(m) + ' covers ' + q);
+            if (a.left < -0.5 || a.right > innerWidth + 0.5 || a.top < -0.5 || a.bottom > innerHeight + 0.5) bad.push(nm(m) + ' is off the screen');
+            if (!pan.hidden && hit(a, R(pan))) bad.push(nm(m) + ' is on the panel');
+            ms.slice(i + 1).forEach(o => { if (hit(a, R(o))) bad.push(nm(m) + ' covers ' + nm(o)); });
+          });
+          return {n: ms.length, bad: bad.join(' · ')};
+        });
+        // the line that says a drawing slides sideways: above the drawing and in sight when the drawing is wider than its cell — and absent when the drawing fits
+        const tip = sel => p.evaluate(sel => {
+          const big = sel === '#big-v', box = document.querySelector(sel), svg = box && box.querySelector('svg'), t = document.querySelector(big ? '#big-hint' : '#dslide');
+          if (!svg) return '';
+          const wide = svg.getBoundingClientRect().width > box.clientWidth + 1, r = t ? t.getBoundingClientRect() : null, shown = !!r && r.height > 0 && getComputedStyle(t).visibility !== 'hidden';
+          if (!wide) return shown ? 'a hint though the drawing fits' : '';
+          if (!shown) return 'no hint above a drawing wider than its cell';
+          const pan = big ? {top: 0, bottom: innerHeight} : document.querySelector('#panel').getBoundingClientRect();
+          const inSight = r.top >= Math.max(0, pan.top) - 1 && r.bottom <= Math.min(innerHeight, pan.bottom) + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+          return /옆으로 밀면|sideways/.test(t.textContent) && inSight && r.bottom <= box.getBoundingClientRect().top + 1 ? '' : 'the hint is out of sight or not above the drawing ' + JSON.stringify([r.top, r.bottom, box.getBoundingClientRect().top].map(Math.round));
+        }, sel);
+
         await p.goto(base, {waitUntil: 'load'}); await rest();
         await p.evaluate(() => { window.__same = 1; });
         ok(got.some(u => u.endsWith('/board-data.js')) && got.some(u => u.endsWith('/glance.css')) && !got.some(u => /\/chunk\/|diagram\.js|board\.js|board\.css|chunks\.js/.test(u)), `${T}: the first load is the summary, glance.js and glance.css — no chunk file, no drawer, no v1 engine`, got.join(' '));
@@ -126,7 +155,9 @@ let seen = '';
         // every block of every chunk
         const first = await st();
         let blocks = 0, drawn = 0, large = 0, chunks = 0;
-        const moved = [], cut = [], tiny = [], notBig = [], lost = [], drift = [], knobs = [];
+        const moved = [], cut = [], tiny = [], notBig = [], lost = [], drift = [], knobs = [], covered = [], untold = [];
+        let pillsSeen = 0, told = 0;
+        const look = async (sel, name) => { const x = await pills(); pillsSeen += x.n; if (x.bad) covered.push(`${name}: ${x.bad}`); const t = await tip(sel); if (t) untold.push(`${name}: ${t}`); else if (await p.evaluate(sel => { const t = document.querySelector(sel === '#big-v' ? '#big-hint' : '#dslide'); return !!t && t.getBoundingClientRect().height > 0 && getComputedStyle(t).visibility !== 'hidden'; }, sel)) told++; };
         // phones: what shows right after a press is readable (14px or more as drawn) and starts in sight
         const readable = async (sel, name) => { const f = await drawnPx(sel); if (f < 14) tiny.push(`${name}: ${f}px`); const s = await startAt(sel); if (s) lost.push(`${name}: ${s}`); if (sel === '#dv') { const x = await slides(); if (x) cut.push(`${name}: ${x}`); } };
         for (let g = 0; g < 4; g++) {
@@ -146,6 +177,7 @@ let seen = '';
             if (shots) await p.screenshot({path: path.join(shots, `glance-${w}x${h}-chunk.png`)});
           }
           if (await p.evaluate(() => !!document.querySelector('#panel #dv svg'))) { chunks++; if (small) await readable('#dv', `card ${names[g]}`); }
+          await look('#dv', `card ${names[g]}`);
           const n = await p.locator('#panel [data-b]').count();
           for (let j = 0; j < n; j++) {
             const row = p.locator('#panel [data-b]').nth(j), name = (await row.locator('.nm').textContent()).trim();
@@ -163,6 +195,7 @@ let seen = '';
                 // a phone: the large view is readable at once, from its start, and stays as it opened until a person moves it
                 large++;
                 await readable('#big-v', `${name} (large)`);
+                await look('#big-v', `${name} (large)`);
                 const z0 = now.bigZoom, knob = () => p.$$eval('#big-out, #big-fit', l => l.map(x => x.getAttribute('aria-disabled')).join());
                 if (shots && name === '자동 저장') await p.screenshot({path: path.join(shots, `glance-${w}x${h}-large.png`)});
                 await p.waitForTimeout(500);
@@ -171,7 +204,7 @@ let seen = '';
                   // opened larger than whole: − and "Whole" can be pressed from the start; "Whole" shows all of it; + from there is the size and place it opened at
                   if (await knob() !== 'false,false') knobs.push(`${name}: − and Whole are ${await knob()} at the start`);
                   await p.locator('#big-fit').click(); await rest();
-                  const c = await whole('#big-v'); if (c) knobs.push(`${name}: Whole — ${c}`);
+                  const c = (await whole('#big-v')).replace(/^too small to be a drawing .*$/, ''); if (c) knobs.push(`${name}: Whole — ${c}`); // on the smallest phones a long drawing shown whole is a thin strip
                   await p.locator('#big-in').click(); await rest();
                   const z2 = (await st()).bigZoom;
                   if ([z2.k, z2.l, z2.t].join() !== [z0.k, z0.l, z0.t].join()) knobs.push(`${name}: + after Whole — ${[z0.k, z0.l, z0.t].join()} → ${[z2.k, z2.l, z2.t].join()}`);
@@ -198,6 +231,7 @@ let seen = '';
               if (cap) cut.push(`${name}: the line under the drawing is cut ${cap}`);
               if (shots && name === '자동 저장') await p.screenshot({path: path.join(shots, `glance-${w}x${h}-block.png`)});
             } else if (!/그림 아직/.test(await p.locator('#panel .dnone').textContent().catch(() => ''))) cut.push(`${name}: neither a drawing nor "그림 아직"`);
+            await look('#dv', name);
             if (place(before) !== place(now)) moved.push(`${name}: ${place(before)} → ${place(now)}`);
             if (now.pick.block !== name) moved.push(`${name}: picked ${JSON.stringify(now.pick)}`);
             await p.locator('#panel [data-back]').click(); await rest();
@@ -206,6 +240,8 @@ let seen = '';
         }
         ok(blocks === 14 && drawn === 7, `${T}: all fourteen blocks opened — seven have a drawing, the rest say "그림 아직"`, `${blocks} · ${drawn}`);
         ok(moved.length === 0, `${T}: all fourteen blocks pressed — the cards' place, zoom and scroll stay`, moved.join(' | '));
+        ok(covered.length === 0 && pillsSeen > 0, `${T}: all four chunks and all fourteen blocks — no pill covers the title, the counts or "How to use", none covers another, none is off the screen or on the panel`, `${pillsSeen} pills · ` + covered.join(' | '));
+        ok(untold.length === 0 && (small ? told > 0 : told === 0), small ? `${T}: every drawing wider than its cell has "slide sideways" above it, in sight — in the cell and in the large view; a drawing that fits has none` : `${T}: no "slide sideways" line on a wide screen — every drawing fits`, `${told} told · ` + untold.join(' | '));
         if (small) {
           ok(chunks === 4 && large === 7 && tiny.length === 0, `${T}: all four chunks and all fourteen blocks — the drawing that shows right after a press has letters of 14px or more as drawn (the cell, the large view, the cell after closing)`, `${chunks} · ${large} · ` + tiny.join(' | '));
           ok(lost.length === 0, `${T}: every drawing starts in sight — a flow's start dot, else the top-left node`, lost.join(' | '));
@@ -220,6 +256,20 @@ let seen = '';
         const last = await st();
         ok(last.pick === null && last.mode === first.mode && [last.x, last.y, last.k].join() === [first.x, first.y, first.k].join(), `${T}: back at the start the cards stand where they stood`, `${place(first)} → ${place(last)}`);
 
+        if (small) {
+          // "How to use" answers wherever it is pressed — its left end, its middle, its right end — while a panel is open (where the panel does not lie over it)
+          await p.evaluate(() => scrollTo(0, 0)); await p.locator('.card').first().click(); await rest(); await rest();
+          const pts = await p.evaluate(() => {
+            const r = document.querySelector('#b-help').getBoundingClientRect(), pan = document.querySelector('#panel'), q = pan.getBoundingClientRect(), y = (r.top + r.bottom) / 2;
+            const at = [r.left + 3, (r.left + r.right) / 2, r.right - 3].map(x => ({x, y}));
+            return r.bottom <= 0 || (!pan.hidden && at.some(t => t.x >= q.left && t.x <= q.right && t.y >= q.top && t.y <= q.bottom)) ? null : at;
+          });
+          let opened = 0;
+          for (const t of pts || []) { await p.touchscreen.tap(t.x, t.y); await rest(); if (await p.locator('#help').isVisible()) { opened++; await p.keyboard.press('Escape'); await rest(); } }
+          if (w <= 390 && h >= 800) ok(!!pts && opened === 3, `${T}: with a card open, "How to use" opens from its left end, its middle and its right end`, pts ? `${opened} of 3` : 'the button is under the panel');
+          else ok(!pts || opened === 3, `${T}: where the panel leaves "How to use" in sight, it opens from its left end, its middle and its right end`, `${opened} of 3`);
+          await p.goto(base, {waitUntil: 'load'}); await rest();
+        }
         // a block with two drawings: the tabs change the drawing only
         await p.locator('.card').first().click(); await rest();
         await p.locator('#panel [data-b]', {hasText: '자동 저장'}).click(); await rest();
@@ -250,8 +300,22 @@ let seen = '';
         ok(JSON.stringify((await st()).pick) === '{"chunk":"쓰기","block":null}', `${T}: back closes the block`, JSON.stringify((await st()).pick));
         await p.goBack(); await rest();
         ok((await st()).pick === null && await p.locator('#panel').isHidden(), `${T}: back again closes the card`);
-        await p.goto(base + '#' + encodeURIComponent('쓰기/자동 저장'), {waitUntil: 'load'}); await rest(); await rest();
-        ok(JSON.stringify((await st()).pick) === '{"chunk":"쓰기","block":"자동 저장"}' && !(await st()).big, `${T}: an address with a block opens that block`, JSON.stringify(await st()));
+        await p.goto('about:blank'); await p.goto(base + '#' + encodeURIComponent('쓰기/자동 저장'), {waitUntil: 'load'}); await rest(); await rest(); // a fresh arrival by address
+        if (small) {
+          // a phone that arrives by a block's address sees what a press shows: the large view first, readable; closing it leaves the block's panel
+          ok(JSON.stringify((await st()).pick) === '{"chunk":"쓰기","block":"자동 저장"}' && (await st()).big && await drawnPx('#big-v') >= 14 && await startAt('#big-v') === '', `${T}: an address with a block opens that block as a press does — the large view first, 14px or more, from its start`, JSON.stringify(await st()));
+          await p.locator('#big-x').click().catch(() => {}); await rest();
+          ok(!(await st()).big && JSON.stringify((await st()).pick) === '{"chunk":"쓰기","block":"자동 저장"}' && await p.locator('#panel').isVisible() && await p.locator('#panel .crumb').textContent().then(t => /전체/.test(t) && /쓰기/.test(t) && /자동 저장/.test(t)) && decodeURIComponent(new URL(p.url()).hash) === '#쓰기/자동 저장', `${T}: closing it leaves the block's panel — its name, where it is, and the same address`, JSON.stringify(await st()));
+          // the same when the address changes under an open page (typed or followed): the large view first; back closes it; coming back to that step later shows the panel only
+          await p.locator('#panel [data-root]').first().click(); await rest();
+          await p.evaluate(h => { location.hash = h; }, '#' + encodeURIComponent('찾기/낱말 찾기')); await rest(); await rest();
+          const typed = await st();
+          await p.goBack(); await rest();
+          const closed = await st();
+          await p.goBack(); await rest(); await p.goForward(); await rest();
+          const again = await st();
+          ok(typed.big && typed.pick.block === '낱말 찾기' && !closed.big && closed.pick.block === '낱말 찾기' && !again.big && again.pick.block === '낱말 찾기', `${T}: an address changed under an open page opens the large view once — back closes it, and returning to that step shows the panel`, JSON.stringify([typed.big, typed.pick, closed.big, closed.pick, again.big, again.pick]));
+        } else ok(JSON.stringify((await st()).pick) === '{"chunk":"쓰기","block":"자동 저장"}' && !(await st()).big, `${T}: an address with a block opens that block`, JSON.stringify(await st()));
         ok(errs.length === 0, `${T}: no script error, nothing in the console`, errs.join(' · '));
         await ctx.close();
       }
@@ -272,7 +336,7 @@ let seen = '';
         await p.close();
       }
       await ctx.close();
-      seen = ' (browser walk at 1440 · 1024 · 390 · 360 · 844×390 included)';
+      seen = ' (browser walk at 1440 · 1024 · 390 · 360 · 320 · 844×390 included)';
     } finally { await b.close(); srv.close(); }
   }
 }

@@ -143,6 +143,9 @@ body.flow #top { align-items: flex-start; }
 #panel .dcap { margin-top: 8px; color: var(--ink); }
 #panel .dcap .ty { color: var(--sub); }
 #panel .dhint { color: var(--sub); margin-top: 2px; }
+/* 좁은 화면에서 그림이 칸보다 넓을 때: 「옆으로 밀면」 한 줄을 그림 위에 둔다(옆 칸은 「크게 보기」 단추 옆, 크게 보기는 그림 바로 위 — 같은 글 · 같은 결) */
+#panel .dbar .dhint { flex: 1 1 12em; min-width: 0; margin: 0; }
+#big .dhint { color: var(--sub); font-size: 16px; line-height: 1.6; padding: 8px 16px 0; background: #111a2b; }
 /* 넓게 열린 칸: 머리 한 줄. 나란히(duo): 글은 왼쪽 칸, 그림은 오른쪽에 붙어 서서 칸의 높이를 다 쓴다 */
 #panel.one .ph { grid-template-columns: auto 1fr auto; }
 #panel.one .ph nav { grid-column: 2; grid-row: 1; }
