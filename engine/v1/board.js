@@ -11,6 +11,7 @@
  *      사이트가 제 것을 싣는 칸 ArchiBoard.slot('brand' | 'menu-top' | 'menu-end') · closeMenu() · step(±1). 보드 내용 파일은 고칠 것이 없다.
  *      지나온 길 — 상자 · 창 · 객체 · 데이터 · 영향 보기를 누르면 브라우저 기록에 한 칸씩 남아 뒤로 · 앞으로(Alt + ← → · ⌫ · 옆 칸 머리의 ←)로 오간다. 확대 · 자리 · 보는 쪽도 함께 돌아온다.
  *      주소의 #(#go=상자 · #fr=창 · #obj=객체 …)로 새로 고치거나 보낸 주소에서도 그 자리가 열리고, 더 보기의 '처음 자리로'는 처음 열었을 때 보던 곳으로 한 번에 간다.
+ *      다른 화면 틀(engine/v2) 안에서 열릴 때 쓰는 문 — ArchiBoard.chrome(false)는 네 귀퉁이를 감추고, ArchiBoard.path(host)는 지나온 길을 틀의 기록에 넘긴다. zoom(배율)은 가운데를 잡고 확대한다.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
@@ -1772,13 +1773,14 @@ function apply() {
   });
 }
 let topPad = 58; // 위 귀퉁이 단추의 아랫변 + 틈 — 크기가 바뀔 때만 다시 잰다(아래 edge)
+let bare = false; // 다른 화면 틀이 단추를 맡았다(ArchiBoard.chrome(false)) — 네 귀퉁이가 없다. 위쪽 자리는 그 틀의 도구가 쓰므로 그대로 비워 둔다
 function viewBox() {
   const wide = innerWidth > 720;
   const pw = !$('#panel').hidden && wide ? $('#panel').offsetWidth + 24 : 0;
   const ph = !$('#panel').hidden && !wide ? $('#panel').offsetHeight + 16 : 0;
   const pres = !$('#presBar').hidden;
   const th = !$('#tour').hidden ? $('#tour').offsetHeight + 24 : pres ? $('#presBar').offsetHeight + 24 + ($('#presNote').hidden ? 0 : $('#presNote').offsetHeight + 10) : 0;
-  const mh = pres ? 0 : wide ? 84 : 64; // 아래 두 귀퉁이의 단추(작은 지도 · 확대 · 따라가기)가 내용을 가리지 않게
+  const mh = pres ? 0 : bare ? 16 : wide ? 84 : 64; // 아래 두 귀퉁이의 단추(작은 지도 · 확대 · 따라가기)가 내용을 가리지 않게
   const tp = pres ? 0 : topPad; // 위 두 귀퉁이의 단추가 보드 위에 떠 있어 그만큼 내려서 맞춘다
   return {w: board.clientWidth - pw, h: board.clientHeight - Math.max(ph, th, mh) - tp, t: tp};
 }
@@ -1983,7 +1985,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   budgetFold($('#pB'));
 }
-function closePanel() { const had = panel.contains(document.activeElement); panel.hidden = true; panel.classList.remove('dgw'); if (had) $('#bPick').focus({preventScroll: true}); } // 초점이 옆 칸 안에 있었으면 창 고르기 단추로 돌려준다
+function closePanel() { const had = panel.contains(document.activeElement); panel.hidden = true; panel.classList.remove('dgw'); if (had) (bare ? board : $('#bPick')).focus({preventScroll: true}); } // 초점이 옆 칸 안에 있었으면 창 고르기 단추로 돌려준다
 $('#pX').addEventListener('click', () => { if (!$('#presBar').hidden) return presBack(); clearFocus(); endStory(); closePanel(); });
 
 const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="button" data-go="${x.id}">${esc(x.n)}${x.f === f ? '' : `<small>${esc(FR[x.f].title)}</small>`}</button>`; }; // f: 지금 창 — 같은 창이면 창 이름을 되풀이하지 않는다
@@ -3149,11 +3151,13 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
    기록을 못 쓰는 곳(틀 안의 쪽)에서는 엔진 안의 목록으로 같은 일을 한다. 보드 내용 파일은 고칠 것이 없다. */
 const NAVF = {}, NAVQ = '#tour,#presBar,#presNote,#pTr,#bHome', AUDM0 = 'view'; // AUDM0: 처음 보는 사람이 여는 쪽 — 주소를 받은 사람의 브라우저에는 기억이 없다
 let navCur = null, navBusy = 0, navDepth = 0, navArmed = false, navMode = 'push', navHist = true, navCalls = [], navList = [], navFocus = false, navAll = false;
+let navHost = null; // 기록을 맡은 바깥 틀(ArchiBoard.path) — 있으면 브라우저 기록에 직접 적지 않고 칸을 넘긴다
 const navT = () => !panel.hidden ? $('#pT').textContent : !tour.hidden ? $('#tT').textContent || $('#tN').textContent : nowF ? nowF.button || nowF.title : tr('보드 전체');
 const navOurs = h => { const m = /^#([a-z]+)=/.exec(h || ''); return !!m && (m[1] === 'in' || !!NAVF[m[1]]); };
 const navHash = s => s.k ? '#' + s.k + '=' + s.a.slice(0, s.a.length - [...s.a].reverse().findIndex(v => !(v === '' || v == null || Array.isArray(v) && !v.length)) || 0).map(v => encodeURIComponent(Array.isArray(v) ? v.join('/') : v == null ? '' : String(v))).join(',') + (s.k !== 'mode' && HASV && s.m && s.m !== AUDM0 ? '&m=' + s.m : '') : navOurs(location.hash) ? '' : location.hash; // 사이트가 쓰는 #는 건드리지 않는다 · 뒷면이면 &m=build
 function navWrite(s, how) { // how: 'push' | 'replace'
-  if (navHist) try { history[how === 'push' ? 'pushState' : 'replaceState'](Object.assign({}, history.state, {abNav: s}), '', location.pathname + location.search + navHash(s)); } catch (e) { if (how === 'push') navHist = false; } // 고쳐 적기가 잦아 막힌 것은 넘긴다
+  if (navHost) try { navHost.write(s, how === 'push' ? 'push' : 'replace', navHash(s)); } catch (e) { /* 틀이 못 받아도 보드는 그대로 돈다 */ }
+  else if (navHist) try { history[how === 'push' ? 'pushState' : 'replaceState'](Object.assign({}, history.state, {abNav: s}), '', location.pathname + location.search + navHash(s)); } catch (e) { if (how === 'push') navHist = false; } // 고쳐 적기가 잦아 막힌 것은 넘긴다
   if (how !== 'replace') navList = navList.slice(0, s.i).concat(s); else navList[s.i] = s;
   navCur = s; navUI();
 }
@@ -3207,12 +3211,12 @@ function navShow(s, jump) {
     if (s.c && s.c.k > 0) { setOpen(s.o && FR[s.o] || null, s.c.k); if (jump || reduce) { cancelAnimationFrame(anim); cam = {x: s.c.x, y: s.c.y, k: s.c.k}; apply(); } else fly(s.c); }
   } finally { navBusy--; }
   navCur = s; navAll = false; navUI();
-  if (navFocus) { navFocus = false; const b = !panel.hidden && (pTr.hidden ? $('#pX') : $('#pTr .ptr-b')); (b || $('#bPick')).focus({preventScroll: true}); }
+  if (navFocus) { navFocus = false; const b = !panel.hidden && (pTr.hidden ? $('#pX') : $('#pTr .ptr-b')); (b || (bare ? board : $('#bPick'))).focus({preventScroll: true}); }
 }
 function navGo(d) { // d: -1 뒤로 · 1 앞으로 · -n 그 칸으로
   const to = navCur ? navCur.i + d : -1;
-  if (!navCur || !d || to < 0 || !navHist && !navList[to]) return;
-  if (navHist) history.go(d); else navShow(navList[to]);
+  if (!navCur || !d || to < 0 || !navHost && !navHist && !navList[to]) return;
+  if (navHost) navHost.go(d); else if (navHist) history.go(d); else navShow(navList[to]);
 }
 addEventListener('popstate', ev => { const s = ev.state && ev.state.abNav; if (s) navShow(s); });
 // 사람이 누르거나 친 것만 남긴다 — 따라가기 · 발표 판 안의 걸음은 빼고
@@ -3268,6 +3272,12 @@ function navHashOpen(how, hash) { // #k=값,값[&m=build] → 그것을 연다. 
   return true;
 }
 addEventListener('hashchange', () => { if (!(history.state && history.state.abNav) && navCur) navHashOpen('here'); }); // 같은 쪽에서 주소의 #만 바꿨을 때(붙여 넣기 · 링크)
+// 바깥 틀이 기록을 맡을 때(ArchiBoard.path): 틀이 모델을 바꾸면 지나온 길을 처음 자리부터 다시 센다 — 칸은 틀이 제 기록에 적는다
+function navHome() {
+  navBusy++;
+  try { if (inPres()) stopPres(); stopTour(); lb.hidden = true; $('#legend').hidden = true; clearFocus(); endStory(); closePanel(); } finally { navBusy--; }
+  navCur = {i: 0, k: null, a: [], m: HASV ? AUDM : '', c: {x: cam.x, y: cam.y, k: cam.k}, o: openF ? openF.id : '', t: tr('처음 자리'), p: []}; navList = [navCur]; navAll = false; navUI();
+}
 // 말 바꾸기 — 이름에서 셈하는 자리가 많아 쪽을 다시 연다. 고른 말은 기억하고 주소에도 적는다(그 주소를 보내면 같은 말로 열린다). 보던 창 · 확대 · 보는 쪽은 이어 간다
 function setLang(k, key) { // key: 자판으로 눌렀나 — 다시 열린 뒤 초점을 더 보기에 돌려준다
   if (k === LANG || !LANGS.includes(k)) return;
@@ -3408,6 +3418,17 @@ if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가�
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame, openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
+/* 다른 화면 틀(engine/v2) 안에서 열렸을 때 그 틀이 쓰는 문 — 부르지 않으면 아무것도 달라지지 않는다.
+   chrome(false): 네 귀퉁이(이름 · 더 보기 · 창 고르기 · 전체 보기 · 확대 · 흐름 따라가기)와 안내 말풍선을 감춘다. 하는 일은 틀의 단계 줄과 도구가 대신한다. chrome(true)로 되돌린다.
+   zoom(배율): 화면 가운데를 잡고 확대(1보다 크게) · 축소(작게)하고 지금 배율(%)을 돌려준다. 배율 없이 부르면 읽기만 한다.
+   path({write(칸, 'push' | 'replace', '#go=…'), go(±n)}): 지나온 길을 브라우저 기록에 적지 않고 틀에 넘긴다. 뒤로 · 앞으로(옆 칸 머리의 ← · ⌫)도 틀의 go를 부른다.
+     돌려주는 것 — home(): 처음 자리부터 다시 센다(틀이 모델을 바꿀 때) · show(칸): 넘겨받았던 칸을 다시 보인다(틀의 뒤로 · 앞으로) · open('#go=…'): 주소가 가리키는 것을 새 칸으로 연다. */
+Object.assign(window.ArchiBoard, {
+  chrome: on => { bare = on === false; const a = $('#app'); if (bare) { a.dataset.chrome = 'off'; board.tabIndex = -1; } else { delete a.dataset.chrome; board.removeAttribute('tabindex'); } },
+  zoom: f => { if (f > 0 && f !== 1) zoomAt(board.clientWidth / 2, board.clientHeight / 2, f); return Math.round(cam.k * 100); },
+  path: host => { navHost = host && typeof host.write === 'function' && typeof host.go === 'function' ? host : null;
+    return {home: navHome, show: s => { if (s && s.c && Array.isArray(s.p)) navShow(s); }, open: h => navHashOpen('push', h)}; }
+});
 if (LIGHT) lightLater(B, LANG, () => pts.size > 0 || board.classList.contains('moving'), () => { ready = true; askDia(); });
 Object.assign(window.ArchiBoard, {lang: LANG, langs: [...LANGS], setLang, words, model: {TYPES, LAYERS, RELS}}); // 지금 말 · 고를 수 있는 말 · 바꾸기, 사이트가 제 글을 옮길 때 쓰는 것(글 표로 tr 만들기 · 지금 말로 된 종류 이름)
 };

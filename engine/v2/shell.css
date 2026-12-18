@@ -27,11 +27,20 @@ body{background:var(--board);color:var(--ink);font:14px/1.5 var(--f-ui);-webkit-
 ::selection{background:var(--acc-soft);color:var(--acc-ink)}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .v2{height:100dvh;display:grid;grid-template-rows:var(--bar) minmax(0,1fr);grid-template-columns:minmax(0,1fr) var(--side);grid-template-areas:"bar bar" "cv side"}
 
 /* ── step bar: where you are, always visible ── */
 .sb{grid-area:bar;display:flex;align-items:center;gap:16px;padding:0 12px 0 20px;background:var(--sheet);border-bottom:1px solid var(--line)}
 .sb-t{margin:0;min-width:0;max-width:220px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* who is looking — a place for three views, left of the steps (the steps belong to the view). Only one is built: the others are dashed and say so when pressed */
+.vw{position:relative;flex:none;display:flex;align-items:center}
+.vw .vw-now{display:none}
+.vw-l{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
+.vb{height:34px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--ink2);font-size:14px;white-space:nowrap}
+.vb[aria-pressed="true"]{background:var(--sheet);color:var(--ink);font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.vb[aria-disabled="true"]{color:var(--mute);cursor:default}
+.vb small{margin-left:5px;font-size:12px;font-weight:400}
 .rail-w{flex:1;min-width:0;display:flex}
 .rail{flex:1;min-width:0;display:flex;gap:4px;margin:0;padding:0;list-style:none;overflow-x:auto;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
@@ -52,11 +61,22 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* ── canvas: the v1 board, or the shell's own pane ── */
 .cv{grid-area:cv;position:relative;min-height:0}
 .cv iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--board)}
+/* canvas tools — zoom · fit · full screen. They sit in the band the board keeps free at its top (where its own corner buttons were), so they cover nothing */
+.tl{position:absolute;top:6px;right:12px;z-index:2;display:flex;gap:4px}
+.tl .nb svg rect{fill:currentColor;stroke:none}
+.nb[aria-pressed="true"]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc-ink)}
+.say{position:absolute;left:50%;bottom:16px;z-index:3;transform:translateX(-50%);margin:0;max-width:calc(100% - 32px);padding:8px 14px;border-radius:10px;background:var(--sheet);color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;box-shadow:0 0 0 1px var(--line2),0 12px 32px -14px var(--shade);pointer-events:none}
+.say:empty{display:none}
+/* full screen: the canvas takes the side panel's room; the step bar stays */
+.v2.full{grid-template-columns:minmax(0,1fr) 0}
+.v2.full .sp{display:none}
 .pane{position:absolute;inset:0;overflow:auto;padding:28px 32px 40px;background:var(--board)}
-.pane h2{margin:0 0 4px;font-size:22px;line-height:1.3;text-wrap:balance}
+.pane:focus{outline:0}
+.pane h2{margin:0 0 4px;padding-right:188px;font-size:22px;line-height:1.3;text-wrap:balance}
 .pane .lede{margin:0 0 20px;color:var(--mute);text-wrap:pretty}
 .dia{display:block;max-width:1200px;padding:20px;border-radius:var(--r);background:var(--sheet);box-shadow:0 0 0 1px var(--line),0 12px 32px -18px var(--shade)}
 .dia svg{display:block;max-width:100%;height:auto}
+.dia.z{width:max-content;max-width:none} .dia.z svg{max-width:none} /* zoomed with the canvas tools: the pane scrolls */
 .list{display:grid;gap:8px;max-width:880px;margin:0;padding:0;list-style:none}
 .row{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;align-items:center;gap:14px;width:100%;min-height:52px;padding:10px 14px;text-align:left;border:0;border-radius:10px;background:var(--sheet);box-shadow:0 0 0 1px var(--line)}
 .row:hover{box-shadow:0 0 0 1px var(--acc)}
@@ -93,6 +113,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .thread li button:hover{background:var(--sheet)}
 .thread li i{font-style:normal;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}
 
+/* ── narrower than a wide desktop: the steps need the room, so the three views fold into one button that opens them ── */
+@media (max-width:1100px){
+  .vw .vw-now{display:grid}
+  .vw-l{display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:5;flex-direction:column;min-width:184px;padding:6px;background:var(--sheet);box-shadow:0 0 0 1px var(--line),0 16px 36px -14px var(--shade)}
+  .vw.open .vw-l{display:flex}
+  .vb{height:44px;padding:0 12px;text-align:left}
+}
 /* ── phone: the bar keeps "n / total" and the arrows, the side panel becomes a sheet under the board ── */
 @media (max-width:720px){
   :root{--bar:56px}
@@ -103,9 +130,13 @@ button{font:inherit;color:inherit;cursor:pointer}
   .st .st-l{display:none}
   .st[aria-current="step"] .st-l{display:inline}
   .at-n{min-width:0}
+  .at-l{display:none}
+  .tl{right:8px}
   .sp{max-height:40dvh;border-left:0;border-top:1px solid var(--line);padding:14px 12px calc(20px + env(safe-area-inset-bottom))}
   .sp-q{font-size:17px}
-  .pane{padding:16px 12px 28px}
+  .pane{padding:56px 12px 28px}
+  .pane h2{padding-right:0}
+  .dia{margin:0;padding:12px}
   .row{grid-template-columns:minmax(0,1fr) auto}
   .row .no{grid-column:1/-1;min-width:0}
 }

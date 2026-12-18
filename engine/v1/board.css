@@ -644,6 +644,7 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .aud{display:flex;gap:6px}
 .hint{font-size:12px}
 .app[data-pres="1"] :is(.top,.hud,.coach,.hint){display:none!important}
+.app[data-chrome="off"] :is(.top,.hud,.coach){display:none!important} /* 다른 화면 틀이 단추를 맡았다(ArchiBoard.chrome(false)) — 네 귀퉁이를 감춘다 */
 /* 단어 중간에서 끊지 않으려고 카드 이름 · 설명은 줄 단위로만 자른다 */
 .cd .sbd,.cd h4,.cd header b{word-break:keep-all;overflow-wrap:anywhere}
 .cd .sd,.el .ed,.ob .od{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
