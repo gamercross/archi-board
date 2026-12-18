@@ -30,6 +30,7 @@ This folder is the skeleton and its frame: the step table, addresses, the shell 
 | `shell.js` · `shell.css` · `index.html` | the step bar ("3 / 7 · Order", previous · next, Shift + ← →), the place for three views, the canvas and its tools (zoom · fit · full screen), the side panel (models of this step, follow a requirement number) | browser |
 | `switch.js` | the `?engine=2` opt-in | browser |
 | `chunks.js` | a board that arrives in parts: the summary first, a chunk's boxes when it is opened (below). Works on a plain v1 board page, with or without the shell | both |
+| `glance.js` · `glance.css` | the same board **at a glance**: one large card per chunk, a press opens what is inside beside the cards, a chunk file is fetched without loading the page again (below). `?view=board` hands the page to `chunks.js` and the v1 engine | browser |
 
 ## One set of buttons, one history
 
@@ -68,28 +69,46 @@ A board page that loads an engine older than this door still opens in the shell:
 
 ## A board that arrives in parts
 
-A large board does not have to arrive at once. `board-data.js` holds a **summary** — one frame per chunk with count boxes, and the lines between chunks bundled into a number — and each chunk's boxes live in their own file, fetched when that chunk is opened. The first load stays small however large the board grows (the summary of 60 chunks · 3,000 boxes is 54KB), and a change inside one chunk rewrites one file.
+A large board does not have to arrive at once. `board-data.js` holds a **summary** — one frame per chunk with its counts, and the lines between chunks bundled into a number — and each chunk's boxes live in their own file, fetched when that chunk is opened. The first load stays small however large the board grows (the summary of 60 chunks · 3,000 boxes is 64KB), and a change inside one chunk rewrites one file.
 
 ```html
-<script src="board-data.js"></script>                 <!-- window.BOARD = {…, chunks: {v: 1, dir: 'chunk', of: {<frame id>: '<file>.js'}}} -->
-<script src="…/engine/v2/chunks.js"></script>         <!-- after board-data.js, before the engine. A board without BOARD.chunks is left alone -->
-<script src="…/engine/v1/board.js"></script>          <!-- the v1 engine, unchanged, draws what has arrived -->
+<script src="board-data.js"></script>                 <!-- window.BOARD = {…, chunks: {v: 1, dir: 'chunk', of: {<frame id>: '<file>.js'}, cards, lines}} -->
+<script src="…/engine/v2/glance.js"></script>         <!-- opens the cards. With ?view=board it writes chunks.js and engine/v1/board.js instead -->
 ```
 
-A chunk file fills `window.BOARD_CHUNK['<frame id>'] = {frame, elements, links}`: `frame` is laid over the summary frame (its opened shape), `elements` replace that frame's count boxes, and `links` are the lines written by this chunk's boxes — a line shows once both of its ends have arrived, so a chunk file never depends on another chunk.
+A chunk file fills `window.BOARD_CHUNK['<frame id>'] = {frame, elements, links, diagrams}`: `frame` is laid over the summary frame (its opened shape), `elements` replace that frame's count boxes, `links` are the lines written by this chunk's boxes — a line shows once both of its ends have arrived, so a chunk file never depends on another chunk — and `diagrams` are the drawings of its boxes (a box points at them from `rep.dia`).
+
+### At a glance (`glance.js`) — what the page opens as
+
+| | |
+|---|---|
+| cards | one card per chunk (twelve at most — the rest are bundled into "Others"): its three counts, a meter, and up to three blocks left to do. From the summary: `chunks.cards = {<frame id>: {n: [done, part, todo], peek: [[state, name] …]}}` |
+| lines | between cards, with the number of block lines they stand for (`chunks.lines = [[giver, taker, n]]`). They run in the gaps between cards, never across one |
+| a press | opens the chunk beside the cards: its own drawing ("blocks and what they exchange", made from the lines — up to 10 nodes · 12 lines), what it takes and gives, its blocks. A block opens its drawings (`rep.dia`, three at most) or says which type would fit (`rep.later`), then takes · gives · to fill · checked · place · source |
+| what is fetched | a card fetches its chunk file and those of the chunks it has lines with, plus `engine/v1/diagram.js` — as script tags; **the page is not loaded again** |
+| drawings | fit their cell whole (upright or laid flat, whichever shows larger; nothing scrolls). "Larger" covers the page with one drawing: zoom until the smallest letters are 14px or more, drag, pinch; "Whole" returns |
+| phones | below 700px wide — or on a screen under 500px high — a block with a drawing opens with the drawing already large; closing it leaves the block's panel |
+| the address | `#<chunk>` · `#<chunk>/<block>`; every step (card, block, larger) is one step of the back button |
+| states | three names, from `BOARD.states` — `ab blocks` writes 있음 · 채울 것 · 없음 |
+
+- **Nothing moves by itself.** Opening and closing never changes the cards' place, zoom or scroll; only a drag, a pinch, the wheel, the keys or "Fit all" do. The look — colours, sizes, places, motion — is one approved sample carried over as it was; `glance.css` is that sample's sheet.
+- A cards page keeps the board view: `?view=board` (the link sits in "How to use"; the board view's More menu has the way back), and `?engine=2` opens that board view inside the shell.
+- A page that still names `chunks.js` and `board.js` itself keeps opening as the board view.
+
+### The board view (`?view=board` — `chunks.js` in front of the v1 engine)
 
 | | |
 |---|---|
 | `?c=<frame id>,<frame id>` · `?c=all` | which chunks are open. Pressing a count box opens its chunk; More holds "open all" and "chunks only" |
-| `?left=1` | only what is left to do: boxes whose state is `done` (and the count boxes that count them) are left out. The toggle sits next to the board's name |
+| `?left=1` | only what is left to do: boxes whose state is `done` (and the count boxes that count them) are left out; a chunk with nothing left says so. The toggle sits next to the board's name — on a narrow screen in its own row, so it never covers the frame picker |
 | narrow screens | below 900px the chunks sit in one column with fewer boxes per band (`chunks.narrow = {per, w}`) |
-| colours | a box is tinted by its state with the engine's own tokens: done · partly · not yet |
+| colours · words | a box is tinted by its state with the engine's own tokens, and the corner marks use the board's own state names (`BOARD.states`) |
 
-- Opening a chunk loads the page again with the new address: the v1 engine reads its data once, when it starts. The back button returns to the view before. Receiving a chunk without a reload needs the engine itself and is a later stage.
-- **Nothing here moves the board by itself.** A press on a block opens its description where the board stands; the page that loads after a count box, the toggle, "open all" or "chunks only" starts at the place and zoom the board had (the place travels in the address as `?at=x,y,zoom` and is taken out again). Only the very first load places the board — every chunk in view. The v1 engine flies to a box it opens and has no switch for that yet, and `chunks.js` cannot reach inside it, so it hands the engine the place through the two doors the engine already has for the browser's back button: the step kept in `history.state`, and `popstate`. Where a page may not write history (some embedded frames) and inside the shell, the engine's own flight is back. A switch in the engine would replace this.
+- Opening a chunk loads the page again with the new address: the v1 engine reads its data once, when it starts. The back button returns to the view before. (The cards view does not reload.)
+- **Nothing here moves the board by itself**, and that is the engine's own switch now: `BOARD.still = true` — a press on a box, a frame or a card opens its description where the board stands; the board moves only when a person asks for the move (fit all, the frame picker, previous · next frame, stepping through a tour, a presentation or a sequence, switching audience, opening an address, `ArchiBoard.openFrame`). `chunks.js` sets it for a chunked board. The page that loads after a count box, the toggle, "open all" or "chunks only" starts at the place and zoom the board had: the place travels in the address as `?at=x,y,zoom`, is taken out again, and is handed to the engine as `BOARD.at`. A board without `still` flies to what is pressed, as before.
 - A count box has no state of its own (`count: 'done'` says which state it counts), so the engine's tallies never count a count box as a block.
-- `chunks.js` does not change the engine. It uses the places v1 keeps for a page's additions (`ArchiBoard.slot('brand')` · `slot('menu-top')`) and the engine's button classes; `tools/test-chunks.mjs` reads the engine as text and fails if those go away.
-- Inside the shell (`?engine=2`) such a board opens, but the shell hides the board's top row, so the toggle is not shown there yet.
+- `chunks.js` uses the places v1 keeps for a page's additions (`ArchiBoard.slot('brand')` · `slot('menu-top')`) and the engine's button classes; `tools/test-chunks.mjs` reads the engine as text and fails if those or the two switches go away.
+- Inside the shell (`?engine=2`) the chunk frames sit in the Structure step (`frames[].step = 'build'`, written by `ab blocks`), the toggle stands in the top left corner, and the board stays still. Opening a chunk reloads the inner page, and after that the board's own corners show again — the shell does not hide them a second time yet.
 - `ab blocks` writes boards in this shape from a folder of block files — one file per feature, with a state and what it receives and gives. The sample is `examples/blocks/`; how to write blocks is in `skills/archi-board/references/ab.md`.
 
 ## How steps come out of board data
@@ -127,6 +146,8 @@ Pick `FR-1` in the side panel: every model it reaches gets a tag, the step bar m
 When `playwright-cli` is installed the same command also opens the memo board in the shell at 1440 and 390 and walks the history: no v1 corner button shows, nothing overflows, every button has a name, and back returns step inside the board → model → step (`--no-browser` skips it; CI has no browser and reads the text checks only).
 
 `node tools/test-chunks.mjs [ab binary]` — the board that arrives in parts: addresses, laying chunk files over the summary, "left to do only", the narrow layout, the summary (the data received first) under 150KB, and (with a browser) the walk at 1440 and 390 — where every block is pressed and the board's place and zoom must stay, as they must across the toggle and opening a chunk. `sh rust/tests/blocks.sh` — `ab blocks`: the sample is what the blocks give now, one edited block rewrites one chunk file, 3,000 made-up blocks keep the summary under 150KB. Both run in CI.
+
+`node tools/test-glance.mjs` — the cards view: what the files say (nothing sent or stored, no reload, the three state words in the screen · the data · the texts, the sample's colours and measures kept), and (with a browser) the walk at 1440 · 1024 · 390 and a phone on its side: every block of the sample is opened — its drawing sits whole in its cell with its caption in sight, "Larger" reaches letters of 14px or more, a phone opens a block with its drawing already large, and the cards' place, zoom and scroll never change. It also opens two other boards on the same engine and checks that a board without `still` flies as before.
 
 ## Not yet
 

@@ -131,11 +131,17 @@ if (AB) {
 // ⑤ the first load
 {
   const html = read(`${EX}/index.html`), at = s => html.indexOf(s), sum = read(`${EX}/board-data.js`);
-  ok(at('board-data.js') > 0 && at('board-data.js') < at('v2/chunks.js') && at('v2/chunks.js') < at('v1/board.js'), 'page: summary, then chunks.js, then the engine');
+  // the page names the summary and glance.js; glance.js opens the cards, or — with ?view=board — writes chunks.js and then the v1 engine
+  const gl = read('engine/v2/glance.js'), gat = t => gl.indexOf(t);
+  ok(at('board-data.js') > 0 && at('board-data.js') < at('v2/glance.js') && at('v1/board.js') < 0, 'page: summary, then glance.js');
+  ok(gat("'chunks.js\"><\\/script>") > 0 && gat("'chunks.js\"><\\/script>") < gat("'board.js\"><\\/script>") && /Q\.get\('view'\) === 'board'/.test(gl), 'glance.js: ?view=board writes chunks.js, then the engine');
   ok(!/chunk\//.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'page: no chunk file is named in the page — they are fetched when opened');
   ok(Buffer.byteLength(sum) <= FIRST_MAX, `first load: the summary is ${Buffer.byteLength(sum)} bytes (${FIRST_MAX} at most)`);
   const blocks = fs.readdirSync(path.join(root, EX, 'blocks'), {recursive: true}).filter(f => String(f).endsWith('.md') && !String(f).startsWith('00_')).map(f => path.basename(String(f), '.md').normalize('NFC').replace(/_/g, ' '));
-  ok(blocks.length === 14 && blocks.every(n => !sum.includes(`"${n}"`)), 'first load: the summary names no block', blocks.filter(n => sum.includes(`"${n}"`)).join());
+  // a card shows up to three blocks that are left to do — those names, and no other, are in the summary
+  const peeks = sum.split('\n').filter(l => /\bpeek: \[/.test(l)), bare = sum.split('\n').filter(l => !/\bpeek: \[/.test(l)).join('\n');
+  ok(blocks.length === 14 && blocks.every(n => !bare.includes(`"${n}"`)), 'first load: the summary names no block outside the cards\' peek', blocks.filter(n => bare.includes(`"${n}"`)).join());
+  ok(peeks.length === 4 && peeks.every(l => (l.match(/\["(part|todo)", /g) || []).length <= 3 && !/\["done"/.test(l)), 'first load: a card peeks at three blocks left to do at most', peeks.join(' | '));
   const {B} = load();
   ok(C.ids(B).every(id => fs.existsSync(path.join(root, EX, decodeURIComponent(C.fileOf(B, id))))), 'every chunk has its file');
   // made-up blocks only: the example is the memo app, and says so
@@ -151,10 +157,12 @@ if (AB) {
   ok(['--okbg', '--warnbg', '--badbg', '--tb-fill', '--acc-ink'].every(v => css.includes(v + ':')), 'v1: the colour tokens chunks.js paints states with');
   ok(/window\.BOARD_CHUNK/.test(read(`${EX}/chunk/쓰기.js`)) && me.includes('root.BOARD_CHUNK'), 'a chunk file fills window.BOARD_CHUNK');
   ok(!/\bfetch\(|XMLHttpRequest|localStorage|cookie/.test(me), 'chunks.js sends nothing and stores nothing');
-  // holding the board still leans on: where v1 writes its place, the step it keeps in history.state and starts from, and its popstate door
+  // holding the board still is the engine's own switch now: BOARD.still (a press does not move the board) and BOARD.at (the place to start at)
   ok(js.includes('world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`') && js.includes('id="world"'), 'v1: the board layer carries the place as translate(x, y) scale(k)');
-  ok(js.includes('if (hs && hs.p && hs.c) { navList[hs.i] = hs; navShow(hs, true); return; }') && js.includes("Object.assign({}, history.state, {abNav: s})"), 'v1: it starts from the step in history.state.abNav, without flying');
-  ok(js.includes("addEventListener('popstate', ev => { const s = ev.state && ev.state.abNav; if (s) navShow(s); });") && js.includes("select = navWrap('go', select)"), 'v1: popstate shows a step again — the box, then the place the step holds');
+  ok(js.includes('const STILL = !!B.still;') && js.includes('const held = () => STILL && !moveOk;') && /function fly\(t\) \{\n  if \(held\(\)\) return;/.test(js), 'v1: BOARD.still — fly() does nothing unless a person asked for the move');
+  ok(js.includes('if (B.at && isFinite(B.at.x) && isFinite(B.at.y) && B.at.k > 0') && js.indexOf('if (B.at && isFinite(B.at.x)') < js.indexOf('\nnavInit();\nkeepView();'), 'v1: BOARD.at — the place to start at, set before the first step is written');
+  ok(js.includes('const STN = B.states') && js.includes('if (STN) Object.keys(VST)'), 'v1: BOARD.states names the states — in the corner marks too');
+  ok(me.includes('if (B.still == null) B.still = true;') && me.includes('if (kept) B.at = kept;') && !/abNav|PopStateEvent|popstate/.test(me.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'chunks.js sets the two switches and no longer borrows the back button\'s doors');
   ok(!/\bfly\(|\bcam\b\s*=/.test(me.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'chunks.js does not fly and does not set the camera itself');
 }
 
@@ -172,7 +180,7 @@ let seen = '';
       r.writeHead(200, {'content-type': TYPE[path.extname(f)] || 'application/octet-stream'}); r.end(fs.readFileSync(f));
     });
     await new Promise(done => srv.listen(0, '127.0.0.1', done));
-    const base = `http://127.0.0.1:${srv.address().port}/${EX}/`, shots = opt('--shots');
+    const base = `http://127.0.0.1:${srv.address().port}/${EX}/?view=board`, shots = opt('--shots'); // the board view of the page (it opens as cards — tools/test-glance.mjs walks those)
     if (shots) fs.mkdirSync(shots, {recursive: true});
     const b = await pw.chromium.launch({channel: 'chrome'}).catch(() => pw.chromium.launch());
     try {
@@ -195,7 +203,7 @@ let seen = '';
         ok(new Set(['abk-done', 'abk-part', 'abk-todo'].map(s => (bx.find(x => x.c.includes(s)) || {}).bg)).size === 3, `${T}: count boxes — three states, three colours`);
         ok(await wide() <= 0, `${T}: nothing overflows sideways`);
         const tog = p.locator('.abk-left');
-        ok(await tog.count() === 1 && (await tog.textContent()).trim() === '채울 것만 보기' && await tog.getAttribute('aria-pressed') === 'false', `${T}: the toggle is there, off`);
+        ok(await tog.count() === 1 && (await tog.textContent()).trim() === '남은 것만 보기' && await tog.getAttribute('aria-pressed') === 'false', `${T}: the toggle is there, off`);
         const r = await tog.boundingBox();
         ok(r && r.x >= 0 && r.x + r.width <= w && r.height >= 44, `${T}: the toggle fits the screen and is 44px tall`, JSON.stringify(r));
         ok(await p.locator('#els .el', {hasText: '채울 것 2'}).first().getAttribute('aria-label') === '쓰기 · 채울 것 2 · 눌러서 펴기', `${T}: a count box says which chunk it opens`);
@@ -221,6 +229,11 @@ let seen = '';
         const panel = await p.$eval('#panel', x => x.hidden ? '' : x.textContent.replace(/\s+/g, ' '));
         ok(/블록 · 채울 것/.test(panel) && /확인한 것\s?2026-12-02 저장 시험 넷 통과/.test(panel) && /채울 것\s?끊겼다 이어지면 못 보낸 글을 다시 보내기/.test(panel) && /memo-app:web\/save\.js/.test(panel),
           `${T}: a box opens "checked · to fill · where"`, panel.slice(0, 200));
+        // while a description is open the engine may move its frame picker up beside the board's name (a phone): the toggle must not cover it
+        const hit = await p.evaluate(() => { const r = q => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }, a = r('.abk-left'), c = r('.hud-bl'); return !a || !c || !a.width || !c.width ? 'missing' : !(a.right <= c.left || c.right <= a.left || a.bottom <= c.top || c.bottom <= a.top) ? `${JSON.stringify(a)} over ${JSON.stringify(c)}` : ''; });
+        ok(hit === '', `${T}: the toggle and the frame picker do not overlap while a description is open`, hit);
+        const corner = await p.$$eval('#els .el .chip', l => l.map(x => x.textContent.trim()));
+        ok(corner.length >= 3 && corner.every(t => t === '채울 것' || t === '없음'), `${T}: the corner marks say 채울 것 · 없음 (never 일부 · 아직)`, corner.join(' | '));
         if (shots) await p.screenshot({path: path.join(shots, `board-${w}-box.png`)});
 
         // left to do only
@@ -243,7 +256,7 @@ let seen = '';
         // More holds the rest: open all
         await p.locator('#bMore').click(); await p.waitForTimeout(300);
         const items = await p.$$eval('#mm [data-slot="menu-top"] .mm-i', l => l.map(x => x.firstChild.textContent));
-        ok(items.join() === '모두 펴기', `${T}: More offers "open all"`, items.join());
+        ok(items.join() === '모두 펴기,한눈에 보기', `${T}: More offers "open all" and the way back to the cards`, items.join());
         got.length = 0;
         here = await at();
         await Promise.all([p.waitForNavigation({waitUntil: 'load'}), p.locator('#mm [data-slot="menu-top"] .mm-i').first().click()]); await still();

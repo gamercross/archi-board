@@ -4,14 +4,16 @@
 //! 뽑는 것: 덩어리 = 창, 블록 = 상자, 받는것 · 주는것 = 선(주는 블록 → 받는 블록), 상태 셋(있음 · 채울 것 · 없음) = done · part · todo.
 //! 나눠 싣기: `board-data.js`는 처음 받는 요약(덩어리마다 셈 · 덩어리 사이 선의 수)만 담고,
 //! 블록은 `chunk/<덩어리>.js`에 덩어리마다 따로 둔다. 블록 하나를 고치면 그 덩어리 파일만 바뀐다(셈이 바뀌면 요약도).
-//! 덩어리 파일은 `engine/v2/chunks.js`가 그 덩어리를 펼칠 때 받는다.
-use crate::js::quote;
+//! 덩어리 파일은 `engine/v2/glance.js`(한눈에 보기) · `engine/v2/chunks.js`(판 보기)가 그 덩어리를 펼칠 때 받는다.
+//! 그림: 블록 파일 옆의 `이름.그림.json` — 그 블록을 열면 먼저 보이는 표준 다이어그램(셋까지). 그리는 것은 `engine/v1/diagram.js`다.
+use crate::js::{json_parse, quote, stringify, J};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 const USAGE: &str = "쓰는 법: ab blocks <블록 폴더> <나갈 폴더> [--title 이름] [--engine 엔진 주소] [--one 한 파일] [--check]
   블록 폴더   덩어리/이름.md — 칸: 블록 · 한줄 · 상태(있음 · 채울 것 · 없음) · 자리 · 받는것 · 주는것 · 확인 · 채울것
+              덩어리/이름.그림.json — 그 블록의 그림(셋까지): [{이름, 뜻, 까닭, 근거, 잇기, 그림}] 또는 {\"아직\": [종류, 말]}
   나갈 폴더   board-data.js(처음 받는 요약) · chunk/<덩어리>.js(덩어리마다) · index.html(없을 때만)
   --one 파일  덩어리를 모두 펼친 보드 한 파일도 쓴다 (ab check · ab inline에 넣을 때)
   --check     쓰지 않고, 나갈 폴더의 파일이 지금 블록과 같은지만 본다 (다르면 1)";
@@ -22,6 +24,13 @@ const ENGINE: &str = "https://gamercross.github.io/archi-board/engine";
 const KEYS: [&str; 8] = ["블록", "한줄", "상태", "자리", "받는것", "주는것", "확인", "채울것"];
 /// 한 띠에 놓는 상자 수
 const PER_ROW: usize = 4;
+/// 한 블록에 싣는 그림 수
+const PEEK: usize = 3;
+const PICS_MAX: usize = 3;
+/// 그림 파일의 끝 이름 — `자동_저장.md` 옆의 `자동_저장.그림.json`
+const PIC_EXT: &str = ".그림.json";
+/// 「채울 것」인데 채울것 줄을 하나도 못 읽었을 때 화면에 나오는 말 (「없음」이라고 하지 않는다)
+const FILL_LOST: &str = "블록 파일에서 못 읽음";
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {
@@ -71,6 +80,19 @@ pub struct Block {
     pub seen: String,
     pub fill: Vec<String>,
     pub id: String,
+    pub pics: Vec<Pic>,
+    pub later: Option<(String, String)>, // 그림 아직 — (맞을 종류, 말)
+}
+
+/// 블록의 그림 한 장 — `이름.그림.json`의 한 칸
+#[derive(Debug, Clone)]
+pub struct Pic {
+    pub name: String,
+    pub says: String,                // 뜻 — 그림 아래 한 줄
+    pub why: String,                 // 까닭 — 왜 이 종류인가
+    pub at: Vec<String>,             // 근거 — 저장소:파일:줄
+    pub jump: Vec<(String, String)>, // 잇기 — 마디 id → 블록 이름
+    pub spec: String,                // 그리개에 그대로 넘기는 내용 (JSON 한 줄)
 }
 
 #[derive(Debug)]
@@ -147,8 +169,8 @@ pub fn parse_block(chunk: &str, file: &str, text: &str, errs: &mut Vec<String>, 
             }
             cell.insert(k, line[k.len() + 1..].trim().to_string());
             filling = *k == "채울것";
-        } else if filling && line.starts_with("- ") && !line[2..].trim().is_empty() {
-            fill.push(line[2..].trim().to_string());
+        } else if let Some(item) = filling.then(|| fill_item(line)).flatten() {
+            fill.push(item.to_string()); // 들여 쓴 줄 · `*` · `+`로 적은 줄도 채울 일이다 — 버리면 화면이 「없음」이라고 말한다
         } else {
             warns.push(format!("{}: 모르는 줄을 건너뛰었다 — {}", file, line.trim()));
         }
@@ -173,6 +195,15 @@ pub fn parse_block(chunk: &str, file: &str, text: &str, errs: &mut Vec<String>, 
     if list(&get("받는것")).contains(&name) || list(&get("주는것")).contains(&name) {
         warns.push(format!("{}: 자기 자신을 받거나 준다고 적혔다 — 그 선은 그리지 않는다", file));
     }
+    // 상태와 적힌 것이 어긋나면 알린다 — 화면은 블록 파일 그대로라서, 어긋난 채로 초록(있음)이 되지 않게
+    match state {
+        State::Part if fill.is_empty() => warns.push(format!("{}: 상태가 「채울 것」인데 채울것 줄을 하나도 못 읽었다 — 화면에 「{}」으로 나온다", file, FILL_LOST)),
+        State::Done if get("확인").is_empty() => warns.push(format!("{}: 상태가 「있음」인데 확인 줄이 없다 — 확인한 날과 본 방법을 적는다", file)),
+        _ => {}
+    }
+    if state == State::Done && !fill.is_empty() {
+        warns.push(format!("{}: 상태가 「있음」인데 채울것이 {}줄 남아 있다 — 「채울 것」으로 바꾸거나 채울것을 비운다", file, fill.len()));
+    }
     Some(Block {
         id: id_of("b", &name),
         short: short.to_string(),
@@ -185,7 +216,73 @@ pub fn parse_block(chunk: &str, file: &str, text: &str, errs: &mut Vec<String>, 
         to: list(&get("주는것")),
         seen: get("확인"),
         fill,
+        pics: vec![],
+        later: None,
     })
+}
+
+/// 채울것 아래의 한 줄 — `- 일` · `* 일` · `+ 일`, 들여 써도 된다. 일이 아니면 None
+fn fill_item(line: &str) -> Option<&str> {
+    let t = line.trim_start();
+    ["- ", "* ", "+ "].iter().find_map(|p| t.strip_prefix(p)).map(str::trim).filter(|x| !x.is_empty())
+}
+
+/// 그림 파일(`이름.그림.json`) — `[{이름, 뜻, 까닭, 근거, 잇기, 그림}, …]` 또는 `{"아직": [종류, 말]}`.
+/// 근거가 없는 그림은 싣지 않는다(잘못). 그림의 내용은 그리개에 그대로 넘기므로 여기서는 종류가 적혔는지만 본다
+pub fn parse_pics(file: &str, text: &str, errs: &mut Vec<String>) -> (Vec<Pic>, Option<(String, String)>) {
+    let v = match json_parse(nfc(text.trim_start_matches('\u{feff}')).trim()) {
+        Ok(v) => v,
+        Err(e) => {
+            errs.push(format!("{}: JSON으로 읽지 못했다 — {}", file, e));
+            return (vec![], None);
+        }
+    };
+    let text_of = |o: &J, k: &str| match o.get(k) {
+        Ok(J::Str(s)) => s.trim().to_string(),
+        _ => String::new(),
+    };
+    if let J::Obj(_) = v {
+        let l = v.get("아직").map(|x| x.arr()).unwrap_or_default();
+        return match (l.first(), l.get(1)) {
+            (Some(J::Str(t)), Some(J::Str(w))) if l.len() == 2 => (vec![], Some((t.trim().to_string(), w.trim().to_string()))),
+            _ => {
+                errs.push(format!("{}: 그림이 아직 없으면 {{\"아직\": [\"맞을 종류\", \"말\"]}}로 적는다", file));
+                (vec![], None)
+            }
+        };
+    }
+    let J::Arr(list) = v else {
+        errs.push(format!("{}: 그림 목록([ … ])이나 {{\"아직\": …}}이어야 한다", file));
+        return (vec![], None);
+    };
+    if list.len() > PICS_MAX {
+        errs.push(format!("{}: 그림이 {}장이다 — 한 블록에 {}장까지", file, list.len(), PICS_MAX));
+    }
+    let mut pics = vec![];
+    for (i, e) in list.iter().enumerate() {
+        let n = i + 1;
+        let spec = e.get("그림").unwrap_or(J::Undef);
+        if !matches!(spec, J::Obj(_)) || text_of(&spec, "type").is_empty() {
+            errs.push(format!("{}: {}째 그림에 「그림」(type이 적힌 내용)이 없다", file, n));
+            continue;
+        }
+        let at: Vec<String> = e.get("근거").map(|x| x.arr()).unwrap_or_default().iter().filter_map(|x| if let J::Str(s) = x { Some(s.trim().to_string()) } else { None }).filter(|s| !s.is_empty()).collect();
+        if at.is_empty() {
+            errs.push(format!("{}: {}째 그림에 근거(저장소:파일:줄)가 없다 — 근거가 없으면 그리지 않고 {{\"아직\": …}}로 적는다", file, n));
+            continue;
+        }
+        let why = text_of(e, "까닭");
+        let mut says = text_of(e, "뜻");
+        if says.is_empty() {
+            says = why.split_inclusive('.').next().unwrap_or("").trim().to_string(); // 안 적으면 까닭의 첫 문장
+        }
+        let jump = match e.get("잇기") {
+            Ok(J::Obj(o)) => o.entries().into_iter().filter_map(|(k, v)| if let J::Str(s) = v { Some((k.to_string(), s.trim().to_string())) } else { None }).collect(),
+            _ => vec![],
+        };
+        pics.push(Pic { name: text_of(e, "이름"), says, why, at, jump, spec: stringify(&spec, 0).unwrap_or_default() });
+    }
+    (pics, None)
 }
 
 fn sorted_names(dir: &Path, want_dir: bool) -> Result<Vec<(String, PathBuf)>, String> {
@@ -220,8 +317,27 @@ pub fn read(dir: &Path, errs: &mut Vec<String>, warns: &mut Vec<String>) -> Resu
         for (f, fp) in sorted_names(&p, false)? {
             let file = format!("{}/{}", name, f);
             match std::fs::read_to_string(&fp) {
-                Ok(t) => blocks.extend(parse_block(&name, &file, &t, errs, warns)),
+                Ok(t) => {
+                    if let Some(mut b) = parse_block(&name, &file, &t, errs, warns) {
+                        let pf = fp.with_file_name(format!("{}{}", f.trim_end_matches(".md"), PIC_EXT));
+                        let pfile = format!("{}/{}{}", name, f.trim_end_matches(".md"), PIC_EXT);
+                        match std::fs::read_to_string(&pf).or_else(|e| pic_file_nfd(&p, &pf).ok_or(e)) {
+                            Ok(pt) => (b.pics, b.later) = parse_pics(&pfile, &pt, errs),
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                            Err(e) => errs.push(format!("{}: {}", pfile, e)),
+                        }
+                        blocks.push(b);
+                    }
+                }
                 Err(e) => errs.push(format!("{}: {}", file, e)),
+            }
+        }
+        // 블록 파일이 없는 그림 파일은 알린다 (이름을 고치다 남은 것)
+        if let Ok(rd) = std::fs::read_dir(&p) {
+            let mut lone: Vec<String> = rd.flatten().map(|e| nfc(&e.file_name().to_string_lossy())).filter(|n| n.ends_with(PIC_EXT) && !blocks.iter().any(|b: &Block| b.file == format!("{}/{}.md", name, n.trim_end_matches(PIC_EXT)))).collect();
+            lone.sort();
+            for n in lone {
+                warns.push(format!("{}/{}: 짝이 되는 블록 파일이 없다 — 읽지 않았다", name, n));
             }
         }
         if blocks.is_empty() {
@@ -230,6 +346,12 @@ pub fn read(dir: &Path, errs: &mut Vec<String>, warns: &mut Vec<String>) -> Resu
         chunks.push(Chunk { id: id_of("k", &name), name, blocks });
     }
     Ok(chunks)
+}
+
+/// 맥의 파일 이름은 풀어 쓴 한글일 수 있다 — 모아 쓴 이름으로 못 찾으면 폴더를 훑어 같은 이름을 찾는다
+fn pic_file_nfd(dir: &Path, want: &Path) -> Option<String> {
+    let name = nfc(&want.file_name()?.to_string_lossy());
+    std::fs::read_dir(dir).ok()?.flatten().find(|e| nfc(&e.file_name().to_string_lossy()) == name).and_then(|e| std::fs::read_to_string(e.path()).ok())
 }
 
 /// 주석 한 줄에 넣을 이름 — 줄바꿈 같은 제어 글자를 빈칸으로 (이름이 주석 밖으로 나가 코드가 되지 않게)
@@ -333,12 +455,20 @@ fn frame_w(cols: usize) -> usize {
 }
 
 /// 덩어리의 상자 줄들(펼친 모습)
-fn chunk_parts(c: &Chunk, by_name: &HashMap<&str, (usize, usize)>, chunks: &[Chunk], ci: usize) -> (String, Vec<String>, Vec<(String, String)>) {
+type Parts = (String, Vec<String>, Vec<(String, String, u8)>, Vec<(String, String)>);
+
+/// 그림의 id — 블록 id와 몇째 그림인지로. 블록 이름이 같으면 다시 뽑아도 같다
+fn pic_id(block_id: &str, n: usize) -> String {
+    format!("d_{}_{}", block_id.trim_start_matches("b_"), n + 1)
+}
+
+fn chunk_parts(c: &Chunk, by_name: &HashMap<&str, (usize, usize)>, chunks: &[Chunk], ci: usize) -> Parts {
     let n = c.blocks.len();
     // 이 덩어리의 블록이 적은 선: 받는것 X → (X → 나), 주는것 Y → (나 → Y). 같은 선을 두 블록이 적어도 한 번만
-    let mut links: Vec<(String, String)> = vec![];
+    // 셋째 값: 적힌 곳 — 1 = 주는 블록의 파일, 2 = 받는 블록의 파일, 3 = 둘 다
+    let mut links: Vec<(String, String, u8)> = vec![];
     let mut inner: Vec<(usize, usize)> = vec![];
-    let mut seen = HashSet::new();
+    let mut seen: HashMap<(String, String), usize> = HashMap::new();
     for (bi, b) in c.blocks.iter().enumerate() {
         let pairs = b.from.iter().map(|x| (x.as_str(), true)).chain(b.to.iter().map(|x| (x.as_str(), false)));
         for (other, incoming) in pairs {
@@ -348,11 +478,15 @@ fn chunk_parts(c: &Chunk, by_name: &HashMap<&str, (usize, usize)>, chunks: &[Chu
             }
             let oid = chunks[oc].blocks[ob].id.clone();
             let pair = if incoming { (oid, b.id.clone()) } else { (b.id.clone(), oid) };
-            if seen.insert(pair.clone()) {
+            let side = if incoming { 2 } else { 1 };
+            if let Some(&at) = seen.get(&pair) {
+                links[at].2 |= side;
+            } else {
+                seen.insert(pair.clone(), links.len());
                 if oc == ci {
                     inner.push(if incoming { (ob, bi) } else { (bi, ob) });
                 }
-                links.push(pair);
+                links.push((pair.0, pair.1, side));
             }
         }
     }
@@ -368,13 +502,42 @@ fn chunk_parts(c: &Chunk, by_name: &HashMap<&str, (usize, usize)>, chunks: &[Chu
         .map(|&i| {
             let b = &c.blocks[i];
             let mut rows = vec![format!("[\"확인한 것\", {}]", q(if b.seen.is_empty() { "블록 파일에 확인 줄이 없다" } else { &b.seen }))];
-            rows.push(if b.fill.is_empty() { "[\"채울 것\", \"없음\"]".to_string() } else { format!("[\"채울 것\", {}]", q_list(&b.fill)) });
+            // 「채울 것」인데 읽은 줄이 없으면 「없음」이라고 하지 않는다 — 블록 파일과 다른 말이 화면에 나오지 않게
+            rows.push(match (b.fill.is_empty(), b.state) {
+                (true, State::Part) => format!("[\"채울 것\", {}]", q(FILL_LOST)),
+                (true, _) => "[\"채울 것\", \"없음\"]".to_string(),
+                _ => format!("[\"채울 것\", {}]", q_list(&b.fill)),
+            });
             if !b.place.is_empty() {
                 rows.push(format!("[\"자리\", {}]", q_list(&b.place)));
             }
             rows.push(format!("[\"블록 파일\", {}]", q(&b.file)));
+            // 그림: 열면 먼저 보인다 — dia는 덩어리 파일의 diagrams에 있는 그림의 id, 나머지 칸은 한눈에 보기가 읽는다(뜻 · 까닭 · 근거 · 누르면 갈 블록)
+            let mut dia = String::new();
+            if !b.pics.is_empty() {
+                let items: Vec<String> = b
+                    .pics
+                    .iter()
+                    .enumerate()
+                    .map(|(k, p)| {
+                        let jump: Vec<String> = p.jump.iter().filter_map(|(node, name)| by_name.get(name.as_str()).map(|&(oc, ob)| format!("{}: {}", q(node), q(&chunks[oc].blocks[ob].id)))).collect();
+                        format!(
+                            "{{dia: {}{}{}{}, at: {}{}}}",
+                            q(&pic_id(&b.id, k)),
+                            if p.name.is_empty() { String::new() } else { format!(", n: {}", q(&p.name)) },
+                            if p.says.is_empty() { String::new() } else { format!(", cap: {}", q(&p.says)) },
+                            if p.why.is_empty() { String::new() } else { format!(", why: {}", q(&p.why)) },
+                            q_list(&p.at),
+                            if jump.is_empty() { String::new() } else { format!(", jump: {{{}}}", jump.join(", ")) }
+                        )
+                    })
+                    .collect();
+                dia = format!(" dia: [{}],", items.join(", "));
+            } else if let Some((t, w)) = &b.later {
+                dia = format!(" later: [{}, {}],", q(t), q(w));
+            }
             format!(
-                "{{f: {}, id: {}, t: \"capability\", n: {}, sub: {}, s: {}, row: {}, rep: {{k: {}, p: {}, table: \"check\", std: \"블록 파일에 적힌 그대로다\", rows: [{}]}}}}",
+                "{{f: {}, id: {}, t: \"capability\", n: {}, sub: {}, s: {}, row: {}, rep: {{k: {}, p: {},{} table: \"check\", std: \"블록 파일에 적힌 그대로다\", rows: [{}]}}}}",
                 q(&c.id),
                 q(&b.id),
                 q(&b.short),
@@ -383,11 +546,13 @@ fn chunk_parts(c: &Chunk, by_name: &HashMap<&str, (usize, usize)>, chunks: &[Chu
                 row_of[i],
                 q(&format!("블록 · {}", b.state.ko())),
                 q(if b.one.is_empty() { &b.short } else { &b.one }),
+                dia,
                 rows.join(", ")
             )
         })
         .collect();
-    (frame, els, links)
+    let pics = order.iter().flat_map(|&i| c.blocks[i].pics.iter().enumerate().map(move |(k, p)| (pic_id(&c.blocks[i].id, k), p.spec.clone()))).collect();
+    (frame, els, links, pics)
 }
 
 /// 블록 폴더 → 요약 · 덩어리 파일 · 한 파일
@@ -418,6 +583,17 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
             }
         }
     }
+    for c in chunks {
+        for b in &c.blocks {
+            for p in &b.pics {
+                for (node, name) in &p.jump {
+                    if !by_name.contains_key(name.as_str()) {
+                        errs.push(format!("{}: 그림의 잇기 「{}」가 가리키는 블록이 없다 — {}", b.file, node, name));
+                    }
+                }
+            }
+        }
+    }
     if chunks.is_empty() {
         errs.push("블록이 하나도 없다 — 블록 폴더 안에 덩어리 폴더와 .md 파일이 있어야 한다".into());
     }
@@ -431,7 +607,7 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
     let mut all: HashSet<(&str, &str)> = HashSet::new();
     let mut cross: BTreeMap<(usize, usize), usize> = BTreeMap::new();
     for p in &parts {
-        for (a, b) in &p.2 {
+        for (a, b, _) in &p.2 {
             if all.insert((a, b)) {
                 let (ca, cb) = (chunk_of[a.as_str()], chunk_of[b.as_str()]);
                 if ca != cb {
@@ -452,7 +628,7 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
     let head = |o: &mut String| {
         let _ = write!(
             o,
-            "  format: 1,\n  title: {},\n  sub: {},\n  legend: [\n    \"**블록 보드** 창 하나가 덩어리(폴더) 하나, 상자 하나가 블록(파일) 하나다. 선은 블록 파일의 받는것 · 주는것이고, 주는 블록에서 받는 블록으로 간다. 덩어리 사이의 굵은 선은 그 사이를 건너는 선의 수다.\",\n    \"**상태 셋** 있음은 귀퉁이에 말이 없다(확인한 날과 본 방법이 적힌 블록). 채울 것은 귀퉁이에 「일부」, 없음은 「아직」과 점선이다. 상자를 누르면 확인한 것과 채울 것이 나온다.\",\n    \"**덩어리 펴기** 처음에는 덩어리마다 셈만 받는다. 셈 상자를 누르면 그 덩어리의 블록을 받아 편다.\"\n  ],\n",
+            "  format: 1,\n  title: {},\n  sub: {},\n  legend: [\n    \"**블록 보드** 창 하나가 덩어리(폴더) 하나, 상자 하나가 블록(파일) 하나다. 선은 블록 파일의 받는것 · 주는것이고, 주는 블록에서 받는 블록으로 간다. 덩어리 사이의 굵은 선은 그 사이를 건너는 선의 수다.\",\n    \"**상태 셋** 있음은 귀퉁이에 말이 없다(확인한 날과 본 방법이 적힌 블록). 채울 것은 귀퉁이에 「채울 것」, 없음은 「없음」과 점선이다. 상자를 누르면 그림과 확인한 것 · 채울 것이 나온다.\",\n    \"**덩어리 펴기** 처음에는 덩어리마다 셈만 받는다. 셈 상자를 누르면 그 덩어리의 블록을 받아 편다. 누를 때 판은 저절로 움직이지 않는다.\"\n  ],\n  // 귀퉁이와 옆 칸에 나오는 상태 이름 · 누를 때 판을 옮기지 않음 — 엔진(engine/v1/board.js)이 읽는다\n  states: {{done: \"있음\", part: \"채울 것\", todo: \"없음\"}},\n  still: true,\n",
             q(title),
             q(&sub)
         );
@@ -464,7 +640,7 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
             None => format!("w: {}, cols: 3, rows: {{0: {}}}", frame_w(3), q(&format!("블록 {}", c.blocks.len()))),
         };
         format!(
-            "{{id: {}, kicker: {}, title: {}, weight: 3, layout: \"view\", {}, sub: {}, desc: {}, why: \"폴더 하나가 창 하나다.\"}}",
+            "{{id: {}, kicker: {}, title: {}, weight: 3, layout: \"view\", step: \"build\", {}, sub: {}, desc: {}, why: \"폴더 하나가 창 하나다.\"}}",
             q(&c.id),
             q(&format!("덩어리 · {}", i + 1)),
             q(&c.name),
@@ -508,23 +684,43 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
     list(&mut sum, "flows", &flows);
     let _ = writeln!(sum, "  arrange: {},", arrange);
     let of: Vec<String> = chunks.iter().map(|c| format!("{}: {}", c.id, q(&format!("{}.js", c.name)))).collect();
+    // 한눈에 보기의 카드: 셈 [있음, 채울 것, 없음] · 남은 블록 셋까지 [상태, 이름] (채울 것 먼저)
+    let cards: Vec<String> = chunks
+        .iter()
+        .map(|c| {
+            let n = counts(&c.blocks);
+            let peek: Vec<String> = [State::Part, State::Todo].iter().flat_map(|s| c.blocks.iter().filter(move |b| b.state == *s)).take(PEEK).map(|b| format!("[{}, {}]", q(b.state.s()), q(&b.short))).collect();
+            format!("{}: {{n: [{}, {}, {}], peek: [{}]}}", c.id, n[0], n[1], n[2], peek.join(", "))
+        })
+        .collect();
+    // 블록의 확인 줄 맨 앞 날짜 가운데 가장 늦은 날 — 머리 한 줄에 보인다
+    let is_day = |s: &str| s.len() == 10 && s.bytes().enumerate().all(|(i, c)| if i == 4 || i == 7 { c == b'-' } else { c.is_ascii_digit() });
+    let day = chunks.iter().flat_map(|c| c.blocks.iter()).filter_map(|b| b.seen.get(..10).filter(|d| is_day(d))).max().map(|d| format!(",\n    date: {}", q(d))).unwrap_or_default();
+    let lines: Vec<String> = cross.iter().map(|((a, b), n)| format!("[{}, {}, {}]", q(&chunks[*a].id), q(&chunks[*b].id), n)).collect();
     let _ = write!(
         sum,
-        "  // 나눠 싣기 — engine/v2/chunks.js가 읽는다: 덩어리를 펼 때 dir 아래 그 파일만 받는다\n  chunks: {{\n    v: 1, dir: \"chunk\", done: \"done\", narrow: {{per: 2, w: {}}},\n    say: {{left: \"채울 것만 보기\"}},\n    of: {{\n      {}\n    }}\n  }}\n}};\n",
+        "  // 나눠 싣기 — engine/v2/glance.js · chunks.js가 읽는다: 덩어리를 펼 때 dir 아래 그 파일만 받는다\n  chunks: {{\n    v: 1, dir: \"chunk\", done: \"done\", narrow: {{per: 2, w: {}}},\n    of: {{\n      {}\n    }},\n    // 한눈에 보기의 카드가 쓴다 — n: [있음, 채울 것, 없음] 수 · peek: 남은 블록 셋까지 · lines: [주는 덩어리, 받는 덩어리, 블록 선의 수]\n    cards: {{\n      {}\n    }},\n    lines: [{}]{}\n  }}\n}};\n",
         frame_w(2),
-        of.join(",\n      ")
+        of.join(",\n      "),
+        cards.join(",\n      "),
+        lines.join(", "),
+        day
     );
 
     // ② 덩어리 파일
     let mut files = vec![("board-data.js".to_string(), sum)];
-    for (c, (fr, els, links)) in chunks.iter().zip(&parts) {
+    let dia_lines = |pics: &[(String, String)]| pics.iter().map(|(id, spec)| format!("{}: {}", q(id), spec)).collect::<Vec<_>>();
+    for (c, (fr, els, links, pics)) in chunks.iter().zip(&parts) {
         let mut s = format!("// ab blocks — 덩어리 「{}」. 블록 파일에서 뽑았다, 손으로 고치지 않는다.\n(window.BOARD_CHUNK = window.BOARD_CHUNK || {{}})[{}] = {{\n  frame: {},\n", one_line(&c.name), q(&c.id), fr);
         list(&mut s, "elements", els);
-        let ls: Vec<String> = links.iter().map(|(a, b)| format!("[{}, {}]", q(a), q(b))).collect();
+        let here: HashSet<&str> = c.blocks.iter().map(|b| b.id.as_str()).collect();
+        let ls: Vec<String> = links.iter().map(|(a, b, w)| if *w != 3 && here.contains(a.as_str()) && here.contains(b.as_str()) { format!("[{}, {}, \"\", {}]", q(a), q(b), w) } else { format!("[{}, {}]", q(a), q(b)) }).collect();
+        // 그림이 없는 덩어리의 파일은 전과 글자까지 같다 — diagrams 칸은 그림이 있을 때만 붙는다
+        let tail = if pics.is_empty() { String::new() } else { format!(",\n  // 블록의 그림 — engine/v1/diagram.js가 그린다. 상자의 rep.dia가 가리킨다\n  diagrams: {{\n    {}\n  }}", dia_lines(pics).join(",\n    ")) };
         if ls.is_empty() {
-            s.push_str("  links: []\n};\n");
+            let _ = write!(s, "  links: []{}\n}};\n", tail);
         } else {
-            let _ = write!(s, "  links: [\n    {}\n  ]\n}};\n", ls.join(",\n    "));
+            let _ = write!(s, "  links: [\n    {}\n  ]{}\n}};\n", ls.join(",\n    "), tail);
         }
         files.push((format!("chunk/{}.js", c.name), s));
     }
@@ -535,10 +731,15 @@ pub fn build(chunks: &[Chunk], title: &str) -> Result<Out, Vec<String>> {
     list(&mut one, "frames", &chunks.iter().enumerate().map(|(i, c)| frame(c, i, Some(&parts[i].0))).collect::<Vec<_>>());
     list(&mut one, "elements", &parts.iter().flat_map(|p| p.1.iter().cloned()).collect::<Vec<_>>());
     let mut seen = HashSet::new();
-    let rels: Vec<String> = parts.iter().flat_map(|p| p.2.iter()).filter(|l| seen.insert((l.0.as_str(), l.1.as_str()))).map(|(a, b)| format!("[{}, {}, \"flow\"]", q(a), q(b))).collect();
+    let rels: Vec<String> = parts.iter().flat_map(|p| p.2.iter()).filter(|l| seen.insert((l.0.as_str(), l.1.as_str()))).map(|(a, b, _)| format!("[{}, {}, \"flow\"]", q(a), q(b))).collect();
     list(&mut one, "relations", &rels);
     list(&mut one, "flows", &flows);
-    let _ = write!(one, "  arrange: {}\n}};\n", arrange);
+    let all_pics: Vec<(String, String)> = parts.iter().flat_map(|p| p.3.iter().cloned()).collect();
+    if all_pics.is_empty() {
+        let _ = write!(one, "  arrange: {}\n}};\n", arrange);
+    } else {
+        let _ = write!(one, "  arrange: {},\n  diagrams: {{\n    {}\n  }}\n}};\n", arrange, dia_lines(&all_pics).join(",\n    "));
+    }
 
     let first = files[0].1.len();
     let big = files[1..].iter().max_by_key(|f| f.1.len()).map(|f| format!(" · 가장 큰 덩어리 파일 {} {}바이트", f.0, f.1.len())).unwrap_or_default();
@@ -560,7 +761,7 @@ fn page(title: &str, engine: &str) -> String {
     let t = title.replace('&', "&amp;").replace('<', "&lt;");
     let e = engine.trim_end_matches('/').replace('"', "%22");
     format!(
-        "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{t}</title>\n<link rel=\"stylesheet\" href=\"{e}/v1/board.css\">\n</head>\n<body>\n<!-- board-data.js는 처음 받는 요약이다. 덩어리 파일(chunk/)은 그 덩어리를 펼 때 chunks.js가 받는다. -->\n<script src=\"board-data.js\"></script>\n<script src=\"{e}/v2/chunks.js\"></script>\n<script src=\"{e}/v1/board.js\"></script>\n</body>\n</html>\n"
+        "<!doctype html>\n<html lang=\"ko\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{t}</title>\n<link rel=\"icon\" href=\"data:,\">\n</head>\n<body>\n<!-- board-data.js는 처음 받는 요약이다. glance.js가 한눈에 보기(카드)를 열고, 덩어리 파일(chunk/)은 그 카드를 열 때 받는다. 주소에 ?view=board를 붙이면 판 보기(v1 엔진)로 연다. -->\n<script src=\"board-data.js\"></script>\n<script src=\"{e}/v2/glance.js\"></script>\n</body>\n</html>\n"
     )
 }
 
@@ -737,8 +938,65 @@ mod tests {
         assert!(block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 일부\n").1[0].contains("있음 · 채울 것 · 없음만"));
         assert!(block("쓰기", "f.md", "블록: 쓰기/낱말\n블록: 쓰기/낱말\n상태: 있음\n").1[0].contains("두 번"));
         // 모르는 줄은 잘못이 아니라 경고
-        let (b, e, w) = block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 있음\n아무 말\n");
+        let (b, e, w) = block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 있음\n확인: 2026-01-01 봄\n아무 말\n");
         assert!(b.is_some() && e.is_empty() && w.len() == 1);
+    }
+
+    #[test]
+    fn reads_fill_lines_however_they_are_written_and_warns_when_state_and_lines_disagree() {
+        // 들여 쓴 줄 · 별표 · 더하기표로 적은 채울 일도 읽는다
+        let (b, e, w) = block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 채울 것\n채울것:\n  - 들여쓴 일\n* 별표 일\n\t+ 더하기 일\n- 그냥 일\n");
+        assert!(e.is_empty() && w.is_empty(), "{:?} {:?}", e, w);
+        assert_eq!(b.unwrap().fill, ["들여쓴 일", "별표 일", "더하기 일", "그냥 일"]);
+        // 「채울 것」인데 채울 일이 0줄 → 경고, 화면에는 「없음」이 아니라 못 읽었다고 나온다
+        let (b, _, w) = block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 채울 것\n");
+        assert!(w.iter().any(|x| x.contains("채울것")), "{:?}", w);
+        let c = Chunk { id: id_of("k", "쓰기"), name: "쓰기".into(), blocks: vec![b.unwrap()] };
+        assert!(build(&[c], "시험").unwrap().files[1].1.contains(&format!("[\"채울 것\", \"{}\"]", FILL_LOST)));
+        // 「있음」인데 확인 줄이 없다 · 「있음」인데 채울 일이 남았다 → 경고 둘
+        let (_, e, w) = block("쓰기", "f.md", "블록: 쓰기/낱말\n상태: 있음\n채울것:\n- 남은 일\n");
+        assert!(e.is_empty() && w.len() == 2, "{:?}", w);
+    }
+
+    #[test]
+    fn a_picture_file_beside_a_block() {
+        let mut e = vec![];
+        let (pics, later) = parse_pics("쓰기/낱말.그림.json", r#"[{"이름": "차례", "까닭": "차례를 묻는 블록이라 액티비티. 둘째 문장.", "근거": ["app:a.js:1-9"], "잇기": {"n1": "쓰기/다른"}, "그림": {"type": "activity", "nodes": []}}]"#, &mut e);
+        assert!(e.is_empty() && later.is_none(), "{:?}", e);
+        assert_eq!((pics.len(), pics[0].name.as_str(), pics[0].says.as_str(), pics[0].jump.len()), (1, "차례", "차례를 묻는 블록이라 액티비티.", 1));
+        assert!(pics[0].spec.contains("\"type\":\"activity\""));
+        // 그림 대신 「아직」: 맞을 종류와 까닭
+        let (pics, later) = parse_pics("f", r#"{"아직": ["state", "상태가 아직 정해지지 않았다"]}"#, &mut e);
+        assert!(pics.is_empty() && later == Some(("state".into(), "상태가 아직 정해지지 않았다".into())) && e.is_empty(), "{:?}", e);
+        // 근거가 없거나 · 종류가 없거나 · 넷 이상이면 잘못
+        let one = r#"{"까닭": "까닭", "근거": ["a:1"], "그림": {"type": "state"}}"#;
+        for bad in [r#"[{"까닭": "까닭", "그림": {"type": "state"}}]"#.to_string(), r#"[{"까닭": "까닭", "근거": ["a:1"], "그림": {}}]"#.to_string(), format!("[{0},{0},{0},{0}]", one), "글".to_string()] {
+            let mut e = vec![];
+            parse_pics("f", &bad, &mut e);
+            assert!(!e.is_empty(), "{}", bad);
+        }
+    }
+
+    #[test]
+    fn the_summary_carries_what_the_cards_show() {
+        let mut cs = vec![chunk("가", &[("감", "있음", "없음", "가/곶, 나/배"), ("곶", "채울 것", "없음", "없음"), ("귤", "없음", "없음", "없음"), ("깨", "채울 것", "없음", "없음"), ("꿀", "없음", "없음", "없음")]), chunk("나", &[("배", "있음", "없음", "없음")])];
+        cs[0].blocks[1].later = Some(("state".into(), "아직 없다".into()));
+        let o = build(&cs, "시험").unwrap();
+        let sum = &o.files[0].1;
+        // 카드: 셈과 남은 블록 셋까지(채울 것 먼저) · 덩어리 사이 선의 수 · 상태 이름 · 판 안 옮김
+        assert!(sum.contains("{n: [1, 2, 2], peek: [[\"part\", \"곶\"], [\"part\", \"깨\"], [\"todo\", \"귤\"]]}"), "{}", sum);
+        assert!(sum.contains(&format!("lines: [[\"{}\", \"{}\", 1]]", cs[0].id, cs[1].id)));
+        assert!(sum.contains("states: {done: \"있음\", part: \"채울 것\", todo: \"없음\"}") && sum.contains("still: true"));
+        assert!(sum.contains("date: \"2026-01-01\""), "{}", sum);
+        assert!(!sum.contains("일부") && !sum.contains("아직"));
+        // 덩어리 안에서 한쪽 파일에만 적힌 선은 적힌 쪽(1 = 주는 블록)을 달고, 덩어리 사이 선은 달지 않는다
+        let a = &o.files[1].1;
+        assert!(a.contains(&format!("[\"{}\", \"{}\", \"\", 1]", cs[0].blocks[0].id, cs[0].blocks[1].id)), "{}", a);
+        assert!(a.contains(&format!("[\"{}\", \"{}\"]", cs[0].blocks[0].id, cs[1].blocks[0].id)));
+        assert!(a.contains("later: [\"state\", \"아직 없다\"]") && !a.contains("diagrams:"));
+        // 쪽은 요약과 glance.js만 부른다
+        let page = page("시험", "../engine");
+        assert!(page.contains("<script src=\"board-data.js\"></script>\n<script src=\"../engine/v2/glance.js\"></script>") && !page.contains("board.js"));
     }
 
     #[test]

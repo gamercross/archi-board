@@ -4,12 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>메모 앱 블록 보드</title>
-<link rel="stylesheet" href="../../engine/v1/board.css">
+<link rel="icon" href="data:,">
 </head>
 <body>
-<!-- board-data.js는 처음 받는 요약이다. 덩어리 파일(chunk/)은 그 덩어리를 펼 때 chunks.js가 받는다. -->
+<!-- board-data.js는 처음 받는 요약이다. glance.js가 한눈에 보기(카드)를 열고, 덩어리 파일(chunk/)은 그 카드를 열 때 받는다. 주소에 ?view=board를 붙이면 판 보기(v1 엔진)로 연다. -->
 <script src="board-data.js"></script>
-<script src="../../engine/v2/chunks.js"></script>
-<script src="../../engine/v1/board.js"></script>
+<script src="../../engine/v2/glance.js"></script>
 </body>
 </html>

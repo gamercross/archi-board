@@ -52,10 +52,12 @@ jobs:
         run: sh rust/tests/req.sh rust/target/release/ab
       - name: ab steps — 엔진 v2의 단계 순서 표가 node(engine/v2/steps.js)와 ab에서 바이트까지 같은지 · 본보기 보드 둘의 표가 견본과 같은지 · step 칸이 없는 예전 데이터도 그대로 읽히는지
         run: sh rust/tests/steps.sh rust/target/release/ab
-      - name: ab blocks — 블록 폴더에서 보드 뽑기 · 본보기가 지금 블록과 같은지 · 블록 하나를 고치면 그 덩어리 파일만 바뀌는지 · 처음 받는 요약이 150KB 안인지(본보기 · 지어낸 블록 3,000개)
+      - name: ab blocks — 블록 폴더에서 보드 뽑기 · 본보기가 지금 블록과 같은지 · 블록 하나를 고치면 그 덩어리 파일만 바뀌는지 · 처음 받는 요약이 150KB 안인지(본보기 · 지어낸 블록 3,000개) · 그림 파일 · 채울 일 읽기와 경고
         run: sh rust/tests/blocks.sh rust/target/release/ab
-      - name: 나눠 받는 보드(engine/v2/chunks.js) — 주소 · 덩어리 파일 얹기 · 채울 것만 보기 · 좁은 화면 · 모두 편 것이 ab blocks --one과 같은지(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
+      - name: 나눠 받는 보드의 판 보기(engine/v2/chunks.js) — 주소 · 덩어리 파일 얹기 · 남은 것만 보기 · 좁은 화면 · 모두 편 것이 ab blocks --one과 같은지 · 엔진의 still · at · states 문(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
         run: node tools/test-chunks.mjs rust/target/release/ab
+      - name: 한눈에 보기(engine/v2/glance.js) — 보내거나 남기는 것 없음 · 쪽을 다시 열지 않음 · 상태 세 말이 화면 · 데이터 · 글에서 같은지 · 본보기의 색과 치수(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다 — 고칠 때마다 손으로 돌린다)
+        run: node tools/test-glance.mjs
       - name: 계획서 뽑기 — 항목 차례 · [아직] 칸 · 견본이 지금 보드와 같은지 · 추적표의 요구 번호 → 그림 · 순서도 (ab req의 번호 표를 읽으니 ab를 지은 뒤)
         run: node tools/test-plan.mjs rust/target/release/ab
       - name: 있이 / 없이 시험의 틀 — 본보기 프로젝트가 파일 열 개 안쪽이고 시험이 지나는지 · 정답 표의 줄마다 그 글이 그 파일에 있는지 · 채점 글에 스킬만 아는 낱말이 없는지(모델은 부르지 않는다)
