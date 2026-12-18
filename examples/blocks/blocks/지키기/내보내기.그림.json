@@ -1,0 +1,22 @@
+[
+  {
+    "이름": "메모가 파일이 되는 길",
+    "뜻": "받기를 누르면 메모 표의 글이 모여 글 파일 하나로 나온다.",
+    "까닭": "자료가 어디서 어디로 가는지를 묻는 블록이라서 자료 흐름도.",
+    "근거": ["memo-app:server/export.js:9-33"],
+    "그림": {
+      "type": "dfd",
+      "nodes": [
+        {"id": "user", "k": "ext", "n": "쓰는 사람", "row": 0, "col": 0},
+        {"id": "exp", "k": "process", "n": "내보내기", "row": 0, "col": 1},
+        {"id": "notes", "k": "store", "n": "notes", "row": 1, "col": 1},
+        {"id": "file", "k": "ext", "n": "글 파일", "row": 0, "col": 2}
+      ],
+      "edges": [
+        ["user", "exp", "dflow", "받기를 누름"],
+        ["notes", "exp", "dflow", "메모 전부"],
+        ["exp", "file", "dflow", "글 한 덩이"]
+      ]
+    }
+  }
+]
