@@ -29,6 +29,7 @@ This folder is the skeleton and its frame: the step table, addresses, the shell 
 | `adapters.js` | one adapter per model kind: where it shows (the v1 board or the shell's pane) and which existing call draws it | both |
 | `shell.js` · `shell.css` · `index.html` | the step bar ("3 / 7 · Order", previous · next, Shift + ← →), the place for three views, the canvas and its tools (zoom · fit · full screen), the side panel (models of this step, follow a requirement number) | browser |
 | `switch.js` | the `?engine=2` opt-in | browser |
+| `chunks.js` | a board that arrives in parts: the summary first, a chunk's boxes when it is opened (below). Works on a plain v1 board page, with or without the shell | both |
 
 ## One set of buttons, one history
 
@@ -65,6 +66,32 @@ A board page that loads an engine older than this door still opens in the shell:
 
 **Who is looking.** Left of the steps there is a place for three views — owner (a daily look), agent (before changing something), newcomer (the reading order above). Only the newcomer view exists; the other two are places that say "not built yet". Below 1100px the three fold into one button.
 
+## A board that arrives in parts
+
+A large board does not have to arrive at once. `board-data.js` holds a **summary** — one frame per chunk with count boxes, and the lines between chunks bundled into a number — and each chunk's boxes live in their own file, fetched when that chunk is opened. The first load stays small however large the board grows (the summary of 60 chunks · 3,000 boxes is 54KB), and a change inside one chunk rewrites one file.
+
+```html
+<script src="board-data.js"></script>                 <!-- window.BOARD = {…, chunks: {v: 1, dir: 'chunk', of: {<frame id>: '<file>.js'}}} -->
+<script src="…/engine/v2/chunks.js"></script>         <!-- after board-data.js, before the engine. A board without BOARD.chunks is left alone -->
+<script src="…/engine/v1/board.js"></script>          <!-- the v1 engine, unchanged, draws what has arrived -->
+```
+
+A chunk file fills `window.BOARD_CHUNK['<frame id>'] = {frame, elements, links}`: `frame` is laid over the summary frame (its opened shape), `elements` replace that frame's count boxes, and `links` are the lines written by this chunk's boxes — a line shows once both of its ends have arrived, so a chunk file never depends on another chunk.
+
+| | |
+|---|---|
+| `?c=<frame id>,<frame id>` · `?c=all` | which chunks are open. Pressing a count box opens its chunk; More holds "open all" and "chunks only" |
+| `?left=1` | only what is left to do: boxes whose state is `done` (and the count boxes that count them) are left out. The toggle sits next to the board's name |
+| narrow screens | below 900px the chunks sit in one column with fewer boxes per band (`chunks.narrow = {per, w}`) |
+| colours | a box is tinted by its state with the engine's own tokens: done · partly · not yet |
+
+- Opening a chunk loads the page again with the new address: the v1 engine reads its data once, when it starts. The back button returns to the view before. Receiving a chunk without a reload needs the engine itself and is a later stage.
+- **Nothing here moves the board by itself.** A press on a block opens its description where the board stands; the page that loads after a count box, the toggle, "open all" or "chunks only" starts at the place and zoom the board had (the place travels in the address as `?at=x,y,zoom` and is taken out again). Only the very first load places the board — every chunk in view. The v1 engine flies to a box it opens and has no switch for that yet, and `chunks.js` cannot reach inside it, so it hands the engine the place through the two doors the engine already has for the browser's back button: the step kept in `history.state`, and `popstate`. Where a page may not write history (some embedded frames) and inside the shell, the engine's own flight is back. A switch in the engine would replace this.
+- A count box has no state of its own (`count: 'done'` says which state it counts), so the engine's tallies never count a count box as a block.
+- `chunks.js` does not change the engine. It uses the places v1 keeps for a page's additions (`ArchiBoard.slot('brand')` · `slot('menu-top')`) and the engine's button classes; `tools/test-chunks.mjs` reads the engine as text and fails if those go away.
+- Inside the shell (`?engine=2`) such a board opens, but the shell hides the board's top row, so the toggle is not shown there yet.
+- `ab blocks` writes boards in this shape from a folder of block files — one file per feature, with a state and what it receives and gives. The sample is `examples/blocks/`; how to write blocks is in `skills/archi-board/references/ab.md`.
+
 ## How steps come out of board data
 
 - Steps with no model are left out, and the counter counts only the steps shown — an old board with no requirements simply starts at step 2.
@@ -98,6 +125,8 @@ Pick `FR-1` in the side panel: every model it reaches gets a tag, the step bar m
 `node tools/test-v2.mjs` — the step table for the memo board and the skill's own board (with and without its `step` fields), four old-shaped fixtures (`tools/fixtures/v2/`: engine-1.0 rows, cards + gantt only, front pictures only, no frames), one fixture that walks the frame rules one by one (`rules.js`), requirement threads, addresses (with a step inside the board), adapters, diagram drawing, the switch, and the door between the shell and v1 read as text. `sh rust/tests/steps.sh` — the same table from `ab steps`. Both run in CI.
 
 When `playwright-cli` is installed the same command also opens the memo board in the shell at 1440 and 390 and walks the history: no v1 corner button shows, nothing overflows, every button has a name, and back returns step inside the board → model → step (`--no-browser` skips it; CI has no browser and reads the text checks only).
+
+`node tools/test-chunks.mjs [ab binary]` — the board that arrives in parts: addresses, laying chunk files over the summary, "left to do only", the narrow layout, the summary (the data received first) under 150KB, and (with a browser) the walk at 1440 and 390 — where every block is pressed and the board's place and zoom must stay, as they must across the toggle and opening a chunk. `sh rust/tests/blocks.sh` — `ab blocks`: the sample is what the blocks give now, one edited block rewrites one chunk file, 3,000 made-up blocks keep the summary under 150KB. Both run in CI.
 
 ## Not yet
 
