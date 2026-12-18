@@ -74,7 +74,8 @@ function start() {
     '<div id="help" hidden><ul>' +
     '<li>' + say('카드 한 장이 덩어리 하나예요. 누르면 옆에 속(블록 목록)이 열리고, 판은 그 자리에 그대로 있어요.', 'One card is one chunk. A press opens what is inside (its blocks) beside it; the cards stay where they are.') + '</li>' +
     '<li>' + say('카드 안의 줄은 아직 채울 것 · 없는 블록이에요(셋까지). 선 위의 숫자는 두 덩어리를 잇는 블록 선의 수예요.', 'The lines in a card are blocks still to fill or missing (up to three). A number on a line is how many block lines join the two chunks.') + '</li>' +
-    '<li>' + say('열린 칸에 그 덩어리 · 블록의 그림이 통째로 나와요. 그림을 누르면 화면 가득 「크게 보기」가 열리고, 거기서 키우고 끌어서 봐요(「한눈에」는 처음 크기).', 'The opened cell shows the drawing of that chunk or block, whole. Press the drawing for "Larger": zoom and drag there ("Whole" is the first size).') + '</li>' +
+    '<li class="roomy">' + say('열린 칸에 그 덩어리 · 블록의 그림이 통째로 나와요. 그림을 누르면 화면 가득 「크게 보기」가 열리고, 거기서 키우고 끌어서 봐요(「한눈에」는 처음 크기).', 'The opened cell shows the drawing of that chunk or block, whole. Press the drawing for "Larger": zoom and drag there ("Whole" is the first size).') + '</li>' +
+    '<li class="tight">' + say('열린 칸의 그림은 글자가 읽히는 크기로 나와요. 칸보다 넓으면 그 그림만 옆으로 밀어요. 블록을 누르면 화면 가득 「크게 보기」부터 열려요. 「한눈에」는 그림 통째로, 거기서 <kbd>+</kbd> 를 누르면 다시 읽히는 크기예요.', 'The drawing in the opened cell comes at a size you can read. When it is wider than the cell, swipe that drawing sideways. A block opens with "Larger" first. "Whole" shows all of it; <kbd>+</kbd> from there returns to the readable size.') + '</li>' +
     '<li>' + say('그림에서 밑줄 친 상자나 「받는 것 · 주는 것」을 누르면 고른 것만 바뀌어요.', 'An underlined box in a drawing, or a row under "Takes · Gives", changes only what is picked.') + '</li>' +
     '<li>' + say('<kbd>Esc</kbd> 나 「뒤로」는 한 걸음씩 돌아와요.', '<kbd>Esc</kbd> or "Back" returns one step at a time.') + '</li>' +
     '<li class="pan">' + say('판은 끌어서 옮기고, 두 손가락 벌리기나 <kbd>+</kbd> <kbd>-</kbd> 로 키워요. 화살표 자판으로도 옮겨요. <kbd>0</kbd> 은 전체 보기.', 'Drag to move; pinch or <kbd>+</kbd> <kbd>-</kbd> to zoom. The arrow keys move as well. <kbd>0</kbd> fits all.') + '</li>' +
@@ -312,7 +313,7 @@ function start() {
     if (t.g != null && t.name != null) C[t.g].blocks.forEach(function (i) { if (B[i].name === t.name || (C[t.g].bundle && t.name.slice(t.name.indexOf('/') + 1) === B[i].short)) b = i; });
     return { g: t.g == null || !C[t.g] ? null : t.g, b: b };
   }
-  // 폰에서 그림이 있는 블록을 열면 처음부터 크게 본다. 닫으면 그 블록의 칸이 그대로 있다
+  // 폰에서 그림이 있는 블록을 열면 처음부터 크게 본다(글자가 읽히는 크기로). 닫으면 그 블록의 칸이 그대로 있다
   function bigFirst() { if (cur.b != null && small() && diaList().length) openBig('auto'); }
   function go(next) {
     if (same(next, cur)) return;
@@ -346,7 +347,8 @@ function start() {
   });
 
   // ---- 그림: 엔진의 그리개(window.ArchiDiagram)를 그대로 부른다. 여기서는 부르고 · 놓고 · 누른 것을 잇기만 한다.
-  //      옆 칸에서는 그림을 통째로 맞춘다(글자가 작아져도 된다). 글자 14px 이상은 「크게 보기」에서 키워서 본다.
+  //      넓은 화면의 옆 칸에서는 그림을 통째로 맞춘다(글자가 작아져도 된다). 글자 14px 이상은 「크게 보기」에서 키워서 본다.
+  //      좁은 화면(폰 · 눕힌 폰)에서는 옆 칸도 크게 보기도 처음부터 가장 작은 글자가 14px 이상이다. 넘치면 그 그림만 민다.
   var pick = {}, MINF = 14;
   var diaKey = function () { return cur.b != null ? 'b' + cur.b : 'g' + cur.g; };
   // 블록의 그림: 상자의 rep.dia가 가리키는 것(셋까지)
@@ -436,7 +438,8 @@ function start() {
       var l;
       try { l = AD.layout(Object.assign({}, e.spec, { id: e.id }), { lang: LANG, wide: !!wide }); } catch (err) { return; }
       if (wide && (l.warns || []).length) return;
-      var k = { wide: wide, w: Math.round(l.w * 10) / 10, h: Math.round(l.h * 10) / 10 };
+      var k = { wide: wide, w: Math.round(l.w * 10) / 10, h: Math.round(l.h * 10) / 10, first: null };
+      if (e.spec.type === 'activity' || e.spec.type === 'state') arr(l.nodes).some(function (x) { if (x && x.k === 'start') { k.first = x.dn != null ? x.dn : x.id; return true; } return false; });
       if (!out.some(function (o) { return o.w === k.w && o.h === k.h; })) out.push(k);
     });
     return (e.shapes = out.length ? out : [{ wide: 0, w: 600, h: 400 }]);
@@ -444,6 +447,38 @@ function start() {
   // 자리(w × h)에 통째로 들어가는 배율. cap = 가장 크게 볼 배율
   var fitOf = function (v, w, h, cap) { return Math.floor(Math.max(0.05, Math.min(cap, w / v.w, h / v.h)) * 1000) / 1000; };
   var bestIn = function (list, w, h, cap) { var b = null; list.forEach(function (v) { var k = fitOf(v, w, h, cap); if (!b || k > b.k + 0.001) b = { v: v, k: k }; }); return b; };
+  // 그 꼴에서 가장 작은 글자가 14px이 되는 배율
+  var k14Of = function (e, v) {
+    if (v.k14 == null) {
+      var s = '', min = 99;
+      try { s = AD.svg(Object.assign({}, e.spec, { id: e.id }), { lang: LANG, wide: !!v.wide }); } catch (err) { s = ''; }
+      s.replace(/<text\b[^>]*?\bfont-size="([\d.]+)"/g, function (m, fz) { fz = parseFloat(fz); if (fz && fz < min) min = fz; return m; });
+      v.k14 = min < 99 ? Math.ceil(MINF / min * 1000) / 1000 : 1;
+    }
+    return v.k14;
+  };
+  var at14 = function (e, v, k) { return Math.abs(k - k14Of(e, v)) < 0.0005; };
+  // 좁은 화면에서 읽는 꼴과 배율: 통째로 맞춰도 글자가 14px 이상인 꼴이 있으면 그 가운데 가장 크게 보이는 것(통째로).
+  //   없으면 글자를 14px에 놓고, 옆으로 덜 넘치는 꼴 → 아래로 덜 넘치는 꼴 차례로 고른다(옆으로 밀지 않고 읽히는 쪽이 먼저)
+  var readIn = function (e, w, h, cap) {
+    var b = null;
+    shapes(e).forEach(function (v) {
+      var k14 = k14Of(e, v), fit = fitOf(v, w, h, Math.max(cap, k14)), whole = fit >= k14, k = whole ? fit : k14;
+      var c = { v: v, k: k, whole: whole, ox: whole ? 0 : Math.max(0, Math.ceil(v.w * k - w)), oy: whole ? 0 : Math.max(0, Math.ceil(v.h * k - h)) };
+      if (!b || (c.whole !== b.whole ? c.whole : c.whole ? c.k > b.k + 0.001 : (c.ox - b.ox || c.oy - b.oy) < 0)) b = c;
+    });
+    return b;
+  };
+  // 그림이 칸보다 크면 처음부터 보이게 놓는다: 흐름 그림은 시작점, 시퀀스는 왼쪽 위 이름 줄, 나머지는 왼쪽 위.
+  //   시작점이 왼쪽 위에 놓아도 안 보일 때만, 그 방향으로 밀어 시작점을 가운데에 둔다
+  function toStart(box, v) {
+    box.scrollLeft = 0; box.scrollTop = 0;
+    var el = v.first == null ? null : box.querySelector('[data-n="' + String(v.first).replace(/["\\]/g, '\\$&') + '"]');
+    if (!el) return;
+    var r = el.getBoundingClientRect(), c = box.getBoundingClientRect(), x0 = c.left + box.clientLeft, y0 = c.top + box.clientTop;
+    if (r.right > x0 + box.clientWidth - 8) box.scrollLeft = Math.max(0, Math.round(r.left + r.width / 2 - x0 - box.clientWidth / 2));
+    if (r.bottom > y0 + box.clientHeight - 8) box.scrollTop = Math.max(0, Math.round(r.top + r.height / 2 - y0 - box.clientHeight / 2));
+  }
   function diaHTML() {
     var list = diaList();
     if (!list.length) {
@@ -459,12 +494,13 @@ function start() {
     return h + '</section>';
   }
   // 그리개가 준 SVG를 그대로 넣고(v = 세운 꼴 · 눕힌 꼴), 크기만 k배로 놓는다. 그림은 건드리지 않는다
-  function scaleIn(box, k) {
-    var el = box.firstElementChild;
-    el.setAttribute('width', Math.floor(Number(box.dataset.w) * k * 100) / 100); el.setAttribute('height', Math.floor(Number(box.dataset.h) * k * 100) / 100);
+  //   up: 딱 14px 배율일 때는 온 px로 올림한다(내림하거나 소수 px로 두면 화면에 그려진 글자가 14px에 실오라기만큼 못 미친다)
+  function scaleIn(box, k, up) {
+    var el = box.firstElementChild, w = Number(box.dataset.w) * k, h = Number(box.dataset.h) * k;
+    el.setAttribute('width', up ? Math.ceil(w) : Math.floor(w * 100) / 100); el.setAttribute('height', up ? Math.ceil(h) : Math.floor(h * 100) / 100);
     box.dataset.k = k;
   }
-  function drawInto(box, e, v, k) {
+  function drawInto(box, e, v, k, up) {
     var out = '';
     try { out = AD.svg(Object.assign({}, e.spec, { id: e.id }), { lang: LANG, wide: !!v.wide }); } catch (err) { out = ''; }
     if (!out) { box.innerHTML = '<p class="dnone">' + say('이 그림을 그리지 못했어요.', 'This drawing could not be drawn.') + '</p>'; return null; }
@@ -473,7 +509,7 @@ function start() {
     [].forEach.call(el.querySelectorAll('text'), function (t) { var fz = parseFloat(t.getAttribute('font-size')); if (fz && fz < min) min = fz; });
     el.style.maxWidth = 'none';
     box.dataset.wide = v.wide ? '1' : '0'; box.dataset.w = el.getAttribute('width'); box.dataset.h = el.getAttribute('height'); box.dataset.f = min;
-    scaleIn(box, k);
+    scaleIn(box, k, up);
     var links = 0;
     Object.keys(e.jump || {}).forEach(function (id) {
       var to = e.jump[id], gEl = el.querySelector('[data-n="' + String(id).replace(/["\\]/g, '\\$&') + '"]');
@@ -484,16 +520,17 @@ function start() {
     return { f: min, links: links };
   }
   // 옆 칸의 그림: 통째로, 될 수 있는 대로 크게. 그러려고 칸의 너비(폰은 높이) · 놓는 꼴(위아래 / 나란히) · 그림의 꼴(세운 / 눕힌)을 고른다.
+  //   좁은 화면(폰 · 눕힌 폰)에서는 통째로보다 읽히는 것이 먼저다: 가장 작은 글자를 14px 이상에 놓고, 칸보다 넓으면 그 그림만 옆으로 민다(칸은 위아래로만 민다).
   //   칸은 판 위에 겹쳐 열린다. 판(자리 · 배율 · 스크롤)은 건드리지 않는다.
   //   누른 카드를 안 가리는 너비에서도 거의 그만큼(9할) 크게 보이면 가리지 않는 쪽을 쓴다.
   var PAD = 42, TW = 340, pwBase = 420, phBase = 240;
   function sizeDia() {
-    var box = $('#dv', panel), e = diaNow(), vw = innerWidth, phone = vw < 700, keep = panel.scrollTop;
+    var box = $('#dv', panel), e = diaNow(), vw = innerWidth, phone = vw < 700, tight = small(), keep = panel.scrollTop;
     var setW = function (W) { panel.style.setProperty('--pw', Math.round(W) + 'px'); panel.classList.toggle('one', !phone && W >= 560); panel.style.setProperty('--phh', $('.ph', panel).offsetHeight + 'px'); };
-    panel.classList.remove('duo');
+    panel.classList.remove('duo'); panel.classList.remove('slide');
     if (!box || !e) { if (phone) { panel.classList.remove('one'); panel.style.setProperty('--ph', phBase + 'px'); } else setW(pwBase); return; }
     panel.scrollTop = 0;
-    box.style.height = ''; box.innerHTML = '';
+    box.style.height = ''; box.innerHTML = ''; box.classList.remove('over');
     // 그림과 그 뜻 한 줄은 열자마자 다 보인다. 그 아래 누르는 법 한 줄은 자리가 남으면 보이고, 아니면 칸을 조금 내리면 나온다(그림을 줄여 자리를 내지 않는다)
     var list = shapes(e), cap = $('#dcap', panel), hint = $('#dhint', panel);
     var under = function () { return (cap ? cap.offsetHeight + 8 : 0) + 14; };
@@ -504,7 +541,13 @@ function start() {
       var maxPh = Math.max(phBase, innerHeight - 64);
       panel.classList.remove('one');
       panel.style.setProperty('--ph', maxPh + 'px');
-      rm = room(); c = bestIn(list, rm.w, rm.h, 1);
+      rm = room(); c = readIn(e, rm.w, rm.h, 1);
+    } else if (tight) {
+      // 눕힌 폰: 칸은 옆에 선다. 가장 넓게 열어 그림을 놓고, 그림 너비까지만 좁힌다
+      var b0 = mode === 'board' ? 420 : 380, w0 = Math.max(b0, vw - 160);
+      setW(w0); rm = room(); c = readIn(e, rm.w, rm.h, 1);
+      setW(Math.min(w0, Math.max(b0, Math.ceil(c.v.w * c.k) + PAD)));
+      rm = room(); c.k = Math.max(k14Of(e, c.v), Math.min(c.k, fitOf(c.v, rm.w, rm.h, c.k)));
     } else {
       var base = mode === 'board' ? 420 : 380, maxW = Math.max(base, vw - 160);
       var r = rectOf(cur.g), top = mode === 'board' ? Math.round(stage.getBoundingClientRect().top) : 0, seen = r.r > 0 && r.l < vw && r.b > top && r.t < innerHeight;
@@ -532,10 +575,16 @@ function start() {
       panel.classList.toggle('duo', !!c.duo); setW(c.need);
       rm = room(); c.k = fitOf(c.v, rm.w, rm.h, 1);
     }
-    var d = drawInto(box, e, c.v, c.k);
+    var d = drawInto(box, e, c.v, c.k, tight && at14(e, c.v, c.k));
     if (!d) return;
-    box.style.height = box.firstElementChild.getAttribute('height') + 'px';
-    hint.textContent = say('그림을 누르면 크게 보여요.', 'Press the drawing for a larger view.') + (d.links ? say(' 밑줄 친 상자를 누르면 그 블록이 열려요.', ' An underlined box opens that block.') : '');
+    var dh = Number(box.firstElementChild.getAttribute('height')), over = tight && Number(box.firstElementChild.getAttribute('width')) > box.clientWidth + 0.5;
+    box.style.height = dh + 'px';
+    if (over) { // 그림만 옆으로 민다: 칸은 그림 높이 그대로(옆 스크롤 막대가 자리를 먹으면 그만큼 더)
+      box.classList.add('over'); panel.classList.add('slide');
+      if (box.offsetHeight > box.clientHeight) box.style.height = (dh + box.offsetHeight - box.clientHeight) + 'px';
+      toStart(box, c.v);
+    }
+    hint.textContent = (over ? say('그림을 옆으로 밀면 나머지가 보여요. ', 'Swipe the drawing sideways for the rest. ') : '') + say('그림을 누르면 크게 보여요.', 'Press the drawing for a larger view.') + (d.links ? say(' 밑줄 친 상자를 누르면 그 블록이 열려요.', ' An underlined box opens that block.') : '');
     if (phone) {
       var need = Math.ceil(box.getBoundingClientRect().top - panel.getBoundingClientRect().top + box.offsetHeight + under() + hint.offsetHeight + 2 + (panel.offsetHeight - panel.clientHeight));
       panel.style.setProperty('--ph', Math.max(phBase, Math.min(maxPh, need)) + 'px');
@@ -543,19 +592,36 @@ function start() {
     panel.scrollTop = keep;
   }
   // 크게 보기: 판 위에 덮고, 닫으면 판 · 고른 것 · 스크롤이 그대로다. 기록에 한 걸음으로 쌓아 「뒤로」가 이것만 닫는다.
-  //   처음에는 통째로 보인다. 키우기(단추 · 두 손가락 벌리기 · Ctrl+바퀴 · + -)와 끌기는 사람이 한다. 「한눈에」는 처음 크기.
+  //   넓은 화면: 처음에는 통째로 보인다. 키우기(단추 · 두 손가락 벌리기 · Ctrl+바퀴 · + -)와 끌기는 사람이 한다. 「한눈에」는 처음 크기.
+  //   좁은 화면(폰 · 눕힌 폰): 처음부터 가장 작은 글자가 14px 이상인 배율로, 그림의 처음(시작점 · 왼쪽 위)부터 보인다. 통째로 맞춰도 14px이 넘으면 통째로.
+  //     「한눈에」는 통째로(가장 크게 담기는 꼴), 거기서 +는 다시 처음 열린 크기와 자리. 열린 뒤에는 사람이 움직일 때만 움직인다.
   var big = $('#big'), bigV = $('#big-v'), bigOn = false, bigHist = false, bigFrom = 'btn', bigS = null, under = ['#top', '#help', '#stage', '#marks', '#panel'];
   function syncBig() {
     var off = function (q, on) { $(q).setAttribute('aria-disabled', on ? 'true' : 'false'); };
-    off('#big-out', !bigS || bigS.k <= bigS.k0 + 0.001); off('#big-fit', !bigS || bigS.k <= bigS.k0 + 0.001); off('#big-in', !bigS || bigS.k >= bigS.max - 0.001);
+    var low = !bigS || bigS.k <= bigS.k0 + 0.001;
+    off('#big-out', low); off('#big-fit', low && (!bigS || bigS.v === bigS.whole.v)); off('#big-in', !bigS || bigS.k >= bigS.max - 0.001);
   }
-  function fitBig(e) {
-    var c = bestIn(shapes(e), bigV.clientWidth - 32, bigV.clientHeight - 32, 2), d = drawInto(bigV, e, c.v, c.k);
+  // 꼴 하나(c = {v, k})를 그리고, 그 꼴의 통째 배율(k0) · 14px 배율(k14) · 가장 큰 배율을 잡는다. first: 그림의 처음부터 보이게 놓는다
+  function showBig(c, first) {
+    var e = bigS.e, d = drawInto(bigV, e, c.v, c.k, bigS.up && at14(e, c.v, c.k));
     if (!d) { bigS = null; syncBig(); return; }
     var k14 = Math.ceil(MINF / d.f * 1000) / 1000; // 가장 작은 글자가 14px이 되는 배율
-    bigS = { e: e, k0: c.k, k: c.k, k14: k14, max: Math.max(3, Math.ceil(k14 * 1.5 * 1000) / 1000) };
+    bigS.v = c.v; bigS.k = c.k; bigS.k0 = fitOf(c.v, bigS.W - 32, bigS.H - 32, 2); bigS.k14 = k14; bigS.max = Math.max(3, Math.ceil(k14 * 1.5 * 1000) / 1000);
     bigV.scrollLeft = 0; bigV.scrollTop = 0;
+    if (first) toStart(bigV, c.v);
     syncBig();
+  }
+  function fitBig(e) {
+    var W = bigV.clientWidth, H = bigV.clientHeight, whole = bestIn(shapes(e), W - 32, H - 32, 2), read = small() ? readIn(e, W - 32, H - 32, 2) : null;
+    bigS = { e: e, W: W, H: H, up: !!read, whole: read && read.whole ? read : whole, read: read && !read.whole ? read : null };
+    showBig(read || whole, true);
+  }
+  // 좁은 화면에서 높이만 바뀔 때(주소 줄이 들고 날 때): 보던 크기와 자리는 그대로 두고 통째 배율만 다시 잡는다
+  function reBig() {
+    var e = bigS.e, W = bigV.clientWidth, H = bigV.clientHeight;
+    if (!bigS.up || W !== bigS.W || !small()) { fitBig(e); return; }
+    bigS.H = H; bigS.whole = bestIn(shapes(e), W - 32, H - 32, 2); bigS.k0 = fitOf(bigS.v, W - 32, H - 32, 2);
+    if (bigS.k < bigS.k0) zoomBig(bigS.k0); else syncBig();
   }
   // 배율을 바꾼다. (cx, cy)에 있던 그림의 점이 그 자리에 그대로 있게 그림 칸의 스크롤만 맞춘다
   function zoomBig(k, cx, cy) {
@@ -565,15 +631,19 @@ function start() {
     var el = bigV.firstElementChild, r0 = el.getBoundingClientRect(), vr = bigV.getBoundingClientRect();
     if (cx == null) { cx = vr.left + bigV.clientWidth / 2; cy = vr.top + bigV.clientHeight / 2; }
     var fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
-    scaleIn(bigV, k); bigS.k = k;
+    scaleIn(bigV, k, bigS.up && at14(bigS.e, bigS.v, k)); bigS.k = k;
     var r1 = el.getBoundingClientRect();
     bigV.scrollLeft += r1.left + fx * r1.width - cx; bigV.scrollTop += r1.top + fy * r1.height - cy;
     syncBig();
   }
-  // 한 번 키우면 글자가 14px 이상이 되는 배율까지 바로 간다. 그 뒤로는 1.25배씩
-  var bigIn = function () { if (bigS) zoomBig(bigS.k < bigS.k14 - 0.001 ? bigS.k14 : bigS.k * 1.25); };
+  // 한 번 키우면 글자가 14px 이상이 되는 배율까지 바로 간다. 그 뒤로는 1.25배씩. 좁은 화면에서 통째로 보다가 키우면 처음 열린 크기와 자리로 돌아간다
+  var bigIn = function () {
+    if (!bigS) return;
+    if (bigS.read && bigS.v === bigS.whole.v && bigS.k <= bigS.k0 + 0.001) showBig(bigS.read, true);
+    else zoomBig(bigS.k < bigS.k14 - 0.001 ? bigS.k14 : bigS.k * 1.25);
+  };
   var bigOut = function () { if (bigS) { var k = bigS.k / 1.25; zoomBig(k < bigS.k0 * 1.08 ? bigS.k0 : k); } };
-  var bigFit = function () { if (bigS) { zoomBig(bigS.k0); bigV.scrollLeft = 0; bigV.scrollTop = 0; } };
+  var bigFit = function () { if (!bigS) return; if (bigS.v !== bigS.whole.v) showBig(bigS.whole); else { zoomBig(bigS.k0); bigV.scrollLeft = 0; bigV.scrollTop = 0; } };
   function hideBig(refocus) {
     if (!bigOn) return;
     bigOn = false; bigHist = false; bigS = null; big.hidden = true; bigV.innerHTML = '';
@@ -884,10 +954,12 @@ function start() {
     if (m === 'board') fit();
     return true;
   }
-  addEventListener('resize', function () { var changed = setMode(); if (cur.g != null) { if (changed || (innerWidth < 700) !== (side === 'top' || side === 'bottom')) place(); sizeDia(); } if (bigOn && bigS) fitBig(bigS.e); drawMarks(); });
+  addEventListener('resize', function () { var changed = setMode(); if (cur.g != null) { if (changed || (innerWidth < 700) !== (side === 'top' || side === 'bottom')) place(); sizeDia(); } if (bigOn && bigS) reBig(); helpFit(); drawMarks(); });
   addEventListener('scroll', drawMarks, { passive: true });
 
-  setMode();
+  // 쓰는 법의 그림 줄은 화면에 맞는 것 하나만 보인다
+  function helpFit() { var t = small(); [].forEach.call(doc.querySelectorAll('#help .roomy'), function (el) { el.hidden = t; }); [].forEach.call(doc.querySelectorAll('#help .tight'), function (el) { el.hidden = !t; }); }
+  setMode(); helpFit();
   var first = fromHash();
   ready(first.g).then(function () {
     cur = found(first);
@@ -896,7 +968,7 @@ function start() {
   });
 
   // 시험과 틀이 읽는 값: 판의 자리 · 배율 · 스크롤 · 고른 것
-  root.ArchiGlance.state = function () { return { mode: mode, x: view.x, y: view.y, k: view.k, sx: scrollX, sy: scrollY, sl: stage.scrollLeft, st: stage.scrollTop, wl: world.scrollLeft, wt: world.scrollTop, pick: cur.g == null ? null : { chunk: C[cur.g].name, block: cur.b == null ? null : B[cur.b].short }, steps: past.length, side: panel.hidden ? '' : side, big: bigOn, bigZoom: bigS ? { k: bigS.k, k0: bigS.k0, k14: bigS.k14, max: bigS.max, l: bigV.scrollLeft, t: bigV.scrollTop } : null, fetched: Object.keys(took) }; };
+  root.ArchiGlance.state = function () { return { mode: mode, x: view.x, y: view.y, k: view.k, sx: scrollX, sy: scrollY, sl: stage.scrollLeft, st: stage.scrollTop, wl: world.scrollLeft, wt: world.scrollTop, pick: cur.g == null ? null : { chunk: C[cur.g].name, block: cur.b == null ? null : B[cur.b].short }, steps: past.length, side: panel.hidden ? '' : side, big: bigOn, bigZoom: bigS ? { k: bigS.k, k0: bigS.k0, k14: bigS.k14, max: bigS.max, l: bigV.scrollLeft, t: bigV.scrollTop, whole: bigS.whole.k } : null, fetched: Object.keys(took) }; };
 }
 if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', start); else start();
 })(typeof window !== 'undefined' ? window : globalThis);

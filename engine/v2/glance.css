@@ -127,6 +127,10 @@ body.flow #top { align-items: flex-start; }
 .dv:focus-visible { outline: 3px solid #9cc3f2; outline-offset: 2px; }
 .dv.drag { cursor: grabbing; }
 .dv svg { display: block; flex: none; }
+/* 좁은 화면: 그림이 칸보다 넓으면 그 그림만 옆으로 민다. 위아래는 칸이 민다(세로로 밀면 칸으로 넘어간다) */
+.dv.over { justify-content: flex-start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; touch-action: pan-x pan-y; }
+.dv.over svg { margin: 0 auto; }
+#panel.slide { overflow-x: hidden; }
 .dv .jump { cursor: pointer; }
 .dv .jump > text:first-of-type { text-decoration: underline; text-underline-offset: 3px; }
 .dv .jump > rect:first-of-type, .dv .jump > ellipse:first-of-type, .dv .jump > circle:first-of-type { stroke: #9cc3f2; stroke-width: 2.5; }
