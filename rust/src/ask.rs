@@ -2,6 +2,8 @@
 //!   ab ask <보드 폴더> [--root 프로젝트]                 바뀐 블록과, 블록 하나에 대한 세 줄 + 고르기 셋. 아무것도 쓰지 않는다
 //!   ab fix <보드 폴더> <블록 이름> [--root 프로젝트]     「고쳐」: 지금 모습을 떠 두고 고칠 파일과 바뀐 차이를 보인다
 //!   ab fix <보드 폴더> --done [--root 프로젝트]          그 블록 밖이 바뀌었으면 되돌리고, 아니면 「기준:」을 올리고 다시 뽑는다
+//!                                                       (연 뒤에 HEAD가 바뀌었으면 되돌리지 않고 멈춘다)
+//!   ab fix <보드 폴더> --keep [--root 프로젝트]          되돌리지 않고 닫는다
 //!   ab fix <보드 폴더> --no <블록 이름> [--root 프로젝트]  「아니야」: 여기까지의 커밋은 다시 묻지 않는다
 //! 「나중에」는 아무 명령도 부르지 않는다 — 다음 `ab ask`가 다시 묻는다.
 //! 보드 폴더 = `blocks/`(덩어리/이름.md)와 거기서 뽑은 board-data.js · chunk/가 함께 있는 곳.
@@ -16,6 +18,7 @@ use std::process::Command;
 const USAGE: &str = "쓰는 법: ab ask <보드 폴더> [--root 프로젝트]
          ab fix <보드 폴더> <블록 이름> [--root 프로젝트]     「고쳐」
          ab fix <보드 폴더> --done [--root 프로젝트]          고친 뒤 검사
+         ab fix <보드 폴더> --keep [--root 프로젝트]          되돌리지 않고 닫기
          ab fix <보드 폴더> --no <블록 이름> [--root 프로젝트]  「아니야」
   보드 폴더   blocks/(덩어리/이름.md)와 뽑은 board-data.js가 있는 곳. 「나중에」는 아무것도 부르지 않는다.";
 
@@ -104,15 +107,39 @@ fn specs(paths: &[String]) -> Vec<String> {
     paths.iter().map(|p| format!(":(literal){}", p)).collect()
 }
 
-/// 블록이 기준으로 삼은 커밋. 「기준:」이 없으면 블록 파일을 마지막으로 커밋한 때
+/// 블록이 기준으로 삼은 커밋. 「기준:」이 없으면 블록 파일을 마지막으로 커밋한 때. 잘못은 까닭만 — 블록 이름은 부른 쪽이 붙인다
 fn base_of(c: &Ctx, b: &Block) -> Result<Option<String>, String> {
     if !b.base.is_empty() {
-        let full = git(&c.root, &["rev-parse", "--verify", "--quiet", "--end-of-options", &format!("{}^{{commit}}", b.base)]).map_err(|_| format!("{}: 기준 커밋 「{}」을 찾지 못했다", b.name, b.base))?;
+        let full = git(&c.root, &["rev-parse", "--verify", "--quiet", "--end-of-options", &format!("{}^{{commit}}", b.base)])
+            .map_err(|_| format!("기준 커밋 「{}」을 찾지 못했다(지워졌거나 얕은 사본)", b.base))?;
         return Ok(Some(full.trim().to_string()));
     }
     let file = c.board.join("blocks").join(&b.file);
     let out = git(&c.root, &["log", "-1", "--format=%H", "--", &file.to_string_lossy()]).unwrap_or_default();
     Ok(Some(out.trim().to_string()).filter(|s| !s.is_empty()))
+}
+
+/// 저장소 밖을 가리키는 자리 — 주소 · 절대 길 · `..`로 위로 나가는 길. 있으면 그 까닭
+fn outside(b: &Block) -> Option<String> {
+    for raw in &b.place {
+        if raw.contains("://") {
+            return Some(format!("자리 「{}」은 주소다 — 저장소 안의 길을 적는다", raw));
+        }
+        let p = place_path(raw);
+        let mut depth = 0i32;
+        let up = p.split('/').any(|x| {
+            match x {
+                ".." => depth -= 1,
+                "" | "." => {}
+                _ => depth += 1,
+            }
+            depth < 0
+        });
+        if p.starts_with('/') || up {
+            return Some(format!("자리 「{}」이 저장소 밖이다", raw));
+        }
+    }
+    None
 }
 
 fn change_of(c: &Ctx, b: &Block, skip: Option<&String>) -> Result<Option<Change>, String> {
@@ -183,9 +210,88 @@ fn shown(c: &Ctx, p: &Path) -> String {
     p.strip_prefix(root).unwrap_or(p).to_string_lossy().to_string()
 }
 
+/// 열어 둔 고침 — 블록 이름 · 파일 · 연 때의 HEAD · 연 때(1970년부터의 초)
+struct Opened {
+    name: String,
+    file: String,
+    head: String,
+    at: u64,
+}
+
+fn opened(c: &Ctx) -> Result<Opened, String> {
+    let s = std::fs::read_to_string(c.state.join("open")).map_err(|_| "열어 둔 고침이 없다 — ab fix <보드 폴더> <블록 이름>부터".to_string())?;
+    let mut l = s.lines().map(String::from);
+    let (Some(name), Some(file), Some(head), Some(at)) = (l.next(), l.next(), l.next(), l.next().and_then(|x| x.parse().ok())) else {
+        return Err("열어 둔 고침의 적은 글이 깨졌다".into());
+    };
+    Ok(Opened { name, file, head, at })
+}
+
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+}
+
+/// `2026-12-20 05:03 UTC` — 시간대 표 없이 셈한다
+fn utc(t: u64) -> String {
+    let (days, rest) = ((t / 86_400) as i64, t % 86_400);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{:04}-{:02}-{:02} {:02}:{:02} UTC", year, month, day, rest / 3_600, rest / 60 % 60)
+}
+
+fn ago(secs: u64) -> String {
+    match secs {
+        0..=59 => "방금".to_string(),
+        60..=3_599 => format!("{}분 전", secs / 60),
+        3_600..=86_399 => format!("{}시간 전", secs / 3_600),
+        _ => format!("{}일 전", secs / 86_400),
+    }
+}
+
+fn short(c: &Ctx, sha: &str) -> String {
+    git(&c.root, &["rev-parse", "--short", "--verify", "--quiet", sha]).map(|s| s.trim().to_string()).unwrap_or_else(|_| sha.chars().take(7).collect())
+}
+
+fn full_head(c: &Ctx) -> Result<String, String> {
+    Ok(git(&c.root, &["rev-parse", "HEAD"])?.trim().to_string())
+}
+
+/// 부딪쳐 멈춘 합치기 · 골라 담기 · 되돌리기 커밋 — HEAD는 그대로인데 남의 글이 이미 작업 폴더에 들어와 있다
+fn unfinished(c: &Ctx) -> Option<&'static str> {
+    [("MERGE_HEAD", "합치기"), ("CHERRY_PICK_HEAD", "골라 담기"), ("REVERT_HEAD", "되돌리기 커밋")]
+        .into_iter()
+        .find(|(r, _)| git(&c.root, &["rev-parse", "--verify", "--quiet", r]).is_ok())
+        .map(|(_, what)| what)
+}
+
+/// 「연 때 …」 한 줄과, 저절로 되돌리면 안 되는지 (연 뒤에 HEAD가 바뀌었거나 합치는 중)
+fn open_note(c: &Ctx, o: &Opened) -> Result<(String, bool), String> {
+    let changed = full_head(c)? != o.head;
+    let mut head = if changed { format!("연 뒤에 HEAD가 바뀌었다: {} → {}", short(c, &o.head), c.head) } else { format!("HEAD {} 그대로", c.head) };
+    let mid = unfinished(c);
+    if let Some(what) = mid {
+        head = format!("{} · {} 중이라 끝나지 않았다", head, what);
+    }
+    let moved = changed || mid.is_some();
+    Ok((format!("{} · 연 때 {} ({}) · {}", o.name, utc(o.at), ago(now().saturating_sub(o.at)), head), moved))
+}
+
+fn still_open(c: &Ctx) -> Result<String, String> {
+    let board = shown(c, &c.board);
+    let (note, _) = open_note(c, &opened(c)?)?;
+    Ok(format!("열어 둔 고침이 있다: {}\n끝내기: `ab fix {board} --done` · 되돌리지 않고 닫기: `ab fix {board} --keep`", note))
+}
+
 fn ask(c: &Ctx) -> Result<i32, String> {
     if c.state.join("open").exists() {
-        println!("열어 둔 고침이 있다 — 먼저 `ab fix {} --done`", shown(c, &c.board));
+        println!("{}", still_open(c)?);
         return Ok(1);
     }
     let all = read_blocks(c)?;
@@ -193,25 +299,44 @@ fn ask(c: &Ctx) -> Result<i32, String> {
     let mut found = vec![];
     let mut unknown = vec![];
     let mut lost = vec![];
+    // 블록 하나를 못 봐도 나머지는 계속 묻는다
+    let mut unseen: Vec<(String, String)> = vec![];
     for b in &all {
+        if let Some(why) = outside(b) {
+            unseen.push((b.name.clone(), why));
+            continue;
+        }
+        let base = match base_of(c, b) {
+            Ok(x) => x,
+            Err(e) => {
+                unseen.push((b.name.clone(), e));
+                continue;
+            }
+        };
         for p in b.place.iter().map(|p| place_path(p)).filter(|p| !p.is_empty()) {
             // 지금도 기준에도 없는 길 — 다른 저장소의 길이거나 잘못 적은 것. 조용히 「바뀐 것 없음」이 되지 않게 알린다
             let at = |rev: &str| git(&c.root, &["cat-file", "-e", &format!("{}:{}", rev, p)]).is_ok();
-            if !at("HEAD") && !base_of(c, b)?.is_some_and(|x| at(&x)) {
+            if !at("HEAD") && !base.as_deref().is_some_and(at) {
                 lost.push(format!("{} ← {}", b.name, p));
             }
         }
-        if !b.place.is_empty() && base_of(c, b)?.is_none() {
+        if !b.place.is_empty() && base.is_none() {
             unknown.push(b.name.clone());
             continue;
         }
-        if let Some(ch) = change_of(c, b, no.get(&b.name))? {
-            found.push((b, ch));
+        match change_of(c, b, no.get(&b.name)) {
+            Ok(Some(ch)) => found.push((b, ch)),
+            Ok(None) => {}
+            Err(e) => unseen.push((b.name.clone(), e.lines().next().unwrap_or("").to_string())),
         }
     }
-    println!("블록 {}개 가운데 바뀐 블록 {}개 (HEAD {} · 프로그램만 읽었다)", all.len(), found.len(), c.head);
+    let skipped = if unseen.is_empty() { String::new() } else { format!(" · 못 본 블록 {}개", unseen.len()) };
+    println!("블록 {}개 가운데 바뀐 블록 {}개{} (HEAD {} · 프로그램만 읽었다)", all.len(), found.len(), skipped, c.head);
     for (b, ch) in &found {
         println!("- {} ← 기준 {} 뒤 커밋 {}개 · 파일 {}개", b.name, ch.base, ch.commits.len(), ch.files.len());
+    }
+    for (name, why) in &unseen {
+        println!("- 못 봄: {} — {}", name, why);
     }
     if !unknown.is_empty() {
         println!("기준을 몰라 보지 못한 블록: {} — 블록 파일에 「기준: <커밋>」을 적는다", unknown.join(" · "));
@@ -220,7 +345,7 @@ fn ask(c: &Ctx) -> Result<i32, String> {
         println!("자리를 이 저장소에서 찾지 못했다(바뀜을 볼 수 없다): {}", lost.join(" · "));
     }
     let Some((b, ch)) = found.first() else {
-        println!("\n물을 것이 없다");
+        println!("\n물을 것이 없다{}", if unseen.is_empty() { "" } else { " — 못 본 블록은 위의 까닭을 고친 뒤 다시 본다" });
         return Ok(0);
     };
     let file = c.board.join("blocks").join(&b.file);
@@ -250,7 +375,7 @@ fn picture_of(file: &Path) -> PathBuf {
     file.with_file_name(format!("{}.그림.json", stem))
 }
 
-/// 보드 폴더의 파일 모두 (길 → 내용). 링크가 있으면 멈춘다 — 되돌릴 수 있는 것만 다룬다
+/// 보드 폴더의 파일과 폴더 모두 (길 → 내용. 폴더는 `길/` → 빈 것). 링크가 있으면 멈춘다 — 되돌릴 수 있는 것만 다룬다
 fn snapshot(dir: &Path, rel: &str, out: &mut BTreeMap<String, Vec<u8>>) -> Result<(), String> {
     for e in std::fs::read_dir(dir).map_err(|e| format!("{}: {}", dir.display(), e))? {
         let e = e.map_err(|e| e.to_string())?;
@@ -264,12 +389,53 @@ fn snapshot(dir: &Path, rel: &str, out: &mut BTreeMap<String, Vec<u8>>) -> Resul
             return Err(format!("{}: 보드 폴더에 링크가 있다 — 되돌릴 수 없어 멈춘다", path));
         }
         if t.is_dir() {
+            out.insert(format!("{}/", path), vec![]);
             snapshot(&e.path(), &path, out)?;
         } else {
             out.insert(path, std::fs::read(e.path()).map_err(|x| format!("{}: {}", e.path().display(), x))?);
         }
     }
     Ok(())
+}
+
+/// 두 모습에서 다른 길 (바뀜 · 없어짐 · 새로 생김)
+fn differs<'a>(a: &'a BTreeMap<String, Vec<u8>>, b: &'a BTreeMap<String, Vec<u8>>) -> Vec<&'a String> {
+    let mut v: Vec<&String> = a.keys().filter(|k| b.get(*k) != a.get(*k)).collect();
+    v.extend(b.keys().filter(|k| !a.contains_key(*k)));
+    v.sort();
+    v.dedup();
+    v
+}
+
+/// 열기 전 모습으로 되돌린다. 새로 생긴 것을 **먼저 모두** 지우고 그다음에 쓴다 — 대소문자 · 자모만 다른 이름은
+/// 맥 디스크에서 같은 파일이라, 옛 이름에 먼저 쓰고 새 이름을 지우면 방금 쓴 것이 없어진다. 못 한 것은 모아서 돌려준다
+fn restore(board: &Path, before: &BTreeMap<String, Vec<u8>>, after: &BTreeMap<String, Vec<u8>>) -> Vec<String> {
+    let mut failed = vec![];
+    let mut note = |k: &str, r: std::io::Result<()>| {
+        if let Err(e) = r {
+            failed.push(format!("{}: {}", k, e));
+        }
+    };
+    let added = || after.keys().filter(|k| !before.contains_key(*k));
+    for k in added().filter(|k| !k.ends_with('/')) {
+        note(k, std::fs::remove_file(board.join(k)));
+    }
+    for k in added().filter(|k| k.ends_with('/')).collect::<Vec<_>>().into_iter().rev() {
+        let _ = std::fs::remove_file(board.join(k).join(".DS_Store"));
+        note(k, std::fs::remove_dir(board.join(k)));
+    }
+    for (k, bytes) in before {
+        if after.get(k) == Some(bytes) {
+            continue;
+        }
+        if k.ends_with('/') {
+            note(k, std::fs::create_dir_all(board.join(k)));
+        } else {
+            let p = board.join(k);
+            note(k, p.parent().map(std::fs::create_dir_all).unwrap_or(Ok(())).and_then(|_| std::fs::write(&p, bytes)));
+        }
+    }
+    failed
 }
 
 fn put(dir: &Path, rel: &str, bytes: &[u8]) -> Result<(), String> {
@@ -282,24 +448,32 @@ fn put(dir: &Path, rel: &str, bytes: &[u8]) -> Result<(), String> {
 
 fn open(c: &Ctx, name: &str) -> Result<i32, String> {
     if c.state.join("open").exists() {
-        return Err(format!("이미 열어 둔 고침이 있다 — 먼저 `ab fix {} --done`", shown(c, &c.board)));
+        return Err(format!("이미 {}", still_open(c)?));
     }
     let all = read_blocks(c)?;
     let b = find(&all, name)?;
-    let Some(ch) = change_of(c, b, skips(c).get(&b.name))? else {
+    if let Some(why) = outside(b) {
+        return Err(format!("{}: {}", b.name, why));
+    }
+    let Some(ch) = change_of(c, b, skips(c).get(&b.name)).map_err(|e| format!("{}: {}", b.name, e))? else {
         println!("{}: 바뀐 것이 없다 — 고치지 않는다", b.name);
         return Ok(1);
     };
-    let mut now = BTreeMap::new();
-    snapshot(&c.board, "", &mut now)?;
+    let mut files = BTreeMap::new();
+    snapshot(&c.board, "", &mut files)?;
     let snap = c.state.join("snap");
     if snap.exists() {
         std::fs::remove_dir_all(&snap).map_err(|e| e.to_string())?;
     }
-    for (p, bytes) in &now {
-        put(&snap, p, bytes)?;
+    std::fs::create_dir_all(&snap).map_err(|e| e.to_string())?;
+    for (p, bytes) in &files {
+        if p.ends_with('/') {
+            std::fs::create_dir_all(snap.join(p)).map_err(|e| e.to_string())?;
+        } else {
+            put(&snap, p, bytes)?;
+        }
     }
-    put(&c.state, "open", format!("{}\n{}\n{}\n", b.name, b.file, c.head).as_bytes())?;
+    put(&c.state, "open", format!("{}\n{}\n{}\n{}\n", b.name, b.file, full_head(c)?, now()).as_bytes())?;
 
     let file = c.board.join("blocks").join(&b.file);
     let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {}", file.display(), e))?;
@@ -364,24 +538,56 @@ fn title_of(board: &Path) -> Option<String> {
     }
 }
 
-fn close(c: &Ctx) -> Result<i32, String> {
-    let open = std::fs::read_to_string(c.state.join("open")).map_err(|_| "열어 둔 고침이 없다 — ab fix <보드 폴더> <블록 이름>부터".to_string())?;
-    let mut l = open.lines();
-    let (Some(name), Some(file), Some(head)) = (l.next(), l.next(), l.next()) else {
-        return Err("열어 둔 고침의 적은 글이 깨졌다".into());
-    };
-    let snap = c.state.join("snap");
+/// 열 때 떠 둔 모습과 지금 모습
+fn both(c: &Ctx) -> Result<(BTreeMap<String, Vec<u8>>, BTreeMap<String, Vec<u8>>), String> {
     let (mut before, mut after) = (BTreeMap::new(), BTreeMap::new());
-    snapshot(&snap, "", &mut before)?;
+    snapshot(&c.state.join("snap"), "", &mut before)?;
     snapshot(&c.board, "", &mut after)?;
+    Ok((before, after))
+}
+
+/// 아직 없는 `<앞>-N` 자리
+fn numbered(c: &Ctx, head: &str) -> PathBuf {
+    (1..).map(|n| c.state.join(format!("{}-{}", head, n))).find(|p| !p.exists()).expect("번호")
+}
+
+/// 되돌리지 않고 닫는다. 보드 폴더는 손대지 않고, 열기 전 글은 `닫음-N`에 남긴다
+fn keep(c: &Ctx) -> Result<i32, String> {
+    if !c.state.join("open").exists() {
+        return Err("열어 둔 고침이 없다".into());
+    }
+    // 빠져나가는 길이라 적은 글이 깨졌거나 보드를 못 읽어도(링크 등) 닫는다
+    let note = opened(c).and_then(|o| open_note(c, &o)).map(|(n, _)| n).unwrap_or_else(|e| e);
+    let changed = both(c).map(|(before, after)| differs(&before, &after).into_iter().cloned().collect::<Vec<_>>());
+    let kept = numbered(c, "닫음");
+    if c.state.join("snap").exists() {
+        std::fs::rename(c.state.join("snap"), &kept).map_err(|e| e.to_string())?;
+    }
+    std::fs::remove_file(c.state.join("open")).map_err(|e| e.to_string())?;
+    println!("닫았다(되돌리지 않았다): {}", note);
+    println!("보드 폴더는 지금 그대로다. 「기준:」도 그대로라 다음 ab ask가 다시 묻는다.");
+    match changed {
+        Ok(v) if v.is_empty() => return Ok(0),
+        Ok(v) => println!("열기 전과 다른 것: {}", v.join(" · ")),
+        Err(e) => println!("지금 모습과 견주지 못했다: {}", e),
+    }
+    println!("열기 전 글: {}", kept.display());
+    println!("블록 파일을 고쳤으면 ab blocks로 보드를 다시 뽑는다.");
+    Ok(0)
+}
+
+fn close(c: &Ctx) -> Result<i32, String> {
+    let o = opened(c)?;
+    let (name, file, head) = (o.name.as_str(), o.file.as_str(), short(c, &o.head));
+    let (before, after) = both(c)?;
     let target = format!("blocks/{}", file);
     let picture = format!("{}.그림.json", target.trim_end_matches(".md"));
-    let mut changed: Vec<&String> = before.keys().filter(|k| after.get(*k) != before.get(*k)).collect();
-    changed.extend(after.keys().filter(|k| !before.contains_key(*k)));
-    changed.sort();
-    changed.dedup();
+    let changed = differs(&before, &after);
 
-    let mut why: Vec<String> = changed.iter().filter(|k| blocks::nfc(k) != target && blocks::nfc(k) != picture).map(|k| format!("다른 파일이 바뀌었다: {}", k)).collect();
+    // 새 · 없어진 폴더는 그 안의 파일로 알린다 — 빈 폴더만 늘거나 줄었을 때만 폴더를 말한다
+    let others = |k: &&&String| blocks::nfc(k) != target && blocks::nfc(k) != picture;
+    let lone = |k: &&&String| !k.ends_with('/') || !changed.iter().any(|x| x.len() > k.len() && x.starts_with(k.as_str()));
+    let mut why: Vec<String> = changed.iter().filter(others).filter(lone).map(|k| format!("다른 파일이 바뀌었다: {}", k)).collect();
     let target_key = after.keys().find(|k| blocks::nfc(k) == target).cloned();
     if target_key.is_none() {
         why.push(format!("고칠 블록 파일이 없어졌다: {}", target));
@@ -402,28 +608,40 @@ fn close(c: &Ctx) -> Result<i32, String> {
     }
 
     if !why.is_empty() {
-        // 버리지 않는다 — 막은 글은 따로 옮겨 두고 열기 전 모습으로 되돌린다
-        let mut n = 1;
-        while c.state.join(format!("막음-{}", n)).exists() {
-            n += 1;
-        }
-        let kept = c.state.join(format!("막음-{}", n));
-        for k in &changed {
-            if let Some(bytes) = after.get(*k) {
-                put(&kept, k, bytes)?;
-            }
-        }
-        for k in &changed {
-            match before.get(*k) {
-                Some(bytes) => put(&c.board, k, bytes)?,
-                None => std::fs::remove_file(c.board.join(k)).map_err(|e| format!("{}: {}", k, e))?,
-            }
-        }
-        std::fs::remove_file(c.state.join("open")).map_err(|e| e.to_string())?;
+        let (note, moved) = open_note(c, &o)?;
         for w in &why {
             println!("막음 · {}", w);
         }
-        println!("되돌렸다 — 보드 폴더는 열기 전과 같다. 막은 글은 {}", kept.display());
+        if moved {
+            // 연 뒤의 커밋 · 갈래 바꿈까지 옛 모습으로 돌리지 않는다
+            println!("멈췄다 — 저절로 되돌리지 않는다: {}", note);
+            println!("보드 폴더는 지금 그대로다. 열기 전 글: {}", c.state.join("snap").display());
+            println!("되돌리지 않고 닫기: ab fix {} --keep", shown(c, &c.board));
+            return Ok(1);
+        }
+        // 버리지 않는다 — 막은 글은 따로 옮겨 두고 열기 전 모습으로 되돌린다
+        let kept = numbered(c, "막음");
+        for k in &changed {
+            if let Some(bytes) = after.get(*k).filter(|_| !k.ends_with('/')) {
+                put(&kept, k, bytes)?;
+            }
+        }
+        let failed = restore(&c.board, &before, &after);
+        // 「같다」는 다시 재 본 뒤에만 말한다
+        let mut again = BTreeMap::new();
+        let read = snapshot(&c.board, "", &mut again);
+        let left = differs(&before, &again);
+        if read.is_ok() && left.is_empty() {
+            std::fs::remove_file(c.state.join("open")).map_err(|e| e.to_string())?;
+            println!("되돌렸다 — 다시 재 보니 보드 폴더는 열기 전과 같다. 막은 글은 {}", kept.display());
+        } else {
+            println!("다 되돌리지 못했다 — 열기 전과 다른 것: {}", left.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" · "));
+            for f in failed.iter().chain(read.err().iter()) {
+                println!("- {}", f);
+            }
+            println!("막은 글은 {} · 열기 전 글은 {}", kept.display(), c.state.join("snap").display());
+            println!("까닭을 없앤 뒤 --done을 다시 하거나 --keep으로 닫는다.");
+        }
         return Ok(1);
     }
 
@@ -434,7 +652,7 @@ fn close(c: &Ctx) -> Result<i32, String> {
     }
     let path = c.board.join(target_key.unwrap_or(target));
     let text = std::fs::read_to_string(&path).map_err(|e| format!("{}: {}", path.display(), e))?;
-    std::fs::write(&path, stamp(&text, head)).map_err(|e| format!("{}: {}", path.display(), e))?;
+    std::fs::write(&path, stamp(&text, &head)).map_err(|e| format!("{}: {}", path.display(), e))?;
     let mut args = vec![c.board.join("blocks").to_string_lossy().to_string(), c.board.to_string_lossy().to_string()];
     if let Some(t) = title_of(&c.board) {
         args.extend(["--title".to_string(), t]);
@@ -459,7 +677,7 @@ fn decline(c: &Ctx, name: &str) -> Result<i32, String> {
 }
 
 pub fn run(cmd: &str, args: &[String]) -> i32 {
-    let (mut pos, mut root, mut done, mut no) = (vec![], None, false, false);
+    let (mut pos, mut root, mut done, mut no, mut stay) = (vec![], None, false, false, false);
     let mut it = args.iter();
     while let Some(a) = it.next() {
         match a.as_str() {
@@ -472,6 +690,7 @@ pub fn run(cmd: &str, args: &[String]) -> i32 {
             },
             "--done" if cmd == "fix" => done = true,
             "--no" if cmd == "fix" => no = true,
+            "--keep" if cmd == "fix" => stay = true,
             x if x.starts_with("--") => {
                 eprintln!("{}", USAGE);
                 return 2;
@@ -479,19 +698,20 @@ pub fn run(cmd: &str, args: &[String]) -> i32 {
             x => pos.push(x),
         }
     }
-    let want = match (cmd, done, no) {
-        ("ask", false, false) | ("fix", true, false) => 1,
-        ("fix", false, _) => 2,
+    let want = match (cmd, done, no, stay) {
+        ("ask", false, false, false) | ("fix", true, false, false) | ("fix", false, false, true) => 1,
+        ("fix", false, _, false) => 2,
         _ => 0,
     };
     if pos.len() != want {
         eprintln!("{}", USAGE);
         return 2;
     }
-    let out = context(pos[0], root).and_then(|c| match (cmd, done, no) {
+    let out = context(pos[0], root).and_then(|c| match (cmd, done, no, stay) {
         ("ask", ..) => ask(&c),
-        (_, true, _) => close(&c),
-        (_, _, true) => decline(&c, pos[1]),
+        (_, true, ..) => close(&c),
+        (_, _, true, _) => decline(&c, pos[1]),
+        (_, _, _, true) => keep(&c),
         _ => open(&c, pos[1]),
     });
     out.unwrap_or_else(|e| {
@@ -517,6 +737,13 @@ mod tests {
         assert_eq!(stamp("블록: 가/나\r\n기준: old\r\n확인: 봄\r\n", "new"), "블록: 가/나\r\n기준: new\r\n확인: 봄\r\n");
         // 머리(---) 안의 「기준:」은 건드리지 않는다
         assert_eq!(stamp("---\n기준: 머리\n---\n블록: 가/나", "s"), "---\n기준: 머리\n---\n블록: 가/나\n기준: s\n");
+    }
+
+    #[test]
+    fn says_when_in_utc() {
+        assert_eq!(utc(0), "1970-01-01 00:00 UTC");
+        assert_eq!(utc(1_709_208_000), "2024-02-29 12:00 UTC");
+        assert_eq!((ago(5), ago(120), ago(7_200), ago(200_000)), ("방금".into(), "2분 전".into(), "2시간 전".into(), "2일 전".into()));
     }
 
     #[test]
