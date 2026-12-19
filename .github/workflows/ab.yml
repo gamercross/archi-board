@@ -49,6 +49,8 @@ jobs:
         run: sh rust/tests/steps.sh rust/target/release/ab
       - name: ab blocks — 블록 폴더에서 뽑은 본보기가 지금 블록과 같은지 · 블록 하나를 고치면 그 덩어리 파일만 · 처음 받는 요약 150KB 안
         run: sh rust/tests/blocks.sh rust/target/release/ab
+      - name: ab ask · ab fix — 읽기는 아무것도 안 씀 · 「아니야」에서 그대로 · 「고쳐」에서 블록 하나만 · 다른 곳을 건드리면 막고 되돌림
+        run: sh rust/tests/ask.sh rust/target/release/ab
       - name: 나눠 받는 보드 — 받개(engine/v2/chunks.js)가 모두 편 것과 ab blocks --one이 같은 보드인지
         run: node tools/test-chunks.mjs rust/target/release/ab --no-browser
       - name: get-ab.sh — 확인값이 맞을 때만 놓는다(이 컴퓨터 안의 서버로)
@@ -127,6 +129,7 @@ jobs:
             sh rust/tests/packcmd.sh "$AB"
             sh rust/tests/steps.sh "$AB"
             sh rust/tests/blocks.sh "$AB"
+            sh rust/tests/ask.sh "$AB"
           fi
       - uses: actions/upload-artifact@v4
         with:
