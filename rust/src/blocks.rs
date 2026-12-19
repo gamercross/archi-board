@@ -1,6 +1,6 @@
 //! `ab blocks` — 블록 폴더를 읽어 보드 데이터를 뽑는다. 손으로 그리지 않는다.
 //!   ab blocks <블록 폴더> <나갈 폴더> [--title 이름] [--engine 엔진 주소] [--one 한 파일] [--check]
-//! 블록 폴더: `덩어리/이름.md` — 파일 하나가 블록 하나. 칸은 `블록 · 한줄 · 상태 · 자리 · 받는것 · 주는것 · 확인 · 채울것`.
+//! 블록 폴더: `덩어리/이름.md` — 파일 하나가 블록 하나. 칸은 `블록 · 한줄 · 상태 · 자리 · 받는것 · 주는것 · 확인 · 채울것 · 기준`.
 //! 뽑는 것: 덩어리 = 창, 블록 = 상자, 받는것 · 주는것 = 선(주는 블록 → 받는 블록), 상태 셋(있음 · 채울 것 · 없음) = done · part · todo.
 //! 나눠 싣기: `board-data.js`는 처음 받는 요약(덩어리마다 셈 · 덩어리 사이 선의 수)만 담고,
 //! 블록은 `chunk/<덩어리>.js`에 덩어리마다 따로 둔다. 블록 하나를 고치면 그 덩어리 파일만 바뀐다(셈이 바뀌면 요약도).
@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 const USAGE: &str = "쓰는 법: ab blocks <블록 폴더> <나갈 폴더> [--title 이름] [--engine 엔진 주소] [--one 한 파일] [--check]
-  블록 폴더   덩어리/이름.md — 칸: 블록 · 한줄 · 상태(있음 · 채울 것 · 없음) · 자리 · 받는것 · 주는것 · 확인 · 채울것
+  블록 폴더   덩어리/이름.md — 칸: 블록 · 한줄 · 상태(있음 · 채울 것 · 없음) · 자리 · 받는것 · 주는것 · 확인 · 채울것 · 기준(ab ask가 읽는 커밋)
               덩어리/이름.그림.json — 그 블록의 그림(셋까지): [{이름, 뜻, 까닭, 근거, 잇기, 그림}] 또는 {\"아직\": [종류, 말]}
   나갈 폴더   board-data.js(처음 받는 요약) · chunk/<덩어리>.js(덩어리마다) · index.html(없을 때만)
   --one 파일  덩어리를 모두 펼친 보드 한 파일도 쓴다 (ab check · ab inline에 넣을 때)
@@ -21,7 +21,7 @@ const USAGE: &str = "쓰는 법: ab blocks <블록 폴더> <나갈 폴더> [--ti
 /// 처음 받는 요약의 한도 (바이트)
 pub const FIRST_MAX: usize = 150_000;
 const ENGINE: &str = "https://gamercross.github.io/archi-board/engine";
-const KEYS: [&str; 8] = ["블록", "한줄", "상태", "자리", "받는것", "주는것", "확인", "채울것"];
+const KEYS: [&str; 9] = ["블록", "한줄", "상태", "자리", "받는것", "주는것", "확인", "채울것", "기준"];
 /// 한 띠에 놓는 상자 수
 const PER_ROW: usize = 4;
 /// 한 블록에 싣는 그림 수
@@ -79,6 +79,7 @@ pub struct Block {
     pub to: Vec<String>,   // 주는것
     pub seen: String,
     pub fill: Vec<String>,
+    pub base: String, // 기준 — 이 블록을 그린 때의 커밋 (ab ask가 읽는다. 보드에는 싣지 않는다)
     pub id: String,
     pub pics: Vec<Pic>,
     pub later: Option<(String, String)>, // 그림 아직 — (맞을 종류, 말)
@@ -216,6 +217,7 @@ pub fn parse_block(chunk: &str, file: &str, text: &str, errs: &mut Vec<String>, 
         to: list(&get("주는것")),
         seen: get("확인"),
         fill,
+        base: get("기준"),
         pics: vec![],
         later: None,
     })
