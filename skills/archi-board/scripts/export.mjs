@@ -71,19 +71,20 @@ const PROPS = [['frame', 'archi-board.frame'], ['status', 'archi-board.status'],
 const EXTRA_SKIP = ['elements', 'relations'];
 
 function archimate() {
+  const lang = B.lang === 'en' ? 'en' : 'ko';
   const extra = {};
   Object.keys(B).forEach(k => { if (!EXTRA_SKIP.includes(k)) extra[k] = B[k]; });
   const pd = [...PROPS.map(([, n]) => n), 'archi-board.extra', 'archi-board.fields'];
   const pref = n => 'propid-' + (pd.indexOf(n) + 1);
-  const prop = (n, v) => `<property propertyDefinitionRef="${pref(n)}"><value xml:lang="ko">${xe(v)}</value></property>`;
+  const prop = (n, v) => `<property propertyDefinitionRef="${pref(n)}"><value xml:lang="${lang}">${xe(v)}</value></property>`;
   const o = ['<?xml version="1.0" encoding="UTF-8"?>',
     '<model xmlns="http://www.opengroup.org/xsd/archimate/3.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd" identifier="id-board">',
-    `  <name xml:lang="ko">${xe(B.title || 'archi-board')}</name>`,
+    `  <name xml:lang="${lang}">${xe(B.title || 'archi-board')}</name>`,
     '  <properties>', `    ${prop('archi-board.extra', JSON.stringify(extra))}`, '  </properties>',
     '  <elements>'];
   els.forEach(e => {
-    o.push(`    <element identifier="${xid(e.id)}" xsi:type="${XT(e.t)}">`, `      <name xml:lang="ko">${xe(e.n)}</name>`);
-    if (e.d) o.push(`      <documentation xml:lang="ko">${xe(e.d)}</documentation>`);
+    o.push(`    <element identifier="${xid(e.id)}" xsi:type="${XT(e.t)}">`, `      <name xml:lang="${lang}">${xe(e.n)}</name>`);
+    if (e.d) o.push(`      <documentation xml:lang="${lang}">${xe(e.d)}</documentation>`);
     const more = {}; Object.keys(e).forEach(k => { if (!['f', 'id', 't', 'n', 'd', 's', 'c'].includes(k)) more[k] = e[k]; });
     const ps = [['archi-board.frame', e.f], ['archi-board.status', e.s], ['archi-board.code', e.c], ['archi-board.fields', Object.keys(more).length ? JSON.stringify(more) : '']].filter(([, v]) => v);
     if (ps.length) o.push('      <properties>', ...ps.map(([n, v]) => `        ${prop(n, v)}`), '      </properties>');
