@@ -46,6 +46,8 @@ jobs:
           rust/target/release/ab drift docs/board/board-data.js
           rust/target/release/ab text check docs/board/board-data.js docs/board/diagrams.js --table docs/board/text/en.tsv
           rust/target/release/ab impact examples/memo/board-data.js rq_keep
+      - name: ab check가 check.mjs와 같은지 — 틀린 보드 · 망가뜨린 본보기 보드의 출력 전체와 끝 번호
+        run: node tools/test-check.mjs rust/target/release/ab
       - name: 요구 번호(reqs) 점검 — 틀린 보드를 check.mjs와 ab check에 넣어 같은 줄을 내는지 · 본보기 보드 둘이 지나는지
         run: node tools/test-reqs.mjs rust/target/release/ab
       - name: ab req — 번호 표 · 번호 하나 · PRD 대 보기가 견본과 바이트까지 같은지 (메모 앱 보드 · 견본 PRD)

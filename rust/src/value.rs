@@ -364,7 +364,7 @@ mod tests {
         for (p, els) in [("docs/board/board-data.js", 242), ("examples/memo/board-data.js", 53)] {
             let b = crate::board::load(&root.join(p)).unwrap();
             assert_eq!(b.els.len(), els, "{}", p);
-            assert!(crate::check::run(&b).0.is_empty(), "{}", p);
+            assert!(crate::check::run(&b, &root.join(p)).unwrap().errs.is_empty(), "{}", p);
         }
     }
 }

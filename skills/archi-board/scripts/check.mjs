@@ -2,6 +2,7 @@
 // archi-board 데이터 점검 — board-data.js의 id · 종류 · 연결이 서로 맞는지 본다. 브라우저 없이 돈다.
 // 쓰는 법: node check.mjs <board-data.js> [engine/v1/board.js]
 // 잘못이 있으면 줄마다 하나씩 쓰고 1로 끝난다. 경고(빈 설명 등)는 끝을 막지 않는다.
+// `ab check`(rust/src/check.rs · reqs.rs)가 같은 규칙 · 같은 글을 낸다. 고치면 둘 다 고친다 (tools/test-check.mjs가 견준다)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
