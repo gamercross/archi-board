@@ -7,7 +7,9 @@
 //   라) 발표 · 인쇄 · 다른 화면 틀에서 감추는 규칙 · 움직임 줄이기 규칙 · 정해 둔 문장의 영어 줄이 있다
 // 브라우저로(playwright-cli가 있을 때 — 크롬, 있으면 WebKit · 파이어폭스. 고칠 때마다 손으로 돌린다):
 //   1) 두 보드(docs/board · examples/memo)에서 처음 온 사람에게 물범이 나오고, 누르면 흐름 따라가기가 시작되고, 끝까지 가면 맺는 말을 한다 · 콘솔 오류 0
-//   2) 1440 · 1024 · 390에서 물범 · 말풍선 · 끄기 단추가 보이는 글자와 귀퉁이 단추를 가리는 넓이 0 · 옆 넘침 0 (첫 화면 · 걸음마다 · 닫은 뒤)
+//   2) 1440 · 1280 · 1024 · 768 · 390에서 물범 · 말풍선 · 끄기 단추가 보이는 글자와 귀퉁이 단추 · 조작 안내 줄을 가리는 넓이 0 · 옆 넘침 0 (첫 화면 · 걸음마다 · 닫은 뒤 · 말이 없을 때)
+//   2-1) 자리 규칙 — 흐름 따라가기 칸 곁에 있을 때를 빼면 물범은 늘 오른쪽 아래 귀퉁이에 있다(그림의 가운데가 화면 오른쪽 아래 4분의 1 안 · 오른쪽 끝에서 24px · 아래에서 80px 안 · 엔진이 자리를 옮기지 않음).
+//        귀퉁이에 글자가 꽉 차면 자리를 옮기지 않고 말풍선을 접는다(「…」 단추) · 접힌 말풍선은 자판과 누르기로 펴진다
 //   3) 물범이 나오거나 자세를 바꿀 때 판의 자리와 배율이 그대로다 · 가만히 두면 화면이 바뀌지 않는다
 //   4) 끄기 → 예전 말풍선이 나온다 → 다시 열어도 꺼져 있고 물범 파일을 받지 않는다 → 더 보기에서 켠다. guide: false인 보드는 받지도 않고 켜는 줄도 없다
 //   5) 물범 파일은 첫 그림 뒤에 받는다 · 못 받으면 예전 말풍선
@@ -78,14 +80,17 @@ else {
     const vis = e => e.checkVisibility ? e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : !!e.offsetParent, W = innerWidth, H = innerHeight, mine = [], rocks = [];
     const g = document.querySelector('#sealG'), tour = document.querySelector('#tour'), tr = tour.hidden ? null : tour.getBoundingClientRect();
     if (!g.classList.contains('up') || !g.classList.contains('ok') || !g.offsetParent) return { shown: false };
-    for (const [n, q] of [['fig', '#sealFig .seal-svg'], ['bub', '#sealBub:not(.off)'], ['x', '#sealX svg']]) { const e = document.querySelector(q); if (e && vis(e)) { const r = e.getBoundingClientRect(); mine.push([n, r.left, r.top, r.right, n === 'fig' && tr && g.dataset.pose === 'peek' ? Math.min(r.bottom, tr.top) : r.bottom]); } }
+    for (const [n, q] of [['fig', '#sealFig .seal-svg'], ['bub', '#sealBub:not(.off)'], ['x', '#sealX svg'], ['more', '#sealMore svg']]) { const e = document.querySelector(q); if (e && vis(e) && !(n === 'bub' && g.dataset.bub === 'fold')) { const r = e.getBoundingClientRect(); mine.push([n, r.left, r.top, r.right, n === 'fig' && tr && g.dataset.pose === 'peek' ? Math.min(r.bottom, tr.top) : r.bottom]); } }
     const tw = document.createTreeWalker(document.querySelector('#world'), NodeFilter.SHOW_TEXT), rg = document.createRange();
     for (let n; (n = tw.nextNode());) { if (!n.nodeValue.trim()) continue; rg.selectNodeContents(n); const r = rg.getBoundingClientRect(); if (r.width && r.height && r.right > 0 && r.left < W && r.bottom > 0 && r.top < H && vis(n.parentElement)) rocks.push([n.nodeValue.trim().slice(0, 12), r.left, r.top, r.right, r.bottom]); }
     document.querySelectorAll('#app button, #app a[href], #app output').forEach(e => { if (g.contains(e) || e.closest('#world') || e.closest('[hidden]') || !vis(e)) return; const r = e.getBoundingClientRect(); if (r.width && r.height) rocks.push([e.id || e.textContent.trim().slice(0, 12), r.left, r.top, r.right, r.bottom]); });
     if (tr) for (const e of tour.querySelectorAll('h2,p:not([hidden]),.tn')) { const r = e.getBoundingClientRect(); rocks.push(['흐름 칸의 글', r.left, r.top, r.right, r.bottom]); }
+    { const e = document.querySelector('#hint'), cs = e && getComputedStyle(e); if (e && cs.display !== 'none' && cs.visibility !== 'hidden') { const r = e.getBoundingClientRect(); rocks.push(['조작 안내 줄', r.left, r.top, r.right, r.bottom]); } }
+    const fr = document.querySelector('#sealFig').getBoundingClientRect(), cx = fr.left + fr.width / 2, cy = fr.top + fr.height / 2;
+    const corner = cx >= W / 2 && cy >= H / 2 && W - fr.right <= 24 && H - fr.bottom <= 80 && !g.style.right && !g.style.bottom; // 2-1) 귀퉁이에 있고, 엔진이 자리를 옮기지 않았다
     let area = 0; const hit = [];
     for (const [mn, a, b, c, d] of mine) for (const [rn, x1, y1, x2, y2] of rocks) { const w = Math.min(c, x2) - Math.max(a, x1), h = Math.min(d, y2) - Math.max(b, y1); if (w > .5 && h > .5) { area += w * h; hit.push(`${mn}×${rn}`); } }
-    return { shown: true, area: Math.round(area), hit: hit.slice(0, 3).join(' · '), out: mine.filter(([, a, b, c, d]) => a < 0 || b < 0 || c > W || d > H).length, wide: document.documentElement.scrollWidth - W, at: g.dataset.at, pose: g.dataset.pose, line: document.querySelector('#sealT').textContent, cam: document.querySelector('#world').style.transform };
+    return { shown: true, corner, where: `가운데 (${Math.round(cx)},${Math.round(cy)}) · 오른쪽 ${Math.round(W - fr.right)}px · 아래 ${Math.round(H - fr.bottom)}px`, bub: g.dataset.bub || '', size: Math.round(fr.width), area: Math.round(area), hit: hit.slice(0, 3).join(' · '), out: mine.filter(([, a, b, c, d]) => a < 0 || b < 0 || c > W || d > H).length, wide: document.documentElement.scrollWidth - W, at: g.dataset.at, pose: g.dataset.pose, line: document.querySelector('#sealT').textContent, cam: document.querySelector('#world').style.transform };
   };
   const state = p => p.evaluate(() => ({ g: ArchiBoard.guide(), tip: !document.querySelector('#tourTip').hidden, up: document.querySelector('#sealG').classList.contains('up'), menu: !document.querySelector('#bSeal').hidden, cam: document.querySelector('#world').style.transform }));
   const ready = p => p.waitForFunction(() => document.querySelector('#sealG').classList.contains('ok'), null, { timeout: 8000 }).then(() => p.waitForTimeout(250), () => {});
@@ -100,9 +105,9 @@ else {
       return { p, c, got, seal: () => got.filter(u => /seal(-art)?\.js/.test(u)), close: async () => { need(!errs.length, `[${kn}] ${url}: 오류 — ${errs[0]}`); await c.close(); } };
     };
     const T = (ok, t) => need(ok, `[${kn}] ${t}`);
-    for (const [name, url] of [['docs/board', '/docs/board/'], ['examples/memo', '/examples/memo/']]) for (const [w, h] of [[1440, 900], [1024, 768], [390, 844]]) { // 1) 2) 3)
+    for (const [name, url] of [['docs/board', '/docs/board/'], ['examples/memo', '/examples/memo/']]) for (const [w, h] of [[1440, 900], [1280, 800], [1024, 768], [768, 1024], [390, 844]]) { // 1) 2) 2-1) 3)
       const { p, close, seal } = await open(url, { w, h, touch: w < 500 }), tag = `${name} ${w}`, cam0 = await p.evaluate(() => ArchiBoard.guide().shown ? null : document.querySelector('#world').style.transform);
-      const look = async where => { const m = await p.evaluate(overlap); if (T(m.shown, `${tag} ${where}: 물범이 없다`)) { T(!m.area, `${tag} ${where}: 물범이 글자나 단추를 ${m.area}px² 가린다 — ${m.hit}`); T(!m.out && m.wide <= 0, `${tag} ${where}: 화면 밖으로 나갔다(밖 ${m.out} · 옆 넘침 ${m.wide})`); } return m; };
+      const look = async where => { const m = await p.evaluate(overlap); if (T(m.shown, `${tag} ${where}: 물범이 없다`)) { T(!m.area, `${tag} ${where}: 물범이 글자나 단추를 ${m.area}px² 가린다 — ${m.hit}`); T(!m.out && m.wide <= 0, `${tag} ${where}: 화면 밖으로 나갔다(밖 ${m.out} · 옆 넘침 ${m.wide})`); if (m.at === 'home') T(m.corner, `${tag} ${where}: 물범이 오른쪽 아래 귀퉁이를 떠났다 — ${m.where}`); } return m; };
       const m0 = await look('첫 화면'); T(m0.at === 'home' && m0.pose === 'hello' && /처음이라면/.test(m0.line), `${tag}: 처음 온 사람에게 하는 말이 다르다 — ${m0.pose} 「${m0.line}」`);
       T(seal().length === 2, `${tag}: 물범 파일을 ${seal().length}번 받았다`); T((await state(p)).tip === false, `${tag}: 물범과 예전 말풍선이 함께 떠 있다`);
       await p.waitForTimeout(1200); T((await p.evaluate(overlap)).cam === m0.cam && (cam0 === null || cam0 === m0.cam), `${tag}: 가만히 두었는데 판이 바뀌었다`); // 3) 누르지 않으면 그대로
@@ -112,9 +117,10 @@ else {
         T(m.at === 'tour' && m.pose === (i === n ? 'jump' : 'peek'), `${tag} 걸음 ${i}: 자세가 ${m.pose}`); T(i === n ? end === `여기까지 핵심 흐름 ${n}걸음을 다 짚었어요.` : !end, `${tag} 걸음 ${i}: 맺는 말이 「${end}」`);
         if (i < n) await p.evaluate(() => document.querySelector('#tNext').click());
       }
-      const camT = await p.evaluate(() => document.querySelector('#world').style.transform); await p.evaluate(() => document.querySelector('#tClose').click()); await p.waitForTimeout(350);
+      const camT = await p.evaluate(() => document.querySelector('#world').style.transform); await p.evaluate(() => document.querySelector('#tClose').click()); await p.waitForTimeout(120); await ready(p);
       const m9 = await look('닫은 뒤'); T(m9.at === 'home' && m9.cam === camT, `${tag}: 닫은 뒤 물범이 제자리에 없거나 판이 바뀌었다`); T(/바뀐 상자 \d+개를 모아서 볼까요\?/.test(m9.line) && m9.pose === 'curious', `${tag}: 바뀐 상자를 묻지 않는다 — 「${m9.line}」`);
-      await p.mouse.click(w / 2, 4); await p.waitForTimeout(150); T((await p.evaluate(overlap)).line === '', `${tag}: 다른 곳을 눌러도 물음이 남아 있다`);
+      await p.mouse.click(w / 2, 4); await p.waitForTimeout(150); T((await p.evaluate(() => document.querySelector('#sealT').textContent)) === '', `${tag}: 다른 곳을 눌러도 물음이 남아 있다`);
+      await ready(p); await look('말이 없을 때');
       const bt = await p.evaluate(() => [...document.querySelectorAll('#sealG button')].filter(b => b.checkVisibility()).map(b => { const r = b.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); })); // 말이 없을 때 물범이 늘 보이는 단추는 끄기 하나, 44px
       T(bt.length === 1 && bt[0] >= 44, `${tag}: 말이 없을 때 물범의 단추가 ${bt.length}개 · 크기 ${bt}`);
       await close();
@@ -157,6 +163,32 @@ else {
       const a = await open('/examples/memo/', { motion: true }); await a.p.waitForTimeout(400); const v = await a.p.evaluate(() => { const r = document.querySelector('#sealFig').getBoundingClientRect(); return { anim: document.querySelector('#sealG').getAnimations({ subtree: true }).filter(x => x.playState === 'running').length, at: [r.left, r.top, r.width].join(), cam: document.querySelector('#world').style.transform }; });
       await a.p.waitForTimeout(1500); const w = await a.p.evaluate(() => { const r = document.querySelector('#sealFig').getBoundingClientRect(); return { at: [r.left, r.top, r.width].join(), cam: document.querySelector('#world').style.transform }; });
       T(v.anim > 0, '움직임을 줄이지 않았는데 물범이 가만히 있다'); T(v.at === w.at && v.cam === w.cam, '가만히 두었는데 물범의 자리나 판이 바뀌었다'); await a.close();
+    }
+    { // 2-1) 귀퉁이에 글자가 꽉 차면 — 자리를 옮기지 않고 말풍선을 접는다. 접힌 말풍선은 「…」 단추(자판 · 누르기)로 펴진다
+      const { p, close } = await open('/examples/memo/', { w: 1024, h: 768 }), tag = '귀퉁이가 꽉 찬 보드';
+      const wall = () => { // 판 위에, 화면의 오른쪽 아래 귀퉁이를 덮는 글 벽을 세운다(판의 자리 · 배율을 거꾸로 셈해서)
+        const w = document.querySelector('#world'), m = new DOMMatrixReadOnly(getComputedStyle(w).transform), o = document.querySelector('#board').getBoundingClientRect(), d = document.createElement('div');
+        const x = innerWidth - 460 - o.left, y = innerHeight - 330 - o.top; d.id = 'wall';
+        d.style.cssText = `position:absolute;left:${(x - m.e) / m.a}px;top:${(y - m.f) / m.d}px;width:${460 / m.a}px;height:${330 / m.d}px;font:${12 / m.a}px/1.25 sans-serif;overflow:hidden;word-break:break-all;color:#111`;
+        d.textContent = '글자가 꽉 찬 귀퉁이 '.repeat(260); w.append(d); dispatchEvent(new Event('resize'));
+      };
+      await p.evaluate(wall);
+      await p.waitForFunction(() => ArchiBoard.guide().bub === 'fold', null, { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(250);
+      const f = await p.evaluate(overlap), st = await p.evaluate(() => { const m = document.querySelector('#sealMore'), r = m.getBoundingClientRect(), b = document.querySelector('#sealB .btn'); return { more: m.checkVisibility() ? Math.round(Math.min(r.width, r.height)) : 0, name: m.getAttribute('aria-label'), exp: m.getAttribute('aria-expanded'), btn: b ? b.checkVisibility({ visibilityProperty: true }) : null, said: document.querySelector('#sealT').textContent, g: ArchiBoard.guide() }; });
+      T(st.g.bub === 'fold' && f.corner, `${tag}: 말풍선을 접지 않았거나 귀퉁이를 떠났다 — ${st.g.bub} · ${f.where}`); T(st.g.size <= 36, `${tag}: 가장 작은 모양까지 줄지 않았다 — ${st.g.size}px`);
+      T(st.more >= 44 && st.name && st.exp === 'false', `${tag}: 「…」 단추가 없거나 작다 — ${st.more}px · ${st.name} · ${st.exp}`); T(st.btn === false && /처음이라면/.test(st.said), `${tag}: 접힌 말풍선의 단추가 자판에 닿거나, 읽어 줄 글이 없다`);
+      const hitAt = await p.evaluate(() => { const at = q => { const r = document.querySelector(q).getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.closest('button') ? e.closest('button').id : (e && e.id) || ''; }; return { x: at('#sealX svg'), more: at('#sealMore svg'), fig: at('#sealFig') }; });
+      T(hitAt.x === 'sealX' && hitAt.more === 'sealMore' && hitAt.fig !== 'sealX', `${tag}: 누르는 자리가 겹친다 — 끄기 ${hitAt.x} · 말 보기 ${hitAt.more} · 물범 ${hitAt.fig}`); // 작은 물범을 누르려다 끄면 안 된다
+      await p.click('#sealMore'); await p.waitForTimeout(250); T((await p.evaluate(() => ArchiBoard.guide())).bub === 'wide' && (await p.evaluate(() => ArchiBoard.guide().on)), `${tag}: 「…」를 눌러도 펴지지 않거나 물범이 꺼졌다`);
+      await p.click('#sealMore'); await p.waitForTimeout(250); const back = await p.evaluate(() => ({ bub: ArchiBoard.guide().bub, exp: document.querySelector('#sealMore').getAttribute('aria-expanded'), on: ArchiBoard.guide().on, tour: !document.querySelector('#tour').hidden })); T(back.bub === 'fold' && back.exp === 'false' && back.on && !back.tour, `${tag}: 편 말풍선을 다시 접을 수 없다 — ${JSON.stringify(back)}`); // 펴면 글을 덮으니 접는 길이 있어야 한다
+      await p.click('#sealMore'); await p.waitForTimeout(250);
+      await p.evaluate(() => dispatchEvent(new Event('resize'))); await p.waitForTimeout(600); T((await p.evaluate(() => ArchiBoard.guide())).bub === 'wide', `${tag}: 편 말풍선이 창 크기가 바뀌자 저절로 접혔다`);
+      await p.reload(); await p.waitForFunction(() => window.ArchiBoard && ArchiBoard.lang); await ready(p); await p.evaluate(wall); await p.waitForFunction(() => ArchiBoard.guide().bub === 'fold', null, { timeout: 6000 }).catch(() => {}); await p.waitForTimeout(250);
+      await p.focus('#sealMore'); await p.keyboard.press('Enter'); await p.waitForTimeout(250);
+      const op = await p.evaluate(() => { const b = document.querySelector('#sealBub'), r = b.getBoundingClientRect(); return { bub: ArchiBoard.guide().bub, w: Math.round(r.width), exp: document.querySelector('#sealMore').getAttribute('aria-expanded'), focus: !!document.activeElement.closest('#sealB'), fr: document.querySelector('#sealFig').getBoundingClientRect().right, W: innerWidth, inline: document.querySelector('#sealG').style.right + document.querySelector('#sealG').style.bottom }; });
+      T(op.bub === 'wide' && op.w > 100 && op.exp === 'true' && op.focus, `${tag}: 「…」를 눌러도 말풍선이 펴지지 않는다 — ${JSON.stringify(op)}`); T(op.W - op.fr <= 24 && !op.inline, `${tag}: 말풍선을 펴며 물범이 자리를 옮겼다`);
+      await p.keyboard.press('Enter'); await p.waitForTimeout(300); T(!(await p.evaluate(() => document.querySelector('#tour').hidden)), `${tag}: 편 말풍선의 「시작」으로 흐름 따라가기가 시작되지 않는다`);
+      await close();
     }
     { // 7) 한 파일(인터넷 없이) · 발표 · 인쇄 · 영어 · 바뀐 상자
       const one = path.join(tmp, 'memo.html'), a = await open('file://' + one, { offline: true }); let s = await state(a.p); T(s.up && s.g.line === 'first', '한 파일을 인터넷 없이 열었는데 물범이 나오지 않는다');

@@ -1037,8 +1037,8 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 @media print{.top,.hud,.coach,.hint{display:none!important}}
 
 /* 길잡이 물범 — 안내 말풍선 자리(오른쪽 아래)에 앉아 같은 말을 한다. 흐름 따라가기 동안에는 그 칸의 윗변에 앉는다.
-   자리(right · bottom)는 엔진이 고른다: 보이는 글자와 단추를 가리지 않는 가장 가까운 곳. 물범 그림은 seal.js가 .sealg-fig 안에 그린다(AI로 그린 그림) */
-.sealg{--seal:84px;--seal-rim:none;position:absolute;z-index:4;right:var(--hud-r);bottom:calc(var(--hud-y) + 52px);display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+   제자리는 늘 이 귀퉁이다(옮기지 않는다). 글자나 단추를 가리면 엔진이 모양을 줄인다: 말풍선 좁게(data-bub="narrow") → 물범 작게(--seal) → 말풍선 접기(data-bub="fold"). 물범 그림은 seal.js가 .sealg-fig 안에 그린다(AI로 그린 그림) */
+.sealg{--seal:84px;--seal-rim:none;position:absolute;z-index:4;right:var(--hud-r);bottom:calc(var(--hud-y) + 52px);display:flex;align-items:flex-end;gap:8px;pointer-events:none}
 .sealg:not(.up) .sealg-me{display:none}
 .sealg:not(.ok){opacity:0}
 .sealg:not(.ok) *{pointer-events:none!important}
@@ -1051,30 +1051,49 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 .sealg-x svg{box-sizing:border-box;width:24px;height:24px;padding:7px;border-radius:50%;background:var(--sheet);box-shadow:var(--tb-lift);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .sealg-x:hover svg{background:var(--soft);color:var(--ink)}
 .sealg-x:focus-visible{outline:none} .sealg-x:focus-visible svg{outline:2px solid var(--acc);outline-offset:2px}
-.sealg-bub{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:10px;max-width:min(360px,calc(100vw - var(--seal) - 44px));margin-bottom:12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--sheet);box-shadow:var(--tb-lift);font-size:13.5px;line-height:1.45;color:var(--ink);pointer-events:auto;
+/* 접힌 말풍선 — 물범의 왼쪽 아래 귀에 「…」 단추만 남는다(물범 네모 안이라 자리를 더 쓰지 않는다). 누르면(물범을 눌러도) 말풍선이 펴진다. 누르는 자리 44px, 보이는 것은 끄기 단추와 같은 24px */
+.sealg-more{position:absolute;left:-10px;bottom:-8px;display:none;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink);cursor:pointer}
+.sealg-more svg{box-sizing:border-box;width:24px;height:24px;padding:4px;border-radius:50%;background:var(--sheet);box-shadow:var(--tb-lift);fill:currentColor}
+.sealg-more:hover svg{background:var(--soft)}
+.sealg-more:focus-visible{outline:none} .sealg-more:focus-visible svg{outline:2px solid var(--acc);outline-offset:2px}
+.sealg.say[data-bub="fold"] .sealg-more,.sealg.say .sealg-more[aria-expanded="true"]{display:grid} /* 접혀 있을 때와, 눌러서 편 동안(다시 접는 단추) */
+.sealg-bub{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:8px;max-width:min(360px,calc(100vw - var(--seal) - 44px));margin-bottom:12px;padding:8px 8px 8px 12px;border-radius:12px;background:var(--sheet);box-shadow:var(--tb-lift);font-size:13.5px;line-height:1.4;color:var(--ink);pointer-events:auto;
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif} /* 물범의 말은 기기의 글꼴로 — 가볍게 여는 쪽이 이 한 문장 때문에 글꼴 조각을 더 받지 않게 */
 .sealg-bub .btn{font-family:inherit}
-.sealg-bub p{margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.sealg-bub p{margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
 .sealg-bub::after{content:"";position:absolute;right:-5px;bottom:14px;width:10px;height:10px;background:var(--sheet);transform:rotate(45deg);box-shadow:1px -1px 0 var(--line)}
 .sealg-b{display:flex;flex:none;gap:6px}
 .sealg-b .btn{min-height:32px;color:var(--ink)}
 .sealg-b .btn.pri{color:var(--acc-ink)}
 /* 말이 없을 때 — 보이지 않지만 자리는 남긴다(읽어 주는 프로그램이 다음 말을 놓치지 않게) */
-.sealg-bub.off{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;box-shadow:none;pointer-events:none}
+.sealg-bub.off,.sealg[data-bub="fold"] .sealg-bub{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;box-shadow:none;pointer-events:none}
+.sealg[data-bub="fold"] .sealg-b{visibility:hidden} /* 접힌 동안 그 안의 단추는 자판으로도 닿지 않는다 */
+/* 조금 좁은 말풍선(글 두 줄) · 좁은 말풍선(글을 두세 줄로 접고 단추를 그 아래에) */
+.sealg[data-bub="mid"] .sealg-bub{max-width:min(272px,calc(100vw - var(--seal) - 44px))}
+.sealg[data-bub="narrow"] .sealg-bub{flex-direction:column;align-items:flex-end;gap:8px;max-width:min(196px,calc(100vw - var(--seal) - 44px))}
+.sealg[data-bub="narrow"] .sealg-bub p{align-self:stretch}
+/* 작게 앉을 때(36px 아래) — 누르는 자리 둘(끄기 · 말 보기)이 겹치면 작은 물범을 누르려다 끄게 된다.
+   끄기는 물범 위로 올리고, 물범 자리 전체가 「말 보기」 단추가 된다(누르는 자리는 44px 그대로). 「…」 동그라미는 작은 얼굴을 다 가리므로 모자 곁의 점 하나로 줄인다 */
+.sealg[data-sz="s"] .sealg-x{top:calc(var(--seal) - 80px);right:-8px;padding:0 8px 0 0;place-items:end}
+.sealg[data-sz="s"] .sealg-x svg{width:18px;height:18px;padding:5px}
+.sealg[data-sz="s"] .sealg-more{left:auto;right:0;top:calc(var(--seal) - 36px);bottom:-8px;height:auto;padding:calc(36px - var(--seal)) 0 8px calc(44px - var(--seal));place-items:start start} /* 물범이 28px이어도 누르는 자리는 44×44 — 끄기 자리는 그만큼 위로 */
+.sealg[data-sz="s"] .sealg-more svg{width:8px;height:8px;padding:0;background:var(--acc);box-shadow:0 0 0 2px var(--sheet)}
+.sealg[data-sz="s"] .sealg-more svg circle{display:none}
 .sealg[data-at="tour"]{--seal:72px;z-index:5}
 .tour .tend{font-weight:600;color:var(--ink)}
 /* 어두운 바탕에서는 남색 선이 묻힌다 — 그림은 그대로 두고 옅은 크림색 테를 두른다 */
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sealg{--seal-rim:drop-shadow(0 0 1px rgba(247,242,227,.85)) drop-shadow(0 0 1px rgba(247,242,227,.85))}}
 :root[data-theme="dark"] .sealg{--seal-rim:drop-shadow(0 0 1px rgba(247,242,227,.85)) drop-shadow(0 0 1px rgba(247,242,227,.85))}
 .board:has(>:is(.panel,.legend):not([hidden]))>.sealg{display:none}
-.board:has(>.sealg.say)>.hint{visibility:hidden} /* 물범이 말하는 동안 조작 안내 줄은 쉰다(예전 말풍선이 떠 있을 때와 같다) — 자리는 그대로 남아 물범이 그 위에 앉는다 */
+.board:has(>.sealg.up)>.hint{right:calc(var(--hud-r) + 100px)} /* 물범이 귀퉁이에 앉으면 조작 안내 줄은 그 왼쪽으로 비켜 선다 */
+.board:has(>.sealg.say:not([data-bub="fold"]))>.hint{visibility:hidden} /* 말풍선이 떠 있는 동안 조작 안내 줄은 쉰다(예전 말풍선이 떠 있을 때와 같다) — 접힌 동안에는 다시 보인다 */
 .app[data-pres="1"] .sealg,.app[data-chrome="off"] .sealg{display:none!important} /* 발표 중 · 다른 화면 틀 안 — 물범은 나오지 않는다 */
 @media (pointer:coarse),(max-width:720px){
   .sealg-b .btn{min-width:44px;min-height:44px;box-sizing:border-box}
 }
 @media (max-width:720px){
-  .sealg{--seal:64px;gap:8px} .sealg[data-at="tour"]{--seal:60px}
-  .sealg-bub{flex-direction:column;align-items:flex-end;gap:6px;padding:10px 10px 8px 12px} .sealg-bub p{align-self:stretch}
+  .sealg{--seal:64px} .sealg[data-at="tour"]{--seal:60px}
+  .sealg-bub{flex-direction:column;align-items:flex-end} .sealg-bub p{align-self:stretch}
 }
 @media (prefers-reduced-motion: no-preference){.sealg.ok{animation:hud-up .18s ease-out backwards}}
 @media print{.sealg{display:none!important}}

@@ -236,6 +236,7 @@ docs/launch/                        launch notes: what popular READMEs share (re
 When a board is opened for the first time, a harp seal in a paper-boat hat sits in the bottom-right corner and says, in one sentence, where to start. Press it and the flow tour begins; at the last step it says you have seen it all. If the board has changed boxes (`ch`), it asks whether to show them together.
 
 - It only says sentences written in the engine. No AI call, no network. It moves in place and never moves the board.
+- It always sits in the bottom-right corner. If text is there it does not move: the bubble narrows, and if that is not enough the seal shrinks and folds the sentence away — press the seal (or the dot beside it) to unfold it, press again to fold.
 - **Turn off:** the ✕ next to the seal — it stays off in that browser. **Turn on again:** More → Turn on the seal guide. When it is off, the earlier tip bubble shows as before.
 - **Leave it out of a board:** one line in the data file, `guide: false`. That board does not download the seal files at all.
 - The seal is **AI-generated artwork** (an image model drew it; the nine poses were cut out of that drawing by tracing). It is not hand-drawn.
