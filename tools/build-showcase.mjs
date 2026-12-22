@@ -28,13 +28,13 @@ function size(f) {
   if (k === 'VP8X') return [b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1];
   return [0, 0];
 }
-const FILES = ['examples/memo/board-data.js', 'docs/board/board-text.en.js', 'docs/board/board-pics.en.js', 'examples/memo/board-text.en.js', 'showcase/text.en.js', 'showcase/single.js', 'engine/v1/diagram.js'];
+const FILES = ['examples/memo/board-data.js', 'docs/board/board-text.en.js', 'docs/board/board-pics.en.js', 'examples/memo/board-text.en.js', 'showcase/text.en.js', 'showcase/single.js', 'engine/v1/diagram.js', 'engine/v1/seal-art.js', 'engine/v1/seal.js'];
 const img = {};
 for (const dir of Object.values(BOARDS)) for (const f of ['board-data.js', 'board-pics.en.js'].filter(f => fs.existsSync(path.join(root, dir, f)))) for (const [, , p] of read(`${dir}/${f}`).matchAll(/(['"])((?!data:|https?:|\/\/)[^'"\n]+\.(?:png|jpe?g|webp|gif|svg))\1/gi)) {
   const full = path.join(dir, p); if (img[p] || !fs.existsSync(path.join(root, full))) continue; // 폴더에 없는 길(글 속에 나오는 파일 이름)은 그대로 둔다
   img[p] = [ver(full), ...size(full)];
 }
-const LIGHT = { img, dia: ver('engine/v1/diagram.js'), diaFile: 'engine/v1/diagram.js', fonts: true, files: Object.fromEntries(FILES.map(f => [f, ver(f)])) };
+const LIGHT = { img, dia: ver('engine/v1/diagram.js'), diaFile: 'engine/v1/diagram.js', seal: [ver('engine/v1/seal-art.js'), ver('engine/v1/seal.js')], fonts: true, files: Object.fromEntries(FILES.map(f => [f, ver(f)])) };
 
 let html = read('showcase/index.src.html');
 const put = (mark, text) => { if (html.split(mark).length !== 2) die(`원본에 ${mark}가 정확히 하나여야 한다`); html = html.replace(mark, () => text); };

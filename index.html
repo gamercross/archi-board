@@ -1065,6 +1065,49 @@ body{word-break:keep-all;overflow-wrap:anywhere}
 @keyframes hud-up{from{opacity:0;transform:translateY(6px)}}
 @media print{.top,.hud,.coach,.hint{display:none!important}}
 
+/* 길잡이 물범 — 안내 말풍선 자리(오른쪽 아래)에 앉아 같은 말을 한다. 흐름 따라가기 동안에는 그 칸의 윗변에 앉는다.
+   자리(right · bottom)는 엔진이 고른다: 보이는 글자와 단추를 가리지 않는 가장 가까운 곳. 물범 그림은 seal.js가 .sealg-fig 안에 그린다(AI로 그린 그림) */
+.sealg{--seal:84px;--seal-rim:none;position:absolute;z-index:4;right:var(--hud-r);bottom:calc(var(--hud-y) + 52px);display:flex;align-items:flex-end;gap:10px;pointer-events:none}
+.sealg:not(.up) .sealg-me{display:none}
+.sealg:not(.ok){opacity:0}
+.sealg:not(.ok) *{pointer-events:none!important}
+.sealg-me{position:relative;flex:none;width:var(--seal);height:var(--seal);pointer-events:auto}
+.sealg-fig{width:100%;height:100%}
+.sealg-fig .seal-svg{filter:var(--seal-rim)}
+.sealg.say .sealg-fig{cursor:pointer}
+/* 끄기 단추 — 누르는 자리는 44px, 보이는 것은 그 가운데의 24px 동그라미 */
+.sealg-x{position:absolute;top:-18px;right:-18px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:var(--ink2);cursor:pointer}
+.sealg-x svg{box-sizing:border-box;width:24px;height:24px;padding:7px;border-radius:50%;background:var(--sheet);box-shadow:var(--tb-lift);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.sealg-x:hover svg{background:var(--soft);color:var(--ink)}
+.sealg-x:focus-visible{outline:none} .sealg-x:focus-visible svg{outline:2px solid var(--acc);outline-offset:2px}
+.sealg-bub{position:relative;box-sizing:border-box;display:flex;align-items:center;gap:10px;max-width:min(360px,calc(100vw - var(--seal) - 44px));margin-bottom:12px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--sheet);box-shadow:var(--tb-lift);font-size:13.5px;line-height:1.45;color:var(--ink);pointer-events:auto;
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif} /* 물범의 말은 기기의 글꼴로 — 가볍게 여는 쪽이 이 한 문장 때문에 글꼴 조각을 더 받지 않게 */
+.sealg-bub .btn{font-family:inherit}
+.sealg-bub p{margin:0;min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.sealg-bub::after{content:"";position:absolute;right:-5px;bottom:14px;width:10px;height:10px;background:var(--sheet);transform:rotate(45deg);box-shadow:1px -1px 0 var(--line)}
+.sealg-b{display:flex;flex:none;gap:6px}
+.sealg-b .btn{min-height:32px;color:var(--ink)}
+.sealg-b .btn.pri{color:var(--acc-ink)}
+/* 말이 없을 때 — 보이지 않지만 자리는 남긴다(읽어 주는 프로그램이 다음 말을 놓치지 않게) */
+.sealg-bub.off{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;box-shadow:none;pointer-events:none}
+.sealg[data-at="tour"]{--seal:72px;z-index:5}
+.tour .tend{font-weight:600;color:var(--ink)}
+/* 어두운 바탕에서는 남색 선이 묻힌다 — 그림은 그대로 두고 옅은 크림색 테를 두른다 */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .sealg{--seal-rim:drop-shadow(0 0 1px rgba(247,242,227,.85)) drop-shadow(0 0 1px rgba(247,242,227,.85))}}
+:root[data-theme="dark"] .sealg{--seal-rim:drop-shadow(0 0 1px rgba(247,242,227,.85)) drop-shadow(0 0 1px rgba(247,242,227,.85))}
+.board:has(>:is(.panel,.legend):not([hidden]))>.sealg{display:none}
+.board:has(>.sealg.say)>.hint{visibility:hidden} /* 물범이 말하는 동안 조작 안내 줄은 쉰다(예전 말풍선이 떠 있을 때와 같다) — 자리는 그대로 남아 물범이 그 위에 앉는다 */
+.app[data-pres="1"] .sealg,.app[data-chrome="off"] .sealg{display:none!important} /* 발표 중 · 다른 화면 틀 안 — 물범은 나오지 않는다 */
+@media (pointer:coarse),(max-width:720px){
+  .sealg-b .btn{min-width:44px;min-height:44px;box-sizing:border-box}
+}
+@media (max-width:720px){
+  .sealg{--seal:64px;gap:8px} .sealg[data-at="tour"]{--seal:60px}
+  .sealg-bub{flex-direction:column;align-items:flex-end;gap:6px;padding:10px 10px 8px 12px} .sealg-bub p{align-self:stretch}
+}
+@media (prefers-reduced-motion: no-preference){.sealg.ok{animation:hud-up .18s ease-out backwards}}
+@media print{.sealg{display:none!important}}
+
 /* 가볍게 여는 쪽(1.8.1 · ARCHI_LIGHT) — 화면 밖의 창 · 상자는 가까워질 때 셈하고 그린다. 크기는 모두 정해져 있어 자리가 밀리지 않는다. 발표 중에는 이름이 창 밖까지 커져 자르면 안 되므로 쓰지 않는다 */
 @media screen{.app[data-light]:not([data-pres]) :is(.fr,.el,.cd,.scr,.seq,.ob,.dmc,.sum){content-visibility:auto}}
 /* 못 받은 그림 */
@@ -1380,7 +1423,7 @@ node skills/archi-board/scripts/unpack.mjs board.single.html ./out</code></pre><
   </div>
 </main>
 
-<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"models/screen.en.webp":["docs/board/models/screen.en.webp?v=cb8fce8e",1600,648],"models/screen.dark.en.webp":["docs/board/models/screen.dark.en.webp?v=95de5006",1600,648],"models/scr-front.en.webp":["docs/board/models/scr-front.en.webp?v=488d7628",1600,690],"models/scr-front.dark.en.webp":["docs/board/models/scr-front.dark.en.webp?v=02127f10",1600,690],"models/scr-impact.en.webp":["docs/board/models/scr-impact.en.webp?v=d06f3eeb",1600,690],"models/scr-impact.dark.en.webp":["docs/board/models/scr-impact.dark.en.webp?v=b144dd53",1600,690],"models/scr-doc.en.webp":["docs/board/models/scr-doc.en.webp?v=7594295d",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=fa092d23","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=3b75ef96","docs/board/board-pics.en.js":"docs/board/board-pics.en.js?v=2f87812b","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=c89ab18e","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8"}};</script>
+<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"models/screen.en.webp":["docs/board/models/screen.en.webp?v=cb8fce8e",1600,648],"models/screen.dark.en.webp":["docs/board/models/screen.dark.en.webp?v=95de5006",1600,648],"models/scr-front.en.webp":["docs/board/models/scr-front.en.webp?v=488d7628",1600,690],"models/scr-front.dark.en.webp":["docs/board/models/scr-front.dark.en.webp?v=02127f10",1600,690],"models/scr-impact.en.webp":["docs/board/models/scr-impact.en.webp?v=d06f3eeb",1600,690],"models/scr-impact.dark.en.webp":["docs/board/models/scr-impact.dark.en.webp?v=b144dd53",1600,690],"models/scr-doc.en.webp":["docs/board/models/scr-doc.en.webp?v=7594295d",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","seal":["engine/v1/seal-art.js?v=ef83aa03","engine/v1/seal.js?v=dcc1a513"],"fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=fa092d23","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=3b75ef96","docs/board/board-pics.en.js":"docs/board/board-pics.en.js?v=2f87812b","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=c89ab18e","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8","engine/v1/seal-art.js":"engine/v1/seal-art.js?v=ef83aa03","engine/v1/seal.js":"engine/v1/seal.js?v=dcc1a513"}};</script>
 <script id="srcSelf">
 // archi-board 자체를 설명하는 아키텍처 · BPMN · 방법론 · UI/UX 확장 보드
 // 4계층(유저층 · 사용자 인터페이스 · 기능 · 인프라) × BPMN 프로세스 × 모범사례 · 방법론
@@ -5556,6 +5599,8 @@ ${guard(engineJsText)}
  *      지나온 길 — 상자 · 창 · 객체 · 데이터 · 영향 보기를 누르면 브라우저 기록에 한 칸씩 남아 뒤로 · 앞으로(Alt + ← → · ⌫ · 옆 칸 머리의 ←)로 오간다. 확대 · 자리 · 보는 쪽도 함께 돌아온다.
  *      주소의 #(#go=상자 · #fr=창 · #obj=객체 …)로 새로 고치거나 보낸 주소에서도 그 자리가 열리고, 더 보기의 '처음 자리로'는 처음 열었을 때 보던 곳으로 한 번에 간다.
  *      다른 화면 틀(engine/v2) 안에서 열릴 때 쓰는 문 — ArchiBoard.chrome(false)는 네 귀퉁이를 감추고, ArchiBoard.path(host)는 지나온 길을 틀의 기록에 넘긴다. zoom(배율)은 가운데를 잡고 확대한다.
+ *      길잡이 물범 — 안내 말풍선 자리에 종이배 모자를 쓴 하프물범이 앉아 어디부터 볼지 · 바뀐 상자 · 끝까지 본 것을 정해 둔 문장으로 말한다. 그림과 움직임(seal-art.js · seal.js)은 첫 화면 뒤에 받는다.
+ *      끄기는 물범 곁의 ✕(그 브라우저에 남는다), 다시 켜기는 더 보기, 보드에서 빼기는 BOARD.guide = false, 바깥에서는 ArchiBoard.guide(true | false). 끄면 전과 똑같다. 물범은 AI로 그린 그림이다.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
@@ -5615,6 +5660,16 @@ const TEXT_EN = {
   '따라가기': 'Tour',
   '처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다': 'New here? Start with this. It walks you through the main flow in order',
   '안내 닫기': 'Close this tip',
+  '길잡이 끄기': 'Turn off the guide',
+  '길잡이 물범': 'Seal guide',
+  '길잡이 물범 켜기': 'Turn on the seal guide',
+  '길잡이 물범 끄기': 'Turn off the seal guide',
+  '어디부터 볼지 짚어 준다': 'Points out where to start',
+  '처음이라면 핵심 흐름부터 차례로 짚어 줄게요.': 'If you\'re new, I\'ll walk you through the core flow step by step.',
+  '바뀐 상자 {}개를 모아서 볼까요?': 'Want to see the {0} changed {0|box|boxes} together?',
+  '볼게요': 'Show me',
+  '나중에': 'Later',
+  '여기까지 핵심 흐름 {}걸음을 다 짚었어요.': 'That\'s all {0} {0|step|steps} of the core flow.',
   '닫기': 'Close',
   '순서도에서 보기': 'Show in flowchart',
   '자동으로 넘기기': 'Auto-advance',
@@ -6370,6 +6425,11 @@ const SHELL = `<div class="app" id="app" data-mode="${AUDM}"${EN ? ' lang="en"' 
       <p id="tourTipText">${tr`처음이라면 여기부터. 핵심 흐름을 차례로 짚어 줍니다`}</p>
       <button class="x" type="button" id="bTipX" aria-label="${tr`안내 닫기`}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
     </div>
+    <!-- 길잡이 — 종이배 모자를 쓴 하프물범이 위 말풍선 자리에 앉아 같은 말을 한다. 그림은 장식이고(읽히지 않는다) 말만 한 번 읽힌다. 그림은 첫 화면 뒤에 받아 #sealFig에 놓는다 -->
+    <div class="sealg" id="sealG">
+      <div class="sealg-bub off" id="sealBub"><p id="sealT" role="status"></p><div class="sealg-b" id="sealB"></div></div>
+      <div class="sealg-me"><div class="sealg-fig" id="sealFig" aria-hidden="true"></div><button class="sealg-x" type="button" id="sealX" aria-label="${tr`길잡이 끄기`}"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button></div>
+    </div>
     <!-- 옆 칸 · 따라가기 · 읽는 법은 보드 내용보다 앞에 둔다 — 귀퉁이 단추에서 Tab 몇 번이면 닿게 -->
     <aside class="panel" id="panel" hidden>
       <header><div class="ph"><nav class="ptr" id="pTr" hidden aria-label="${tr`지나온 길`}"></nav><div class="pk" id="pK"></div><h2 id="pT"></h2></div><button class="x" id="pX" type="button" aria-label="${tr`닫기`}">✕</button></header>
@@ -6379,6 +6439,7 @@ const SHELL = `<div class="app" id="app" data-mode="${AUDM}"${EN ? ' lang="en"' 
       <div class="tn"><span id="tN"></span><span class="dots" id="tD"></span></div>
       <h2 id="tT"></h2>
       <p id="tP"></p>
+      <p class="tend" id="tEnd" hidden></p>
       <div class="tb">
         <button class="btn" id="tSeq" type="button" hidden>${tr`순서도에서 보기`}</button>
         <button class="btn" id="tPlay" type="button">${tr`자동으로 넘기기`}</button>
@@ -6436,6 +6497,7 @@ ${arr(B.legend).map(t => `      <p>${md(t)}</p>`).join('\n')}
     <button class="mm-i" id="bPres" type="button">${tr`발표 모드`}<small>${tr`창을 한 장씩 넘긴다`}</small></button>
     <button class="mm-i mm-fit" type="button" data-do="bFit">${tr`전체 보기`}<small>${tr`모든 창을 한 화면에`}</small></button>
     <button class="mm-i" id="bLegend" type="button">${tr`읽는 법`}<small>${tr`색 · 모양 · 선의 뜻`}</small></button>
+    <button class="mm-i" id="bSeal" type="button" hidden>${tr`길잡이 물범 끄기`}<small>${tr`어디부터 볼지 짚어 준다`}</small></button>
     <div class="mm-z"><p class="mm-h">${tr`크기`}</p><div class="mm-r"><button class="mm-i" type="button" data-do="zOut" data-keep>${tr`작게`}</button><button class="mm-i" type="button" data-do="zIn" data-keep>${tr`크게`}</button></div></div>
     <div class="mm-g" data-aud="build"><p class="mm-h">${tr`만드는 사람`}</p>
       <button class="mm-i" id="bIns" type="button">${tr`판단 · 차트`}<small>${tr`보드에서 센 값`}</small></button>
@@ -8492,7 +8554,165 @@ const TL = () => HASV && AUDM === 'view' ? TOUR.filter(s => s.f.every(id => AUD(
 const TIPKEY = 'archi-board:tip:tour';
 let ctaOff = (() => { try { return localStorage.getItem(TIPKEY) === '1'; } catch (e) { return false; } })(), presIdx = 0;
 const tipDone = () => { if (ctaOff) return; ctaOff = true; try { localStorage.setItem(TIPKEY, '1'); } catch (e) {} syncCta(); };
-const syncCta = () => { const off = ctaOff || !TL().length || !tour.hidden || !$('#presBar').hidden; $('#tourTip').hidden = off; if (off) $('#bTour').removeAttribute('aria-describedby'); else $('#bTour').setAttribute('aria-describedby', 'tourTipText'); };
+const syncCta = () => { const off = ctaOff || !TL().length || !tour.hidden || !$('#presBar').hidden || sealWant(); sealSoon(); $('#tourTip').hidden = off; if (off) $('#bTour').removeAttribute('aria-describedby'); else $('#bTour').setAttribute('aria-describedby', 'tourTipText'); };
+/* ───────── 길잡이 물범 ─────────
+   종이배 모자를 쓴 하프물범이 안내 말풍선 자리에 앉아 세 가지만 말한다: 어디부터 볼지 · 바뀐 상자가 있다는 것 · 흐름을 끝까지 짚었다는 것.
+   말은 여기 적어 둔 문장뿐이다(AI도 인터넷도 쓰지 않는다). 제자리에서만 움직이고 판은 옮기지 않는다 — 판이 움직이는 것은 사람이 단추를 누른 때뿐이다.
+   그림(seal-art.js)과 움직임(seal.js)은 첫 화면이 그려진 뒤에 따로 받는다. 꺼 둔 브라우저와 guide: false인 보드는 받지 않는다. 못 받으면 예전 말풍선이 그대로 나온다.
+   끄기: 물범 곁의 ✕(이 브라우저에 남는다) · 다시 켜기: 더 보기 · 보드에서 빼기: BOARD.guide = false · 바깥에서: ArchiBoard.guide(true | false). 물범은 AI로 그린 그림이다. */
+const SEALKEY = 'archi-board:seal', SEALCAN = B.guide !== false, sealG = $('#sealG');
+const sealKv = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+let sealOn = SEALCAN && sealKv(SEALKEY) !== '0', sealH = null, sealBad = false, sealAsked = false, sealQ = false, sealLine = '', sealAt = 0, sealTurn = true, sealWas = '', sealIdle = 'rest', sealSpot = null, sealIn = 14, sealRaf = 0, sealT = 0, sealToured = false;
+function sealWant() { return sealOn && !sealBad; }
+function sealSoon() { if (!sealH) return; if (!tour.hidden) sealToured = true; if (sealQ) return; sealQ = true; Promise.resolve().then(() => { sealQ = false; sealSync(); }); } // 한 번 누른 동안 여러 곳에서 불러도 끝난 뒤에 한 번만 본다
+// 받기 — 쪽 안에 든 글(한 파일로 묶은 것) → 가볍게 여는 쪽이 준 주소 → 엔진 곁의 파일. 어느 것도 없으면 예전 말풍선으로
+function sealLoad() {
+  if (sealAsked || sealH || !sealWant() || bare) return;
+  const has = () => !!(window.seal && window.seal.mount && window.seal.art), lost = () => { if (sealH) return; sealBad = true; syncCta(); };
+  if (has()) return sealUp();
+  const page = n => document.querySelector(`script[type="text/plain"][data-file$="/${n}"]`), a = page('seal-art.js'), m = page('seal.js');
+  if (a && m) { try { [a, m].forEach(x => { const t = document.createElement('script'); t.textContent = x.textContent.replace(/<\\\/script/gi, '<\/script'); document.head.append(t); }); } catch (e) {} return has() ? sealUp() : lost(); }
+  const src = LIGHT && LIGHT.seal || (SRC ? ['seal-art.js', 'seal.js'].map(n => SRC.replace(/board\.js/, n)) : null);
+  if (!src) return lost();
+  sealAsked = true; let n = src.length; const late = setTimeout(lost, 8000);
+  [].concat(src).forEach(u => { const t = document.createElement('script'); t.src = u; t.async = false; t.onload = () => { if (--n) return; clearTimeout(late); if (has()) sealUp(); else lost(); }; t.onerror = () => { clearTimeout(late); lost(); }; document.head.append(t); });
+}
+function sealUp() {
+  if (sealH || !sealWant()) return;
+  try { sealH = window.seal.mount($('#sealFig'), {pose: 'rest', fit: 'pose', edge: false, label: tr('길잡이 물범')}); } catch (e) { sealBad = true; return syncCta(); } // edge: false — 빼꼼이 붙드는 선은 흐름 칸의 윗변이다
+  sealG.classList.add('up'); sealWas = ''; syncCta();
+}
+// 켜고 끄기 — 끈 것은 이 브라우저에 남는다. 끄면 그림 · 시계 · 듣개를 모두 거두고, 안내가 아직 남아 있었으면 예전 말풍선이 그대로 나온다
+function sealSet(on) {
+  on = !!on && SEALCAN; sealOn = on; sealKv(SEALKEY, on ? null : '0'); clearTimeout(sealT); cancelAnimationFrame(sealRaf);
+  if (!on) {
+    if (sealG.contains(document.activeElement)) ($('#bTour').offsetParent ? $('#bTour') : $('#bMore')).focus({preventScroll: true});
+    if (sealH) { sealH.off(); sealH = null; } sealSay(null); sealEnd(0); sealG.classList.remove('up', 'ok'); delete sealG.dataset.at; delete sealG.dataset.pose; sealG.style.cssText = ''; sealSpot = null;
+  } else { sealBad = sealAsked = false; sealTurn = false; if (!reduce) { sealIdle = 'hello'; sealT = setTimeout(() => { sealIdle = 'rest'; sealSoon(); }, 2600); } sealLoad(); } // 다시 켜면 손을 한 번 흔들고 쉰다
+  sealMenu(); syncCta();
+}
+function sealMenu() { const b = $('#bSeal'); b.hidden = !SEALCAN; b.firstChild.nodeValue = sealOn ? tr('길잡이 물범 끄기') : tr('길잡이 물범 켜기'); }
+// 말 — 한 번에 한 문장. 글은 늘 같은 자리(role="status")에 넣어 읽어 주는 프로그램이 한 번만 읽는다
+function sealSay(l) {
+  const k = l ? l.k : ''; if (k === sealLine) return false;
+  sealLine = k; sealAt = performance.now();
+  const bub = $('#sealBub'), row = $('#sealB'); row.textContent = ''; bub.classList.toggle('off', !l); sealG.classList.toggle('say', !!l); $('#sealT').textContent = l ? l.t : '';
+  if (l) l.acts.forEach(([t, fn, c]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (c ? ' ' + c : ''); b.textContent = t; b.addEventListener('click', fn); row.append(b); });
+  return true;
+}
+function sealHushNow(now) { if (sealLine !== 'chg' || (!now && performance.now() - sealAt < 80)) return; sealTurn = false; sealSay(null); sealSoon(); } // 다른 곳을 누르면 "나중에"와 같다 — 다음에 열 때 다시 묻는다
+function sealEnd(n) { const e = $('#tEnd'), on = !!(n && sealH); e.hidden = !on; e.textContent = on ? tr`여기까지 핵심 흐름 ${n}걸음을 다 짚었어요.` : ''; }
+// 바뀐 상자(ch) — 지금 보기에 있는 것만 센다. 이 브라우저에서 이미 모아 본 묶음이면 다시 묻지 않는다
+function sealChg() {
+  const its = E.filter(x => x.ch && inMode(x)); if (!its.length) return null;
+  let h = 5381; for (const c of its.map(x => x.id + '\n' + x.ch).join('\n')) h = (h * 33 ^ c.codePointAt(0)) >>> 0;
+  const key = SEALKEY + ':chg:' + location.pathname, sig = its.length + '.' + h.toString(36);
+  return sealKv(key) === sig ? null : {n: its.length, key, sig};
+}
+function sealPose(at, pose) { sealG.dataset.at = at; if (sealG.dataset.pose !== pose) { sealG.dataset.pose = pose; sealH.set(pose); } }
+/* 무엇을 할 차례인가 — 흐름 따라가기 칸이 떠 있으면 그 윗변에 앉고(빼꼼, 마지막 걸음에서는 뛰기), 아니면 제자리(오른쪽 아래)에서 할 말이 있을 때만 말한다.
+   먼저 말을 거는 때는 쪽을 연 때와 흐름 따라가기를 닫은 때, 한 번씩뿐이다. 첫 말을 다른 곳을 눌러 넘겼으면 이번에는 더 말을 걸지 않는다 */
+function sealSync() {
+  if (!sealH) return;
+  const inTour = !tour.hidden, n = TL().length;
+  if ((!inTour || mode !== 'tour') && !$('#tEnd').hidden) sealEnd(0);
+  if (inTour) {
+    if (sealWas !== 'tour') sealIn = 14;
+    sealG.style.removeProperty('--seal'); sealSay(null); sealPose('tour', mode === 'tour' && n && ti === n - 1 ? 'jump' : 'peek'); sealWas = 'tour'; sealPerch(); sealCheck(); return;
+  }
+  if (sealToured) { sealToured = false; sealTurn = true; if (sealLine === 'first') sealLine = ''; } // 흐름 따라가기를 닫고 돌아왔다 — 한 번 더 먼저 말해도 된다
+  let l = null;
+  if (!ctaOff && n) l = {k: 'first', pose: 'hello', t: tr('처음이라면 핵심 흐름부터 차례로 짚어 줄게요.'), acts: [[tr('시작'), () => $('#bTour').click(), 'pri']]};
+  else {
+    if (sealLine === 'first') sealTurn = false;
+    const c = sealChg();
+    if (c && (sealLine === 'chg' || sealTurn)) l = {k: 'chg', pose: 'curious', t: tr`바뀐 상자 ${c.n}개를 모아서 볼까요?`, acts: [[tr('볼게요'), () => { sealKv(c.key, c.sig); sealTurn = false; sealSay(null); openChanged(); }, 'pri'], [tr('나중에'), () => sealHushNow(true)]]};
+    sealTurn = false;
+  }
+  const fresh = sealSay(l) && l, came = sealWas !== 'home';
+  sealPose('home', l ? l.pose : sealIdle);
+  if (came) { sealG.style.removeProperty('--seal'); sealG.style.right = sealSpot ? sealSpot[0] : ''; sealG.style.bottom = sealSpot ? sealSpot[1] : ''; }
+  sealWas = 'home';
+  if (came || fresh) sealCheck();
+}
+// 흐름 칸의 윗변에 앉힌다 — 빼꼼은 앞발을 그 선에 걸고, 뛰기는 그 선을 딛는다. 오른쪽 끝에서 sealIn만큼 들어온 자리
+function sealPerch() {
+  const o = board.getBoundingClientRect(), t = tour.getBoundingClientRect(), S = $('#sealFig').offsetWidth, a = window.seal.art.poses[sealG.dataset.pose], k = S / Math.max(a.w, a.h);
+  sealG.style.right = Math.round(o.right - t.right + sealIn) + 'px'; sealG.style.bottom = Math.round(o.bottom - t.top - (a.edgeY ? (a.h - a.edgeY) * k : 2)) + 'px';
+}
+/* 물범이 가리면 안 되는 것 (보드 왼쪽 위에서 잰 네모, 넷째 값이 무게)
+   · 꼭 피할 것(1000): 보드에 보이는 글자 · 귀퉁이의 단추와 띠 · 조작 안내 줄(말하는 동안 감춰져 있어도 그 자리는 비워 둔다)
+   · 되도록 피할 것(1): 상자 몸 — 글자는 안 가려도 상자 귀퉁이를 덮으면 눌 자리가 줄어든다. 멀리서 보는 표지(.sum)는 창 전체라 셈하지 않는다 */
+function sealRocks() {
+  const o = board.getBoundingClientRect(), out = [], vis = e => e.checkVisibility ? e.checkVisibility({opacityProperty: true, visibilityProperty: true}) : !!(e.offsetParent || e.ownerSVGElement);
+  const add = (r, e, w) => { if (r.width > 0 && r.height > 0 && r.right > o.left && r.left < o.right && r.bottom > o.top && r.top < o.bottom && (!e || vis(e))) out.push([r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top, w]); };
+  const tw = document.createTreeWalker(world, NodeFilter.SHOW_TEXT), rg = document.createRange();
+  for (let n; (n = tw.nextNode());) { if (!n.nodeValue.trim()) continue; rg.selectNodeContents(n); add(rg.getBoundingClientRect(), n.parentElement, 1000); }
+  world.querySelectorAll('button:not(.sum,.fh)').forEach(e => add(e.getBoundingClientRect(), e, 1));
+  $('#app').querySelectorAll('.top>:not(.tb-sp),.hud>*,.panel,.pres,.legend' + (tour.hidden ? '' : ',.tour .tb,.tour h2,.tour p,.tour .tn')).forEach(e => { if (!e.hidden) add(e.getBoundingClientRect(), e, 1000); });
+  const h = $('#hint'); if (h) add(h.getBoundingClientRect(), null, 1000);
+  return out;
+}
+const sealHit = (rocks, mine) => { let a = 0; for (const [x1, y1, x2, y2] of mine) for (const r of rocks) { const w = Math.min(x2 + 4, r[2]) - Math.max(x1 - 4, r[0]), h = Math.min(y2 + 4, r[3]) - Math.max(y1 - 4, r[1]); if (w > 0 && h > 0) a += w * h * r[4]; } return a; };
+/* 판이 멈춘 뒤에 자리를 본다 — 판의 자리가 0.15초 동안 그대로이면 멈춘 것으로 친다. 움직임이 느리게 떠나거나 조금 늦게 떠나도 속지 않게,
+   자리를 본 뒤에도 1.6초까지는 판을 지켜보다가 그 사이에 또 움직였으면 멈춘 뒤에 한 번 더 본다 (길어도 4초) */
+function sealCheck() {
+  const t0 = performance.now(); let last = world.style.transform, at = t0, done = false;
+  const tick = () => {
+    const t = world.style.transform, now = performance.now(); if (t !== last) { last = t; at = now; done = false; }
+    if (!done && (now - at >= 150 || now - t0 >= 4000)) { done = true; sealFit(); }
+    if (!done || now - t0 < 1600) { sealRaf = requestAnimationFrame(tick); return; } sealRaf = 0;
+  };
+  cancelAnimationFrame(sealRaf); sealRaf = requestAnimationFrame(tick);
+}
+/* 자리 고르기 — 지금 자리가 아무것도 가리지 않으면 그대로 있는다(돌아다니지 않는다). 가리면 덜 가리는 가장 가까운 자리로 한 번 옮긴다:
+   제자리는 오른쪽 아래 귀퉁이에서 왼쪽 · 위로 8px씩(멀어도 화면의 왼쪽 45% · 위 40%까지), 흐름 칸에서는 그 윗변을 따라 왼쪽으로 */
+function sealFit() {
+  if (!sealH || !sealG.offsetParent) return; // 옆 칸이나 발표에 가려 있으면 다시 나올 때 본다(아래 ResizeObserver)
+  const o = board.getBoundingClientRect(), bub = $('#sealBub'), box = e => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; };
+  const rocks = sealRocks(), move = (l, dx, dy) => l.map(r => [r[0] + dx, r[1] + dy, r[2] + dx, r[3] + dy]);
+  let f = box($('#sealFig')), x = box($('#sealX svg'));
+  if (sealG.dataset.at === 'tour') {
+    const t = box(tour);
+    for (const q of [1, .8, .64]) { // 윗변 어디에 앉아도 글자를 가리면 조금 작게 앉는다 — 좁은 화면에서 다른 창의 글이 칸 바로 위까지 와 있을 때
+      if (q < 1) { sealG.style.setProperty('--seal', Math.round(parseFloat(getComputedStyle(sealG).getPropertyValue('--seal')) * q / (q === .8 ? 1 : .8)) + 'px'); sealPerch(); f = box($('#sealFig')); x = box($('#sealX svg')); }
+      const S = f[2] - f[0], mine = [[f[0], f[1], f[2], t[1] - 5], x]; // 윗변 위로 나온 몫만 — 흐름 칸 안은 물범의 자리다
+      let best = [sealHit(rocks, mine), 0];
+      for (let at = t[2] - 14 - S; best[0] && at >= t[0] + 14; at -= 8) { const h = sealHit(rocks, move(mine, at - f[0], 0)); if (h < best[0]) best = [h, at - f[0]]; }
+      if (best[1]) { sealIn -= best[1]; sealPerch(); f = box($('#sealFig')); x = box($('#sealX svg')); }
+      if (best[0] < 1000) break;
+    }
+  } else {
+    const mine = [f, x].concat(bub.classList.contains('off') ? [] : [box(bub)]), cs = getComputedStyle(sealG), R = parseFloat(cs.right), Bm = parseFloat(cs.bottom);
+    const keepR = sealG.style.right, keepB = sealG.style.bottom; sealG.style.right = sealG.style.bottom = ''; const R0 = parseFloat(cs.right), B0 = parseFloat(cs.bottom); sealG.style.right = keepR; sealG.style.bottom = keepB;
+    const left = Math.min(...mine.map(r => r[0])), top = Math.min(...mine.map(r => r[1])), inside = left >= 8 && top >= topPad && R >= R0 && Bm >= B0, now = inside ? sealHit(rocks, mine) : Infinity;
+    if (now) {
+      const near = rocks.filter(r => r[2] > o.width * .5 - (f[2] - left) - 16 && r[3] > o.height * .55 - (f[3] - top) - 16); let best = null;
+      for (let dB = 0; dB <= o.height * .4; dB += 8) for (let dR = 0; dR <= o.width * .45; dR += 8) {
+        const dx = R - (R0 + dR), dy = Bm - (B0 + dB), cost = dR + 1.5 * dB;
+        if (left + dx < 8 || top + dy < topPad || (best && !best[0] && cost >= best[1])) continue;
+        const h = sealHit(near, move(mine, dx, dy));
+        if (!best || h < best[0] || (h === best[0] && cost < best[1])) best = [h, cost, R0 + dR, B0 + dB];
+      }
+      if (best && best[0] < now) { sealG.style.right = best[2] + 'px'; sealG.style.bottom = best[3] + 'px'; }
+    }
+    sealSpot = [sealG.style.right, sealG.style.bottom];
+  }
+  sealG.classList.add('ok');
+}
+$('#sealX').addEventListener('click', () => sealSet(false));
+$('#bSeal').addEventListener('click', () => sealSet(!sealOn));
+$('#sealFig').addEventListener('click', () => { const b = $('#sealB .pri'); if (b) b.click(); }); // 물범을 눌러도 말풍선의 첫 단추와 같다
+sealG.addEventListener('pointerdown', ev => ev.stopPropagation()); // 물범 위에서 누른 것은 판 끌기가 아니다
+addEventListener('resize', () => { if (sealH) sealCheck(); });
+if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => { if (!sealH) return; if (sealWas === 'tour' && !tour.hidden) sealPerch(); sealCheck(); }); ro.observe(tour); ro.observe(sealG); } // 흐름 칸의 높이가 걸음마다 다르다 · 옆 칸이 닫혀 물범이 다시 나올 때
+new MutationObserver(sealSoon).observe($('#tN'), {childList: true, characterData: true, subtree: true}); // 순서도 · 객체 걸음도 같은 칸을 쓴다
+sealMenu();
+if (sealOn) { // 첫 화면이 그려진 다음, 손이 빌 때 받는다. 그림이 나온 때를 알려 주지 않는 브라우저나 가려진 탭에서는 3초 뒤에
+  let went = false; const go = () => { if (went) return; went = true; (window.requestIdleCallback || (f => setTimeout(f, 120)))(sealLoad, {timeout: 1500}); };
+  try { new PerformanceObserver((l, o) => { if (l.getEntriesByName('first-contentful-paint').length) { o.disconnect(); go(); } }).observe({type: 'paint', buffered: true}); } catch (e) { requestAnimationFrame(() => requestAnimationFrame(go)); }
+  setTimeout(go, 3000);
+}
 function showStep(i) {
   const TOUR = TL(); if (!TOUR.length) return;
   tipDone(); stopPres();
@@ -8505,6 +8725,7 @@ function showStep(i) {
   $('#tD').innerHTML = TOUR.map((_, k) => `<i class="${k === ti ? 'on' : ''}"></i>`).join('');
   $('#tT').textContent = s.t; $('#tP').textContent = s.p;
   $('#tNext').textContent = ti === TOUR.length - 1 ? tr('처음부터') : tr('다음');
+  sealEnd(ti === TOUR.length - 1 ? TOUR.length : 0); // 끝까지 왔으면 길잡이가 맺는 말을 한다 — 칸의 높이가 달라지니 자리를 재기 전에
   focusOn(ids, ei, true);
   const cm = camFor(union(s.f.map(id => fbox(FR[id]))), 30);
   setOpen(s.f.length === 1 ? FR[s.f[0]] : null, cm.k); fly(cm);
@@ -8606,7 +8827,7 @@ $('#tSeq').addEventListener('click', () => {
 $('#bIns').addEventListener('click', () => { $('#legend').hidden = true; stopPres(); openInsights(); });
 $('#bTour').addEventListener('click', () => { $('#legend').hidden = true; showStep(0); if (!tour.hidden) $('#tNext').focus({preventScroll: true}); }); // 따라가는 동안 이 단추는 숨는다 — 초점을 판의 "다음"으로 옮긴다
 $('#bTipX').addEventListener('click', tipDone);
-$('#app').addEventListener('click', ev => { if (!ev.target.closest('.coach')) tipDone(); }); // 무엇이든 한 번 누르면 안내는 할 일을 다 했다
+$('#app').addEventListener('click', ev => { if (!ev.target.closest('.coach,.sealg')) { tipDone(); sealHushNow(); } }); // 무엇이든 한 번 누르면 안내는 할 일을 다 했다(길잡이를 끄는 단추는 빼고 — 끈 뒤에는 이 말풍선이 그대로 나와야 한다)
 $('#bPres').addEventListener('click', () => { if ($('#presBar').hidden) startPres(); else stopPres(); });
 $('#pPrev').addEventListener('click', () => presStep(-1));
 $('#pNext').addEventListener('click', () => presStep(1));
@@ -8977,6 +9198,7 @@ if (LIGHT) chipNow(); // 왼쪽 아래 이름을 먼저 정해 두고 글꼴을 
 if (LIGHT) $('#app').dataset.light = '1'; // 화면 밖의 창 · 상자는 가까워질 때 셈한다(board.css)
 window.ArchiBoard = {version: VERSION, format: FORMAT, setMode, present: i => { if ($('#presBar').hidden) startPres(); presStep((i || 0) - presIdx); }, mode: () => AUDM, openFrame: byHand(openFrame), openObj: id => OBJ[id] && openObj(id), openInside: (id, part) => (OBJ[id] || DMI[id]) && openIn(id, part ? String(part).split('/') : []), openData: id => DMI[id] && openData(id), openInsight: id => INSI[id] && openInsight(id), openStory: (id, i) => UCI[id] && openUStory(id, i), startPres, stopPres};
 Object.assign(window.ArchiBoard, {slot: n => $('#app').querySelector(`[data-slot="${n}"]`), closeMenu: () => $('#mm').shut(), step: stepFrame}); // 엔진 1.8 — 사이트가 제 것을 싣는 칸(brand · menu-top · menu-end) · 더 보기 닫기 · 앞(-1) · 다음(1) 창
+Object.assign(window.ArchiBoard, {guide: on => { if (on === true || on === false) sealSet(on); return {can: SEALCAN, on: sealOn, shown: !!sealH, at: sealG.dataset.at || '', pose: sealG.dataset.pose || '', line: sealLine}; }}); // 길잡이 물범 — guide(false) 끄기 · guide(true) 켜기 · guide() 지금 어떤가
 Object.assign(window.ArchiBoard, {impact: id => byId[id] && openImpact(id), impactOf: id => byId[id] ? impactOf(id) : null, changed: fid => openChanged(fid)}); // 엔진 1.6
 /* 다른 화면 틀(engine/v2) 안에서 열렸을 때 그 틀이 쓰는 문 — 부르지 않으면 아무것도 달라지지 않는다.
    chrome(false): 네 귀퉁이(이름 · 더 보기 · 창 고르기 · 전체 보기 · 확대 · 흐름 따라가기)와 안내 말풍선을 감춘다. 하는 일은 틀의 단계 줄과 도구가 대신한다. chrome(true)로 되돌린다.

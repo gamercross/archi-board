@@ -303,6 +303,7 @@ for (const [id0, spec, B, lang] of RUN) {
 // 위 띠를 없앤 까닭이 "단추가 너무 많다"였다. 다시 늘지 않게 센다: 1440에서 7 이하 · 390에서 4 이하, 위쪽은 56px 이하.
 //   · 글로 세기(브라우저 없이, CI에서도 돈다): 엔진의 화면 틀(SHELL)에서 위 두 귀퉁이와 아래 두 귀퉁이에 든 단추를 세고, 폰에서 감추는 CSS 줄이 있는지 본다. 사이트가 왼쪽 위 칸에 싣는 로고 1을 더한 값이다.
 //   · 열어서 세기(playwright-cli가 있을 때만 · --no-browser로 건너뜀): 메모 앱 보드와 쇼케이스를 1440 · 390으로 열어 실제로 보이는 단추, 위쪽 높이, 44px에 못 미치는 단추, 옆으로 넘침을 잰다.
+//     안내 말풍선(.coach)과 길잡이 물범(.sealg)은 화면 틀의 단추로 세지 않는다 — 끌 수 있는 도우미이고, 물범이 늘 보이는 단추는 저를 끄는 ✕ 하나다(그 수와 크기는 tools/test-seal.mjs가 센다).
 let hudNote = '';
 {
   const js = read('engine/v1/board.js'), css = read('engine/v1/board.css');
@@ -339,7 +340,7 @@ let hudNote = '';
         await page.waitForTimeout(500);
         out.push(await page.evaluate(url => {
           const vis = el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).visibility !== 'hidden' && el.offsetParent !== null && r.bottom > 0 && r.top < innerHeight && r.right > .5 && r.left < innerWidth - .5; };
-          const all = [...document.querySelectorAll('a[href],button,summary')].filter(el => vis(el) && !el.closest('#world,.panel,.tour,.legend,.lightbox,.wp,.mm,.pres,.coach,#studioView,#docsView'));
+          const all = [...document.querySelectorAll('a[href],button,summary')].filter(el => vis(el) && !el.closest('#world,.panel,.tour,.legend,.lightbox,.wp,.mm,.pres,.coach,.sealg,#studioView,#docsView'));
           return { url, w: innerWidth, n: all.length, top: Math.round(Math.max(...[...document.querySelectorAll('.top > *:not(.tb-sp)')].filter(vis).map(el => el.getBoundingClientRect().bottom))), small: all.filter(el => { const r = el.getBoundingClientRect(); return r.width < 43.5 || r.height < 43.5; }).length, over: document.documentElement.scrollWidth > innerWidth };
         }, url));
       }

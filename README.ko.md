@@ -199,6 +199,7 @@ showcase/index.src.html             index.html의 원본 틀 (사이트 띠 · �
 docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html, 영어 글은 text/en.tsv로 만든 board-text.en.js)
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
 engine/v1/board.js · board.css · diagram.js  그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
+engine/v1/seal.js · seal-art.js     길잡이 물범 — 처음 온 사람에게 어디부터 볼지 짚어 주는 하프물범의 움직임과 그림 (첫 화면 뒤에 따로 받는다. 물범은 AI로 그린 그림이다)
 skills/archi-board/SKILL.md         Claude가 따르는 절차
 skills/archi-board/references/      데이터 형식 · 코드 읽는 법 · 다이어그램(diagrams.md) · 설계 지도와 발표(design-map.md)
 skills/archi-board/assets/          보드 틀 (index.html)
@@ -228,7 +229,17 @@ docs/launch/                        알리기 준비: 별 많은 README 비교(r
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
   - 화면 틀(귀퉁이 단추 · 창 고르기 · 더 보기)을 고쳤다면 `node tools/test-diagram.mjs` — 늘 보이는 단추가 1440에서 7개 · 390에서 4개를 넘지 않는지, 위쪽 높이가 56px 아래인지 센다(`playwright-cli`가 있으면 실제로 열어서도 센다). 새 단추는 더 보기에 넣는다
+  - 길잡이 물범(`engine/v1/seal*.js` · 엔진의 길잡이 묶음 · 안내 말풍선 · 흐름 따라가기 칸)을 고쳤다면 `node tools/test-seal.mjs` — `playwright-cli`가 있으면 두 보드를 세 폭으로 열어 물범이 글자와 단추를 가리는 넓이가 0인지, 끄고 켜기 · 한 파일 · 발표 · 인쇄 · 영어를 본다
   - CI(`.github/workflows/check.yml`)도 같은 것을 돈다.
+
+## 길잡이 물범
+
+보드를 처음 열면 오른쪽 아래에 종이배 모자를 쓴 하프물범이 앉아 어디부터 볼지 한 문장으로 알려 준다. 누르면 흐름 따라가기가 시작되고, 끝까지 가면 다 짚었다고 말한다. 바뀐 상자(`ch`)가 있으면 모아서 볼지 묻는다.
+
+- 말은 엔진에 적어 둔 문장뿐이다. AI를 부르지 않고 인터넷이 없어도 된다. 제자리에서만 움직이고 판을 옮기지 않는다.
+- **끄기:** 물범 곁의 ✕ — 그 브라우저에서 계속 꺼져 있다. **다시 켜기:** 더 보기 → 길잡이 물범 켜기. 끄면 예전 안내 말풍선이 그대로 나온다.
+- **보드에서 빼기:** 내용 파일에 `guide: false` 한 줄. 그 보드는 물범 파일을 받지도 않는다.
+- 물범은 **AI로 그린 그림**이다(이미지 생성 AI가 그린 그림을 선 따기로 오려 자세 아홉을 만들었다). 손으로 그린 원화가 아니다.
 
 ## 라이선스
 

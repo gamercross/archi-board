@@ -199,6 +199,7 @@ showcase/index.src.html             the source shell of index.html (site bar · 
 docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html; its English is in board-text.en.js, built from text/en.tsv)
 tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
 engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
+engine/v1/seal.js · seal-art.js     the seal guide — motion and artwork of the harp seal that points newcomers to where to start (loaded after the first paint; the seal is AI-generated artwork)
 skills/archi-board/SKILL.md         the procedure Claude follows
 skills/archi-board/references/      data format · how to read code · diagrams (diagrams.md) · design map and presenting (design-map.md)
 skills/archi-board/assets/          the board shell (index.html)
@@ -229,6 +230,15 @@ docs/launch/                        launch notes: what popular READMEs share (re
   - Open the sample board in a browser once
   - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
   - CI (`.github/workflows/check.yml`) runs the same things.
+
+## The seal guide
+
+When a board is opened for the first time, a harp seal in a paper-boat hat sits in the bottom-right corner and says, in one sentence, where to start. Press it and the flow tour begins; at the last step it says you have seen it all. If the board has changed boxes (`ch`), it asks whether to show them together.
+
+- It only says sentences written in the engine. No AI call, no network. It moves in place and never moves the board.
+- **Turn off:** the ✕ next to the seal — it stays off in that browser. **Turn on again:** More → Turn on the seal guide. When it is off, the earlier tip bubble shows as before.
+- **Leave it out of a board:** one line in the data file, `guide: false`. That board does not download the seal files at all.
+- The seal is **AI-generated artwork** (an image model drew it; the nine poses were cut out of that drawing by tracing). It is not hand-drawn.
 
 ## License
 

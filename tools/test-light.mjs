@@ -36,7 +36,7 @@ const SELF = read('docs/board/board-data.js') + '\n' + read('docs/board/diagrams
 
 { // 1) 첫 화면
   const { p, got, close } = await open('/'); await p.waitForTimeout(1500);
-  need(local(got).every(u => u === '/' || /^\/engine\/v1\/diagram\.js\?v=/.test(u)), `첫 화면에 안 쓰는 것을 받았다 — ${local(got).slice(1)}`);
+  need(local(got).every(u => u === '/' || /^\/engine\/v1\/(diagram|seal|seal-art)\.js\?v=/.test(u)), `첫 화면에 안 쓰는 것을 받았다 — ${local(got).slice(1)}`); // 그리개와 길잡이 물범은 첫 그림 뒤에 받는다(물범이 첫 그림 뒤인지는 tools/test-seal.mjs가 본다)
   const f = got.filter(u => /gstatic|googleapis/.test(u)); need(f.length <= 8 && !f.some(u => /Plex\+Mono/.test(u)), `첫 화면의 글꼴 요청이 ${f.length}개`);
   await close();
 }
