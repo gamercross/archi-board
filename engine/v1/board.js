@@ -12,6 +12,8 @@
  *      지나온 길 — 상자 · 창 · 객체 · 데이터 · 영향 보기를 누르면 브라우저 기록에 한 칸씩 남아 뒤로 · 앞으로(Alt + ← → · ⌫ · 옆 칸 머리의 ←)로 오간다. 확대 · 자리 · 보는 쪽도 함께 돌아온다.
  *      주소의 #(#go=상자 · #fr=창 · #obj=객체 …)로 새로 고치거나 보낸 주소에서도 그 자리가 열리고, 더 보기의 '처음 자리로'는 처음 열었을 때 보던 곳으로 한 번에 간다.
  *      다른 화면 틀(engine/v2) 안에서 열릴 때 쓰는 문 — ArchiBoard.chrome(false)는 네 귀퉁이를 감추고, ArchiBoard.path(host)는 지나온 길을 틀의 기록에 넘긴다. zoom(배율)은 가운데를 잡고 확대한다.
+ * 그다음(판 번호는 아직 그대로): 한 장 그림(layout 'view')을 위에서 아래로 — 화면에 꽉 차게 열고(이름 18px · 설명 14px 아래로 작아지지 않는다), 첫 화면에는 줄기만 · 선마다 말 · 숨긴 선의 수는 글로 · 색 뜻 표.
+ *      상자를 눌러도 판은 그 자리(still: false면 예전처럼 날아간다). 폭 720px까지는 상자를 한 줄로 세우고 선은 글로 적는다. 이 창의 글꼴은 기기 글꼴만 쓴다. 관계 넷째 칸 {say, trunk}.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
@@ -523,7 +525,29 @@ const TEXT_EN = {
   '저장 전에 가리는 등, 지나가며 손대는 부품': 'Parts that touch it on the way, such as masking before saving',
   '프로그램이 아니라 사람이 직접 한다': 'Done by a person, not the program',
   '그 밖의 창': 'Other frames',
-  '{}개': '{0} {0|frame|frames}'
+  '{}개': '{0} {0|frame|frames}',
+  // 위에서 아래로 — 선 위의 말 · 색 뜻 표 · 숨긴 선의 수
+  '이룬다': 'delivers',
+  '돕는다': 'serves',
+  '맡는다': 'is assigned',
+  '읽고 쓴다': 'reads / writes',
+  '넘긴다': 'passes to',
+  '이어진다': 'leads to',
+  '영향을 준다': 'influences',
+  '품는다': 'contains',
+  '묶는다': 'groups',
+  '관련된다': 'relates to',
+  '목표 · 원칙': 'Goals · principles',
+  '능력 · 방법': 'Capabilities · ways',
+  '사람과 일': 'People and work',
+  '만드는 일': 'Building work',
+  '번호는 차례': 'numbers show the order',
+  '선 위의 말은 이어지는 까닭': 'the word on a line says why the two connect',
+  '그 밖의 선 {}개는 상자를 누르면 옆 칸에 나옵니다': '{0} more {0|connection is|connections are} listed in the side panel when you press a box',
+  '상자를 누르면 설명이 열립니다': 'Press a box to open its description',
+  '선 {}개는 상자를 누르면 나옵니다': '{0} more {0|line appears|lines appear} when you press a box',
+  '선은 모두 보입니다': 'All lines are shown',
+  '색과 선의 뜻': 'What the colours and lines mean'
 };
 // 어느 말로 볼까: 주소의 ?lang → 전에 고른 것 → 브라우저의 말(ko면 한국어, 아니면 영어) → 보드의 말. 글 표도 lang도 없는 보드는 늘 한국어이고 언어 단추가 없다
 const LKEY = 'archi-board:lang', HERE = document.currentScript, SRC = HERE && HERE.src || '';
@@ -691,7 +715,7 @@ if (HASV) { AUDM = 'view'; try { const m = localStorage.getItem(AKEY); if (m ===
 const E = arr(B.elements).map(x => Array.isArray(x)
   ? (([f, id, t, n, d, s, c, extra]) => Object.assign({f, id, t, n, d: d || '', s: s || 'rule', c: c || ''}, extra || {}))(x)
   : Object.assign({d: '', s: 'rule', c: ''}, x));
-const R = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type]);
+const R = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type, {say: r.say, trunk: r.trunk}]); // 넷째 칸(선택) {say: '선의 말', trunk: true | false} — 한 장 그림의 첫 화면에 보일 줄기(아래 「위에서 아래로」)
 const FLOWS = arr(B.flows).map(x => Array.isArray(x) ? x : [x.from, x.to, x.label || '', x.lift || 0]);
 const TOUR = arr(B.tour).map(t => Object.assign({f: [], ids: [], p: ''}, t));
 const LN = B.lanes || {};
@@ -985,8 +1009,7 @@ function layoutData(f) {
   f.dl = {fx, fy, fw, bw, bh, bg, sx: fx, sy, cw, cg, pp, hh, ch, gap, sh};
   return sy + sh + G;
 }
-// 한 장 그림 (layout 'view') — 그림 1처럼 위에서 아래로 층 띠, 띠 안에 상자를 열(col)로 놓는다. kids가 있는 상자는 틀이 되어 안의 단계를 가로 사슬로 잇는다(그림 2)
-const VW = {lab: 150, gx: 36, gy: 78, bh: 104, ch: 84, cHead: 52, cPad: 22, cGap: 64};
+// 한 장 그림 (layout 'view') — 위에서 아래로 층 띠, 띠 안에 상자를 열(col)로 놓는다. kids가 있는 상자는 틀이 되어 안에 단계를 차례로 놓는다. 자리와 선은 아래 「위에서 아래로」
 const VROW = {mot: 0, str: 0.5, imp: 9, bactor: 1, brole: 1, stakeholder: 1, bservice: 2, bprocess: 3, bevent: 3, bfunction: 3, aservice: 4, acomp: 5, aiface: 5, dobject: 6, bobject: 6, tservice: 7, node: 8, syssw: 8, artifact: 7};
 const vRowOf = x => x.row != null ? +x.row : (VROW[x.t] ?? VROW[TYPES[x.t][2]] ?? 4);
 const VLAB = r => ({0: tr('왜'), 0.5: tr('할 수 있게 되는 것'), 9: tr('만드는 순서'), 1: tr('누가 쓰나'), 2: tr('받는 도움'), 3: tr('하는 일'), 4: tr('프로그램이 하는 일'), 5: tr('프로그램'), 6: tr('남는 것'), 7: tr('바탕 기술'), 8: tr('돌아가는 곳')})[r] || '';
@@ -1009,8 +1032,296 @@ function layoutMap(f) {
 }
 const mapWide = x => +x.span > 1; // 여러 기능에 걸친 상자(전체 클래스 다이어그램 같은 것)는 어느 줄기에도 들지 않는다
 const mapCol = it => FR[it.f].items.filter(x => x === it || (!mapWide(x) && !mapWide(it) && (+x.col || 0) === (+it.col || 0)));
-function layoutView(f) {
-  if (f.map) return layoutMap(f);
+// ArchiMate 표기 그림 — 상자 오른쪽 위의 작은 그림(행위자 · 서비스 · 프로세스 · 사건 · 구성요소 · 객체 · 노드 …)
+const ICON = {
+  bactor: '<circle cx="11" cy="3.2" r="2.2"/><path d="M11 5.4v5.4M7 7.6h8M11 10.8l-3.4 4M11 10.8l3.4 4"/>', stakeholder: '<rect x="2" y="3" width="18" height="10" rx="5"/><path d="M6 3v10"/>',
+  brole: '<rect x="4" y="4" width="14" height="9" rx="4.5"/><ellipse cx="18" cy="8.5" rx="2.4" ry="4.5"/>',
+  bservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>', aservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>', tservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>',
+  bprocess: '<path d="M2 6h11V2.5l7 6-7 6V11H2z"/>', bevent: '<path d="M2 3h13l4 5.5-4 5.5H2l4-5.5z"/>',
+  acomp: '<rect x="6" y="2" width="14" height="13" rx="1"/><rect x="3" y="4.5" width="6" height="2.6"/><rect x="3" y="9.5" width="6" height="2.6"/>',
+  aiface: '<circle cx="15" cy="8.5" r="4"/><path d="M2 8.5h9"/>',
+  dobject: '<rect x="3" y="2.5" width="16" height="12" rx="1"/><path d="M3 6.5h16"/>', bobject: '<rect x="3" y="2.5" width="16" height="12" rx="1"/><path d="M3 6.5h16"/>',
+  node: '<path d="M3 6.5h13v8.5H3zM3 6.5l3-3.5h13l-3 3.5M19 3v8.5l-3 3.5"/>', syssw: '<circle cx="10" cy="9" r="5.5"/><path d="M12.5 4.3A5.5 5.5 0 0 1 18 9.5"/>',
+  artifact: '<path d="M5 2h8l4 4v9H5zM13 2v4h4"/>', goal: '<circle cx="11" cy="8.5" r="6"/><circle cx="11" cy="8.5" r="3"/><circle cx="11" cy="8.5" r=".6"/>',
+  outcome: '<circle cx="10" cy="9" r="5.5"/><circle cx="10" cy="9" r="2.4"/><path d="M10 9l8-6M15 3h3v3"/>', principle: '<rect x="5" y="2" width="12" height="13" rx="1"/><path d="M11 5v5M11 12.5v.4"/>',
+  driver: '<circle cx="11" cy="8.5" r="5"/><path d="M11 1.5v14M4 8.5h14M6 3.5l10 10M16 3.5l-10 10"/>', constraint: '<path d="M6 3h14l-4 11H2z"/><path d="M8 3l-4 11"/>', requirement: '<path d="M6 3h14l-4 11H2z"/>',
+  assessment: '<circle cx="9" cy="7.5" r="4.5"/><path d="M12.4 10.9l5 4.6"/>', capability: '<path d="M3 15h5v-4h5V7h5v8H3"/>', wp: '<rect x="2" y="4" width="18" height="9" rx="4.5"/><path d="M13 2l3 2-3 2"/>'
+};
+const VST = {part: tr('일부'), todo: tr('아직'), cand: tr('후보'), gone: tr('뺌')};
+if (STN) Object.keys(VST).forEach(k => { if (typeof STN[k] === 'string' && STN[k].trim()) VST[k] = ST[k]; }); // 보드가 이름을 적은 상태는 귀퉁이에서도 그 이름
+/* ───────── 위에서 아래로 — 한 장 그림(layout 'view')의 첫 화면 ─────────
+   열면 첫 창 한 장이 화면에 가득 찬다. 치수는 켤 때의 화면에 맞춘 화면 px이고(1440 × 900에서 이름 18.5px · 설명 14.2px), 창의 폭 f.w에 맞춰 u배 해서 놓는다 — 폭에 맞춰 열면 적힌 크기 그대로 보인다.
+   ① 자리: 줄(층)은 위에서 아래로, 상자는 열(col)에. 글 높이는 같은 글꼴 · 폭으로 안 보이는 곳에 그려서 잰다(글이 넘치지 않는다). 틀(kids)은 왼쪽에 이름, 오른쪽에 번호 붙은 단계 — 번호가 차례라서 단계 사이의 선은 긋지 않는다.
+   ② 줄기: 첫 화면에는 줄기만 보인다 — 옆 상자로 곧게(S) · 위아래 줄로 곧게(V) · 한 번 꺾어(Z). 꺾는 선은 짧은 것부터 줄 사이 통로에 놓고(통로의 줄 사이 26px), 화면 높이에 통로가 모자라면 나머지는 숨긴다. 줄을 건너뛰는 선은 숨긴다.
+      보드가 정할 수도 있다: relations 넷째 칸에 {trunk: true}가 하나라도 있는 창은 그 선들만 줄기다. {trunk: false}는 늘 숨긴다. {say: '맡긴다'}는 선의 말(안 적으면 관계의 쉬운 말).
+      숨긴 선은 상자를 누르면 그 상자에 닿는 것만 나온다. 몇 개를 숨겼는지는 창 아래 줄에 적는다.
+   ③ 좁은 화면(720px 아래로 켰을 때): 한 줄로 세운다. 선은 긋지 않고 창 아래에 「이어진 것」으로 적는다.
+   글꼴은 기기 글꼴만 쓴다(board.css의 --f-sys) — 인터넷이 없어도 모양이 같다. 자리는 켤 때 한 번 잡는다. */
+const TDS = {head: 46, g0: 40, gmin: 38, lane: 26, gmax: 76, ins: 16, port: 26, kr: 18};
+const tdDims = (W0, H0) => { // 켤 때의 화면 → 치수(화면 px)
+  if (W0 <= 720) return {narrow: true, W: Math.max(300, W0), H: 0, nf: 17, df: 14, lab: 0, pad: 14};
+  const W = clamp(W0 - 24, 760, 1500), wide = W >= 1180;
+  return {narrow: false, W, H: Math.max(400, (H0 - 150) * W / (W0 - 24)), nf: wide ? 18.5 : 17, df: wide ? 14.2 : 14, lab: wide ? 124 : 92, pad: wide ? 20 : 14}; // 150: 위 귀퉁이 58 + 아래 귀퉁이 84 + 틈 8
+};
+const TDM = tdDims(innerWidth || 1440, innerHeight || 900);
+const FSYS = (getComputedStyle(document.documentElement).getPropertyValue('--f-sys') || '').trim() || '"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+let tdCtx = null;
+const tdTWs = new Map(); // 같은 글 · 크기 · 굵기는 한 번만 잰다(넓은 꼴과 세운 꼴이 같은 글을 다시 묻는다)
+const tdTW = (t, px, wt) => { const k = (wt || 500) + '|' + px + '|' + t; let w = tdTWs.get(k); if (w === undefined) tdTWs.set(k, w = tdTW1(t, px, wt)); return w; };
+const tdTW1 = (t, px, wt) => { // 글 한 줄의 폭(화면 px)
+  if (tdCtx === null) { try { tdCtx = document.createElement('canvas').getContext('2d') || false; } catch (e) { tdCtx = false; } }
+  if (!tdCtx) return chw(String(t), px * .95);
+  tdCtx.font = `${wt || 500} ${px}px ${FSYS}`; return tdCtx.measureText(String(t)).width;
+};
+// 선의 말 — 보드가 적지 않으면 관계의 쉬운 말
+const VSAY = {realization: tr('이룬다'), serving: tr('돕는다'), assignment: tr('맡는다'), access: tr('읽고 쓴다'), flow: tr('넘긴다'), triggering: tr('이어진다'), influence: tr('영향을 준다'), composition: tr('품는다'), aggregation: tr('묶는다'), association: tr('관련된다')};
+// 색의 뜻 — 층의 쉬운 이름
+const VKEY = {mot: tr('목표 · 원칙'), str: tr('능력 · 방법'), bus: tr('사람과 일'), app: tr('프로그램'), tec: tr('바탕 기술'), imp: tr('만드는 일')};
+const tdChips = it => [VST[it.s] ? [it.s, VST[it.s], ''] : null, it.ch ? ['chg', tr`바뀜`, ` title="${esc(it.ch)}"`] : null].filter(Boolean);
+const tdInner = it => `<span class="vtr">${tdChips(it).map(([c, t, x]) => `<b class="chip ${c}"${x}>${esc(t)}</b>`).join('')}${ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : ''}</span>` +
+  `<span class="vn">${it.vno ? `<i class="vno">${it.vno}</i> ` : ''}${esc(it.n)}</span>` + (it.sub ? `<span class="vs">${esc(it.sub)}</span>` : '');
+const tdClass = (it, bg) => `el vw td sh-${TYPES[it.t][3]} st-${it.s}` + (bg ? ' vbox' + (bg.head ? ' vhead' : '') : '') + (it.vin ? ' kid' : '') + (it.vup ? ' vup' : '');
+const tdPadX = it => { const sh = TYPES[it.t][3]; return (sh === 'pill' ? 40 : sh === 'event' ? 52 : 24) + 2; }; // 상자의 양옆 안쪽 여백 + 테두리
+const tdWords = it => String(it.n || '').trim().split(/\s+/).filter(Boolean);
+const tdUp = (q, M, ks) => { const room = q.w - tdPadX(q.it) - q.it.vrw; q.it.vup = !ks[q.it.id] && q.it.vrw > 0 && (room < 3.2 * M.nf || tdTW(tdWords(q.it)[0] || '', M.nf, 600) + (q.it.vin ? M.nf : 0) > room); }; // 표시 옆 첫 줄에 세 글자도, 또는 첫 낱말이 통째로 못 들어가면 표시를 글 위 줄로 올린다(낱말이 끊기지 않게)
+const tdVars = (it, M, bg) => `--nf:${M.nf};--df:${M.df};--rw:${it.vrw}` + (bg ? `;--tw:${+bg.tw.toFixed(1)}` : '');
+const tdHead = (f, M) => `<div class="fr vf td${M.narrow ? ' nr' : ''}" style="position:static;width:${M.W - 2}px;border:0;--pad:${M.pad};--nf:${M.nf};--df:${M.df}"><div class="fh" style="position:static;height:auto"><span class="fk">${esc(f.kicker)}</span><span class="ft">${esc(f.title)}</span>${f.sub ? `<span class="fm">${esc(f.sub)}</span>` : ''}</div></div>`; // 창 머리 줄을 재는 틀 — 글이 길면 줄을 바꾸고 그만큼 머리가 높아진다(자르지 않는다)
+function tdMeasure(html) { // 같은 글꼴 · 폭으로 안 보이는 곳에 한 번 그려서 높이를 잰다(화면 px)
+  const m = document.createElement('div');
+  m.style.cssText = 'position:absolute;left:-99999px;top:0;visibility:hidden;--u:1';
+  m.innerHTML = html; document.body.appendChild(m);
+  const hs = [...m.children].map(c => Math.ceil(c.getBoundingClientRect().height - .01)); m.remove(); return hs;
+}
+function tdPrep(f) { // 틀과 단계 · 이 창 안의 선
+  const kidOf = {}, ks = {};
+  f.items.forEach(p => arr(p.kids).forEach(k => { if (byId[k] && byId[k].f === f.id) kidOf[k] = p.id; }));
+  const top = f.items.filter(x => !kidOf[x.id]);
+  top.forEach(x => {
+    const l = arr(x.kids).map(k => byId[k]).filter(k => k && kidOf[k.id] === x.id);
+    if (!l.length) return;
+    ks[x.id] = l; x.vbox = true;
+    l.forEach((k, i) => { k.vin = x.id; if (x.chain !== false) k.vno = i + 1; });
+    if (x.chain !== false) l.slice(1).forEach((k, i) => { if (!R.some(([a, b]) => a === l[i].id && b === k.id)) R.push([l[i].id, k.id, 'triggering']); });
+  });
+  f.items.forEach(it => { it.vrw = Math.ceil((ICON[it.t] ? 22 : 0) + tdChips(it).reduce((a, [, t]) => a + tdTW(t, 14, 700) + 12 + 5, 0) + ((ICON[it.t] || tdChips(it).length) ? 5 : 0)); });
+  // 틀(kids)은 span이 없으면 그 띠의 남은 폭을 채운다 — 단계 수가 열 수를 정하지 않게
+  const fixed = x => x.span ? +x.span : arr(x.kids).length ? 0 : 1;
+  const cols = f.cols || Math.max(4, ...top.map(x => (x.col != null ? +x.col : 0) + Math.max(1, fixed(x))));
+  const spanIn = (x, row) => x.span ? +x.span : !arr(x.kids).length ? 1 : x.col != null ? Math.max(1, cols - +x.col) : Math.max(1, cols - row.filter(y => y !== x).reduce((a, y) => a + Math.max(1, fixed(y)), 0));
+  const es = [];
+  R.forEach(([a, b, t, x], i) => {
+    const A = byId[a], Bx = byId[b];
+    if (!A || !Bx || A === Bx || A.f !== f.id || Bx.f !== f.id || A.vin === Bx.id || Bx.vin === A.id) return;
+    const o = x && typeof x === 'object' ? x : {};
+    es.push({i, A, B: Bx, t, x: o, say: (typeof o.say === 'string' && o.say.trim()) || VSAY[t] || ''});
+  });
+  return {kidOf, ks, top, cols, spanIn, es, rowsN: [...new Set(top.map(vRowOf))].sort((a, b) => a - b)};
+}
+function tdFoot(f, K, M, hid, list) { // 창 아래 줄 — 색의 뜻 · 숨긴 선의 수(좁은 화면에서는 이어진 것 목록까지)
+  const lks = LAYERS.map(l => l[0]).filter(k => VKEY[k] && f.items.some(x => (x.t === 'plateau' ? 'pla' : TYPES[x.t][2]) === k));
+  const lines = K.es.filter(e => e.kind !== 'C').length;
+  const keys = lks.map(k => `<span class="vk"><i data-l="${k}"></i>${esc(VKEY[k])}</span>`).join('') +
+    (Object.keys(K.ks).some(id => byId[id].chain !== false) ? `<span class="vk"><i class="vno">1</i>${tr`번호는 차례`}</span>` : '') +
+    (M.narrow || !lines ? '' : `<span class="vk"><svg class="vkl" viewBox="0 0 26 10" aria-hidden="true"><path d="M1 5H24"/></svg>${tr`선 위의 말은 이어지는 까닭`}</span>`);
+  const n = hid == null ? 99 : hid;
+  const cnt = M.narrow ? (lines ? tr`그 밖의 선 ${n}개는 상자를 누르면 옆 칸에 나옵니다` : '') : !lines ? tr`상자를 누르면 설명이 열립니다` : n ? tr`선 ${n}개는 상자를 누르면 나옵니다` : tr`선은 모두 보입니다`;
+  return `<div class="vkeys" role="group" aria-label="${tr`색과 선의 뜻`}">${keys}</div>` +
+    (M.narrow && arr(list).length ? `<div class="vlinks"><b id="vl-${esc(f.id)}">${tr`이어진 것`}</b><ul role="list" aria-labelledby="vl-${esc(f.id)}">${list.map(e => `<li>${esc(e.A.n)} → ${esc(e.B.n)} · ${esc(e.say)}</li>`).join('')}</ul></div>` : '') +
+    `<span class="vfc">${cnt}</span>`;
+}
+const tdFootBox = (M, html) => `<div class="vfoot${M.narrow ? ' nr' : ''}" style="position:static;width:${M.W - 2 * M.pad}px;--nf:${M.nf};--df:${M.df}">${html}</div>`; // 발치를 재는 꼴 — 상자 · 머리와 한 번에 잰다
+// 넓은 화면의 자리와 줄기 — 화면 px, 창 안 좌표
+function tdPlan(f, K, M, dry) { // dry: 재지 않고 어림 높이로 — 좁은 화면이 줄 안의 차례와 줄기만 얻을 때
+  const {top, cols, ks, es} = K, sc = clamp(M.W / 1416, .72, 1), gx = Math.round((cols <= 4 ? 44 : cols === 5 ? 34 : 26) * sc);
+  const x0 = M.pad + M.lab, cw = (M.W - x0 - M.pad - (cols - 1) * gx) / cols, g = {};
+  const rows = K.rowsN.map((r, ri) => {
+    const inRow = top.filter(x => vRowOf(x) === r), span = x => K.spanIn(x, inRow);
+    let c0 = (cols - inRow.filter(x => x.col == null).reduce((a, x) => a + span(x), 0)) / 2;
+    inRow.forEach(x => { const sp = span(x), vc = x.col != null ? +x.col : c0; if (x.col == null) c0 += sp; g[x.id] = {x: x0 + vc * (cw + gx), w: sp * cw + (sp - 1) * gx, tr: ri, it: x}; });
+    return {r, ri, its: [...inRow].sort((a, b) => g[a.id].x - g[b.id].x)};
+  });
+  const rowOf = it => g[it.vin || it.id].tr, explicit = es.some(e => e.x.trunk === true), pair = new Set();
+  es.forEach(e => {
+    const {A, B} = e, ra = rowOf(A), rb = rowOf(B), key = [A.id, B.id].sort().join('\u0000'), twice = pair.has(key); pair.add(key);
+    e.want = explicit ? e.x.trunk === true : e.x.trunk !== false; e.trunk = false; e.P = null;
+    if (A.vin && A.vin === B.vin && byId[A.vin].chain !== false && Math.abs(ks[A.vin].indexOf(A) - ks[A.vin].indexOf(B)) === 1) e.kind = 'C'; // 번호가 대신한다
+    else if (twice) e.kind = 'K';
+    else if (ra === rb) { const l = rows[ra].its, i = l.indexOf(A), j = l.indexOf(B); e.kind = i >= 0 && j >= 0 && Math.abs(i - j) === 1 ? 'S' : 'K'; }
+    else e.kind = Math.abs(ra - rb) === 1 ? 'A' : 'K'; // A: 이웃한 줄 — 곧게(V)인지 꺾을지(Z)는 아래에서
+  });
+  rows.forEach(row => row.its.forEach((x, i) => { // 이름과 설명이 한 줄에 들어가게, 옆이 비어 있으면 그만큼 넓힌다(이웃과의 틈은 지킨다)
+    if (ks[x.id]) return;
+    const b = g[x.id], prev = i ? g[row.its[i - 1].id] : null, next = row.its[i + 1] ? g[row.its[i + 1].id] : null, sh = TYPES[x.t][3], px = sh === 'pill' ? 42 : sh === 'event' ? 54 : 26;
+    const want = Math.min(360, Math.max(tdTW(x.n, M.nf, 600) + x.vrw + px + 4, x.sub ? tdTW(x.sub, M.df, 400) + px + 2 : 0));
+    const nd = want - b.w, rl = Math.max(0, prev ? (b.x - prev.x - prev.w - gx) / 2 : b.x - x0), rr = Math.max(0, next ? (next.x - b.x - b.w - gx) / 2 : M.W - M.pad - b.x - b.w);
+    if (nd <= 0) return;
+    const dr = Math.min(nd / 2, rr), dl = Math.min(nd - dr, rl), dr2 = Math.min(nd - dl, rr); // 한쪽이 막혀 있으면 다른 쪽으로 더
+    b.x -= dl; b.w += dl + dr2;
+  }));
+  // 옆 상자로 가는 줄기는 선 위에 말이 들어갈 만큼 틈을 벌린다(넓은 쪽 상자를 줄인다)
+  es.filter(e => e.kind === 'S' && e.want).forEach(e => {
+    const [l, r] = g[e.A.id].x < g[e.B.id].x ? [g[e.A.id], g[e.B.id]] : [g[e.B.id], g[e.A.id]], d = tdTW(e.say, 14, 500) + 26 - (r.x - l.x - l.w);
+    if (d <= 0) return;
+    if (ks[r.it.id] && r.w - d >= 260) { r.x += d; r.w -= d; }
+    else if (ks[l.it.id] && l.w - d >= 260) l.w -= d;
+    else if (Math.min(l.w, r.w) - d / 2 >= 130) { l.w -= d / 2; r.x += d / 2; r.w -= d / 2; }
+  });
+  const bgs = {};
+  top.forEach(x => { // 틀: 왼쪽에 이름, 오른쪽에 단계. 단계가 너무 좁아지면 이름을 위로 올리고 여러 줄로 나눈다
+    const l = ks[x.id]; if (!l) return;
+    const b = g[x.id], n = l.length;
+    let tw = clamp(Math.ceil(tdTW(x.n, 15, 700)) + 2, 64, 136), ix = 12 + tw + 14, iw = b.w - ix - 10, per = n, kw = (iw - (n - 1) * 10) / n, head = false;
+    if (kw < 112) { head = true; tw = b.w - 24; ix = 10; iw = b.w - 20; per = clamp(Math.floor((iw + 10) / 132), 1, n); kw = (iw - (per - 1) * 10) / per; }
+    bgs[x.id] = {tw, head, per, kw, ix};
+    l.forEach((k, i) => { g[k.id] = {x: b.x + ix + (i % per) * (kw + 10), w: kw, tr: b.tr, it: k, ln: Math.floor(i / per)}; });
+  });
+  const all = Object.values(g); all.forEach(q => tdUp(q, M, ks));
+  const foot = tdFoot(f, K, M);
+  const hs = dry ? all.map(q => ks[q.it.id] ? 36 : 60).concat(TDS.head - 4, 30) : tdMeasure(all.map(q => `<button type="button" class="${tdClass(q.it, bgs[q.it.id])}" style="position:static;width:${q.w.toFixed(2)}px;${tdVars(q.it, M, bgs[q.it.id])}">${tdInner(q.it)}</button>`).join('') + tdHead(f, M) + tdFootBox(M, foot)); // 상자 · 머리 · 발치를 한 번에 잰다
+  all.forEach((q, i) => { q.mh = ks[q.it.id] ? hs[i] : Math.max(hs[i], 50); });
+  rows.forEach(row => {
+    let leaf = 0, box = 0;
+    row.its.forEach(x => {
+      const b = g[x.id], l = ks[x.id];
+      if (!l) { leaf = Math.max(leaf, b.mh); return; }
+      const bg = bgs[x.id], lines = []; l.forEach(k => { const q = g[k.id]; lines[q.ln] = Math.max(lines[q.ln] || 0, q.mh); });
+      bg.lines = lines; bg.kh = lines.reduce((a, v) => a + v, 0) + (lines.length - 1) * 8; bg.th = b.mh - 12; // 이름 덩어리의 높이(위아래 안쪽 여백 6 + 6을 뺀 것)
+      b.h = bg.head ? 9 + bg.th + 6 + bg.kh + 9 : Math.max(bg.kh, bg.th) + 18; box = Math.max(box, b.h);
+    });
+    row.h = Math.max(box, leaf);
+    row.its.forEach(x => { if (!ks[x.id]) g[x.id].h = box ? leaf : row.h; });
+  });
+  // 줄 사이 통로 — 닿는 자리(위 줄의 아랫변 · 아래 줄의 윗변)를 26px씩 떨어뜨려 잡는다
+  const taken = {}, slot = (q, side) => taken[q.it.id + side] || (taken[q.it.id + side] = []), free = (l, x, p) => l.every(v => Math.abs(v - x) >= p - .1);
+  const adj = es.filter(e => e.kind === 'A');
+  adj.forEach(e => { const a = g[e.A.id], b = g[e.B.id], down = a.tr < b.tr; e.U = down ? a : b; e.L = down ? b : a; e.c = e.U.tr; e.dx = Math.abs(a.x + a.w / 2 - b.x - b.w / 2); });
+  // 아래 줄의 상자마다 위로 가는 줄기는 하나 — 가장 곧고 가까운 것(보드가 줄기를 적었으면 적은 대로)
+  const up1 = new Set();
+  [...adj].sort((p, q) => p.dx - q.dx || p.i - q.i).forEach(e => { e.first = explicit || (e.want && !up1.has(e.L.it.id)); if (e.want) up1.add(e.L.it.id); });
+  const order = [...adj].sort((p, q) => (q.want && q.first) - (p.want && p.first) || p.dx - q.dx || p.i - q.i);
+  const vx = {}, zx = {}, inC = (m, c) => m[c] || (m[c] = []); // 통로마다 곧은 선 · 꺾는 선의 세로 자리
+  const straight = (e, ins) => { // 두 상자가 가로로 겹치면 그 가운데로 곧게
+    const lo = Math.max(e.U.x, e.L.x) + ins, hi = Math.min(e.U.x + e.U.w, e.L.x + e.L.w) - ins;
+    if (hi - lo < 6) return false;
+    const su = slot(e.U, 'b'), sl = slot(e.L, 't'), mid = (lo + hi) / 2;
+    const x = [0, 1, -1, 2, -2, 3, -3].map(k => mid + k * TDS.port).find(v => v >= lo && v <= hi && free(su, v, TDS.port) && free(sl, v, TDS.port) && free(inC(vx, e.c), v, TDS.port) && free(inC(zx, e.c), v, TDS.port));
+    if (x == null) return false;
+    e.kind = 'V'; e.xu = e.xl = x; su.push(x); sl.push(x); inC(vx, e.c).push(x); return true;
+  };
+  order.forEach(e => straight(e, 14));
+  order.filter(e => e.kind === 'A').forEach(e => { // 꺾기: 상대 쪽 끝에서 나가고, 그 자리가 차 있으면 안쪽으로
+    const end = (q, o, side, p) => {
+      const lo = q.x + TDS.ins, hi = q.x + q.w - TDS.ins, l = slot(q, side), right = o.x + o.w / 2 > q.x + q.w / 2;
+      for (let x = right ? hi : lo; x >= lo - .1 && x <= hi + .1; x += right ? -p : p) if (free(l, x, p) && free(inC(vx, e.c), x, p)) return x;
+      return null;
+    };
+    let xu = end(e.U, e.L, 'b', TDS.port), xl = end(e.L, e.U, 't', TDS.port);
+    if (xu != null && xl != null && Math.abs(xu - xl) < TDS.port && straight(e, 6)) return; // 거의 겹치면 곧게
+    e.kind = 'Z';
+    if (xu == null || xl == null) { e.tight = true; if (xu == null) xu = end(e.U, e.L, 'b', 9); if (xl == null) xl = end(e.L, e.U, 't', 9); if (xu == null) xu = e.U.x + e.U.w / 2; if (xl == null) xl = e.L.x + e.L.w / 2; }
+    e.xu = xu; e.xl = xl; slot(e.U, 'b').push(xu); slot(e.L, 't').push(xl); inC(zx, e.c).push(xu, xl);
+  });
+  const nc = Math.max(0, rows.length - 1), need = [];
+  for (let c = 0; c < nc; c++) { // 통로의 줄 — 가로로 겹치지 않는 선은 같은 줄을 쓴다. 바라는 선이 앞 줄을 먼저 차지한다
+    const lanes = [], put = [], near = (a, b) => Math.abs(a - b) < TDS.port - .1, mid = (x, lo, hi) => x > lo + 3 && x < hi - 3;
+    order.filter(e => e.kind === 'Z' && e.c === c).forEach(e => {
+      const lo = Math.min(e.xu, e.xl), hi = Math.max(e.xu, e.xl);
+      const ok = k => !(lanes[k] || []).some(([a, b]) => lo < b + TDS.port && hi > a - TDS.port) && put.every(p => !(near(e.xu, p.xl) && k >= p.ln) && !(near(p.xu, e.xl) && p.ln >= k));
+      const over = inC(vx, c).filter(x => mid(x, lo, hi)).length; // 곧은 선을 가로지르는 수
+      const cross = k => put.reduce((n, p) => n + (p.ln < k && mid(e.xu, p.lo, p.hi)) + (p.ln > k && mid(e.xl, p.lo, p.hi)) + (k < p.ln && mid(p.xu, lo, hi)) + (k > p.ln && mid(p.xl, lo, hi)), 0);
+      let k = -1, best = 1e9;
+      for (let i = 0; i <= lanes.length; i++) if (ok(i)) { const n = cross(i); if (n < best) { best = n; k = i; } }
+      if (k < 0) { e.tight = true; k = lanes.length; } // 놓을 줄이 없으면 숨긴 선으로(누를 때만 보인다)
+      (lanes[k] = lanes[k] || []).push([lo, hi]); e.ln = k; e.cr = over + (best < 1e9 ? best : 0); put.push({lo, hi, ln: k, xu: e.xu, xl: e.xl});
+    });
+    need[c] = Math.max(0, ...adj.filter(e => e.kind === 'Z' && e.c === c && e.want && e.first && !e.tight && (explicit || !e.cr)).map(e => e.ln + 1));
+  }
+  const footH = hs[all.length + 1], head = Math.max(TDS.head, hs[all.length] + 4);
+  const kAt = r => es.some(e => e.kind === 'K' && rowOf(e.A) === r && rowOf(e.B) === r), kTop = kAt(0) ? TDS.kr : 0, kBot = nc && kAt(nc) ? TDS.kr : 0; // 같은 줄의 먼 상자를 잇는 선이 맨 윗줄 위 · 맨 아랫줄 아래로 돌 자리(머리글 · 발치 글을 지나지 않게). 줄을 건너는 선은 그 밖으로 돌지 않는다(vAround의 yOk)
+  const rest = head + 6 + kTop + rows.reduce((a, r) => a + r.h, 0) + 8 + kBot + footH + 6, g0 = nc ? clamp((M.H - rest) / nc, TDS.gmin, TDS.g0) : TDS.g0, base = rest + nc * g0; // 화면 높이가 조금 모자라면 통로를 38px까지 줄인다
+  const cap = need.map(n => explicit ? n : Math.min(n, 1));
+  if (!explicit) for (let left = Math.floor(Math.max(0, M.H - base) / TDS.lane); left > 0; left--) { // 화면 높이가 남는 만큼만 통로의 줄을 늘린다 — 가장 모자란 통로부터
+    let c = -1, most = 0; need.forEach((n, i) => { if (n - cap[i] > most) { most = n - cap[i]; c = i; } });
+    if (c < 0) break; cap[c]++;
+  }
+  es.forEach(e => { e.trunk = e.kind === 'S' ? e.want : e.kind === 'V' ? e.want && e.first : e.kind === 'Z' ? e.want && e.first && !e.tight && e.ln < cap[e.c] && (explicit || !e.cr) : e.kind === 'K' && e.x.trunk === true; });
+  const usedL = need.map((_, c) => Math.max(1, ...adj.filter(e => e.trunk && e.kind === 'Z' && e.c === c).map(e => e.ln + 1)));
+  const gaps = usedL.map(n => g0 + (n - 1) * TDS.lane), tot = base + gaps.reduce((a, v) => a + v - g0, 0);
+  const add = nc ? clamp((M.H - tot) / nc, 0, TDS.gmax - g0) : 0;
+  let y = head + 6 + kTop;
+  rows.forEach((row, ri) => {
+    row.y = y;
+    row.its.forEach(x => {
+      const b = g[x.id], l = ks[x.id]; b.y = y + (row.h - b.h) / 2;
+      if (!l) return;
+      const bg = bgs[x.id]; let ky = bg.head ? b.y + 9 + bg.th + 6 : b.y + 9 + (b.h - 18 - bg.kh) / 2;
+      bg.lines.forEach((lh, ln) => { l.forEach(k => { const q = g[k.id]; if (q.ln === ln) { q.y = ky; q.h = lh; } }); ky += lh + 8; });
+    });
+    y += row.h + (ri < nc ? gaps[ri] + add : 0);
+  });
+  adj.forEach(e => { // 통로 안 줄의 높이. 숨긴 선은 줄기 줄 아래에 9px씩 붙여 놓는다(누를 때만 보인다)
+    const top0 = rows[e.c].y + rows[e.c].h, gap = gaps[e.c] + add, n = usedL[e.c], y0 = top0 + (gap - (n - 1) * TDS.lane) / 2;
+    e.ly = e.ln < n ? y0 + e.ln * TDS.lane : Math.min(top0 + gap - 7, y0 + (n - 1) * TDS.lane + (e.ln - n + 1) * 9);
+  });
+  es.forEach(e => {
+    const a = g[e.A.id], b = g[e.B.id];
+    if (e.kind === 'S') { const l = a.x < b.x, ym = (Math.max(a.y, b.y) + Math.min(a.y + a.h, b.y + b.h)) / 2; e.P = [[l ? a.x + a.w : a.x, ym], [l ? b.x : b.x + b.w, ym]]; }
+    else if (e.kind === 'V' || e.kind === 'Z') {
+      const edgeY = (q, bottom) => { const o = q.it.vin && bgs[q.it.vin].head ? g[q.it.vin] : q; return bottom ? o.y + o.h : o.y; };
+      const down = a.tr < b.tr, xa = down ? e.xu : e.xl, xb = down ? e.xl : e.xu, ya = edgeY(a, down), yb = edgeY(b, !down);
+      e.P = e.kind === 'V' ? [[xa, ya], [xb, yb]] : [[xa, ya], [xa, e.ly], [xb, e.ly], [xb, yb]];
+    }
+  });
+  const tight = Object.values(g).some(q => !ks[q.it.id] && tdWords(q.it).some(wd => wd.length > 1 && tdTW(wd, M.nf, 600) > q.w - tdPadX(q.it))); // 이름의 낱말 하나가 상자 폭에 안 들어간다
+  return {g, bgs, rows, gx, g0, footY: y + 8 + kBot, footH, H: y + 8 + kBot + footH + 6, foot, hh: head, tight};
+}
+// 좁은 화면 — 줄 이름 아래에 상자를 한 줄로 세운다(폭 560px부터는 둘씩). 틀은 이름을 위에, 단계를 번호 차례로 아래에
+function tdStack(f, K, M, plan) {
+  const {ks, es} = K, per = M.W >= 560 ? 2 : 1, iw = M.W - 2 * M.pad, bw = (iw - (per - 1) * 8) / per, kw = (iw - 20 - (per - 1) * 8) / per, g = {}, bgs = {};
+  const rows = plan.rows.map(r => ({r: r.r, ri: r.ri, its: r.its}));
+  rows.forEach(row => row.its.forEach(x => {
+    const l = ks[x.id]; g[x.id] = {w: l ? iw : bw, tr: row.ri, it: x};
+    if (l) { bgs[x.id] = {tw: iw - 24, head: true, per, kw, ix: 10}; l.forEach((k, i) => { g[k.id] = {w: kw, tr: row.ri, it: k, ln: Math.floor(i / per), cx: i % per}; }); }
+  }));
+  const all = Object.values(g); all.forEach(q => tdUp(q, M, ks));
+  const shown = es.filter(e => e.trunk), foot = tdFoot(f, K, M, es.filter(e => e.kind !== 'C' && !e.trunk).length, shown);
+  const hs = tdMeasure(all.map(q => `<button type="button" class="${tdClass(q.it, bgs[q.it.id])}" style="position:static;width:${q.w.toFixed(2)}px;${tdVars(q.it, M, bgs[q.it.id])}">${tdInner(q.it)}</button>`).join('') +
+    tdHead(f, M) + tdFootBox(M, foot));
+  all.forEach((q, i) => { q.mh = ks[q.it.id] ? hs[i] : Math.max(hs[i], 52); });
+  const hh = hs[all.length] + 2;
+  let y = hh + 8;
+  rows.forEach(row => {
+    row.ly = y; y += 26; row.y = y;
+    let col = 0, lineH = 0, line = [];
+    const flush = () => { if (!line.length) return; line.forEach(b => { b.h = lineH; }); y += lineH + 8; col = 0; lineH = 0; line = []; };
+    row.its.forEach(x => {
+      const b = g[x.id], l = ks[x.id];
+      if (!l) { b.x = M.pad + col * (bw + 8); b.y = y; lineH = Math.max(lineH, b.mh); line.push(b); if (++col >= per) flush(); return; }
+      flush();
+      const bg = bgs[x.id], lines = []; l.forEach(k => { const q = g[k.id]; lines[q.ln] = Math.max(lines[q.ln] || 0, q.mh); });
+      bg.th = b.mh - 12; b.x = M.pad; b.y = y; let ky = y + 9 + bg.th + 6;
+      lines.forEach((lh, ln) => { l.forEach(k => { const q = g[k.id]; if (q.ln === ln) { q.x = M.pad + 10 + q.cx * (kw + 8); q.y = ky; q.h = lh; } }); ky += lh + 8; });
+      b.h = ky - 8 + 9 - y; y += b.h + 8;
+    });
+    flush(); row.h = y - 8 - row.y; y += 10;
+  });
+  const footH = hs[all.length + 1];
+  return {g, bgs, rows, gx: 8, g0: TDS.g0, footY: y + 4, footH, H: y + 4 + footH + 14, foot, hh};
+}
+function layoutTD(f) {
+  const K = tdPrep(f), need = Math.ceil(Math.max(0, ...K.rowsN.flatMap(r => String((f.rows && f.rows[r]) || VLAB(r)).split(/\s+/)).map(wd => tdTW(wd, 15, 700))) + 14);
+  const M0 = !TDM.narrow && need > TDM.lab ? {...TDM, lab: Math.min(need, 168)} : TDM; // 줄 이름의 가장 긴 낱말이 왼쪽 띠에 통째로 들어가게 띠를 넓힌다(영어 줄 이름)
+  const wide = tdPlan(f, K, M0.narrow ? tdDims(1440, 900) : M0, M0.narrow);
+  const M = !M0.narrow && M0.W < 1180 && wide.tight ? {narrow: true, W: M0.W, H: 0, nf: 17, df: 14, lab: 0, pad: 14} : M0; // 넓지 않은 화면에서 칸이 좁아 이름의 낱말이 끊기면 그 창만 세워서 보인다
+  const L = M.narrow ? tdStack(f, K, M, wide) : wide, u = f.w / M.W;
+  Object.values(L.g).forEach(q => place(q.it, q.x * u, q.y * u, q.w * u, q.h * u));
+  f.vrows = L.rows.map(row => ({r: row.r, i: row.ri, y: (M.narrow ? row.ly : row.y) * u, h: (M.narrow ? 24 : row.h) * u, label: (f.rows && f.rows[row.r]) || VLAB(row.r), ids: K.top.filter(x => vRowOf(x) === row.r).flatMap(x => [x.id, ...(K.ks[x.id] || []).map(k => k.id)])})); // 줄 안의 차례는 보드에 적힌 차례 — 옆 칸의 목록이 전과 같다
+  if (M.narrow) K.es.forEach(e => { e.P = null; });
+  f.td = {u, M, narrow: M.narrow, es: K.es, K, bgs: L.bgs, gx: L.gx, g0: L.g0, footY: L.footY, footH: L.footH, foot: L.foot, hh: L.hh, hid: 0};
+  return L.H * u - PAD + G; // layout()이 f.h = bottom + PAD - G로 잡는다
+}
+const VW = {lab: 150, gx: 36, gy: 78, bh: 104, ch: 84, cHead: 52, cPad: 22, cGap: 64};
+function layoutViewWas(f) { // 예전 배치: 창 폭에 맞춘 고정 크기 상자 · 선은 모두 보인다. 보드나 창이 topdown: false라고 적으면 이쪽으로 놓는다(나눠 받는 보드의 판 보기가 쓴다)
   const kidOf = {};
   f.items.forEach(p => arr(p.kids).forEach(k => { if (byId[k] && byId[k].f === f.id) kidOf[k] = p.id; }));
   const top = f.items.filter(x => !kidOf[x.id]);
@@ -1042,6 +1353,8 @@ function layoutView(f) {
   });
   return y - VW.gy + 34;
 }
+const topDown = f => (f.topdown != null ? f.topdown : B.topdown) !== false;
+function layoutView(f) { return f.map ? layoutMap(f) : topDown(f) ? layoutTD(f) : layoutViewWas(f); }
 // 보드 위에 판단 차트를 직접 그리는 창 (layout 'insight') — 차트 · 값의 기준 · 칸마다 근거 · 근거 위치 · 값을 만든 순서
 function insMake(x) { // 값을 만든 순서 — 데이터에서 읽어 맞는지 보여 준다(점검 결과를 대신하지는 않는다)
   const num = v => v !== null && v !== undefined && Number.isFinite(+v);
@@ -1198,14 +1511,16 @@ FRAMES.forEach(f => {
   f.c = counts(f.layout === 'datamap' ? DM : f.layout === 'cards' ? cardsOf(f) : f.layout === 'time' ? f.items.filter(x => x.t === 'wp') : f.items);
   f.stl = f.layout === 'time' ? TST.wp : ST;
   const d = document.createElement('section');
-  d.className = `fr w${f.weight}` + (f.main ? ' main' : '') + (f.layout === 'view' ? ' vf' : '') + (f.map ? ' mapf' : '');
+  const td = f.td;
+  d.className = `fr w${f.weight}` + (f.main ? ' main' : '') + (f.layout === 'view' ? ' vf' : '') + (f.map ? ' mapf' : '') + (td ? ' td' + (td.narrow ? ' nr' : '') : '');
   d.dataset.aud = AUD(f); d.dataset.fid = f.id;
-  d.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px`;
+  d.style.cssText = `left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px` + (td ? `;--u:${td.u};--nf:${td.M.nf};--df:${td.M.df};--hh:${td.hh};--lab:${td.M.lab};--pad:${td.M.pad}` : '');
   const vm = f.layout !== 'view';
   d.innerHTML = `<button class="fh" type="button"><span class="fk">${esc(f.kicker)}</span><span class="ft">${esc(f.title)}</span>${vm ? `<span class="fm">${countText(f.c, f.stl)} ${meter(f.c, f.layout === 'time')}</span>` : f.sub ? `<span class="fm">${esc(f.sub)}</span>` : ''}</button>` +
     f.bands.map(b => `<div class="band" data-l="${b.lk}" style="top:${b.y}px;height:${b.h}px"><span>${LK[b.lk]}</span></div>`).join('') +
     arr(f.vrows).map(b => `<div class="vband${b.i % 2 ? ' odd' : ''}${b.tl ? ' tl' : ''}" style="top:${b.y}px;height:${b.h}px"><span>${esc(b.label)}</span></div>`).join('') +
-    arr(f.tcols).map(c => `<div class="tcol${c.cur ? ' cur' : ''}" style="left:${c.x - 6}px;width:${c.w + 12}px;top:${HEAD + 14}px;height:${f.tbot - HEAD - 14}px"></div>`).join('');
+    arr(f.tcols).map(c => `<div class="tcol${c.cur ? ' cur' : ''}" style="left:${c.x - 6}px;width:${c.w + 12}px;top:${HEAD + 14}px;height:${f.tbot - HEAD - 14}px"></div>`).join('') +
+    (td ? `<div class="vfoot${td.narrow ? ' nr' : ''}" style="top:${td.footY * td.u}px">${td.foot}</div>` : '');
   d.querySelector('.fh').addEventListener('click', () => { if (!moved && !seqOn) openFrame(f.id); });
   if (f.layout === 'insight') {
     d.insertAdjacentHTML('beforeend', `<div ${ixAttr(f).replace('style="', `style="left:${f.ix.x}px;top:${f.ix.y}px;width:${f.ix.w}px;`)}>${f.insHTML}</div>`);
@@ -1226,36 +1541,21 @@ FRAMES.forEach(f => {
   $('#sums').append(s); f.sum = s;
 });
 
-// ArchiMate 표기 그림 — 상자 오른쪽 위의 작은 그림(행위자 · 서비스 · 프로세스 · 사건 · 구성요소 · 객체 · 노드 …)
-const ICON = {
-  bactor: '<circle cx="11" cy="3.2" r="2.2"/><path d="M11 5.4v5.4M7 7.6h8M11 10.8l-3.4 4M11 10.8l3.4 4"/>', stakeholder: '<rect x="2" y="3" width="18" height="10" rx="5"/><path d="M6 3v10"/>',
-  brole: '<rect x="4" y="4" width="14" height="9" rx="4.5"/><ellipse cx="18" cy="8.5" rx="2.4" ry="4.5"/>',
-  bservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>', aservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>', tservice: '<rect x="2" y="4" width="18" height="9" rx="4.5"/>',
-  bprocess: '<path d="M2 6h11V2.5l7 6-7 6V11H2z"/>', bevent: '<path d="M2 3h13l4 5.5-4 5.5H2l4-5.5z"/>',
-  acomp: '<rect x="6" y="2" width="14" height="13" rx="1"/><rect x="3" y="4.5" width="6" height="2.6"/><rect x="3" y="9.5" width="6" height="2.6"/>',
-  aiface: '<circle cx="15" cy="8.5" r="4"/><path d="M2 8.5h9"/>',
-  dobject: '<rect x="3" y="2.5" width="16" height="12" rx="1"/><path d="M3 6.5h16"/>', bobject: '<rect x="3" y="2.5" width="16" height="12" rx="1"/><path d="M3 6.5h16"/>',
-  node: '<path d="M3 6.5h13v8.5H3zM3 6.5l3-3.5h13l-3 3.5M19 3v8.5l-3 3.5"/>', syssw: '<circle cx="10" cy="9" r="5.5"/><path d="M12.5 4.3A5.5 5.5 0 0 1 18 9.5"/>',
-  artifact: '<path d="M5 2h8l4 4v9H5zM13 2v4h4"/>', goal: '<circle cx="11" cy="8.5" r="6"/><circle cx="11" cy="8.5" r="3"/><circle cx="11" cy="8.5" r=".6"/>',
-  outcome: '<circle cx="10" cy="9" r="5.5"/><circle cx="10" cy="9" r="2.4"/><path d="M10 9l8-6M15 3h3v3"/>', principle: '<rect x="5" y="2" width="12" height="13" rx="1"/><path d="M11 5v5M11 12.5v.4"/>',
-  driver: '<circle cx="11" cy="8.5" r="5"/><path d="M11 1.5v14M4 8.5h14M6 3.5l10 10M16 3.5l-10 10"/>', constraint: '<path d="M6 3h14l-4 11H2z"/><path d="M8 3l-4 11"/>', requirement: '<path d="M6 3h14l-4 11H2z"/>',
-  assessment: '<circle cx="9" cy="7.5" r="4.5"/><path d="M12.4 10.9l5 4.6"/>', capability: '<path d="M3 15h5v-4h5V7h5v8H3"/>', wp: '<rect x="2" y="4" width="18" height="9" rx="4.5"/><path d="M13 2l3 2-3 2"/>'
-};
 const isView = it => FR[it.f] && FR[it.f].layout === 'view';
 const isTime = it => FR[it.f] && FR[it.f].layout === 'time' && TST[it.t];
 const stName = it => (isTime(it) ? TST[it.t] : ST)[it.s];
-const VST = {part: tr('일부'), todo: tr('아직'), cand: tr('후보'), gone: tr('뺌')};
-if (STN) Object.keys(VST).forEach(k => { if (typeof STN[k] === 'string' && STN[k].trim()) VST[k] = ST[k]; }); // 보드가 이름을 적은 상태는 귀퉁이에서도 그 이름
 [...E].sort((a, b) => (b.vbox ? 1 : 0) - (a.vbox ? 1 : 0)).forEach(it => {
   const [ko, , lk, sh] = TYPES[it.t];
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = `el sh-${sh} st-${it.s}` + (isView(it) ? ' vw' + (it.vbox ? ' vbox' : '') + (FR[it.f].map ? ' mp' + (mapWide(it) ? ' wide' : '') : '') : '') + (isTime(it) ? ` tm tm-${it.t}` : '');
+  const td = isView(it) && FR[it.f].td;
+  b.className = td ? tdClass(it, td.bgs[it.id]) : `el sh-${sh} st-${it.s}` + (isView(it) ? ' vw' + (it.vbox ? ' vbox' : '') + (FR[it.f].map ? ' mp' + (mapWide(it) ? ' wide' : '') : '') : '') + (isTime(it) ? ` tm tm-${it.t}` : '');
   b.dataset.l = it.t === 'plateau' ? 'pla' : lk;
-  b.dataset.aud = AUD(FR[it.f]); b.dataset.fid = it.f;
-  b.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
+  b.dataset.aud = AUD(FR[it.f]); b.dataset.fid = it.f; b.dataset.id = it.id;
+  b.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px` + (td ? `;--u:${td.u};${tdVars(it, td.M, td.bgs[it.id])}` : '');
   const chg = it.ch ? `<b class="chip chg" title="${esc(it.ch)}">${tr`바뀜`}</b>` : ''; // 1.6: 바뀐 상자(ch) 표시
-  if (isView(it)) b.innerHTML = (ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : '') + (VST[it.s] ? `<b class="chip ${it.s}">${VST[it.s]}</b>` : '') + chg +
+  if (td) b.innerHTML = tdInner(it);
+  else if (isView(it)) b.innerHTML = (ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : '') + (VST[it.s] ? `<b class="chip ${it.s}">${VST[it.s]}</b>` : '') + chg +
     `<span class="vn">${esc(it.n)}</span>` + (it.sub ? `<span class="vs">${esc(it.sub)}</span>` : '');
   else if (isTime(it)) {
     const lane = (FR[it.f].vrows || []).some(r => r.label && r.ids.includes(it.id));
@@ -1598,8 +1898,8 @@ const ES = {
   realization:{d:'6 4', e:'triH'}, serving:{e:'open'}, assignment:{s:'dot', e:'triF'}, access:{d:'2 4', e:'openS'},
   flow:{d:'8 4', e:'triF'}, triggering:{e:'triF'}, influence:{d:'5 4', e:'open'}, composition:{s:'diaF'}, aggregation:{s:'diaH'}, association:{}
 };
-function markers(suf, cls) {
-  const m = (id, vb, rx, ry, w, h, body) => `<marker id="m-${id}${suf}" viewBox="${vb}" refX="${rx}" refY="${ry}" markerWidth="${w}" markerHeight="${h}" markerUnits="userSpaceOnUse" orient="auto">${body}</marker>`;
+function markers(suf, cls, z = 1) {
+  const m = (id, vb, rx, ry, w, h, body) => `<marker id="m-${id}${suf}" viewBox="${vb}" refX="${rx}" refY="${ry}" markerWidth="${+(w * z).toFixed(2)}" markerHeight="${+(h * z).toFixed(2)}" markerUnits="userSpaceOnUse" orient="auto">${body}</marker>`;
   return m('triF','0 0 10 10',10,5,11,11,`<path class="mk ${cls}" d="M0 0L10 5L0 10z"/>`) +
     m('triH','0 0 10 10',10,5,12,12,`<path class="mk hol ${cls}" stroke-width="1.3" d="M1 1L10 5L1 9z"/>`) +
     m('open','0 0 10 10',10,5,11,11,`<path class="mk ${cls}" fill="none" style="fill:none" stroke-width="1.5" d="M0 0L10 5L0 10"/>`) +
@@ -1615,22 +1915,23 @@ function anchor(a, b) {
   return [ax + dx * s, ay + dy * s];
 }
 const pairs = new Set(R.map(([a, b]) => a + '>' + b));
-let svg = `<defs>${markers('', '')}${markers('-h', 'h')}</defs>`;
+const TDZ = [...new Set(FRAMES.filter(f => f.td).map(f => f.td.u))]; // 한 장 그림의 배율마다 화살촉 한 벌(-t0 · -t0-h …)
+let svg = `<defs>${markers('', '')}${markers('-h', 'h')}${TDZ.map((u, i) => markers('-t' + i, '', u * 1.05) + markers('-t' + i + '-h', 'h', u * 1.05)).join('')}</defs>`;
 if (FRING) {
 const lp = FRING.ringG;
 svg += `<path id="ringpath" class="ringp" data-aud="${AUD(FRING)}" data-fid="${esc(FRING.id)}" d="M${FRING.x + lp.cx} ${FRING.y + lp.cy - lp.ry}A${lp.rx} ${lp.ry} 0 1 1 ${FRING.x + lp.cx} ${FRING.y + lp.cy + lp.ry}A${lp.rx} ${lp.ry} 0 1 1 ${FRING.x + lp.cx} ${FRING.y + lp.cy - lp.ry}"/>`;
 }
-// 한 장 그림의 꺾은선: 같은 띠면 옆으로, 다른 띠면 아래위로. 겹치는 폭이 있으면 곧은 세로선
-function vPath(A, Bx) {
+// 한 장 그림의 꺾은선: 같은 띠면 옆으로, 다른 띠면 아래위로. 겹치는 폭이 있으면 곧은 세로선. z: 그 창의 배율
+function vPath(A, Bx, z = 1) {
   const ov = Math.min(A.x + A.w, Bx.x + Bx.w) - Math.max(A.x, Bx.x), ovy = Math.min(A.y + A.h, Bx.y + Bx.h) - Math.max(A.y, Bx.y);
-  if (ovy > 12) {
+  if (ovy > 12 * z) {
     const left = A.x < Bx.x, y = Math.max(A.y, Bx.y) + ovy / 2;
     return `M${left ? A.x + A.w : A.x} ${y}H${left ? Bx.x : Bx.x + Bx.w}`;
   }
   const down = A.y < Bx.y, y1 = down ? A.y + A.h : A.y, y2 = down ? Bx.y : Bx.y + Bx.h;
-  if (ov > 30) { const x = Math.max(A.x, Bx.x) + ov / 2; return `M${x} ${y1}V${y2}`; }
+  if (ov > 30 * z) { const x = Math.max(A.x, Bx.x) + ov / 2; return `M${x} ${y1}V${y2}`; }
   // 겹치지 않으면 서로를 향한 쪽 끝에서 나가고 들어온다 — 이웃한 꺾은선이 한 줄로 겹치지 않게
-  const x1 = clamp(Bx.x + Bx.w / 2, A.x + 18, A.x + A.w - 18), x2 = clamp(A.x + A.w / 2, Bx.x + 18, Bx.x + Bx.w - 18), my = (y1 + y2) / 2;
+  const x1 = clamp(Bx.x + Bx.w / 2, A.x + 18 * z, A.x + A.w - 18 * z), x2 = clamp(A.x + A.w / 2, Bx.x + 18 * z, Bx.x + Bx.w - 18 * z), my = (y1 + y2) / 2;
   return `M${x1} ${y1}V${my}H${x2}V${y2}`;
 }
 // 설계 지도의 줄기: 같은 열이면 바로 다음 상자까지만 긋는다 — 한 열의 선이 이어져 줄기 하나로 보이고, 남의 상자를 지나가지 않는다
@@ -1644,14 +1945,15 @@ function trunk(A, Bx) {
 const vpts = d => { let x = 0, y = 0; return d.match(/[MHV][^MHV]+/g).map(t => { const n = t.slice(1).trim().split(/\s+/).map(Number); if (t[0] === 'M') [x, y] = n; else if (t[0] === 'H') x = n[0]; else y = n[0]; return [x, y]; }); };
 const vhit = (p, obs) => p.some(([x1, y1], i) => { if (!i) return false; const [x0, y0] = p[i - 1], l = Math.min(x0, x1), r = Math.max(x0, x1), t = Math.min(y0, y1), b = Math.max(y0, y1); return obs.some(o => r > o.x + 3 && l < o.x + o.w - 3 && b > o.y + 3 && t < o.y + o.h - 3); });
 function vAround(A, Bx, obs, used) {
-  const f = FR[A.f], hostA = A.vin && A.vin !== Bx.vin ? byId[A.vin] : A, hostB = Bx.vin && A.vin !== Bx.vin ? byId[Bx.vin] : Bx;
-  const side = (o, host) => [[o.y, host.y, -1], [o.y + o.h, host.y + host.h, 1]].flatMap(([y0, h0, s]) => [0, -10, 10].map(k => ({y0, y: h0 + s * (VW.gy / 2 + k)})));
-  const xs = o => [...new Set([.5, .25, .75].map(k => o.x + o.w * k).concat(o.x + 18, o.x + o.w - 18))];
-  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - VW.gx / 2, o.x + o.w + VW.gx / 2]).flatMap(x => [x, x - 9, x + 9]).map(Math.round))].filter(x => x > f.x + PAD + VW.lab - 22 && x < f.x + f.w - 8);
+  const f = FR[A.f], z = f.td ? f.td.u : 1, gy = f.td ? f.td.g0 * z : VW.gy, gx = f.td ? f.td.gx * z : VW.gx, x0 = f.td ? (f.td.M.pad + f.td.M.lab - 14) * z : PAD + VW.lab - 22, hostA = A.vin && A.vin !== Bx.vin ? byId[A.vin] : A, hostB = Bx.vin && A.vin !== Bx.vin ? byId[Bx.vin] : Bx;
+  const yOk = y => !f.td || (y >= f.y + (f.td.hh + 3) * z && y <= f.y + (f.td.footY - 3) * z); // 한 장 그림: 머리글 · 발치 글 위로는 돌지 않는다
+  const side = (o, host) => [[o.y, host.y, -1], [o.y + o.h, host.y + host.h, 1]].flatMap(([y0, h0, s]) => [0, -10, 10].map(k => ({y0, y: h0 + s * (gy / 2 + k * z)}))).filter(c => yOk(c.y));
+  const xs = o => [...new Set([.5, .25, .75].map(k => o.x + o.w * k).concat(o.x + 18 * z, o.x + o.w - 18 * z))];
+  const lanes = [...new Set(obs.concat(A, Bx).flatMap(o => [o.x - gx / 2, o.x + o.w + gx / 2]).flatMap(x => [x, x - 9 * z, x + 9 * z]).map(Math.round))].filter(x => x > f.x + x0 && x < f.x + f.w - 8 * z);
   let best = null, bs = Infinity;
   const tryP = raw => {
     const p = raw.filter((q, i) => !i || Math.abs(q[0] - raw[i - 1][0]) + Math.abs(q[1] - raw[i - 1][1]) > .5).filter((q, i, a) => !i || i === a.length - 1 || !((a[i - 1][0] === q[0] && q[0] === a[i + 1][0]) || (a[i - 1][1] === q[1] && q[1] === a[i + 1][1])));
-    let c = p.length * 45;
+    let c = p.length * 45 * z;
     for (let i = 1; i < p.length; i++) c += Math.abs(p[i][0] - p[i - 1][0]) + Math.abs(p[i][1] - p[i - 1][1]);
     if (c >= bs) return;
     if (vhit(p, obs)) return;
@@ -1660,28 +1962,91 @@ function vAround(A, Bx, obs, used) {
       used.forEach(([a0, b0, a1, b1]) => {
         if (v !== (a0 === a1)) return;
         const off = v ? Math.abs(a0 - x0) : Math.abs(b0 - y0), ov = v ? Math.min(Math.max(y0, y1), Math.max(b0, b1)) - Math.max(Math.min(y0, y1), Math.min(b0, b1)) : Math.min(Math.max(x0, x1), Math.max(a0, a1)) - Math.max(Math.min(x0, x1), Math.min(a0, a1));
-        if (off < 7 && ov > 6) c += 160 + ov;
+        if (off < 7 * z && ov > 6 * z) c += 160 * z + ov;
       });
     }
     if (c < bs) { bs = c; best = p; }
   };
   side(A, hostA).forEach(a => side(Bx, hostB).forEach(b => xs(A).forEach(xa => xs(Bx).forEach(xb => {
-    if (Math.abs(a.y - b.y) < 24) tryP([[xa, a.y0], [xa, a.y], [xb, a.y], [xb, b.y0]]);
-    else lanes.concat(xa, xb).forEach(x => Math.abs(xa - x) + Math.abs(x - xb) + Math.abs(a.y0 - a.y) + Math.abs(a.y - b.y) + Math.abs(b.y - b.y0) + 90 < bs && tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
+    if (Math.abs(a.y - b.y) < 24 * z) tryP([[xa, a.y0], [xa, a.y], [xb, a.y], [xb, b.y0]]);
+    else lanes.concat(xa, xb).forEach(x => Math.abs(xa - x) + Math.abs(x - xb) + Math.abs(a.y0 - a.y) + Math.abs(a.y - b.y) + Math.abs(b.y - b.y0) + 90 * z < bs && tryP([[xa, a.y0], [xa, a.y], [x, a.y], [x, b.y], [xb, b.y], [xb, b.y0]]));
   }))));
   return best && best.map(([x, y], i, p) => !i ? `M${+x.toFixed(1)} ${+y.toFixed(1)}` : x === p[i - 1][0] ? `V${+y.toFixed(1)}` : `H${+x.toFixed(1)}`).join('');
 }
+// 한 장 그림의 선 — 줄기는 자리 잡을 때 정한 길(tdPlan), 줄을 건너뛰는 선은 상자 사이 빈 줄로 돌아간다. 그다음 선마다 말을 놓는다
+const TDE = {}; // 관계 번호 → {d, cls, say, lab: {x, y, a}, u, g}
+function tdSay(f, es, segs) { // 말 놓기: 선 바로 옆 · 위에서 시작해 상자 · 글 · 다른 선 · 다른 말에 닿지 않는 첫 자리. 줄기부터 놓고, 자리가 없는 줄기는 숨긴 선으로 돌린다
+  const td = f.td, u = td.u, pad = 2 * u, hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  const boxes = f.items.map(o => [o.x - pad, o.y - pad, o.x + o.w + pad, o.y + o.h + pad]);
+  const lim = [f.x + (td.M.pad + td.M.lab - 4) * u, f.y + td.hh * u, f.x + f.w - 6 * u, f.y + (td.footY - 2) * u];
+  const sbox = s => [Math.min(s.a[0], s.b[0]) - 3 * u, Math.min(s.a[1], s.b[1]) - 3 * u, Math.max(s.a[0], s.b[0]) + 3 * u, Math.max(s.a[1], s.b[1]) + 3 * u];
+  const cands = e => {
+    const w = (tdTW(e.say, 14, 500) + 3) * u, out = [];
+    e.W.slice(1).forEach((b, k) => {
+      const a = e.W[k], len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]), flat = Math.abs(a[1] - b[1]) < .5;
+      if (len < 12 * u) return;
+      for (let j = 0; j < 5; j++) [.5, .32, .68].forEach(t => {
+        const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+        if (flat) out.push({x, y: y - (5 + 9 * j) * u, a: 'middle', k, j, len}, {x, y: y + (15 + 9 * j) * u, a: 'middle', k, j, len});
+        else out.push({x: x + (6 + 8 * j) * u, y: y + 5 * u, a: 'start', k, j, len}, {x: x - (6 + 8 * j) * u, y: y + 5 * u, a: 'end', k, j, len});
+      });
+    });
+    return out.sort((p, q) => p.j - q.j || q.len - p.len).map(c => { const l = c.a === 'middle' ? c.x - w / 2 : c.a === 'start' ? c.x : c.x - w; return Object.assign(c, {box: [l, c.y - 12 * u, l + w, c.y + 4 * u]}); });
+  };
+  const inside = b => b[0] >= lim[0] && b[1] >= lim[1] && b[2] <= lim[2] && b[3] <= lim[3];
+  const clear = (c, e, ss, labs) => inside(c.box) && !boxes.some(b => hit(c.box, b)) && !ss.some(s => !(s.e === e && s.k === c.k) && hit(c.box, sbox(s))) && !labs.some(l => hit(c.box, l));
+  const own = e => e.W.slice(1).map((b, k) => ({e, k, a: e.W[k], b}));
+  const placed = [];
+  const rank = {S: 0, V: 1, Z: 2, K: 3};
+  es.filter(e => e.trunk && e.W).sort((p, q) => rank[p.kind] - rank[q.kind] || p.i - q.i).forEach(e => {
+    const cs = e.say ? cands(e) : [], c = cs.find(c => clear(c, e, segs, placed.map(p => p.box)));
+    if (c || !e.say) { if (c) { e.lab = c; placed.push({e, box: c.box}); } return; }
+    if (e.x.trunk === true && cs.length) { e.lab = cs[0]; placed.push({e, box: cs[0].box}); return; } // 보드가 줄기로 적은 선은 자리가 없어도 보인다
+    e.trunk = false; for (let i = segs.length - 1; i >= 0; i--) if (segs[i].e === e) segs.splice(i, 1);
+  });
+  const trunkLabs = placed.map(p => p.box), hid = es.filter(e => !e.trunk && e.W && e.say);
+  hid.forEach(e => { // 숨긴 선의 말 — 같은 상자를 눌렀을 때 함께 보이는 선끼리만 서로 비킨다
+    const near = hid.filter(o => o !== e && o.lab && (o.A === e.A || o.A === e.B || o.B === e.A || o.B === e.B)), labs = trunkLabs.concat(near.map(o => o.lab.box)), ss = own(e).concat(...near.map(own)), cs = cands(e);
+    e.lab = cs.find(c => clear(c, e, ss.concat(segs), labs)) || cs.find(c => clear(c, e, ss, labs)) || cs.find(c => inside(c.box) && !boxes.some(b => hit(c.box, b))) || cs[0] || null;
+  });
+}
 const VP = {};
-FRAMES.filter(f => f.layout === 'view' && !f.map).forEach(f => { // 설계 지도는 줄기(trunk)로 긋는다
+FRAMES.filter(f => f.layout === 'view' && !f.map && !f.td).forEach(f => { // 예전 배치의 창 // 설계 지도는 줄기(trunk)로 긋는다
   const mine = R.map(([a, b], i) => ({i, A: byId[a], Bx: byId[b]})).filter(e => e.A !== e.Bx && e.A.f === f.id && e.Bx.f === f.id && e.A.vin !== e.Bx.id && e.Bx.vin !== e.A.id), used = [], segs = p => p.slice(1).forEach((q, k) => used.push([...p[k], ...q]));
   const obsOf = e => f.items.filter(o => o !== e.A && o !== e.Bx && o.id !== e.A.vin && o.id !== e.Bx.vin && o.vin !== e.A.id && o.vin !== e.Bx.id);
   const turn = mine.filter(e => { const d = VP[e.i] = vPath(e.A, e.Bx), p = vpts(d); if (vhit(p, obsOf(e))) return true; segs(p); return false; });
   turn.forEach(e => { const d = vAround(e.A, e.Bx, obsOf(e), used); if (d) VP[e.i] = d; segs(vpts(VP[e.i])); });
 });
+FRAMES.filter(f => f.td).forEach(f => {
+  const td = f.td, u = td.u, es = td.es, grp = '-t' + TDZ.indexOf(u);
+  if (!td.narrow) {
+    const segs = [], add = e => e.W.slice(1).forEach((b, k) => segs.push({e, k, a: e.W[k], b}));
+    es.forEach(e => { if (e.P) { e.W = e.P.map(([x, y]) => [+(f.x + x * u).toFixed(1), +(f.y + y * u).toFixed(1)]); if (e.trunk) add(e); } });
+    es.filter(e => e.kind === 'K').forEach(e => { // 줄을 건너뛰는 선 · 같은 줄의 먼 상자
+      const obs = f.items.filter(o => o !== e.A && o !== e.B && o.id !== e.A.vin && o.id !== e.B.vin && o.vin !== e.A.id && o.vin !== e.B.id);
+      let d = vPath(e.A, e.B, u); if (vhit(vpts(d), obs)) d = vAround(e.A, e.B, obs, segs.map(s => [...s.a, ...s.b])) || d;
+      e.W = vpts(d); if (e.trunk) add(e);
+    });
+    tdSay(f, es, segs);
+  }
+  es.forEach(e => {
+    const shown = !td.narrow && e.kind !== 'C' && e.W;
+    TDE[e.i] = {u, g: grp, say: e.say, lab: shown ? e.lab : null, cls: e.kind === 'C' ? ' ch' : td.narrow ? ' nr' : e.trunk ? '' : ' hid', d: shown ? e.W.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join('') : 'M0 0'};
+  });
+  td.hid = es.filter(e => e.kind !== 'C' && !e.trunk).length;
+  if (!td.narrow) { const c = f.dom.querySelector('.vfc'), all = es.filter(e => e.kind !== 'C').length; if (c) c.textContent = !all ? tr`상자를 누르면 설명이 열립니다` : td.hid ? tr`선 ${td.hid}개는 상자를 누르면 나옵니다` : tr`선은 모두 보입니다`; }
+});
 const audE = (A, Bx) => AUD(FR[A.f]) === 'build' || AUD(FR[Bx.f]) === 'build' ? 'build' : 'view';
 R.forEach(([a, b, t], i) => {
   const A = byId[a], B = byId[b], cross = A.f !== B.f, st = ES[t];
   if (!cross && isView(A) && (A.vin === b || B.vin === a || (FR[A.f].map && (mapWide(A) || mapWide(B))))) { svg += `<path class="e x" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" d="M0 0"/>`; return; }
+  if (!cross && TDE[i]) { // 한 장 그림: 줄기는 그대로, 나머지는 숨겼다가(hid) 상자를 누르면. 선 바로 뒤에 그 선의 말
+    const q = TDE[i], av = `data-aud="${audE(A, B)}" data-fid="${esc(A.f)}" style="--u:${q.u}"`;
+    svg += `<path class="e vw td${q.cls}" data-ab="${esc(a)} ${esc(b)}" data-i="${i}" ${av} data-g="${q.g}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${q.d}"` +
+      (st.d ? ` stroke-dasharray="${st.d.split(' ').map(v => +(v * q.u).toFixed(1)).join(' ')}"` : '') + (st.s ? ` marker-start="url(#m-${st.s}${q.g})"` : '') + (st.e ? ` marker-end="url(#m-${st.e}${q.g})"` : '') + '/>' +
+      (q.lab ? `<text class="vl" ${av} x="${+q.lab.x.toFixed(1)}" y="${+q.lab.y.toFixed(1)}" text-anchor="${q.lab.a}">${esc(q.say)}</text>` : '');
+    return;
+  }
   if (!cross && isView(A)) {
     const tk = FR[A.f].map && mapCol(A).includes(B) ? trunk(A, B) : null;
     svg += `<path class="e vw" data-ab="${esc(a)} ${esc(tk ? tk.n : b)}" data-i="${i}" data-aud="${audE(A, B)}" data-fid="${A.f === B.f ? esc(A.f) : ''}" data-s="${st.s || ''}" data-e="${st.e || ''}" d="${tk ? tk.d : VP[i] || vPath(A, B)}"` +
@@ -1803,23 +2168,36 @@ function setOpen(f, k) {
   if (openF !== f) [[openF, false], [f, true]].forEach(([x, on]) => { if (!x) return; [x.dom, x.sum].forEach(d => d.classList.toggle('op', on)); EDGE.forEach(p => { if (p.dataset.fid === x.id) p.classList.toggle('op', on); }); });
   openF = f; openK = k || 0;
 }
+// 한 장 그림을 여는 자리 — 폭과 높이에 모두 맞추되, 높이가 모자라도 이름이 화면에서 18px 아래로 내려가는 데까지는 줄이지 않는다(위에서부터 보인다). 좁은 화면에서는 폭에 딱 맞춘다
+function camView(f) {
+  const v = viewBox(), td = f.td, px = td.narrow ? 0 : 12, py = 4, kw = (v.w - px * 2) / f.w, kh = (v.h - py * 2) / f.h;
+  const k = clamp(td.narrow ? Math.min(kw, 1.35 / td.u) : Math.max(Math.min(kw, kh), Math.min(kw, Math.max(18.05 / td.M.nf, 14.05 / Math.min(td.M.df, 14)) / td.u)), KMIN, KMAX), tall = f.h * k > v.h - py * 2;
+  return {k, x: (v.w - f.w * k) / 2 - f.x * k, y: (tall || td.narrow ? py : (v.h - f.h * k) / 2) + v.t - f.y * k};
+}
+const camOpen = (f, pad) => f.td && $('#presBar').hidden ? camView(f) : camFor(fbox(f), pad);
 function flyOpen(f, pad) {
-  let t = camFor(fbox(f), pad);
+  let t = camOpen(f, pad);
   const v = viewBox(), k = Math.min(.75, (v.w - pad * 2) / f.w);
-  if (t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
-  if (t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
-  if (picked) t = toTop(t, f);
-  setOpen(f, held() ? cam.k : t.k); fly(t);
+  if (!f.td && t.k < .5 && k > t.k * 1.05) t = {k, x: (v.w - f.w * k) / 2 - f.x * k, y: pad + v.t - f.y * k};
+  if (!f.td && t.k < .15) t = {k: .22, x: pad - f.x * .22, y: pad + v.t - f.y * .22}; // 아주 넓은 지도는 왼쪽 위부터 — 다 넣으면 이름도 못 읽는다
+  if (picked && !f.td) t = toTop(t, f);
+  setOpen(f, stay(t) ? cam.k : t.k); fly(t);
 }
 let camTo = null; // 마지막으로 가려고 한 자리
-/* 누를 때 판 안 옮김 — BOARD.still = true: 상자 · 창 · 카드를 눌러 설명을 열어도 판의 자리와 배율이 그대로다.
-   판을 옮기는 것은 사람이 그렇게 시킨 때뿐이다: 전체 보기 · 창 고르기 · 앞뒤 창 · 차례 넘기기(흐름 따라가기 · 발표 · 순서도) · 보는 쪽 바꾸기 · 주소로 처음 열기 · ArchiBoard.openFrame. 그런 함수는 byHand로 감싼다 */
-const STILL = !!B.still;
+/* 누를 때 판 안 옮김 — 상자 · 창 · 카드를 눌러 설명을 열어도 판의 자리와 배율이 그대로다(BOARD.still = false로 적은 보드만 전처럼 누른 것으로 날아간다).
+   판을 옮기는 것은 사람이 그렇게 시킨 때뿐이다: 전체 보기 · 창 고르기 · 앞뒤 창 · 차례 넘기기(흐름 따라가기 · 발표 · 순서도) · 보는 쪽 바꾸기 · 주소로 처음 열기 · 「처음 자리로」 · 뒤로 · 앞으로로 다른 창에 돌아갈 때 · 옆 칸의 링크로 화면 밖의 것을 열 때 · ArchiBoard.openFrame. 그런 함수는 byHand로 감싼다 */
+const STILL = B.still !== false;
 let moveOk = 0;
 const byHand = fn => function (...a) { moveOk++; try { return fn.apply(this, a); } finally { moveOk--; } };
 const held = () => STILL && !moveOk;
+/* 옆 칸 안의 단추 · 링크(「보드에서 이 상자 보기」 · 이어진 상자 · 다른 창)를 눌러 연 것이 지금 화면 밖이면 판이 그리로 간다 — 그대로 두면 연 것을 판에서 볼 수 없다.
+   연 것이 이미 화면에 있으면 판은 그대로다. 판 위의 상자를 누른 것은 언제나 그대로다 */
+let panelAsk = false;
+const away = t => { const v = viewBox(), x = (v.w / 2 - t.x) / t.k * cam.k + cam.x, y = (v.h / 2 + v.t - t.y) / t.k * cam.k + cam.y; return x < 0 || x > board.clientWidth || y < 0 || y > board.clientHeight; }; // 갈 자리의 한가운데가 지금 창(브라우저 화면) 밖인가 — 옆 칸에 가린 것은 밖으로 치지 않는다
+const stay = t => held() && !(panelAsk && away(t));
 function fly(t) {
-  if (held()) return;
+  if (stay(t)) return;
+  $('#panel').classList.remove('lt'); // 판이 가는 자리는 옆 칸이 오른쪽에 있을 때로 셈한다
   camTo = t;
   if (LIGHT && LIGHT.touch) LIGHT.touch(); // 손대지 않고 움직이는 때(ArchiBoard.present · 저절로 넘기기)도 나머지 글꼴을 부른다
   cancelAnimationFrame(anim);
@@ -1928,7 +2306,7 @@ let rsz = 0;
 
 /* ───────── 켜기 · 옆 칸 ───────── */
 function setHi(p, on) {
-  const s = p.dataset.s, e = p.dataset.e, suf = on ? '-h' : '';
+  const s = p.dataset.s, e = p.dataset.e, suf = (p.dataset.g || '') + (on ? '-h' : '');
   if (s) p.setAttribute('marker-start', `url(#m-${s}${suf})`);
   if (e) p.setAttribute('marker-end', `url(#m-${e}${suf})`);
 }
@@ -1952,6 +2330,14 @@ function clearFocus() {
   DFLOW.forEach(x => x.dom && x.dom.classList.remove('on'));
 }
 const panel = $('#panel');
+panel.addEventListener('click', () => { panelAsk = true; setTimeout(() => { panelAsk = false; }); }, true);
+/* 옆 칸은 누른 것을 가리지 않는 쪽에 — 판이 그 자리에 있으니, 오른쪽에 열면 가려질 것을 눌렀을 때는 왼쪽에 연다(넓은 화면 · 판을 안 옮기는 보드). 판이 옮겨 갈 때와 닫을 때는 다시 오른쪽 */
+let pressR = null; // 판에서 방금 누른 것의 자리(화면 px, 판 왼쪽 기준)
+const pressOf = t => { const e = t && t.closest && t.closest('#world') && (t.closest('button,a,[tabindex],[data-e],[data-go],[data-obj],[data-dm]') || t); if (!e) return null; const r = e.getBoundingClientRect(), b = board.getBoundingClientRect(); return {l: r.left - b.left, r: r.right - b.left}; };
+document.addEventListener('pointerdown', ev => { pressR = pressOf(ev.target); }, true); // 판 밖을 누르면 비운다
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') pressR = pressOf(ev.target); }, true); // Space는 뗄 때 눌린다 — 비우는 것은 뗀 뒤 · 눌린 뒤
+['keyup', 'click'].forEach(t => document.addEventListener(t, () => { setTimeout(() => { pressR = null; }); }, true));
+const dockLeft = () => { if (!STILL || moveOk || !pressR || innerWidth <= 720 || !$('#presBar').hidden) return false; const W = board.clientWidth, pw = panel.offsetWidth + 24, ov = (a, b) => Math.max(0, Math.min(pressR.r, b) - Math.max(pressR.l, a)); return ov(0, pw) < ov(W - pw, W); }; // 덜 가리는 쪽, 같으면 오른쪽
 const PANEL_BUDGET = +(B.panelBudget || 600) * (EN ? 1.8 : 1); /* 영어는 같은 말이 1.8배쯤 길다 */ // 패널 한 장에서 먼저 보이는 글자 수 — 넘으면 뒤쪽을 접는다
 function budgetFold(root) {
   if (root.querySelector('.rp')) return; // 보고서 칸은 차례가 정해져 있다 — 나머지는 '이어진 것'에 이미 접혀 있다
@@ -1974,6 +2360,7 @@ function openPanel(k, t, html, wide) {
   inAt = null;
   panel.classList.toggle('wide', !!wide); panel.classList.toggle('rep', wide === 'rep');
   $('#pK').textContent = k; $('#pT').textContent = t; $('#pB').innerHTML = html; panel.hidden = false; $('#pB').scrollTop = 0; dgwSync();
+  if (!panelAsk) panel.classList.toggle('lt', dockLeft()); // 옆 칸 안의 링크로 연 것은 지금 쪽에 그대로
   $('#pB').querySelectorAll('[data-img]').forEach(b => b.addEventListener('click', () => openImg(b.dataset.img ? imgNow(b.dataset.img) : '', b.dataset.cap, b.dataset.big, b.dataset.hl)));
   $('#pB').querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go, true)));
   $('#pB').querySelectorAll('[data-fr]').forEach(b => b.addEventListener('click', () => openFrame(b.dataset.fr)));
@@ -1997,7 +2384,7 @@ function openPanel(k, t, html, wide) {
   $('#pB').querySelectorAll('[data-in]').forEach(b => b.addEventListener('click', () => goIn(b.dataset.in)));
   budgetFold($('#pB'));
 }
-function closePanel() { const had = panel.contains(document.activeElement); panel.hidden = true; panel.classList.remove('dgw'); if (had) (bare ? board : $('#bPick')).focus({preventScroll: true}); } // 초점이 옆 칸 안에 있었으면 창 고르기 단추로 돌려준다
+function closePanel() { const had = panel.contains(document.activeElement); panel.hidden = true; panel.classList.remove('dgw', 'lt'); if (had) (bare ? board : $('#bPick')).focus({preventScroll: true}); } // 초점이 옆 칸 안에 있었으면 창 고르기 단추로 돌려준다
 $('#pX').addEventListener('click', () => { if (!$('#presBar').hidden) return presBack(); clearFocus(); endStory(); closePanel(); });
 
 const goBtn = (id, f) => { const x = byId[id]; return `<button class="go" type="button" data-go="${x.id}">${esc(x.n)}${x.f === f ? '' : `<small>${esc(FR[x.f].title)}</small>`}</button>`; }; // f: 지금 창 — 같은 창이면 창 이름을 되풀이하지 않는다
@@ -3139,7 +3526,7 @@ function setMode(m, quiet) {
   miniFit(); syncCta(); pickSync();
   if (quiet) return;
   stopPres(); stopTour(); clearFocus(); closePanel(); $('#legend').hidden = true;
-  const f = startFrame(); if (f) fly(camFor(fbox(f), 20)); else fitAll();
+  const f = startFrame(); if (f) fly(camOpen(f, 20)); else fitAll();
 }
 // 보는 사람 쪽에서 만드는 사람용 창 · 상자를 열려고 하면 그쪽으로 넘어간다
 const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setMode('build', true); if (f && !$('#presBar').hidden) presMark(f); }; // 발표 중에 다른 창의 것을 열면 그 창이 지금 창이 된다
@@ -3163,6 +3550,7 @@ const need = f => { if (HASV && AUDM === 'view' && f && AUD(f) === 'build') setM
    기록을 못 쓰는 곳(틀 안의 쪽)에서는 엔진 안의 목록으로 같은 일을 한다. 보드 내용 파일은 고칠 것이 없다. */
 const NAVF = {}, NAVQ = '#tour,#presBar,#presNote,#pTr,#bHome', AUDM0 = 'view'; // AUDM0: 처음 보는 사람이 여는 쪽 — 주소를 받은 사람의 브라우저에는 기억이 없다
 let navCur = null, navBusy = 0, navDepth = 0, navArmed = false, navMode = 'push', navHist = true, navCalls = [], navList = [], navFocus = false, navAll = false;
+let navToHome = false; // 「처음 자리로」를 눌렀다 — 판을 안 옮기는 보드에서도 처음 자리로 간다
 let navHost = null; // 기록을 맡은 바깥 틀(ArchiBoard.path) — 있으면 브라우저 기록에 직접 적지 않고 칸을 넘긴다
 const navT = () => !panel.hidden ? $('#pT').textContent : !tour.hidden ? $('#tT').textContent || $('#tN').textContent : nowF ? nowF.button || nowF.title : tr('보드 전체');
 const navOurs = h => { const m = /^#([a-z]+)=/.exec(h || ''); return !!m && (m[1] === 'in' || !!NAVF[m[1]]); };
@@ -3219,9 +3607,10 @@ function navShow(s, jump) {
     if (inPres()) stopPres();
     stopTour(); lb.hidden = true; $('#legend').hidden = true; [$('#wp'), $('#mm')].forEach(p => p.shut && p.shut());
     if (HASV && s.m && s.m !== AUDM) setMode(s.m, true);
+    const o0 = openF ? openF.id : '', home = navToHome && !s.i; navToHome = false;
     if (!s.k || s.k === 'mode') { clearFocus(); endStory(); closePanel(); } else navOpen(s.k, s.a);
-    if (s.c && s.c.k > 0 && STILL && !jump) setOpen(s.o && FR[s.o] || null, cam.k); // 판을 안 옮기는 보드: 뒤로 · 앞으로도 옆 칸만 되돌린다
-    else if (s.c && s.c.k > 0) { setOpen(s.o && FR[s.o] || null, s.c.k); if (jump || reduce) { cancelAnimationFrame(anim); cam = {x: s.c.x, y: s.c.y, k: s.c.k}; apply(); } else fly(s.c); }
+    if (s.c && s.c.k > 0 && STILL && !jump && !home && (s.o || '') === o0 && !away(s.c)) setOpen(s.o && FR[s.o] || null, cam.k); // 판을 안 옮기는 보드: 그 칸의 자리가 화면에 있으면 뒤로 · 앞으로도 옆 칸만 되돌린다 — 다른 창이거나 화면 밖이면, 또 「처음 자리로」를 누르면 그 자리로 간다
+    else if (s.c && s.c.k > 0) { setOpen(s.o && FR[s.o] || null, s.c.k); if (jump || reduce) { cancelAnimationFrame(anim); cam = {x: s.c.x, y: s.c.y, k: s.c.k}; apply(); } else byHand(fly)(s.c); }
   } finally { navBusy--; }
   navCur = s; navAll = false; navUI();
   if (navFocus) { navFocus = false; const b = !panel.hidden && (pTr.hidden ? $('#pX') : $('#pTr .ptr-b')); (b || (bare ? board : $('#bPick'))).focus({preventScroll: true}); }
@@ -3260,7 +3649,7 @@ pTr.addEventListener('click', ev => {
   if (b.hasAttribute('data-all')) { navAll = true; navUI(); const c = pTr.querySelectorAll('.ptr-c')[1]; if (c) c.focus(); return; }
   navFocus = ev.detail === 0; navGo(+b.dataset.nav);
 });
-$('#bHome').addEventListener('click', ev => { navFocus = false; if (navCur && navCur.i) navGo(-navCur.i); });
+$('#bHome').addEventListener('click', ev => { navFocus = false; if (navCur && navCur.i) { navToHome = true; setTimeout(() => { navToHome = false; }, 1500); navGo(-navCur.i); } });
 // 감싸기 — need(보는 쪽 바꾸기)를 두른 것 위에 한 겹 더
 if (STILL) { ucStep = byHand(ucStep); objStep = byHand(objStep); showStep = byHand(showStep); seqGo = byHand(seqGo); presShow = byHand(presShow); presBack = byHand(presBack); openUStory = byHand(openUStory); openObjects = byHand(openObjects); openDataMap = byHand(openDataMap); setMode = byHand(setMode); }
 select = navWrap('go', select); openFrame = navWrap('fr', openFrame); openObj = navWrap('obj', openObj); openData = navWrap('dm', openData);
@@ -3422,7 +3811,7 @@ document.querySelectorAll('[data-audm]').forEach(b => b.addEventListener('click'
 if (HASV) setMode(AUDM, true);
 syncCta();
 const first = startFrame();
-if (first) { cam = toTop(camFor(fbox(first), 20), first); apply(); } else { apply(); fitAll(); }
+if (first) { cam = first.td ? camView(first) : toTop(camFor(fbox(first), 20), first); if (first.td) topAt = {f: first, k: cam.k, x: cam.x, y: cam.y}; apply(); } else { apply(); fitAll(); }
 const mainF = FRAMES.find(f => f.main);
 if (innerWidth <= 720 && mainF && !(HASV && AUDM === 'view')) { cam = toTop(camFor(fbox(mainF), 12), mainF); apply(); }
 // 처음 자리 — BOARD.at = {x, y, k}: 그 자리 · 그 배율에서 연다(쪽을 다시 열며 판을 그대로 두려는 받개가 쓴다). 새로 고침으로 되살아난 자리가 있으면 그쪽이 이긴다

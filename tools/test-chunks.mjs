@@ -151,7 +151,7 @@ if (AB) {
 // ⑥ what chunks.js leans on in the v1 engine
 {
   const js = read('engine/v1/board.js'), css = read('engine/v1/board.css'), me = read('engine/v2/chunks.js');
-  ok(js.includes('b.className = `el sh-${sh} st-${it.s}`') && js.includes('b.dataset.fid = it.f') && js.includes("' vw'"), 'v1: a box carries its state (st-…), its frame (data-fid) and the picture class (vw)');
+  ok(js.includes('`el sh-${sh} st-${it.s}`') && js.includes('`el vw td sh-${TYPES[it.t][3]} st-${it.s}`') && js.includes('b.dataset.fid = it.f') && js.includes("' vw'"), 'v1: a box carries its state (st-…), its frame (data-fid) and the picture class (vw)');
   ok(js.includes('data-slot="brand"') && js.includes('data-slot="menu-top"') && /slot: n =>/.test(js), 'v1: places for a page\'s additions (ArchiBoard.slot)');
   ok(js.includes("$('#bFit').addEventListener('click'") && /\.tb-b\{/.test(css) && /\.mm-i\{/.test(css) && /\.mm-h\{/.test(css), 'v1: the fit button and the button classes chunks.js reuses');
   ok(['--okbg', '--warnbg', '--badbg', '--tb-fill', '--acc-ink'].every(v => css.includes(v + ':')), 'v1: the colour tokens chunks.js paints states with');
@@ -159,10 +159,10 @@ if (AB) {
   ok(!/\bfetch\(|XMLHttpRequest|localStorage|cookie/.test(me), 'chunks.js sends nothing and stores nothing');
   // holding the board still is the engine's own switch now: BOARD.still (a press does not move the board) and BOARD.at (the place to start at)
   ok(js.includes('world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.k})`') && js.includes('id="world"'), 'v1: the board layer carries the place as translate(x, y) scale(k)');
-  ok(js.includes('const STILL = !!B.still;') && js.includes('const held = () => STILL && !moveOk;') && /function fly\(t\) \{\n  if \(held\(\)\) return;/.test(js), 'v1: BOARD.still — fly() does nothing unless a person asked for the move');
+  ok(js.includes('const STILL = B.still !== false;') && js.includes('const held = () => STILL && !moveOk;') && /function fly\(t\) \{\n  if \(stay\(t\)\) return;/.test(js) && js.includes('const stay = t => held() && !(panelAsk && away(t));'), 'v1: BOARD.still — fly() does nothing unless a person asked for the move (every board, unless it says still: false; a link in the side panel takes the board only to what is outside the window)');
   ok(js.includes('if (B.at && isFinite(B.at.x) && isFinite(B.at.y) && B.at.k > 0') && js.indexOf('if (B.at && isFinite(B.at.x)') < js.indexOf('\nnavInit();\nkeepView();'), 'v1: BOARD.at — the place to start at, set before the first step is written');
   ok(js.includes('const STN = B.states') && js.includes('if (STN) Object.keys(VST)'), 'v1: BOARD.states names the states — in the corner marks too');
-  ok(me.includes('if (B.still == null) B.still = true;') && me.includes('if (kept) B.at = kept;') && !/abNav|PopStateEvent|popstate/.test(me.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'chunks.js sets the two switches and no longer borrows the back button\'s doors');
+  ok(me.includes('if (B.still == null) B.still = true;') && me.includes('if (B.topdown == null) B.topdown = false;') && js.includes('const topDown = f => (f.topdown != null ? f.topdown : B.topdown) !== false;') && me.includes('if (kept) B.at = kept;') && !/abNav|PopStateEvent|popstate/.test(me.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'chunks.js sets the two switches and no longer borrows the back button\'s doors');
   ok(!/\bfly\(|\bcam\b\s*=/.test(me.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '')), 'chunks.js does not fly and does not set the camera itself');
 }
 
