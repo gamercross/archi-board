@@ -30,7 +30,7 @@ Open `docs/board/index.html` in a browser. It needs internet, because it loads t
 What you get:
 
 - A plain picture for newcomers: who uses the project, what they get from it, the order things happen in, and what runs underneath.
-- Maps for the people who build it: objects, data, use case flows, and 14 standard diagrams such as class, sequence and ER.
+- Maps for the people who build it: objects, data, use case flows, and 15 standard diagrams such as class, sequence and ER.
 - Every box points to the file it came from. If the code doesn't show something, the board leaves it blank.
 
 ### Other coding agents
@@ -60,7 +60,7 @@ Several skills turn code into pictures, and each is good at something different.
 | One polished diagram in your own brand's colours and fonts, picked from many types | [diagram-design](https://github.com/cathrynlavery/diagram-design) | "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 54 diagram types." One of the types is "Requirement traceability". | [README](https://github.com/cathrynlavery/diagram-design#readme), 2026-12-15 |
 | To keep requirements tied to the design: click a requirement and see the boxes, objects, data, flows and tests to recheck. One board with a plain front for newcomers and a back for builders, in ArchiMate layers | archi-board | This repository | |
 
-Where archi-board is behind: it draws 14 kinds of diagram where diagram-design lists 54, it makes no video, and it has been tried in fewer agents than the other three name.
+Where archi-board is behind: it draws 15 kinds of diagram where diagram-design lists 54, it makes no video, and it has been tried in fewer agents than the other three name.
 
 ## With and without the plugin
 
@@ -94,7 +94,7 @@ A board has a **front and a back**. Switch with **newcomers / builders** under *
 | **User stories** | Click a flowchart card and you first see who wants what and which scenes they pass through. As you follow the scenes, the flowchart moves with you. What the user sees comes with evidence |
 | **Requirements · places to recheck** | Each requirement (one line of the PRD) has a number, acceptance criteria, a verification method and tests. Click a requirement, then "If this requirement changes", and the boxes, objects, data, flowcharts and tests to recheck all stay bright. Changed boxes get a "changed" mark (engine 1.6) |
 | **Inside an object** | Click an object to see its inner parts, what it has, what it does, what it connects to and its source. Click a part to go one level deeper; go back with the path at the top or Esc. Clicking a box on the front shows the same inside (engine 1.7) |
-| **Fourteen kinds of diagram** | Use case · activity · data flow · class · object · package · component · deployment · composite structure · sequence · communication · state · ER · requirement. You write only the content, and the engine draws it in standard notation |
+| **Fifteen kinds of diagram** | Use case · activity · data flow · class · object · package · component · deployment · composite structure · sequence · communication · state · ER · requirement · timing. You write only the content, and the engine draws it in standard notation |
 | **Report** | Click a box and the side panel shows text → picture → table → source. Requirement, function, person, step and CRC tables are made from board fields (engine 1.7) |
 | **Judgments · charts** | Values that a person or an AI scored after reading the code (heatmap · bar chart · sankey). Each value comes with evidence and a rubric |
 | **Card frames · screenshots** | Scene and step cards, screenshots, and an app × use case table |
@@ -125,7 +125,7 @@ If a requirement changed, fix the requirement box first, then gather the places 
 ### Diagrams
 
 Say "Draw a class diagram" or "Draw a sequence diagram". The skill writes only **what exists and what connects** in `diagrams`, and the engine draws it in UML, SysML, ER or DFD notation. Sequence, communication and activity diagrams come from flowcharts you already have; composite structure and package diagrams come from the object map; requirement diagrams come from requirement boxes.
-If you don't name a kind, the default is one class diagram of the whole system and one sequence diagram per function. Which kind answers which question, a short example of each, and the notation table are in [diagrams.md](skills/archi-board/references/diagrams.md). The "Standard diagrams" frame on the sample board has one of each. It cannot draw timing or interaction overview diagrams yet.
+If you don't name a kind, the default is one class diagram of the whole system and one sequence diagram per function. Which kind answers which question, a short example of each, and the notation table are in [diagrams.md](skills/archi-board/references/diagrams.md). The "Standard diagrams" frame on the sample board has one of each. It cannot draw interaction overview diagrams yet.
 
 ### User stories
 

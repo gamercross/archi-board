@@ -76,9 +76,7 @@ j7md30	Read it top to bottom. Requirements lead to functions. Each function is a
 fcao04	For newcomers · standard notation
 z6y5h6	Models in standard notation
 6egukx	Standard diagrams
-qgli0u	Fourteen diagram types, one each
 6kxcjg	Each card has one line with the question that kind of diagram answers. Click a picture to see it large. The buttons under the card go to the next kind or to that cell on the board.
-i635sv	It lets you pick at a glance which kinds can be drawn. You write only the content and the engine draws every picture. It cannot draw timing or interaction overview diagrams yet.
 i27r76	Dynamic picture 3 · use cases
 5nd7np	Who comes and what they do
 b33g7a	Who does what
@@ -3278,3 +3276,21 @@ mhymx0	Only at the public URL. It puts the logo and menu into the slots the engi
 060z17	Tells you at the bottom left where you are looking. Click it to open the frame picker
 eczzw3	goThere(point clicked on the picker map): new view position
 4kuzrd	switch button : Corner buttons
+5ev3ja	Fifteen diagram types, one each
+asforn	It lets you pick at a glance which kinds can be drawn. You write only the content and the engine draws every picture. It cannot draw interaction overview diagrams yet.
+yxtx1g	Timing diagram
+n7vr32	Who does what and when, and what reacts to a press.
+zr897y	Pressing a box that has a picture
+ygfouy	Drawer
+6kxfs8	Start
+52pmiu	Reads the board and draws the screen
+8jg5w1	Presses a box that has a picture
+xfoax4	At once
+ty0o4t	Opens the side panel with the text
+2u8tvs	Draws the picture from the content
+2z705m	Fills the picture slot
+vmzvtp	Presses a name in the picture
+pu7os0	Goes inside that box
+aknz0d	To look
+4v6usk	Next
+wvdi55	For more

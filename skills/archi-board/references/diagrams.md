@@ -36,13 +36,15 @@ SVG나 사진을 손으로 만들지 않는다. 밝은 화면 · 어두운 화�
 | 부품 하나의 속은 어떻게 생겼나 | 안쪽 구조 | `composite` | 객체 id(`parts` · `links` · `ports`) | 14 · 18 |
 | 누가 누구에게 어떤 순서로 말하나 | 시퀀스 | `sequence` | 유즈케이스 id | 7 · 12 |
 | 같은 말을, 누가 누구와 이어졌나로 | 커뮤니케이션 | `communication` | 유즈케이스 id · 시퀀스 id | 7 · 12 |
+| 누가 언제 무엇을 하나, 누르면 무엇이 반응하나 | 타이밍 | `timing` | — | 4 · 12 |
 | 누르거나 시간이 지나면 어떤 상태가 되나 | 상태 | `state` | — | 10 · 14 |
 | 표와 표가 어떻게 이어지나 | ER | `er` | — | 8 · 10 |
 | 요구를 어떻게 확인하고 무엇이 나왔나 | 요구 | `requirement` | 요구 상자 id | 8 · 10 |
 
 - 한도를 넘으면 점검이 경고한다. 글자를 줄이지 말고 **그림을 둘로 나눈다**.
 - 저절로 나오는 그림은 원천(순서도 · 객체 지도 · 요구 상자)을 고치면 따라 바뀐다. 되도록 이쪽을 쓴다.
-- **아직 못 그리는 것: 타이밍 다이어그램 · 인터랙션 개요 다이어그램.** 달라고 하면 없다고 말하고, 타이밍은 상태나 시퀀스로, 인터랙션 개요는 액티비티로 대신할지 묻는다.
+- `timing`은 UML의 가로 시간 축과 달리 **시간이 위에서 아래로** 흐른다(휴대폰에서 읽히게). `press: true`인 일부터 다음 누름 앞까지가 "눌렀을 때의 반응"으로 묶인다.
+- **아직 못 그리는 것: 인터랙션 개요 다이어그램.** 달라고 하면 없다고 말하고 액티비티로 대신할지 묻는다.
 
 ## 적는 꼴
 
@@ -137,6 +139,11 @@ diagrams: {
 
   com_memo: {type: 'communication', of: 'save'},     // 시퀀스와 같은 원천. 말은 두 참여자를 잇는 선 하나에 번호로 모인다
 
+  tm_save: {type: 'timing',
+    lanes: [{id: 'user', n: '사용자'}, {id: 'web', n: '웹 화면'}, {id: 'api', n: 'API 서버', l: 'tec'}],
+    events: [['0초', 'user', '저장을 누른다', {press: true}],     // [언제, lane id, 무엇, {press: true}]. 언제가 앞 줄과 같으면 한 번만 적힌다
+      ['0초', 'web', '단추를 잠근다'], ['0.3초', 'api', '메모를 적는다'], ['0.5초', 'web', '저장됨을 띄운다']]},
+
   st_memo: {type: 'state',
     nodes: [{id: 's', k: 'start'}, {id: 'draft', n: '초안', acts: ['do / 적는 동안 남긴다']}, {id: 'sent', n: '보내는 중'}, {id: 'saved', n: '저장됨'}, {id: 'e', k: 'end'}],
     edges: [['s', 'draft', 'tr', '글을 적는다'], ['draft', 'sent', 'tr', '저장을 누름'], ['sent', 'draft', 'tr', {ev: '답이 옴', guard: '안 받으면'}], ['sent', 'saved', 'tr', {ev: '답이 옴', guard: '받으면', act: '초안을 지운다'}], ['saved', 'e']]}
@@ -169,6 +176,7 @@ diagrams: {
 | `deployment` | `art` 산출물(종이 표시) · `node` 입체 상자 · `comp`. 묶음은 입체 상자 | `comm` 통신 길 · `deploy` · `manifest` · `dep` 점선 화살표 · `flow` 화살표 |
 | `composite` | `part` 부품 · `port` 테두리의 작은 네모 | `flow` · `link` |
 | `sequence` | `lifelines`의 `k: 'actor'`면 사람 | `msgs`: 실선 요청 · `{r: true}` 점선 응답 · `{async: true}` 기다리지 않는 요청 · 자기에게 보내면 고리. `frames`: `loop` · `alt` · `opt` · `par` · `break` · `ref` |
+| `timing` | `lanes`(누가, 셋까지가 읽기 좋다) · `events`(한 일에 한 줄) | 선은 적지 않는다 — 누름 묶음 안에서 차례대로 저절로 잇는다 |
 | `communication` | `life` — `: 이름` 네모 | 짝마다 실선 하나, 말은 `번호: 말`. `*`는 되풀이, `[ ]`는 조건, 화살표는 말이 가는 쪽 |
 | `state` | `state` 둥근 네모(`acts: ['entry / …']`) · `start` · `end` · `history` · `choice`. 묶음은 겹친 상태 | `tr` — `'사건 [조건] / 하는 일'` 또는 `{ev, guard, act}` |
 | `er` | `entity`(`PK` 밑줄 · `FK`) · `rel` 마름모 | `rel` — `{a: '1', b: 'N'}` |
