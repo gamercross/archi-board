@@ -45,6 +45,8 @@ const LINES = ['처음이라면 핵심 흐름부터 차례로 짚어 줄게요.'
   node('skills/archi-board/scripts/inline.mjs', path.join(tmp, 'rt'), path.join(tmp, 'rt.html')); need(fs.readFileSync(path.join(tmp, 'rt.html'), 'utf8') === html, '꺼냈다 다시 묶은 것이 다르다');
   const off = path.join(tmp, 'off'); fs.mkdirSync(off); fs.writeFileSync(path.join(off, 'board-data.js'), read('examples/memo/board-data.js') + '\nwindow.BOARD.guide = false;\n');
   node('skills/archi-board/scripts/inline.mjs', off, path.join(tmp, 'off.html')); need(!/data-file="engine\/v1\/seal/.test(fs.readFileSync(path.join(tmp, 'off.html'), 'utf8')), 'guide: false인 보드를 묶었는데 물범이 들어갔다');
+  // ab inline(Rust)은 inline.mjs와 글자까지 같은 파일을 내야 한다(rust/tests/same.sh가 견준다) — 물범 두 파일을 싣고 guide를 읽는지만 여기서 본다
+  const RS = read('rust/src/inline.rs'); need(/include_str!\("\.\.\/\.\.\/engine\/v1\/seal-art\.js"\)/.test(RS) && /include_str!\("\.\.\/\.\.\/engine\/v1\/seal\.js"\)/.test(RS) && /o\.get\("guide"\)/.test(RS), 'ab inline(rust/src/inline.rs)이 물범 파일을 싣지 않거나 guide를 읽지 않는다 — inline.mjs와 달라진다');
 }
 { // 다) 공개 페이지
   const idx = read('index.html'), L = JSON.parse(idx.match(/<script id="archiLight">window\.ARCHI_LIGHT = (\{.*?\});<\/script>/)[1]);

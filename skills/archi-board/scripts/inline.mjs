@@ -25,8 +25,9 @@ const diaHtml = (diaData ? `<script>\n/*@diagrams.js*/\n${guard(diaData)}\n</scr
 // 글 표(texts: {en: 'board-text.en.js'}) — 폴더 안에 있으면 함께 넣는다. 인터넷 없이도 말이 바뀌고, unpack.mjs가 같은 이름으로 꺼낸다
 const B = (() => { try { const w = {}; vm.runInNewContext(data, {window: w}); return w.BOARD || {}; } catch (e) { return {}; } })();
 const texts = [...new Set(Object.values(Object(B.texts)).flat())].filter(t => /^[\w.-]+\.js$/.test(t) && fs.existsSync(path.join(dir, t)));
-// 길잡이 물범 — 그림(seal-art.js)과 움직임(seal.js)을 돌지 않는 글(type="text/plain")로 넣는다. 엔진이 첫 화면을 그린 뒤 꺼내 쓴다. 보드에 guide: false가 있으면 넣지 않는다
-const sealHtml = B.guide === false ? '' : ['seal-art.js', 'seal.js'].map(f => `<script type="text/plain" data-file="engine/v1/${f}">\n${guard(read(path.join(eng, f)))}\n</script>\n`).join('');
+// 길잡이 물범 — 그림(seal-art.js)과 움직임(seal.js)을 돌지 않는 글(type="text/plain")로 넣는다. 엔진이 첫 화면을 그린 뒤 꺼내 쓴다. 보드에 guide: false가 있거나 엔진 폴더에 물범 파일이 없으면(옛 엔진) 넣지 않는다
+const SEAL = ['seal-art.js', 'seal.js'];
+const sealHtml = B.guide === false || !SEAL.every(f => fs.existsSync(path.join(eng, f))) ? '' : SEAL.map(f => `<script type="text/plain" data-file="engine/v1/${f}">\n${guard(read(path.join(eng, f)))}\n</script>\n`).join('');
 const textHtml = texts.map(t => `<script>\n/*@${t}*/\n${guard(read(path.join(dir, t)).trimEnd())}\n</script>\n`).join('');
 const html = `<!doctype html>
 <html lang="${B.lang === 'en' ? 'en' : 'ko'}">

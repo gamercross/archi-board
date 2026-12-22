@@ -322,7 +322,12 @@ mk texttype "window.BOARD = {texts: 'board-text.en.js', lang: 'ko'};"
 printf 'x\n' >"$Y/texttype/board-text.en.js"
 mk big "window.BOARD = {title: 'big', pic: 'big.png'};"
 head -c 6815744 /dev/zero >"$Y/big/big.png"
-for c in plain notitle json diakey diakey2 broken nullb strb twice texttype big; do
+# 길잡이 물범 — guide: false인 보드만 물범을 뺀다(0 · 글 · null은 빼지 않는다)
+mk guideoff "window.BOARD = {title: '물범 없는 보드', guide: false};"
+mk guidezero "window.BOARD = {title: 'g', guide: 0};"
+mk guidestr "window.BOARD = {title: 'g', 'guide': 'false'};"
+mk guidenull "window.BOARD = {title: 'g', guide: null};"
+for c in plain notitle json diakey diakey2 broken nullb strb twice texttype big guideoff guidezero guidestr guidenull; do
   run o node "$sc/inline.mjs" "$Y/$c" "$Y/$c-o.html"; run n "$AB" inline "$Y/$c" "$Y/$c-n.html"; fix "$Y/$c"
   same "묶기: $c" err
   samefile "묶은 html: $c" "$Y/$c-o.html" "$Y/$c-n.html"
@@ -416,6 +421,13 @@ for f in board.css board.js diagram.js; do { cat "$here/engine/v1/$f"; printf '\
 run o node "$E2/skills/archi-board/scripts/inline.mjs" "$S" "$Y/eng-o.html"; run n "$AB" inline "$S" "$Y/eng-n.html" --engine "$E2/engine/v1"; fix "$Y/eng"
 same "묶기 --engine" err
 samefile "묶기 --engine html" "$Y/eng-o.html" "$Y/eng-n.html"
+if grep -q 'data-file="engine/v1/seal' "$Y/eng-o.html"; then bad "묶기 --engine: 물범 파일이 없는 옛 엔진인데 물범이 들어갔다"; else ok; fi
+# 그 엔진 폴더에 길잡이 물범 파일이 있으면 그것을 넣는다
+for f in seal-art.js seal.js; do { cat "$here/engine/v1/$f"; printf '\n/* 새 엔진 %s */\n' "$f"; } >"$E2/engine/v1/$f"; done
+run o node "$E2/skills/archi-board/scripts/inline.mjs" "$S" "$Y/eng2-o.html"; run n "$AB" inline "$S" "$Y/eng2-n.html" --engine "$E2/engine/v1"; fix "$Y/eng2"
+same "묶기 --engine (물범 있음)" err
+samefile "묶기 --engine (물범 있음) html" "$Y/eng2-o.html" "$Y/eng2-n.html"
+if grep -q '새 엔진 seal.js' "$Y/eng2-n.html" && ! grep -q 'data-file="engine/v1/seal' "$Y/guideoff-n.html" && grep -q 'data-file="engine/v1/seal' "$Y/guidezero-n.html"; then ok; else bad "묶기: 물범은 준 엔진의 것을 넣고, guide: false인 보드에서만 뺀다"; fi
 
 echo "같다 $pass · 다르다 $fail"
 [ "$fail" = 0 ]

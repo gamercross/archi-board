@@ -1,7 +1,7 @@
 //! `ab inline` — skills/archi-board/scripts/inline.mjs(+ lib-inline-images.mjs)와 같은 인자 · 같은 html(바이트까지) ·
 //! 같은 끝 번호 · 같은 안내 글.
 //!   ab inline <보드 폴더> [나갈 파일] [--engine <engine/v1 폴더>]
-//! 엔진(board.css · board.js · diagram.js)은 지을 때 넣은 것을 쓴다. `--engine`을 주면 그 폴더의 것을 쓴다 —
+//! 엔진(board.css · board.js · diagram.js · 길잡이 물범 seal-art.js · seal.js)은 지을 때 넣은 것을 쓴다. `--engine`을 주면 그 폴더의 것을 쓴다 —
 //! 플러그인의 엔진이 이 ab보다 새것일 때(SKILL.md는 늘 준다).
 //! board-data.js의 `lang` · `texts`는 실행하지 않고 값으로 읽는다(js.rs). Node는 읽다 실패하면 둘 다 없는 것으로 본다.
 //! 값이 아닌 식이 있는데 그 글에 `lang` · `texts`(또는 `\u` · `\x` 글자 바꿈)가 보이면, 다르게 묶기보다 멈추고 node inline.mjs를 쓰라고 알린다.
@@ -10,11 +10,15 @@ use crate::npath;
 use std::path::Path;
 
 const USAGE: &str = "쓰는 법: node inline.mjs <보드 폴더> [나갈 파일]";
-const ENGINE: [(&str, &str); 3] = [
+const ENGINE: [(&str, &str); 5] = [
     ("board.css", include_str!("../../engine/v1/board.css")),
     ("board.js", include_str!("../../engine/v1/board.js")),
     ("diagram.js", include_str!("../../engine/v1/diagram.js")),
+    ("seal-art.js", include_str!("../../engine/v1/seal-art.js")),
+    ("seal.js", include_str!("../../engine/v1/seal.js")),
 ];
+
+const SEAL: [&str; 2] = ["seal-art.js", "seal.js"];
 
 type Fail = (i32, String);
 
@@ -90,7 +94,7 @@ fn go(dir: &str, out: &str, engine: Option<&str>) -> Result<String, Fail> {
     if has_dia {
         dia_html += &format!("<script>\n{}\n</script>\n", guard(&engine_file(engine, "diagram.js")?));
     }
-    let (en, vals) = board_meta(&data)?;
+    let (en, vals, guide) = board_meta(&data)?;
     let mut texts: Vec<String> = vec![];
     for v in &vals {
         match v {
@@ -106,10 +110,18 @@ fn go(dir: &str, out: &str, engine: Option<&str>) -> Result<String, Fail> {
     for t in &texts {
         text_html += &format!("<script>\n/*@{}*/\n{}\n</script>\n", t, guard(trim_end(&read(&npath::join(&[dir, t]))?)));
     }
+    // 길잡이 물범 — 그림과 움직임을 돌지 않는 글(type="text/plain")로 넣는다. 보드에 guide: false가 있거나 그 엔진 폴더에 물범 파일이 없으면(옛 엔진) 넣지 않는다
+    let has_seal = guide && SEAL.iter().all(|f| engine.map_or(true, |d| exists(&npath::join(&[d, f]))));
+    let mut seal_html = String::new();
+    if has_seal {
+        for f in SEAL {
+            seal_html += &format!("<script type=\"text/plain\" data-file=\"engine/v1/{}\">\n{}\n</script>\n", f, guard(&engine_file(engine, f)?));
+        }
+    }
     let css = engine_file(engine, "board.css")?;
     let js = engine_file(engine, "board.js")?;
     let html = format!(
-        "<!doctype html>\n<html lang=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{}</title>\n{}<style>\n{}\n</style>\n</head>\n<body>\n<script>\n{}\n</script>\n{}{}<script>\n{}\n</script>\n</body>\n</html>\n",
+        "<!doctype html>\n<html lang=\"{}\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{}</title>\n{}<style>\n{}\n</style>\n</head>\n<body>\n<script>\n{}\n</script>\n{}{}{}<script>\n{}\n</script>\n</body>\n</html>\n",
         if en { "en" } else { "ko" },
         title.replace(['<', '&'], ""),
         head,
@@ -117,18 +129,20 @@ fn go(dir: &str, out: &str, engine: Option<&str>) -> Result<String, Fail> {
         guard(&data),
         text_html,
         dia_html,
+        seal_html,
         guard(&js)
     );
     std::fs::write(out, &html).map_err(|e| (1, format!("ab: {}: {}", out, e)))?;
     // html.length는 UTF-16 칸 수, toFixed(0)은 반올림(.5는 위로)
     let kb = (html.encode_utf16().count() + 512) / 1024;
     Ok(format!(
-        "묶음: {} ({}KB{}{}{}) — 엔진이 새로 나오면 다시 묶는다",
+        "묶음: {} ({}KB{}{}{}{}) — 엔진이 새로 나오면 다시 묶는다",
         out,
         kb,
         if img_n > 0 { format!(" · 사진 {}장", img_n) } else { String::new() },
         if has_dia { " · 다이어그램 그리개" } else { "" },
-        if texts.is_empty() { String::new() } else { format!(" · 글 표 {}개", texts.len()) }
+        if texts.is_empty() { String::new() } else { format!(" · 글 표 {}개", texts.len()) },
+        if has_seal { " · 길잡이 물범" } else { "" }
     ))
 }
 
@@ -216,18 +230,20 @@ fn has_dia_key(d: &str) -> bool {
 }
 
 /// `vm.runInNewContext(data, {window})` 뒤의 `B.lang === 'en'`과 `Object.values(Object(B.texts)).flat()`
-fn board_meta(data: &str) -> Result<(bool, Vec<J>), Fail> {
+/// (영어인가, texts의 값들, 길잡이 물범을 넣는가 — `B.guide === false`만 뺀다)
+fn board_meta(data: &str) -> Result<(bool, Vec<J>, bool), Fail> {
     let b = match parse_board_script(data) {
         Ok(Some(b)) if b.truthy() => b,
         Ok(_) => J::Undef,
         Err(e) => {
-            if ["texts", "lang", "\\u", "\\x"].iter().any(|w| data.contains(w)) {
-                return Err((1, format!("ab: board-data.js {} — ab는 값만 쓴 board-data.js에서 lang · texts를 읽는다. 식이 든 파일은 node inline.mjs를 써요", e)));
+            if ["texts", "lang", "guide", "\\u", "\\x"].iter().any(|w| data.contains(w)) {
+                return Err((1, format!("ab: board-data.js {} — ab는 값만 쓴 board-data.js에서 lang · texts · guide를 읽는다. 식이 든 파일은 node inline.mjs를 써요", e)));
             }
             J::Undef // Node도 실행이 실패하면 B = {}
         }
     };
-    let J::Obj(o) = &b else { return Ok((false, vec![])) };
+    let J::Obj(o) = &b else { return Ok((false, vec![], true)) };
+    let guide = !matches!(o.get("guide"), Some(J::Bool(false)));
     let en = matches!(o.get("lang"), Some(J::Str(s)) if s == "en");
     let vals: Vec<J> = match o.get("texts") {
         Some(J::Obj(t)) => t.entries().into_iter().map(|(_, v)| v.clone()).collect(),
@@ -238,7 +254,7 @@ fn board_meta(data: &str) -> Result<(bool, Vec<J>), Fail> {
         J::Arr(a) => a,
         v => vec![v],
     });
-    Ok((en, flat.collect()))
+    Ok((en, flat.collect(), guide))
 }
 
 /* ───────── lib-inline-images.mjs ───────── */
