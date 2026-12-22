@@ -1,6 +1,6 @@
 name: ab
 # ab(Rust 도구)를 다섯 벌 짓고, 옛 Node 도구와 글자까지 같은지 본다.
-# PR에서는 짓고 시험만 한다. 릴리스(초안)는 ab-v* 태그를 밀 때만 만든다. 차례는 rust/내는_법.md
+# PR에서는 짓고 시험만 한다. 릴리스(초안)는 v* 태그를 밀 때만 만든다. 차례는 rust/내는_법.md
 on:
   pull_request:
     paths:
@@ -24,7 +24,7 @@ on:
       - 'skills/archi-board/scripts/ab-release.txt'
       - '.github/workflows/ab.yml'
   push:
-    tags: ['ab-v*']
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -138,14 +138,16 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: 릴리스 초안 (ab-v* 태그일 때만)
-    if: startsWith(github.ref, 'refs/tags/ab-v')
+    name: 릴리스 초안 (v* 태그일 때만)
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [same, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - name: 꼬리표가 번호와 같은지 · CHANGELOG에 그 판과 날짜가 있는지
+        run: node tools/test-version.mjs --tag "$GITHUB_REF_NAME"
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - name: 확인값 모음 · 초안 만들기
@@ -157,7 +159,9 @@ jobs:
           rm ab-*.sha256
           cat SHA256SUMS
           {
-            echo "ab ${GITHUB_REF_NAME#ab-} — archi-board의 Rust 도구."
+            awk -v v="${GITHUB_REF_NAME#v}" '/^## /{p=($2==v); next} p' ../CHANGELOG.md
+            echo
+            echo "## ab 확인값"
             echo
             echo "확인값을 저장소의 skills/archi-board/scripts/ab-release.txt에 적는 PR이 합쳐진 뒤에 get-ab.sh가 이 판을 받는다."
             echo

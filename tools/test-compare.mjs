@@ -1,0 +1,49 @@
+#!/usr/bin/env node
+// 판 견주기(tools/compare-boards.mjs)가 정말 잡는지 본다 — 일부러 깨뜨린 엔진을 물리면 「달라짐」이어야 하고, 같은 엔진끼리는 「같음」이어야 한다.
+//   ① 판정(어디서나)  ② 메모 앱 보드를 브라우저로 — playwright-cli가 없으면 건너뛴다
+// 쓰는 법: node tools/test-compare.mjs [--no-browser]
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { compare, judge } from './compare-boards.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), fails = []; let pass = 0;
+const ok = (c, name, more = '') => { if (c) pass++; else fails.push(`${name}${more ? ' — ' + more : ''}`); };
+
+// ① 판정
+const base = { errors: [], boxes: 5, lines: 4, cut: ['긴 이름'], opened: true, dead: '' }, one = (o, n) => judge([{ name: '첫 화면', old: { ...base, ...o }, new: { ...base, ...n } }]);
+ok(one({}, {}).rank === 0, '같은 값은 같음');
+ok(one({}, { errors: ['x'] }).rank === 2, '오류가 늚');
+ok(one({ errors: ['x'] }, { errors: ['x'] }).rank === 0, '본디 있던 오류는 달라짐이 아님');
+ok(one({ errors: ['x'] }, {}).rank === 1, '오류가 줆도 알림');
+ok(one({}, { boxes: 4 }).rank === 1 && one({}, { lines: 3 }).rank === 1, '상자 · 선의 수');
+ok(/새로 잘린 글 1/.test(one({}, { cut: ['다른 이름'] }).why.join()), '잘린 글의 수가 같아도 다른 글이면 잡음');
+ok(one({}, { cut: ['긴 이름', '긴 이름'] }).rank === 1, '같은 글이 한 곳 더 잘려도 잡음');
+ok(one({}, { opened: false }).rank === 1, '눌러도 안 열림');
+ok(one({}, { dead: '오류' }).rank === 3 && one({ dead: '오류' }, {}).rank === 3, '못 엶');
+
+// ② 깨뜨린 엔진
+let has = !process.argv.includes('--no-browser'); if (has) try { execFileSync('which', ['playwright-cli'], { stdio: 'ignore' }); } catch (_) { has = false; }
+if (has) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-compare-')), engine = path.join(root, 'engine');
+  const breaks = [
+    ['그대로', 0, null],
+    ['열자마자 멈춤', 3, d => fs.writeFileSync(path.join(d, 'v1/board.js'), 'throw new Error("일부러 깨뜨림");')],
+    ['콘솔 오류 하나', 2, d => fs.appendFileSync(path.join(d, 'v1/board.js'), '\nconsole.error("일부러 낸 오류");')],
+    ['선 하나가 빠짐', 1, d => fs.appendFileSync(path.join(d, 'v1/board.js'), '\ndocument.querySelector("#world path.e").remove();')],
+    ['이름이 잘림', 1, d => fs.appendFileSync(path.join(d, 'v1/board.css'), '\n.el .vn{display:block!important;max-width:30px!important;overflow:hidden!important;white-space:nowrap!important}')],
+    ['눌러도 안 열림', 1, d => fs.appendFileSync(path.join(d, 'v1/board.css'), '\n#panel{display:none!important}')],
+  ].map((b, i) => ({ name: b[0], rank: b[1], dir: b[2] ? path.join(tmp, 'e' + i) : engine, hit: b[2], out: path.join(tmp, 'o' + i) }));
+  try {
+    for (const b of breaks) if (b.hit) { fs.cpSync(engine, b.dir, { recursive: true }); b.hit(b.dir); }
+    const todo = [...breaks]; await Promise.all([0, 1, 2].map(async () => { for (let b; (b = todo.shift());) {
+      const [r] = await compare([path.join(root, 'examples/memo')], { oldRoot: engine, newRoot: b.dir, out: b.out, sizes: [{ w: 1440, h: 900 }] });
+      ok(r.rank === b.rank && (b.rank || r.diff === 0), b.name, `바라던 판정 ${b.rank}, 나온 판정 ${r.rank} · 그림 차이 ${r.diff}`);
+      console.log(`${b.name}: ${['같음', '달라짐', '오류가 늚', '못 엶'][r.rank]}${r.why[0] ? ' — ' + r.why[0] : ''}`);
+    } }));
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+if (fails.length) { console.error(fails.map(f => 'FAIL · ' + f).join('\n')); process.exit(1); }
+console.log(`판 견주기 시험 ${pass}개 통과${has ? '' : ' (브라우저 갈래는 건너뜀)'}`); process.exit(0);

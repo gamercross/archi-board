@@ -162,6 +162,6 @@ ab req <board-data.js> --strict         # 경고도 1로 끝낸다 (CI용)
 
 `get-ab.sh`는 맥 · 리눅스용이다. 윈도우는 손으로 받는다.
 
-1. 저장소의 `skills/archi-board/scripts/ab-release.txt`에서 `version` 줄(예: `ab-v0.2.0`)과 `x86_64-pc-windows-msvc` 줄의 확인값을 본다.
+1. 저장소의 `skills/archi-board/scripts/ab-release.txt`에서 `version` 줄(예: `v1.9.0`)과 `x86_64-pc-windows-msvc` 줄의 확인값을 본다.
 2. `https://github.com/gamercross/archi-board/releases/download/<version>/ab-x86_64-pc-windows-msvc.exe`를 받는다.
 3. PowerShell에서 `(Get-FileHash .\ab-x86_64-pc-windows-msvc.exe -Algorithm SHA256).Hash.ToLower()`가 2의 확인값과 **같을 때만** `%USERPROFILE%\.archi-board\bin\ab.exe`로 옮긴다. 다르면 지운다.

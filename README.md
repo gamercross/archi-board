@@ -1,5 +1,7 @@
 # archi-board
 
+<!-- new home: one line linking to the new repository goes here -->
+
 **A design board that lights up what to recheck when a requirement changes.**
 
 Say one sentence in Claude Code and it draws the board from your code and docs.
@@ -197,7 +199,9 @@ index.html                          the public page — engine, styles and the f
 en/index.html                       the English link — its preview is in English and it opens the same board in English
 showcase/index.src.html             the source shell of index.html (site bar · studio · guide) — its English is in showcase/text.en.js, and showcase/single.js packs everything into one file
 docs/board/                         the board that explains the skill itself in 4 layers and BPMN (board-data.js + index.html; its English is in board-text.en.js, built from text/en.tsv)
+CHANGELOG.md                        what changed in each version, and whether your board needs anything (Korean)
 tools/build-showcase.mjs            the tool that makes index.html (--check only compares it with the source)
+tools/compare-boards.mjs            opens boards with the old and the new engine and puts the pictures side by side
 engine/v1/board.js · board.css · diagram.js  the drawing engine (served by GitHub Pages; other people's boards load it)
 skills/archi-board/SKILL.md         the procedure Claude follows
 skills/archi-board/references/      data format · how to read code · diagrams (diagrams.md) · design map and presenting (design-map.md)
@@ -228,6 +232,7 @@ docs/launch/                        launch notes: what popular READMEs share (re
   - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
   - Open the sample board in a browser once
   - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
+  - Before a release, open the boards you already have with both engines: `node tools/compare-boards.mjs <board folder …>`. It lists boards whose errors, box and line counts or cut-off text changed first (needs `playwright-cli`)
   - CI (`.github/workflows/check.yml`) runs the same things.
 
 ## License
