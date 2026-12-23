@@ -35,6 +35,8 @@ jobs:
         run: node tools/test-diagram.mjs
       - name: 엔진 v2 뼈대 — 보드 데이터에서 단계 순서 표가 맞게 나오는지 · 옛 꼴 보드도 깨지지 않는지(빈 단계 건너뜀) · 주소 · 어댑터 · ?engine=2 스위치 · 틀(보드 안 걸음을 실은 주소 · 귀퉁이와 기록을 넘기는 v1 문 — 브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
         run: node tools/test-v2.mjs
+      - name: 바깥에서 온 주소와 이름표 — 단계 보기가 이 사이트의 보드만 여는지 · 가져온 파일의 id가 화면 틀을 깨지 못하는지 · 본보기 보드의 id가 그대로인지(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
+        run: node tools/test-safe.mjs
       - name: 영어 — 엔진 · 사이트 · 보드 둘의 글이 모두 옮겨졌는지(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
         run: node tools/test-english.mjs
       - name: ab (Rust) 시험 · 두 보드 읽기 · 근거 파일 확인

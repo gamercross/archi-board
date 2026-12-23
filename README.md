@@ -116,7 +116,7 @@ docs/board/
 
 1. **It reads the code.** In the order parts → paths → data → (if any) purpose and plan, it gathers only what the code confirms. Unknown fields stay blank; it does not make things up.
 2. **It writes `board-data.js`.** The format is in [`data-format.md`](skills/archi-board/references/data-format.md), and how it reads code is in [`reading-code.md`](skills/archi-board/references/reading-code.md).
-3. **It checks.** `check.mjs` finds missing ids, wrong kinds, numbers out of range and missing evidence, without a browser.
+3. **It checks.** `check.mjs` finds missing ids, wrong kinds, numbers out of range and missing evidence, without a browser. Check a board someone else gave you only with `ab check`: the Node scripts run the file to read it.
 4. **The engine draws.** `index.html` loads the engine from a shared URL (`engine/v1/`) and draws the data. When the engine improves, the board changes and you don't remake the data.
 
 When code changes, say "Update the board". It rereads only the changed parts, data and steps, and fixes only those cells. When it changes a status, it gives the evidence (file · commit) in the conversation.

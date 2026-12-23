@@ -5573,6 +5573,24 @@ const fontAll = () => { // 글꼴은 나중에 와도 된다 — 스크립트로
 const SEEN = !!(LIGHT && LIGHT.fonts && window.FontFace && document.fonts && window.fetch); // 보이는 글자의 글꼴만 받는다(아래 "글꼴은 보이는 만큼")
 if (!SEEN) fontAll();
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>`); return; }
+/* 이름표(id)는 화면 틀의 속성에 그대로 끼워지므로, 그리기 전에 틀을 깨는 글자(< > " ' & `)를 밑줄로 바꾼다. 가리키는 곳도 같이 바꿔 이어진 것이 끊기지 않는다.
+   그런 글자가 없는 보드는 아무것도 바뀌지 않는다. 그림 길(images)의 열쇠는 이름표가 아니라 주소라 두고, 쓰는 자리에서 거른다. */
+(B => {
+  const BAD = /[<>"'&`]/, ids = new Set(), bad = new Set(), obj = v => v && typeof v === 'object', add = v => { ids.add(v); if (BAD.test(v)) bad.add(v); };
+  const each = (fn, skip) => { const seen = new Set(), walk = (o, k) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k); Object.keys(o).forEach(x => { if (!(skip && x === 'images')) walk(o[x], x); }); }; walk(B, ''); };
+  each((o, k) => {
+    if (Array.isArray(o)) { if (k === 'elements') o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
+    if (obj(o.id)) o.id = String(o.id);
+    if (typeof o.id === 'string') add(o.id);
+    Object.keys(o).forEach(x => { if (BAD.test(x)) add(x); });
+  }, true);
+  if (!bad.size) return;
+  const to = new Map(); bad.forEach(v => { let n = v.replace(/[<>"'&`]/g, '_'); while (ids.has(n)) n += '_'; ids.add(n); to.set(v, n); });
+  each(o => {
+    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x])) o[x] = to.get(o[x]); });
+    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { delete o[x]; o[to.get(x) || x] = v; });
+  }, true);
+})(window.BOARD);
 /* ───────── 말(한국어 · 영어) ─────────
    엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
    영어 쪽의 {0}은 첫 값, {0|box|boxes}는 첫 값이 1이면 앞 · 아니면 뒤 낱말이다. 글을 고치거나 더하면 표도 같이 고친다 — tools/test-english.mjs가 빠진 줄 · 안 쓰는 줄을 찾는다.
@@ -6226,7 +6244,7 @@ if (STN) Object.keys(ST).forEach(k => { if (typeof STN[k] === 'string' && STN[k]
 const FORMAT = 1;
 if (B.format && Math.floor(B.format) !== FORMAT) console.warn(tr`[archi-board] 데이터 형식 ${B.format}은 이 엔진(v${FORMAT})과 다릅니다. engine/v${Math.floor(B.format)}/를 쓰세요.`);
 const arr = v => Array.isArray(v) ? v : [];
-const FRAMES = arr(B.frames).map(f => Object.assign({kicker: '', title: f.id, weight: 3, w: 900, layout: 'rows', sub: '', desc: '', why: '', recent: [], ring: [], center: []}, f));
+const FRAMES = arr(B.frames).map(f => Object.assign({kicker: '', title: f.id, weight: 3, w: 900, layout: 'rows', sub: '', desc: '', why: '', recent: [], ring: [], center: []}, f, f.w == null ? {} : {w: +f.w || 900}));
 // 창마다 누구를 위한 것인가 — 'view' 처음 보는 사람(사용자 · 평가자 · 새 팀원), 'build' 만드는 사람. 한 장 그림은 기본이 view, 나머지는 build
 const AUD = f => (f && (f.aud === 'view' || f.aud === 'build')) ? f.aud : (f && f.layout === 'view' ? 'view' : 'build');
 const HASV = FRAMES.some(f => AUD(f) === 'view');
@@ -6315,7 +6333,7 @@ const OE = [...OEM.values()];
 function dirText(c) { return [c.o && tr`보냄 ${c.o}`, c.i && tr`받음 ${c.i}`, c.sf && tr`안에서 ${c.sf}`].filter(Boolean).join(' · '); }
 // 데이터 지도
 const DMAP = B.dataMap || {};
-const DS = arr(DMAP.stores).map(s => Object.assign({l: 'app', life: '', d: ''}, s));
+const DS = arr(DMAP.stores).map(s => Object.assign({life: '', d: ''}, s, {l: LK[s.l] ? s.l : 'app'}));
 const DM = arr(DMAP.data).map(x => Object.assign({k: '', one: '', shape: [], w: [], r: [], lim: '—', life: '', never: '—', change: '—', tests: []}, x));
 const DFLOW = arr(DMAP.flow).map(s => Object.assign({d: '', dm: []}, s));
 const DMI = {}; DM.forEach(x => { DMI[x.id] = x; x.s = x.s || 'done'; });
@@ -6860,7 +6878,7 @@ if (FSCR) SCR.forEach((x, i) => {
   const d = document.createElement('article');
   d.className = 'scr'; d.dataset.aud = AUD(FSCR); d.dataset.fid = FSCR.id;
   d.style.cssText = `left:${x.x}px;top:${x.y}px;width:${x.w}px;height:${x.h}px`;
-  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
+  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${esc(urlOf(IMG[x.img] || x.img))}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
     `<div class="sb"><div class="st1"><em>${i + 1}</em><b>${esc(x.t)}</b></div><span class="url">${esc(x.url)}</span>` +
     `<h4>${tr`움직이면 이렇게 보인다`}</h4><p class="mv" style="margin:0">${esc(x.mv)}</p>` +
     `<h4>${tr`프론트 — 이어진 기능`}</h4><ul>${x.fe.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
@@ -6892,7 +6910,7 @@ CARDS.forEach(x => {
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
     x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
   d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(cardName(x.id))} 크게 보기`}">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
-    `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
+    `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${ST[x.s] ? x.s : 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +
     (f.notes ? `<div class="notes"><h5>${esc(f.notes.title || tr('메모'))}<span data-cnt></span></h5><ul class="nl" data-list></ul>` +
@@ -7969,7 +7987,7 @@ function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 
   if (o.change.length) h += `<div><h3>${tr`고칠 때 볼 것`}</h3>${fold(o.change.map(liT), 5, 'dot')}</div>`;
   if (o.files.length && !inside) h += `<div><h3>${tr`파일`}</h3><ul class="files">${o.files.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
   const shots = SCR.map((x, i) => [x, i]).filter(([x]) => x.els.includes(id) || OUC[id].some(({u}) => u.id === x.uc));
-  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${esc(urlOf(IMG[x.img] || x.img))}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
   h += insSec(INS.filter(i => i.refs.has(id)));
   if (byId[id]) h += `<div><h3>${tr`보드의 상자`}</h3><button class="go" type="button" data-go="${id}">${esc(byId[id].n)}<small>${esc(FR[byId[id].f].title)}</small></button></div>`;
   return h;
@@ -7983,7 +8001,7 @@ function openUCInfo(id) {
   h += `<div><h3>${tr`나오는 객체 · ${objs.length}`}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
   h += `<div><h3>${tr`칸 · ${u.steps.length}`}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? tr`${inName(L2O(s.a))} 안에서` : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? tr(' (답)') : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
   const shots = SCR.map((s, i) => [s, i]).filter(([s]) => s.uc === id);
-  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${urlOf(IMG[s.img] || s.img)}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${esc(urlOf(IMG[s.img] || s.img))}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
   h += `<div><h3>${tr`들어 있는 창`}</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
   openPanel(tr`유즈케이스 · ${u.steps.length}칸`, u.t, h, true);
   board.classList.add('focus', 'ofocus');

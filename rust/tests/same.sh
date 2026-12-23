@@ -209,7 +209,13 @@ cat >"$X/foreign.xml" <<'EOF'
 EOF
 printf '<model><name>bad extra</name><properties><property propertyDefinitionRef="p1"><value>[1, 2, "x"]</value></property></properties><elements></elements><propertyDefinitions><propertyDefinition identifier="p1"><name>archi-board.extra</name></propertyDefinition></propertyDefinitions></model>' >"$X/arrextra.xml"
 printf '<model>no elements</model>' >"$X/noel.xml"
-for f in foreign.xml arrextra.xml noel.xml missing.xml; do
+# id에 못 쓰는 글자 — 속성에 담겨 온 칸까지 같은 글자로 바뀐다 (한글 · 줄표는 그대로, 겹치면 밑줄을 더한다)
+cat >"$X/oddid.xml" <<'EOF'
+<model><name>odd</name><properties><property propertyDefinitionRef="p1"><value>{"frames":[{"id":"f &lt;1&gt;","title":"f &lt;1&gt;"},{"id":"f__1_"},{"id":["배","열 😀"]},{"id":7}],"objectMap":{"objects":{"a b":{"name":"x"},"가-나":{"id":"a b"}},"packages":[{"ids":["a b","가-나"]}]},"images":{"a b":"a b","그림 길.png":"p"},"lanes":{"é q":["x","a b"]}}</value></property></properties><elements>
+<element identifier="id-가-나 😀" xsi:type="Goal"><name>1</name><properties><property propertyDefinitionRef="p2"><value>{"id":"&lt;b&gt;","see":"a b","parts":[{"id":"p &amp; q"}]}</value></property><property propertyDefinitionRef="p3"><value>f &lt;1&gt;</value></property></properties></element>
+</elements><propertyDefinitions><propertyDefinition identifier="p1"><name>archi-board.extra</name></propertyDefinition><propertyDefinition identifier="p2"><name>archi-board.fields</name></propertyDefinition><propertyDefinition identifier="p3"><name>archi-board.frame</name></propertyDefinition></propertyDefinitions></model>
+EOF
+for f in foreign.xml oddid.xml arrextra.xml noel.xml missing.xml; do
   run o node "$sc/import-archimate.mjs" "$X/$f" "$X/i-o.js"; run n "$AB" import "$X/$f" "$X/i-n.js"
   sed "s#i-[on]\.js#OUT#" "$T/o.out" >"$T/o.out2"; mv "$T/o.out2" "$T/o.out"; sed "s#i-[on]\.js#OUT#" "$T/n.out" >"$T/n.out2"; mv "$T/n.out2" "$T/n.out"
   case $f in missing.xml) same "가져오기 $f" ;; *) same "가져오기 $f" err ;; esac

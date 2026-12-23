@@ -25,8 +25,10 @@ const pdefs = {};
 [...xml.matchAll(/<propertyDefinition\s+identifier="([^"]+)"[^>]*>\s*<name[^>]*>([\s\S]*?)<\/name>/g)].forEach(m => { pdefs[m[1]] = un(m[2].trim()); });
 const propsOf = s => { const o = {}; [...s.matchAll(/<property\s+propertyDefinitionRef="([^"]+)"[^>]*>\s*<value[^>]*>([\s\S]*?)<\/value>/g)].forEach(m => { o[pdefs[m[1]]] = un(m[2]); }); return o; };
 
+// id에는 글자(한글 포함) · 숫자 · 밑줄 · 줄표만 남긴다 — id는 화면 틀의 속성에 그대로 끼워진다
+const NOT_ID = /[^\p{Alphabetic}\p{N}_-]/gu;
 const idMap = {}, taken = new Set();
-const mk = raw => { let b = String(raw).replace(/^id-/, '').replace(/[^A-Za-z0-9_]/g, '_') || 'x', id = b, i = 2; while (taken.has(id)) id = `${b}_${i++}`; taken.add(id); return id; };
+const mk = raw => { let b = String(raw).replace(/^id-/, '').replace(NOT_ID, '_') || 'x', id = b, i = 2; while (taken.has(id)) id = `${b}_${i++}`; taken.add(id); return id; };
 
 const elements = [];
 [...xml.matchAll(/<element\s+identifier="([^"]+)"[^>]*xsi:type="([^"]+)"[^>]*>([\s\S]*?)<\/element>/g)].forEach(m => {
@@ -38,7 +40,7 @@ const elements = [];
   const d = tag(m[3], 'documentation'); if (d) e.d = d;
   if (p['archi-board.status']) e.s = p['archi-board.status'];
   if (p['archi-board.code']) e.c = p['archi-board.code'];
-  if (p['archi-board.fields']) { try { Object.assign(e, JSON.parse(p['archi-board.fields'])); } catch (err) { console.error(`상자 ${id}의 archi-board.fields를 읽지 못했다`); } }
+  if (p['archi-board.fields']) { try { Object.assign(e, JSON.parse(p['archi-board.fields']), { id }); } catch (err) { console.error(`상자 ${id}의 archi-board.fields를 읽지 못했다`); } }
   elements.push(e);
 });
 const relations = [];
@@ -57,5 +59,23 @@ if (!B.frames) {
   B.sub = '다른 도구에서 가져온 보드 — 설명 · 이야기 · 판단 차트는 아직 없다';
 }
 B.elements = elements; B.relations = relations;
+// 속성에 담겨 온 나머지 칸의 id도 같은 글자만 남기고, 그 id를 가리키는 열쇠와 글도 같이 바꾼다
+const IDKEYS = ['objects', 'laneMap', 'lanes', 'rowNames', 'usecaseNotes', 'diagrams']; // 열쇠가 곧 id인 칸
+const ids = new Set(), isObj = v => v !== null && typeof v === 'object';
+(function find(o, k) {
+  if (!isObj(o)) return;
+  if (!Array.isArray(o)) {
+    if (isObj(o.id)) o.id = String(o.id);
+    if (typeof o.id === 'string') ids.add(o.id);
+    if (IDKEYS.includes(k)) Object.keys(o).forEach(x => ids.add(x));
+  }
+  Object.keys(o).forEach(x => find(o[x], x));
+})(B, '');
+const ren = new Map();
+[...ids].forEach(v => { let n = v.replace(NOT_ID, '_'); if (n === v) return; while (ids.has(n)) n += '_'; ids.add(n); ren.set(v, n); });
+const put = (o, k) => typeof o === 'string' ? (ren.has(o) ? ren.get(o) : o)
+  : Array.isArray(o) ? o.map(x => put(x, ''))
+  : isObj(o) ? Object.fromEntries(Object.entries(o).map(([x, v]) => [IDKEYS.includes(k) && ren.has(x) ? ren.get(x) : x, put(v, x)])) : o;
+if (ren.size) B = put(B, '');
 fs.writeFileSync(outFile, '// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = ' + JSON.stringify(B, null, 1) + ';\n');
 console.log(`가져옴: 상자 ${elements.length} · 선 ${relations.length} → ${outFile}`);
