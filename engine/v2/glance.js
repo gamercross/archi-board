@@ -33,6 +33,13 @@ var me = doc.currentScript, V2 = me && me.src ? me.src.replace(/[^\/]*$/, '') : 
 var Q = new URLSearchParams(root.location.search), attr = function (s) { return String(s).replace(/"/g, '%22'); };
 var VIEW = !K || Q.get('view') === 'board' ? 'board' : 'glance', early = doc.readyState === 'loading' && me && !me.async && !me.defer;
 function script(src) { return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { no(new Error(src)); }; doc.head.appendChild(s); }); }
+// A chunk file is fetched only from this site; for a page opened as a file, only from below the page's own folder. Any other counts as one that did not arrive.
+function near(u) {
+  try { var x = new URL(u, doc.baseURI), p = root.location;
+    if (/^https?:$/.test(x.protocol)) return x.origin === p.origin;
+    return x.protocol === 'file:' && p.protocol === 'file:' && x.host === p.host && !/%2f|%5c/i.test(x.pathname) && x.pathname.indexOf(p.pathname.replace(/[^\/]*$/, '')) === 0;
+  } catch (e) { return false; }
+}
 function sheet(href) { var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = href; doc.head.appendChild(l); }
 root.ArchiGlance = {version: '1.0.0', view: VIEW};
 if (K && Q.get('engine') === '2' && V2) { // the v2 shell (engine/v2/index.html) shows the board view of this page, as switch.js does for a v1 page
@@ -158,8 +165,9 @@ function start() {
     });
   }
   var dir = K.dir ? String(K.dir).replace(/\/+$/, '') + '/' : '';
+  function chunk(f) { return near(f) ? script(f) : Promise.reject(new Error(f)); }
   function fetchChunk(id) {
-    if (!wait[id]) wait[id] = (CH[id] ? Promise.resolve() : script(dir + String(K.of[id]).split('/').map(encodeURIComponent).join('/'))).then(function () { take(id); if (!took[id]) lost[id] = true; }, function () { lost[id] = true; });
+    if (!wait[id]) wait[id] = (CH[id] ? Promise.resolve() : chunk(dir + String(K.of[id]).split('/').map(encodeURIComponent).join('/'))).then(function () { take(id); if (!took[id]) lost[id] = true; }, function () { lost[id] = true; });
     return wait[id];
   }
   function drawer() { if (!adWait) adWait = (root.ArchiDiagram ? Promise.resolve() : script(V1 + 'diagram.js')).then(function () { AD = root.ArchiDiagram || null; }, function () { AD = null; }); return adWait; }

@@ -96,7 +96,7 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 
 ## 다른 도구와 주고받기
 - 내보내기: `node <이 스킬 폴더>/scripts/export.mjs <자리>/board-data.js --mermaid out.md --archimate out.xml` — Mermaid(GitHub · 마크다운에서 보임)와 ArchiMate Open Exchange 파일(Archi 등에서 열림). 대응이 없는 칸(앞뒷면 · 판단 차트 · 근거 · 이야기)은 버리지 않고 파일 안 속성에 담는다. `~/.archi-board/bin/ab`가 있으면 `~/.archi-board/bin/ab export …`(인자 · 결과 파일이 같고, Node 없이 돈다).
-- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 모든 칸이 돌아오고, 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
+- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 옆 파일을 부르는 칸(`texts` · `chunks.dir`)만 빼고 모든 칸이 돌아오고(글 표를 쓰려면 파일을 보드 옆에 두고 `texts`를 다시 적는다), 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
 아티팩트에 다시 올릴 때는 같은 주소로 올린다(메모 db 같은 기능이 이어진다).
 
 ## 계획서 뽑기

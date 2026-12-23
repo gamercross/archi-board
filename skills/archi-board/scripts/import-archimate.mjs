@@ -61,6 +61,11 @@ if (!B.frames) {
 B.elements = elements; B.relations = relations;
 // 속성에 담겨 온 나머지 칸의 id도 같은 글자만 남기고, 그 id를 가리키는 열쇠와 글도 같이 바꾼다
 const IDKEYS = ['objects', 'laneMap', 'lanes', 'rowNames', 'usecaseNotes', 'diagrams']; // 열쇠가 곧 id인 칸
+// 옆 파일을 부르는 칸은 받지 않는다 — 밖에서 온 파일이 무엇을 부를지 정하지 못하게. 쓰려면 파일을 보드 옆에 두고 다시 적는다
+const dropped = [];
+if (B.texts !== undefined) { delete B.texts; dropped.push('texts'); }
+if (B.chunks !== null && typeof B.chunks === 'object' && !Array.isArray(B.chunks) && B.chunks.dir !== undefined) { delete B.chunks.dir; dropped.push('chunks.dir'); }
+if (dropped.length) console.error(`받지 않은 칸: ${dropped.join(' · ')} — 쓰려면 파일을 보드 옆에 두고 다시 적는다`);
 const ids = new Set(), isObj = v => v !== null && typeof v === 'object';
 (function find(o, k) {
   if (!isObj(o)) return;
@@ -73,9 +78,14 @@ const ids = new Set(), isObj = v => v !== null && typeof v === 'object';
 })(B, '');
 const ren = new Map();
 [...ids].forEach(v => { let n = v.replace(NOT_ID, '_'); if (n === v) return; while (ids.has(n)) n += '_'; ids.add(n); ren.set(v, n); });
-const put = (o, k) => typeof o === 'string' ? (ren.has(o) ? ren.get(o) : o)
-  : Array.isArray(o) ? o.map(x => put(x, ''))
-  : isObj(o) ? Object.fromEntries(Object.entries(o).map(([x, v]) => [IDKEYS.includes(k) && ren.has(x) ? ren.get(x) : x, put(v, x)])) : o;
-if (ren.size) B = put(B, '');
+// 사람이 읽는 이름과 글은 id와 글자가 같아도 바꾸지 않는다(엔진의 거르기와 같은 규칙) — 배열로 적은 줄은 셋째 칸부터 글이다
+const WORDS = ['n', 'name', 'title', 't', 'd', 'desc', 'sub', 'label', 'kicker', 'tag', 'cap', 'sl', 'lead', 'one', 'what', 'why'];
+const word = (o, x, k, up, inArr) => Array.isArray(o) ? (inArr ? k !== 'arrange' && (x > 1 || x === 1 && ['w', 'r', 'v'].includes(k)) : up === 'lanes' && x === 0)
+  : k === 'rowNames' || WORDS.includes(x) || x === 's' && Array.isArray(o.steps);
+const put = (o, k, up, inArr) => {
+  const one = (v, x) => typeof v === 'string' ? (ren.has(v) && !word(o, x, k, up, inArr) ? ren.get(v) : v) : !isObj(v) ? v : Array.isArray(o) ? put(v, k, up, true) : put(v, x, k, false);
+  return Array.isArray(o) ? o.map(one) : Object.fromEntries(Object.entries(o).map(([x, v]) => [IDKEYS.includes(k) && ren.has(x) ? ren.get(x) : x, one(v, x)]));
+};
+if (ren.size) B = put(B, '', '', false);
 fs.writeFileSync(outFile, '// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = ' + JSON.stringify(B, null, 1) + ';\n');
 console.log(`가져옴: 상자 ${elements.length} · 선 ${relations.length} → ${outFile}`);

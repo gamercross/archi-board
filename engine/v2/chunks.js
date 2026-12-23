@@ -129,11 +129,18 @@ if (kept) B.at = kept;               // the page that loads after a button start
 if (new URLSearchParams(root.location.search).has('at')) { // the place has been read — the address is clean again
   try { root.history.replaceState(root.history.state, '', root.location.pathname + query(root.location.search, {open: state.open, left: state.left}, B) + root.location.hash); } catch (e) { /* the place stays in the address */ }
 }
+// A chunk file is fetched only from this site; for a page opened as a file, only from below the page's own folder. Any other counts as one that did not arrive.
+function near(u) {
+  try { var x = new URL(u, doc.baseURI), p = root.location;
+    if (/^https?:$/.test(x.protocol)) return x.origin === p.origin;
+    return x.protocol === 'file:' && p.protocol === 'file:' && x.host === p.host && !/%2f|%5c/i.test(x.pathname) && x.pathname.indexOf(p.pathname.replace(/[^\/]*$/, '')) === 0;
+  } catch (e) { return false; }
+}
 function start() { delete root.__archiChunks; missing = merge(B, root.BOARD_CHUNK, state); if (root.innerWidth < 900) narrow(B); }
 if (state.open.length && doc.readyState === 'loading' && me && !me.async && !me.defer) {
   // written right behind this script, so the chunk files run before the engine's own script tag
   root.__archiChunks = start;
-  doc.write(state.open.map(function (id) { return '<script src="' + fileOf(B, id).replace(/"/g, '%22') + '"><\/script>'; }).join('') + '<script>window.__archiChunks()<\/script>');
+  doc.write(state.open.map(function (id) { return fileOf(B, id); }).filter(near).map(function (f) { return '<script src="' + f.replace(/"/g, '%22') + '"><\/script>'; }).join('') + '<script>window.__archiChunks()<\/script>');
 } else start();
 
 var here = function () { var w = doc.getElementById('world'); return w ? place(w.style.transform) : null; };

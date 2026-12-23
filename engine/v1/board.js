@@ -33,19 +33,24 @@ if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="p
    그런 글자가 없는 보드는 아무것도 바뀌지 않는다. 그림 길(images)의 열쇠는 이름표가 아니라 주소라 두고, 쓰는 자리에서 거른다. */
 (B => {
   const BAD = /[<>"'&`]/, ids = new Set(), bad = new Set(), obj = v => v && typeof v === 'object', add = v => { ids.add(v); if (BAD.test(v)) bad.add(v); };
-  const each = (fn, skip) => { const seen = new Set(), walk = (o, k) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k); Object.keys(o).forEach(x => { if (!(skip && x === 'images')) walk(o[x], x); }); }; walk(B, ''); };
-  each((o, k) => {
-    if (Array.isArray(o)) { if (k === 'elements') o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
+  // fn(칸들, 이 칸들의 이름, 그 위의 이름, 배열 안에 든 것인가)
+  const each = fn => { const seen = new Set(), walk = (o, k, up, inArr) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k, up, inArr); const A = Array.isArray(o); Object.keys(o).forEach(x => { if (x !== 'images') walk(o[x], A ? k : x, A ? up : k, A); }); }; walk(B, '', '', false); };
+  // 사람이 읽는 이름과 글 — 이름표와 글자가 같아도 바꾸지 않는다. 배열로 적은 줄은 셋째 칸부터 글이다(상자 · 선 · 순서), 줄(lanes)은 첫 칸이 이름이다
+  const WORDS = ['n', 'name', 'title', 't', 'd', 'desc', 'sub', 'label', 'kicker', 'tag', 'cap', 'sl', 'lead', 'one', 'what', 'why'], FIRST = {frames: 'title', cards: 'n', usecases: 't', insights: 't'};
+  const word = (o, x, k, up, inArr) => Array.isArray(o) ? (inArr ? k !== 'arrange' && (x > 1 || +x === 1 && ['w', 'r', 'v'].includes(k)) : up === 'lanes' && +x === 0) : k === 'rowNames' || WORDS.includes(x) || x === 's' && Array.isArray(o.steps);
+  each((o, k, up, inArr) => {
+    if (Array.isArray(o)) { if (k === 'elements' && !inArr) o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
     if (obj(o.id)) o.id = String(o.id);
     if (typeof o.id === 'string') add(o.id);
     Object.keys(o).forEach(x => { if (BAD.test(x)) add(x); });
-  }, true);
+  });
   if (!bad.size) return;
   const to = new Map(); bad.forEach(v => { let n = v.replace(/[<>"'&`]/g, '_'); while (ids.has(n)) n += '_'; ids.add(n); to.set(v, n); });
-  each(o => {
-    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x])) o[x] = to.get(o[x]); });
-    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { delete o[x]; o[to.get(x) || x] = v; });
-  }, true);
+  each((o, k, up, inArr) => {
+    if (inArr && FIRST[k] && to.has(o.id) && o[FIRST[k]] == null) o[FIRST[k]] = o.id; // 이름을 안 적어 이름표가 이름으로 보이던 것은 보이던 글자 그대로
+    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x]) && !word(o, x, k, up, inArr)) o[x] = to.get(o[x]); });
+    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { if (k === 'objects' && to.has(x) && obj(v) && !v.name) v.name = x; delete o[x]; o[to.get(x) || x] = v; });
+  });
 })(window.BOARD);
 /* ───────── 말(한국어 · 영어) ─────────
    엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
@@ -543,9 +548,16 @@ const TEXT_EN = {
   '그 밖의 창': 'Other frames',
   '{}개': '{0} {0|frame|frames}'
 };
+// 보드가 부르는 파일은 이 쪽과 같은 사이트의 것만 받는다. 파일로 바로 연 쪽이면 그 폴더 아래 것만 받는다
+const near = f => {
+  try { const u = new URL(f, document.baseURI), p = location;
+    if (/^https?:$/.test(u.protocol)) return u.origin === p.origin;
+    return u.protocol === 'file:' && p.protocol === 'file:' && u.host === p.host && !/%2f|%5c/i.test(u.pathname) && u.pathname.startsWith(p.pathname.replace(/[^/]*$/, ''));
+  } catch (e) { return false; }
+};
 // 어느 말로 볼까: 주소의 ?lang → 전에 고른 것 → 브라우저의 말(ko면 한국어, 아니면 영어) → 보드의 말. 글 표도 lang도 없는 보드는 늘 한국어이고 언어 단추가 없다
 const LKEY = 'archi-board:lang', HERE = document.currentScript, SRC = HERE && HERE.src || '';
-const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object(window.BOARD.texts), tableOf = k => Object(window.BOARD_TEXT)[k];
+const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object.fromEntries(Object.entries(Object(window.BOARD.texts)).map(([k, v]) => [k, [].concat(v || []).filter(near)]).filter(([, v]) => v.length)), tableOf = k => Object(window.BOARD_TEXT)[k];
 let LANGS = ['ko', 'en'].filter(k => k === BASE || FILES[k] || tableOf(k));
 const wantLang = () => {
   const has = v => { const k = String(v || '').slice(0, 2).toLowerCase(); return LANGS.includes(k) ? k : ''; };
@@ -813,6 +825,8 @@ const CI = {}; CARDS.forEach(x => { CI[x.id] = x; x.from = []; });
 CARDS.forEach(x => { x.to = x.to.filter(id => CI[id]); x.to.forEach(id => CI[id].from.push(x.id)); });
 const cardsOf = f => CARDS.filter(x => x.f === f.id);
 const cst = x => x.sl || ST[x.s] || '';
+// 보드에 적힌 링크 — 웹 주소 · 메일 · 상대 주소만 누를 수 있고, 그 밖은 글자로만 보인다
+const linkTo = (l, cls) => { const m = /^([a-z][a-z0-9+.-]*):/i.exec(String(l.href).replace(/[\0-\x20]/g, '')); return l.href != null && (!m || /^(https?|mailto)$/i.test(m[1])) ? `<a class="${cls}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.t)}</a>` : `<span>${esc(l.t)}</span>`; };
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // 보는 쪽 고르기 — 창 고르기 판의 머리와 더 보기, 두 곳에 같은 단추가 나온다
@@ -1364,7 +1378,7 @@ CARDS.forEach(x => {
     x.els.filter(id => byId[id]).map(id => `<button class="go" type="button" data-e="${id}">${esc(byId[id].n)}</button>`).join('') +
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
-    x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
+    x.links.map(l => linkTo(l, 'btn')).join('');
   d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(cardName(x.id))} 크게 보기`}">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${ST[x.s] ? x.s : 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
@@ -1431,7 +1445,7 @@ function cardPanel(f) {
   const cs = cardsOf(f), tot = cs.reduce((a, x) => a + NOTES[x.id].length, 0);
   const lk = f.links || [];
   // 창 옆 칸에 더하는 목록: more: [{h, list, ol}] — 항목은 **굵게**가 된다
-  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => `<a class="btn pri" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>` : '') +
+  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => linkTo(l, 'btn pri')).join('')}</div>` : '') +
     `<div><h3>${tr`카드 ${cs.length}`}${f.notes ? ` · ${esc(f.notes.title || tr('메모'))} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
@@ -2162,7 +2176,7 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
     // 그림이 없는 칸 — 선으로 이어진 상자가 있으면 "이어진 것" 그림이 저절로 들어간다(누를 때 그린다). 발표 중에는 쓰지 않는다
     (!pics.length && !inPres() && byId[it.id] && R.some(([a, b]) => (a === it.id && byId[b] && b !== it.vin) || (b === it.id && byId[a] && a !== it.vin)) ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') +
     (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="${tr`그림 고르기`}">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(cap1(x.n))}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
-    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
+    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener noreferrer">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
 // 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
 const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
@@ -2514,7 +2528,7 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
 const inRep = (id, from, r) => [from, r, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
 function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
-  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
+  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener noreferrer" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
 }
 function inSrc(id, path, name) {
   const n = inNode(id, path), list = path.length ? (n.file || n.fn ? [[n.file || '', n.fn || '']] : []) : arr(OBJ[id].files).map(f => [f, '']);

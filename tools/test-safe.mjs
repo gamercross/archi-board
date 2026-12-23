@@ -3,7 +3,9 @@
 //   ① 단계 보기(engine/v2/shell.js)의 ?board= 는 이 사이트의 http(s) 주소만 연다. 아니면 본보기 보드를 연다
 //   ② 가져오기가 id에 글자 · 숫자 · 밑줄 · 줄표만 남기고, 가리키는 곳도 같이 바꾼다
 //   ③ 엔진이 그리기 전에 id를 거르고, 본보기 보드에서는 아무것도 바꾸지 않는다
-//   ④ 브라우저로 실제로 열어 본다(playwright-cli가 있을 때만)
+//   ④ 보드가 부르는 옆 파일(글 표 · 덩어리)은 같은 사이트 것만, 카드의 링크는 웹 주소 · 메일 · 상대 주소만
+//   ⑤ 첫 쪽의 편집 칸은 붙여 넣은 글을 실행하지 않고 읽는다
+//   ⑥ 브라우저로 실제로 열어 본다(playwright-cli가 있을 때만)
 // 쓰는 법: node tools/test-safe.mjs [--no-browser]
 import fs from 'node:fs';
 import os from 'node:os';
@@ -39,13 +41,13 @@ const OPENED = [['상대 주소', '../../examples/blocks/index.html', '/examples
 }
 
 // ② 가져오기
-const MARK = 'a"><u class="zz">', FRAMES = [{ id: MARK, title: '창', w: '900' + MARK }, ...[['o', 'objects'], ['d', 'datamap'], ['c', 'cards']].map(([id, layout]) => ({ id, layout, title: id, w: 1200 }))];
+const MARK = 'a"><u class="zz">', FRAMES = [{ id: MARK, title: '창', w: '900' + MARK }, ...[['o', 'objects'], ['d', 'datamap'], ['c', 'cards']].map(([id, layout]) => ({ id, layout, title: id, w: 1200 })), { id: 'R&D', title: 'R&D', w: 900 }];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ab-safe-')), GOOD = /^[\p{Alphabetic}\p{N}_-]+$/u;
 const load = f => { const w = {}; vm.runInNewContext(fs.readFileSync(f, 'utf8'), { window: w }); return w.BOARD; };
 const xe = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 let made;
 {
-  const extra = { frames: FRAMES, cards: [{ id: MARK + '6', f: 'c', n: '카드', s: MARK, sl: '상태' }], usecases: [{ id: MARK + '2', f: MARK, t: '일', lanes: ['p', 'q'], steps: [['p', 'q', '부른다']] }], lanes: { p: ['사람', 'e2'], q: ['앱', 'e2'] },
+  const extra = { texts: { en: 'x.js' }, chunks: { v: 1, dir: 'x', of: {} }, frames: FRAMES, cards: [{ id: MARK + '6', f: 'c', n: '카드', s: MARK, sl: '상태' }], usecases: [{ id: MARK + '2', f: MARK, t: '일', lanes: ['p', 'q'], steps: [['p', 'q', '부른다']] }], lanes: { p: ['사람', 'e2'], q: ['앱', 'e2'] },
     objectMap: { packages: [{ n: '묶음', ids: [MARK + '3'] }], objects: { [MARK + '3']: { name: '객체' } } }, dataMap: { stores: [{ id: 's', n: '곳', l: MARK }], data: [{ id: MARK + '4', n: '자료', st: 's', w: [[MARK + '3', '씀']] }] } };
   const prop = (r, v) => `<property propertyDefinitionRef="${r}"><value>${xe(JSON.stringify(v))}</value></property>`;
   const xml = path.join(tmp, 'a.xml'), out = path.join(tmp, 'board-data.js');
@@ -60,23 +62,70 @@ let made;
   ok(B.elements[0].f === B.frames[0].id && O.packages[0].ids[0] === Object.keys(O.objects)[0] && B.dataMap.data[0].w[0][0] === Object.keys(O.objects)[0], '가져오기: 가리키는 곳도 같이 바뀐다');
 }
 
+{
+  const B = made; ok(B.texts === undefined && B.chunks && B.chunks.dir === undefined, '가져오기: 옆 파일을 부르는 칸(texts · chunks.dir)을 받지 않는다', JSON.stringify([B.texts, B.chunks]));
+  ok(B.frames.at(-1).title === 'R&D' && !B.frames.at(-1).id.includes('&'), '가져오기: id와 글자가 같은 이름은 그대로다', JSON.stringify(B.frames.at(-1)));
+}
+
 // ③ 엔진의 거르기
 const raw = { title: '시험', frames: FRAMES, cards: [{ id: MARK + '6', f: 'c', n: '카드', s: MARK, sl: '상태' }], elements: [[MARK, MARK + '1', 'goal', '이름 "그대로"'], { f: MARK, id: [MARK + '5'], t: 'goal', n: '둘' }], relations: [],
   lanes: { p: ['사람', MARK + '1'], q: ['앱', MARK + '1'] }, usecases: [{ id: MARK + '2', f: MARK, t: '일', lanes: ['p', 'q'], steps: [['p', 'q', '부른다']] }],
   objectMap: { packages: [{ n: '묶음', ids: [MARK + '3'] }], objects: { [MARK + '3']: { name: '객체' } } }, dataMap: { stores: [{ id: 's', n: '곳', l: MARK }], data: [{ id: MARK + '4', n: '자료', st: 's', w: [[MARK + '3', '씀']] }] } };
+// 보드가 뜨는 값으로 — 창 · 종류 칸을 배열로 적은 상자와 순서, 거쳐 가는 곳(v)
+const four = structuredClone(raw);
+four.elements.push({ f: [MARK], id: 'e8', t: ['goal'], n: '배열로 적은 칸' }); four.usecases[0].f = [MARK]; four.dataMap.data[0].v = [[MARK + '3', MARK], [MARK + '9', MARK], [[MARK + '3'], MARK]];
 {
   const m = read('engine/v1/board.js').match(/\n\(B => \{[\s\S]*?\n\}\)\(window\.BOARD\);/), clean = B => { if (m) vm.runInNewContext(m[0], { window: { BOARD: B } }); return B; };
   ok(m, '엔진: 그리기 전에 id를 거르는 자리가 있다');
   const B = clean(structuredClone(raw)), id = B.elements[0][1];
   ok(!/[<>"'&`]/.test([B.frames[0].id, id, B.elements[1].id, B.usecases[0].id, Object.keys(B.objectMap.objects)[0], B.dataMap.data[0].id].join('')), '엔진: id에 틀을 깨는 글자가 없다');
   ok(B.elements[0][0] === B.frames[0].id && B.lanes.p[1] === id && B.elements[0][3] === '이름 "그대로"', '엔진: 가리키는 곳은 같이 바뀌고 이름 글은 그대로다');
+  const N = clean({ frames: [{ id: 'R&D', title: 'R&D' }, { id: 'A&B' }], elements: [['R&D', 'Q&A', 'goal', 'Q&A', 'Q&A'], { f: 'R&D', id: 'P&L', t: 'goal', n: 'P&L', see: 'Q&A' }], relations: [['Q&A', 'P&L', 'flow']], arrange: [[['a', 'b', 'R&D']]],
+    lanes: { p: ['Q&A', 'Q&A'] }, usecases: [{ id: 'U&I', t: 'U&I', lanes: ['p'], steps: [['p', 'p', 'Q&A']] }], objectMap: { objects: { 'O&M': {} }, laneMap: { p: 'O&M' } }, dataMap: { data: [{ id: 'D&D', n: 'D&D', w: [['O&M', 'O&M']] }] } }), x = N.elements;
+  const names = [N.frames[0].title, N.frames[1].title, x[0][3], x[0][4], x[1].n, N.lanes.p[0], N.usecases[0].t, N.usecases[0].steps[0][2], Object.values(N.objectMap.objects)[0].name, N.dataMap.data[0].n, N.dataMap.data[0].w[0][1]].join(' ');
+  ok(names === 'R&D A&B Q&A Q&A P&L Q&A U&I Q&A O&M D&D O&M', '엔진: id와 글자가 같은 이름은 그대로 보인다', names);
+  ok([x[0][0], x[1].f, N.arrange[0][0][2]].every(v => v === N.frames[0].id) && [x[1].see, N.relations[0][0], N.lanes.p[1]].every(v => v === x[0][1]) && N.objectMap.laneMap.p === Object.keys(N.objectMap.objects)[0] && N.dataMap.data[0].w[0][0] === N.objectMap.laneMap.p && !/&/.test(N.frames[0].id + x[0][1] + N.objectMap.laneMap.p), '엔진: 이름을 그대로 두어도 가리키는 곳은 맞다');
   for (const d of ['docs/board', 'examples/memo', 'examples/blocks']) {
     const w = {}; for (const f of ['board-data.js', 'diagrams.js']) if (fs.existsSync(path.join(root, d, f))) vm.runInNewContext(read(`${d}/${f}`), { window: w });
     const was = JSON.stringify(w.BOARD); ok(JSON.stringify(clean(w.BOARD)) === was, `엔진: ${d}는 한 글자도 바뀌지 않는다`);
   }
 }
 
-// ④ 브라우저
+// ④ 옆 파일과 링크 — 쪽 없이
+const LINKS = [['https://x.test/a', 1], ['http://x.test/a', 1], ['mailto:a@x.test', 1], ['demo.html#s1', 1], ['../a.html', 1], ['/a', 1], ['#a', 1], ['javascript:void(0)', 0], [' JavaScript:void(0)', 0], ['java\nscript:void(0)', 0], ['data:text/plain,x', 0], ['ftp://x.test/a', 0]];
+{
+  const take = (f, re) => { const m = read(f).match(re); return m && m[0]; };
+  const NEAR = [['http://x.test/b/index.html', [['en.js', 1], ['../en.js', 1], ['http://x.test/en.js?v=1', 1], ['http://other.test/en.js', 0], ['//other.test/en.js', 0], ['\\\\other.test\\en.js', 0], ['https://x.test/en.js', 0], ['data:text/javascript,1', 0], ['file:///b/en.js', 0], ['http://', 0]]],
+    ['file:///b/%EA%B0%80/index.html', [['en.js', 1], ['chunk/en.js', 1], ['./en.js?v=1', 1], ['../en.js', 0], ['chunk/../../en.js', 0], ['/en.js', 0], ['..%2Fen.js', 0], ['http://other.test/en.js', 0], ['//other.test/b/%EA%B0%80/en.js', 0]]]];
+  for (const [f, re] of [['engine/v1/board.js', /\nconst near = f => \{[\s\S]*?\n\};/], ['engine/v2/chunks.js', /\nfunction near\(u\) \{[\s\S]*?\n\}/], ['engine/v2/glance.js', /\nfunction near\(u\) \{[\s\S]*?\n\}/]]) {
+    const src = take(f, re); ok(src, `옆 파일: ${f}에 같은 사이트만 받는 자리가 있다`); if (!src) continue;
+    for (const [page, list] of NEAR) { const document = { baseURI: page }, location = new URL(page), near = vm.runInNewContext(`(() => {${src}\nreturn near; })()`, { URL, document, doc: document, location, root: { location } });
+      const off = list.filter(([u, yes]) => near(u) !== !!yes).map(([u]) => u); ok(!off.length, `옆 파일: ${f} — ${new URL(page).protocol} 쪽에서 받을 것만 받는다`, off.join(' · ')); }
+  }
+  const src = take('engine/v1/board.js', /\nconst linkTo = .*/); ok(src, '링크: 거르는 자리가 있다');
+  if (src) { const linkTo = vm.runInNewContext(`(() => {${src}\nreturn linkTo; })()`, { esc: xe }), off = LINKS.filter(([href, yes]) => /^<a /.test(linkTo({ t: '글', href }, 'btn')) !== !!yes); ok(!off.length, '링크: 웹 주소 · 메일 · 상대 주소만 누를 수 있다', JSON.stringify(off)); }
+}
+
+// ⑤ 편집 칸
+{
+  const m = read('showcase/index.src.html').match(/\n  function readBoard\(src\) \{[\s\S]*?\n  \}\n/); ok(m, '편집 칸: 글을 실행하지 않고 읽는 자리가 있다');
+  if (m) {
+    const get = vm.runInNewContext(`(S => {${m[0]}\nreturn readBoard; })`)((a, ...v) => a.reduce((x, y, i) => x + v[i - 1] + y)), J = v => JSON.stringify(v);
+    const run = src => { const w = {}; vm.runInNewContext(src, { window: w }); return w.BOARD; };
+    const forms = String.raw`// 머리 글
+window.BOARD = {format: 1, 'a b': "겹 \"따옴표\" \n", 한글: 'A\x41\u{1F600}\
+이음', n: [-1, +2, .5, 1e3, 0x1F, 5., true, false, null, undefined, ], 0.5: \`여러
+줄\`, /* 사이 글 */ o: {},};
+window.BOARD_FIT = {a: [1]};
+window.BOARD.diagrams = {d: {t: '그림'}}`.replace(/\\`/g, '`');
+    for (const [what, src] of [['여러 꼴', forms], ...['docs/board', 'examples/memo', 'examples/blocks'].map(d => [d, ['board-data.js', 'diagrams.js'].filter(f => fs.existsSync(path.join(root, d, f))).map(f => read(`${d}/${f}`)).join('\n')])]) { let got; try { got = J(get(src)); } catch (e) { got = e.message; } ok(got === J(run(src)), `편집 칸: ${what} — 실행한 것과 같은 값으로 읽는다`, got.slice(0, 160)); }
+    const off = ['window.BOARD = {a: f()}', 'window.BOARD = {a: 1 + 1}', 'window.BOARD = {a: `${1}`}', 'window.BOARD = {a() {}}', 'window.BOARD = {get a() { return 1; }}', 'window.BOARD = {[1]: 1}', 'window.BOARD = {...{}}', 'window.BOARD = {}; f()', 'f(); window.BOARD = {}', 'window.BOARD = {}, f()', 'window.BOARD = {a: b}', '// 글\u2028f()\nwindow.BOARD = {}', "window.BOARD = {a: '글\n'}", 'window.BOARD = {', 'window.BOARD = {__proto__: {}}', '(function (B) { f(); })(window.BOARD = window.BOARD || {});']
+      .filter(src => { try { get(src); return true; } catch (e) { return !/^줄 \d+:/.test(e.message); } });
+    ok(!off.length, '편집 칸: 값이 아닌 글은 받지 않고 몇째 줄인지 알린다', J(off));
+  }
+}
+
+// ⑥ 브라우저
 let seen = '', pw = null;
 if (!process.argv.includes('--no-browser')) try { pw = createRequire(fs.realpathSync(execFileSync('which', ['playwright-cli'], { encoding: 'utf8' }).trim()))('playwright'); } catch (e) { pw = null; }
 if (!pw) seen = ' (브라우저 갈래는 건너뜀 — playwright-cli가 없거나 --no-browser)';
@@ -96,13 +145,41 @@ else {
       const got = await p.evaluate(() => ({ ran: !!window.ran, src: document.getElementById('board').src, steps: document.querySelectorAll('.st').length }));
       ok(!got.ran && got.src.startsWith(base + (to || SAMPLE).slice(1)) && got.steps > 0 && (to || told), `연 화면: ${what} — ${to ? '그대로 열린다' : '본보기가 열리고 안내가 나온다'}`, JSON.stringify({ ...got, told }));
     }));
-    for (const [what, B] of [['손으로 쓴 보드', raw], ['가져온 보드', made]]) {
+    for (const [what, B] of [['손으로 쓴 보드', raw], ['가져온 보드', made], ['창 · 종류를 배열로 적고 거쳐 가는 곳이 있는 보드', four]]) {
       const p = await page(); let err = ''; p.on('pageerror', e => { err = err || e.stack.split('\n').slice(0, 3).join(' '); }); await p.goto(base + 'engine/v2/index.html'); await p.setContent('<!doctype html><body></body>');
       await p.evaluate(x => { window.BOARD = x; }, B); await p.addScriptTag({ content: read('engine/v1/board.js') }).catch(() => {});
       const got = await p.evaluate(async () => { const A = window.ArchiBoard, B = window.BOARD; if (!A) return { drawn: false, marks: document.querySelectorAll('u.zz').length };
         for (const id of Object.keys(B.objectMap.objects)) A.openObj(id); A.openData(B.dataMap.data[0].id); A.openStory(B.usecases[0].id, 0); for (const e of B.elements) A.impact(Array.isArray(e) ? e[1] : e.id);
         await new Promise(r => setTimeout(r, 100)); return { drawn: true, marks: document.querySelectorAll('u.zz').length }; });
       ok(got.drawn && got.marks === 0, `연 화면: ${what}의 id가 화면 틀을 깨지 못한다`, JSON.stringify(got) + err);
+    }
+    // 보드가 부르는 옆 파일 — 부른 파일이 돌면 ran이 선다
+    const side = `http://${at(other)}/side/`, FILE = 'window.ran = 1; (window.BOARD_TEXT = window.BOARD_TEXT || {}).en = {}; (window.BOARD_CHUNK = window.BOARD_CHUNK || {}).f = { frame: {}, elements: [], links: [] };';
+    const plain = more => 'window.BOARD = ' + JSON.stringify({ title: '시험', frames: [{ id: 'f', title: '창', w: 900 }], elements: [{ f: 'f', id: 'e', t: 'goal', n: '하나' }], relations: [], ...more }) + ';';
+    const html = (data, src) => `<!doctype html><meta charset="utf-8"><body><script>${data}</script>${src.map(x => `<script src="${x}"></script>`).join('')}</body>`;
+    const chunks = dir => ({ chunks: { v: 1, dir, of: { f: 'f.js' }, cards: { f: { n: [1, 0, 0], peek: [] } }, lines: [] } }), E1 = '/engine/v1/board.js', E2 = '/engine/v2/';
+    const visit = async (p, data, src, q, act) => { await p.route(u => u.pathname.startsWith('/side/'), r => new URL(r.request().url()).pathname === '/side/index.html' ? r.fulfill({ contentType: 'text/html', body: html(data, src) }) : r.fulfill({ contentType: 'text/javascript', body: FILE })); await p.goto(base + 'side/index.html' + q); if (act) await act(p); await p.waitForTimeout(400); return p.evaluate(() => !!window.ran); };
+    await Promise.all([['같은 폴더', '', true], ['다른 사이트', side, false], ['//다른 사이트', side.slice(5), false]].flatMap(([where, dir, yes]) => [
+      ['글 표', plain({ texts: { en: dir + 'en.js' } }), [E1], '?lang=en'], ['덩어리(판)', plain(chunks(dir)), [E2 + 'chunks.js', E1], '?c=all'], ['덩어리(한눈에)', plain(chunks(dir)), [E2 + 'glance.js'], '', p => p.click('.card')]
+    ].map(async ([what, data, src, q, act]) => { const ran = await visit(await page(), data, src, q, act); ok(ran === yes, `연 화면: ${what} — ${where}의 파일은 ${yes ? '받는다' : '부르지 않는다'}`, String(ran)); })));
+    { // 파일로 바로 연 보드 — 그 폴더 아래만
+      const dir = path.join(tmp, '보드'); fs.mkdirSync(path.join(dir, 'sub'), { recursive: true }); fs.writeFileSync(path.join(dir, 'sub/en.js'), FILE); fs.writeFileSync(path.join(tmp, 'en.js'), FILE);
+      for (const [where, f, yes] of [['폴더 아래', 'sub/en.js', true], ['폴더 밖', '../en.js', false]]) { fs.writeFileSync(path.join(dir, 'index.html'), html(plain({ texts: { en: f } }), ['file://' + path.join(root, E1)]));
+        const p = await page(); await p.unrouteAll(); await p.route(/^https?:/, r => r.abort()); await p.goto('file://' + path.join(dir, 'index.html') + '?lang=en'); await p.waitForTimeout(300); const got = await p.evaluate(() => [!!window.ArchiBoard, !!window.ran]); ok(got[0] && got[1] === yes, `연 화면: 파일로 연 보드 — ${where}의 글 표는 ${yes ? '받는다' : '부르지 않는다'}`, got.join()); }
+    }
+    { // 카드 · 창의 링크
+      const links = LINKS.map(([href], i) => ({ t: '링크' + i, href })), p = await page(); await visit(p, plain({ frames: [{ id: 'f', title: '창', w: 900 }, { id: 'c', layout: 'cards', title: '카드', w: 1200, links }], cards: [{ id: 'k', f: 'c', n: '카드', links }] }), [E1], '');
+      const got = await p.evaluate(() => { ArchiBoard.openFrame('c'); const of = q => [...document.querySelectorAll(q)].filter(x => /^링크/.test(x.textContent)); return ['.sacts', '#pB'].map(q => ({ a: of(q + ' a').map(x => +x.textContent.slice(2)).join(), all: of(q + ' a, ' + q + ' span').length, rel: of(q + ' a').every(x => x.target !== '_blank' || x.rel === 'noopener noreferrer') })); });
+      const want = LINKS.flatMap(([, yes], i) => yes ? [i] : []).join(); ok(got.every(g => g.a === want && g.all === LINKS.length && g.rel), '연 화면: 카드와 창의 링크는 거른 것만 눌리고 나머지는 글자로 남는다', JSON.stringify(got));
+    }
+    { // 첫 쪽의 편집 칸 — 붙여 넣기 · 저장해 둔 글 · 한 파일로 저장
+      const p = await page(), BAD = "window.BOARD = {title: '시험', frames: [{id: 'a', title: '창'}], elements: [], x: (() => { globalThis.ran = 1; })()};", put = t => p.evaluate(x => { const c = document.getElementById('studioCode'); c.value = x; c.dispatchEvent(new Event('input')); }, t);
+      const wait = () => p.waitForFunction(() => window.ArchiBoard && document.getElementById('studioCode'), null, { timeout: 15000 }), state = () => p.evaluate(() => ({ ran: !!window.ran, badge: document.getElementById('stCheckBadge').className.split(' ').pop(), code: document.getElementById('studioCode').value.length }));
+      await p.goto(base + 'index.html?view=studio&lang=ko'); await wait(); await p.waitForFunction(() => document.getElementById('studioCode').value, null, { timeout: 15000 }); await p.waitForTimeout(600);
+      ok((await state()).badge !== 'bad', '연 화면: 편집 칸에 본보기가 그대로 열린다'); await put(BAD); await p.waitForTimeout(900); let got = await state(); ok(!got.ran && got.badge === 'bad', '연 화면: 편집 칸에 넣은 글이 돌지 않고 틀린 곳으로 나온다', JSON.stringify(got));
+      let saved = 0; p.on('download', () => { saved++; }); await p.evaluate(() => document.getElementById('stExportSingle').click()); await p.waitForTimeout(500); ok(!saved && await p.isVisible('#stDiagDrawer'), '연 화면: 못 읽는 글은 한 파일로 묶지 않고 까닭을 보인다', String(saved));
+      await p.evaluate(t => { localStorage.setItem('archi-board.io:custom-src:v1', t); localStorage.removeItem('archi-board.io:custom-src:v1:preset'); }, BAD); await p.goto(base + 'index.html?board=custom&lang=ko'); await wait(); await p.evaluate(() => document.getElementById('navStudio').click()); await p.waitForTimeout(900);
+      got = await state(); const kept = await p.evaluate(() => [localStorage.getItem('archi-board.io:custom-src:v1'), document.getElementById('studioCode').value]); ok(!got.ran && kept.every(x => x === BAD), '연 화면: 저장해 둔 글이 돌지 않고, 지워지지도 않는다', JSON.stringify([got, kept.map(x => (x || '').length)]));
     }
     seen = ' (브라우저 갈래 포함)';
   } catch (e) { ok(false, '브라우저 갈래가 돌았다', e.message.split('\n')[0]); }

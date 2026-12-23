@@ -178,19 +178,55 @@ fn find_ids(v: &mut J, key: &str, ids: &mut Vec<String>, seen: &mut HashSet<Stri
         _ => {}
     }
 }
-fn put_ids(v: &J, key: &str, ren: &HashMap<String, String>) -> J {
-    match v {
+/// 사람이 읽는 이름과 글 — id와 글자가 같아도 바꾸지 않는다(엔진의 거르기와 같은 규칙)
+const WORDS: [&str; 16] = ["n", "name", "title", "t", "d", "desc", "sub", "label", "kicker", "tag", "cap", "sl", "lead", "one", "what", "why"];
+
+/// key: 이 칸들의 이름 · up: 그 위의 이름 · in_arr: 배열 안에 든 것인가 — 배열로 적은 줄은 셋째 칸부터 글이다
+fn put_ids(v: &J, key: &str, up: &str, in_arr: bool, ren: &HashMap<String, String>) -> J {
+    let one = |x: &J, word: bool, k: &str, u: &str, arr: bool| match x {
+        J::Str(s) if word => J::Str(s.clone()),
         J::Str(s) => J::Str(ren.get(s).unwrap_or(s).clone()),
-        J::Arr(a) => J::Arr(a.iter().map(|x| put_ids(x, "", ren)).collect()),
+        _ => put_ids(x, k, u, arr, ren),
+    };
+    match v {
+        J::Arr(a) => J::Arr(
+            a.iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let word = if in_arr { key != "arrange" && (i > 1 || i == 1 && ["w", "r", "v"].contains(&key)) } else { up == "lanes" && i == 0 };
+                    one(x, word, key, up, true)
+                })
+                .collect(),
+        ),
         J::Obj(o) => {
+            let steps = matches!(o.get("steps"), Some(J::Arr(_)));
             let mut out = Obj::new();
             for (k, x) in o.entries() {
                 let nk = if IDKEYS.contains(&key) { ren.get(k).map(|s| s.as_str()).unwrap_or(k) } else { k };
-                out.set(nk, put_ids(x, k, ren));
+                let word = key == "rowNames" || WORDS.contains(&k) || k == "s" && steps;
+                out.set(nk, one(x, word, k, key, false));
             }
             J::Obj(out)
         }
         _ => v.clone(),
+    }
+}
+/// 옆 파일을 부르는 칸은 받지 않는다 — 밖에서 온 파일이 무엇을 부를지 정하지 못하게
+fn drop_files(b: &mut J) {
+    let mut dropped = vec![];
+    if let J::Obj(o) = b {
+        if o.remove("texts") {
+            dropped.push("texts");
+        }
+        if let Some(J::Obj(mut c)) = o.get("chunks").cloned() {
+            if c.remove("dir") {
+                o.set("chunks", J::Obj(c));
+                dropped.push("chunks.dir");
+            }
+        }
+    }
+    if !dropped.is_empty() {
+        eprintln!("받지 않은 칸: {} — 쓰려면 파일을 보드 옆에 두고 다시 적는다", dropped.join(" · "));
     }
 }
 /// 속성에 담겨 온 나머지 칸의 id도 같은 글자만 남기고, 그 id를 가리키는 열쇠와 글도 같이 바꾼다
@@ -211,7 +247,7 @@ fn clean_ids(mut b: J) -> J {
     if ren.is_empty() {
         b
     } else {
-        put_ids(&b, "", &ren)
+        put_ids(&b, "", "", false, &ren)
     }
 }
 
@@ -416,6 +452,7 @@ fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
         o.set("elements", J::Arr(elements));
         o.set("relations", J::Arr(relations));
     }
+    drop_files(&mut bj);
     let bj = clean_ids(bj);
     let text = format!("// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = {};\n", stringify(&bj, 1).unwrap_or_default());
     std::fs::write(out_file, text).map_err(|e| format!("{}: {}", out_file, e))?;

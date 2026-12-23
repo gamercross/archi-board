@@ -1380,7 +1380,7 @@ node skills/archi-board/scripts/unpack.mjs board.single.html ./out</code></pre><
   </div>
 </main>
 
-<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"models/screen.en.webp":["docs/board/models/screen.en.webp?v=cb8fce8e",1600,648],"models/screen.dark.en.webp":["docs/board/models/screen.dark.en.webp?v=95de5006",1600,648],"models/scr-front.en.webp":["docs/board/models/scr-front.en.webp?v=488d7628",1600,690],"models/scr-front.dark.en.webp":["docs/board/models/scr-front.dark.en.webp?v=02127f10",1600,690],"models/scr-impact.en.webp":["docs/board/models/scr-impact.en.webp?v=d06f3eeb",1600,690],"models/scr-impact.dark.en.webp":["docs/board/models/scr-impact.dark.en.webp?v=b144dd53",1600,690],"models/scr-doc.en.webp":["docs/board/models/scr-doc.en.webp?v=7594295d",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=fa092d23","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=3b75ef96","docs/board/board-pics.en.js":"docs/board/board-pics.en.js?v=2f87812b","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=c89ab18e","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8"}};</script>
+<script id="archiLight">window.ARCHI_LIGHT = {"img":{"models/screen.webp":["docs/board/models/screen.webp?v=0b0c116d",1600,648],"models/screen.dark.webp":["docs/board/models/screen.dark.webp?v=709eb3a5",1600,648],"models/scr-front.webp":["docs/board/models/scr-front.webp?v=e0b00fcd",1600,690],"models/scr-front.dark.webp":["docs/board/models/scr-front.dark.webp?v=78329a44",1600,690],"models/scr-impact.webp":["docs/board/models/scr-impact.webp?v=2a801da1",1600,690],"models/scr-impact.dark.webp":["docs/board/models/scr-impact.dark.webp?v=862a1d85",1600,690],"models/scr-doc.webp":["docs/board/models/scr-doc.webp?v=dafedb4e",1600,690],"models/screen.en.webp":["docs/board/models/screen.en.webp?v=cb8fce8e",1600,648],"models/screen.dark.en.webp":["docs/board/models/screen.dark.en.webp?v=95de5006",1600,648],"models/scr-front.en.webp":["docs/board/models/scr-front.en.webp?v=488d7628",1600,690],"models/scr-front.dark.en.webp":["docs/board/models/scr-front.dark.en.webp?v=02127f10",1600,690],"models/scr-impact.en.webp":["docs/board/models/scr-impact.en.webp?v=d06f3eeb",1600,690],"models/scr-impact.dark.en.webp":["docs/board/models/scr-impact.dark.en.webp?v=b144dd53",1600,690],"models/scr-doc.en.webp":["docs/board/models/scr-doc.en.webp?v=7594295d",1600,690],"shots/save.svg":["examples/memo/shots/save.svg?v=02958028",640,360]},"dia":"engine/v1/diagram.js?v=4a796df8","diaFile":"engine/v1/diagram.js","fonts":true,"files":{"examples/memo/board-data.js":"examples/memo/board-data.js?v=fa092d23","docs/board/board-text.en.js":"docs/board/board-text.en.js?v=3b75ef96","docs/board/board-pics.en.js":"docs/board/board-pics.en.js?v=2f87812b","examples/memo/board-text.en.js":"examples/memo/board-text.en.js?v=f8755b75","showcase/text.en.js":"showcase/text.en.js?v=952a4146","showcase/single.js":"showcase/single.js?v=2f028343","engine/v1/diagram.js":"engine/v1/diagram.js?v=4a796df8"}};</script>
 <script id="srcSelf">
 // archi-board 자체를 설명하는 아키텍처 · BPMN · 방법론 · UI/UX 확장 보드
 // 4계층(유저층 · 사용자 인터페이스 · 기능 · 인프라) × BPMN 프로세스 × 모범사례 · 방법론
@@ -5163,18 +5163,53 @@ window.BOARD = {
     const ko = await srcOf(k);
     if (!isEn()) return ko;
     if (k === 'starter') return ko.replace(/^\/\/.*\n/, SITE_TEXT.starterHead + '\n').replace("  format: 1,\n", "  format: 1,\n  lang: 'en',   // the engine's own words: 'ko' or 'en'\n").replace(/'((?:[^'\\\n]|\\.)*)'/g, (m, t) => Object.hasOwn(SITE_TEXT.starter, t) ? "'" + SITE_TEXT.starter[t].replace(/'/g, "\\'") + "'" : m);
-    try { const { texts, ...b } = swapped(evalBoardSrc(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
+    try { const { texts, ...b } = swapped(readBoard(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
   }
 
   // custom 보드 로드 (localStorage에 있으면 복원)
-  function evalBoardSrc(src) {
-    const win = {};
-    const fn = new Function('window', src + '\n;return window.BOARD;');
-    return fn(win);
+  // 붙여 넣은 글은 실행하지 않고 읽는다 — window.BOARD에 값(글 · 수 · 참거짓 · 목록 · 묶음)을 넣는 꼴만 받는다. 아키보드의 diagrams.js처럼 diagrams 칸을 덧붙이는 꼴도 받는다
+  function readBoard(src) {
+    let i = 0, B; const NL = /[\n\r\u2028\u2029]/;
+    const fail = () => { throw new Error(S`줄 ${src.slice(0, i).split(/\r\n|[\n\r]/).length}: 읽을 수 없는 글이다. 보드에는 값만 적는다(함수 · 계산식은 쓰지 않는다)`); };
+    const eat = re => { re.lastIndex = i; const m = re.exec(src); if (m) i = re.lastIndex; return m; };
+    const gap = () => { eat(/(?:\s|\/\/[^\n\r\u2028\u2029]*|\/\*[^]*?\*\/)*/y); }, need = c => { gap(); if (src[i] !== c) fail(); i++; };
+    const ESC = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' };
+    const text = () => { // 따옴표 셋 모두 — `` 안의 ${ }는 계산식이라 받지 않는다
+      const q = src[i++]; let o = '';
+      for (;;) {
+        const c = src[i++]; if (c === undefined) fail(); if (c === q) return o;
+        if (q === '`' ? c === '$' && src[i] === '{' : c === '\n' || c === '\r') fail();
+        if (c !== '\\') { o += c === '\r' ? (src[i] === '\n' ? '' : '\n') : c; continue; }
+        const m = eat(/u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})/iy); if (m) { const n = parseInt(m[1] || m[2] || m[3], 16); if (n > 0x10ffff) fail(); o += String.fromCodePoint(n); continue; }
+        const e = src[i++]; if (e === undefined || /[ux1-9]/.test(e) || e === '0' && /\d/.test(src[i])) fail();
+        if (NL.test(e)) { if (e === '\r' && src[i] === '\n') i++; continue; } o += Object.hasOwn(ESC, e) ? ESC[e] : e;
+      }
+    };
+    const NAME = /[\p{ID_Start}$_][\p{ID_Continue}$]*/uy, NUM = /(?:0x[0-9a-f]+|(?:0|[1-9]\d*)(?:\.\d*)?(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?)(?![\w$.])/iy, WORD = { true: true, false: false, null: null, undefined };
+    const key = () => { const c = src[i]; let k; if (c === '"' || c === "'") k = text(); else { const n = eat(NUM); if (n) k = String(Number(n[0])); else { const m = eat(NAME); if (!m) fail(); k = m[0]; } } if (k === '__proto__') fail(); return k; };
+    const value = () => {
+      gap(); const c = src[i];
+      if (c === '"' || c === "'" || c === '`') return text();
+      if (c === '[' || c === '{') {
+        const list = c === '[', end = list ? ']' : '}', o = list ? [] : {}; i++;
+        for (;;) { gap(); if (src[i] === end) { i++; return o; } if (list) o.push(value()); else { const k = key(); need(':'); o[k] = value(); } gap(); if (src[i] === ',') i++; else if (src[i] !== end) fail(); }
+      }
+      const sign = eat(/[+-]\s*/y), n = eat(NUM); if (n) return sign && sign[0][0] === '-' ? -Number(n[0]) : Number(n[0]); if (sign) fail();
+      const w = eat(NAME); if (!w || !Object.hasOwn(WORD, w[0])) fail(); return WORD[w[0]];
+    };
+    for (;;) {
+      gap(); while (src[i] === ';') { i++; gap(); } if (i >= src.length) return B;
+      if (eat(/window\s*\.\s*BOARD\s*=(?!=)/y)) B = value();
+      else if (eat(/window\s*\.\s*BOARD_[A-Z]+\s*=(?!=)/y)) value(); // 보드 옆에 적어 둔 다른 값 — 읽고 지나간다
+      else if (B && eat(/window\s*\.\s*BOARD\s*\.\s*diagrams\s*=(?!=)/y)) B.diagrams = value();
+      else if (B && eat(/\(function \(B\) \{\s*B\.diagrams = Object\.assign\(B\.diagrams \|\| \{\},/y)) { B.diagrams = Object.assign(B.diagrams || {}, value()); gap(); if (!eat(/\);?\s*\}\)\(window\.BOARD = window\.BOARD \|\| \{\}\)/y)) fail(); }
+      else fail();
+      const was = i; gap(); if (i < src.length && src[i] !== ';' && !NL.test(src.slice(was, i))) fail();
+    }
   }
   if (wantKey === 'custom') {
-    try { B.custom = (PRESET && PRESET !== 'starter' && B[PRESET]) || evalBoardSrc(PRESET === 'starter' ? STARTER_SRC : SAVED); }
-    catch (_) { B.custom = evalBoardSrc(STARTER_SRC); PRESET = 'starter'; }
+    try { B.custom = (PRESET && PRESET !== 'starter' && B[PRESET]) || readBoard(PRESET === 'starter' ? STARTER_SRC : SAVED); }
+    catch (_) { B.custom = readBoard(STARTER_SRC); if (!SAVED) PRESET = 'starter'; } // 저장해 둔 글을 못 읽으면 판에는 빈 보드를 두고, 스튜디오에는 그 글과 까닭을 그대로 보인다
   }
 
   const params = new URLSearchParams(location.search);
@@ -5184,7 +5219,7 @@ window.BOARD = {
   const enFiles = [...(TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]) || []), SITE_EN];
   window.BOARD.texts = { en: enFiles.map(url) };
   if (L.one) { window.BOARD_TEXT = { en: {} }; enFiles.forEach(p => (0, eval)(inPage(p))); } // 한 파일은 글 표도 쪽 안에 있다
-  if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
+  if (window.BOARD.lang === 'en') (window.BOARD_TEXT = window.BOARD_TEXT || {}).ko = {}; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
 
   const tabMap = { self: 'tabSelf', memo: 'tabMemo', custom: 'tabCustom' };
   const activeTabEl = document.getElementById(tabMap[boardKey] || 'tabSelf');
@@ -5259,7 +5294,7 @@ window.BOARD = {
 
     function runCheckInBrowser(srcText) {
       let BD;
-      try { BD = evalBoardSrc(srcText); }
+      try { BD = readBoard(srcText); }
       catch (e) { return { ok: false, errs: [S`문법 오류: ${e.message}`], warns: [], stats: '', board: null }; }
       if (!BD || typeof BD !== 'object') return { ok: false, errs: [S('window.BOARD = {…} 를 찾지 못했습니다.')], warns: [], stats: '', board: null };
 
@@ -5457,7 +5492,8 @@ ${guard(engineJsText)}
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
     document.getElementById('stExportSingle').addEventListener('click', async () => {
-      const src = codeEl.value; downloadBlob('board.single.html', buildSingleHtml(await packImgs(src), await diaPack(src)), 'text/html;charset=utf-8');
+      const src = codeEl.value; try { readBoard(src); } catch (_) { updateStudio(false); drawerEl.hidden = false; document.getElementById('stCheckBar').setAttribute('aria-expanded', 'true'); return; } // 못 읽는 글은 묶지 않고 까닭을 보인다
+      downloadBlob('board.single.html', buildSingleHtml(await packImgs(src), await diaPack(src)), 'text/html;charset=utf-8');
     });
     document.getElementById('stExportJs').addEventListener('click', async () => {
       downloadBlob('board-data.js', await packImgs(codeEl.value), 'text/javascript;charset=utf-8');
@@ -5577,19 +5613,24 @@ if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="p
    그런 글자가 없는 보드는 아무것도 바뀌지 않는다. 그림 길(images)의 열쇠는 이름표가 아니라 주소라 두고, 쓰는 자리에서 거른다. */
 (B => {
   const BAD = /[<>"'&`]/, ids = new Set(), bad = new Set(), obj = v => v && typeof v === 'object', add = v => { ids.add(v); if (BAD.test(v)) bad.add(v); };
-  const each = (fn, skip) => { const seen = new Set(), walk = (o, k) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k); Object.keys(o).forEach(x => { if (!(skip && x === 'images')) walk(o[x], x); }); }; walk(B, ''); };
-  each((o, k) => {
-    if (Array.isArray(o)) { if (k === 'elements') o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
+  // fn(칸들, 이 칸들의 이름, 그 위의 이름, 배열 안에 든 것인가)
+  const each = fn => { const seen = new Set(), walk = (o, k, up, inArr) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k, up, inArr); const A = Array.isArray(o); Object.keys(o).forEach(x => { if (x !== 'images') walk(o[x], A ? k : x, A ? up : k, A); }); }; walk(B, '', '', false); };
+  // 사람이 읽는 이름과 글 — 이름표와 글자가 같아도 바꾸지 않는다. 배열로 적은 줄은 셋째 칸부터 글이다(상자 · 선 · 순서), 줄(lanes)은 첫 칸이 이름이다
+  const WORDS = ['n', 'name', 'title', 't', 'd', 'desc', 'sub', 'label', 'kicker', 'tag', 'cap', 'sl', 'lead', 'one', 'what', 'why'], FIRST = {frames: 'title', cards: 'n', usecases: 't', insights: 't'};
+  const word = (o, x, k, up, inArr) => Array.isArray(o) ? (inArr ? k !== 'arrange' && (x > 1 || +x === 1 && ['w', 'r', 'v'].includes(k)) : up === 'lanes' && +x === 0) : k === 'rowNames' || WORDS.includes(x) || x === 's' && Array.isArray(o.steps);
+  each((o, k, up, inArr) => {
+    if (Array.isArray(o)) { if (k === 'elements' && !inArr) o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
     if (obj(o.id)) o.id = String(o.id);
     if (typeof o.id === 'string') add(o.id);
     Object.keys(o).forEach(x => { if (BAD.test(x)) add(x); });
-  }, true);
+  });
   if (!bad.size) return;
   const to = new Map(); bad.forEach(v => { let n = v.replace(/[<>"'&`]/g, '_'); while (ids.has(n)) n += '_'; ids.add(n); to.set(v, n); });
-  each(o => {
-    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x])) o[x] = to.get(o[x]); });
-    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { delete o[x]; o[to.get(x) || x] = v; });
-  }, true);
+  each((o, k, up, inArr) => {
+    if (inArr && FIRST[k] && to.has(o.id) && o[FIRST[k]] == null) o[FIRST[k]] = o.id; // 이름을 안 적어 이름표가 이름으로 보이던 것은 보이던 글자 그대로
+    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x]) && !word(o, x, k, up, inArr)) o[x] = to.get(o[x]); });
+    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { if (k === 'objects' && to.has(x) && obj(v) && !v.name) v.name = x; delete o[x]; o[to.get(x) || x] = v; });
+  });
 })(window.BOARD);
 /* ───────── 말(한국어 · 영어) ─────────
    엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
@@ -6087,9 +6128,16 @@ const TEXT_EN = {
   '그 밖의 창': 'Other frames',
   '{}개': '{0} {0|frame|frames}'
 };
+// 보드가 부르는 파일은 이 쪽과 같은 사이트의 것만 받는다. 파일로 바로 연 쪽이면 그 폴더 아래 것만 받는다
+const near = f => {
+  try { const u = new URL(f, document.baseURI), p = location;
+    if (/^https?:$/.test(u.protocol)) return u.origin === p.origin;
+    return u.protocol === 'file:' && p.protocol === 'file:' && u.host === p.host && !/%2f|%5c/i.test(u.pathname) && u.pathname.startsWith(p.pathname.replace(/[^/]*$/, ''));
+  } catch (e) { return false; }
+};
 // 어느 말로 볼까: 주소의 ?lang → 전에 고른 것 → 브라우저의 말(ko면 한국어, 아니면 영어) → 보드의 말. 글 표도 lang도 없는 보드는 늘 한국어이고 언어 단추가 없다
 const LKEY = 'archi-board:lang', HERE = document.currentScript, SRC = HERE && HERE.src || '';
-const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object(window.BOARD.texts), tableOf = k => Object(window.BOARD_TEXT)[k];
+const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object.fromEntries(Object.entries(Object(window.BOARD.texts)).map(([k, v]) => [k, [].concat(v || []).filter(near)]).filter(([, v]) => v.length)), tableOf = k => Object(window.BOARD_TEXT)[k];
 let LANGS = ['ko', 'en'].filter(k => k === BASE || FILES[k] || tableOf(k));
 const wantLang = () => {
   const has = v => { const k = String(v || '').slice(0, 2).toLowerCase(); return LANGS.includes(k) ? k : ''; };
@@ -6357,6 +6405,8 @@ const CI = {}; CARDS.forEach(x => { CI[x.id] = x; x.from = []; });
 CARDS.forEach(x => { x.to = x.to.filter(id => CI[id]); x.to.forEach(id => CI[id].from.push(x.id)); });
 const cardsOf = f => CARDS.filter(x => x.f === f.id);
 const cst = x => x.sl || ST[x.s] || '';
+// 보드에 적힌 링크 — 웹 주소 · 메일 · 상대 주소만 누를 수 있고, 그 밖은 글자로만 보인다
+const linkTo = (l, cls) => { const m = /^([a-z][a-z0-9+.-]*):/i.exec(String(l.href).replace(/[\0-\x20]/g, '')); return l.href != null && (!m || /^(https?|mailto)$/i.test(m[1])) ? `<a class="${cls}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.t)}</a>` : `<span>${esc(l.t)}</span>`; };
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // 보는 쪽 고르기 — 창 고르기 판의 머리와 더 보기, 두 곳에 같은 단추가 나온다
@@ -6908,7 +6958,7 @@ CARDS.forEach(x => {
     x.els.filter(id => byId[id]).map(id => `<button class="go" type="button" data-e="${id}">${esc(byId[id].n)}</button>`).join('') +
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
-    x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
+    x.links.map(l => linkTo(l, 'btn')).join('');
   d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(cardName(x.id))} 크게 보기`}">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
     `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${ST[x.s] ? x.s : 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
@@ -6975,7 +7025,7 @@ function cardPanel(f) {
   const cs = cardsOf(f), tot = cs.reduce((a, x) => a + NOTES[x.id].length, 0);
   const lk = f.links || [];
   // 창 옆 칸에 더하는 목록: more: [{h, list, ol}] — 항목은 **굵게**가 된다
-  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => `<a class="btn pri" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>` : '') +
+  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => linkTo(l, 'btn pri')).join('')}</div>` : '') +
     `<div><h3>${tr`카드 ${cs.length}`}${f.notes ? ` · ${esc(f.notes.title || tr('메모'))} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
@@ -7706,7 +7756,7 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
     // 그림이 없는 칸 — 선으로 이어진 상자가 있으면 "이어진 것" 그림이 저절로 들어간다(누를 때 그린다). 발표 중에는 쓰지 않는다
     (!pics.length && !inPres() && byId[it.id] && R.some(([a, b]) => (a === it.id && byId[b] && b !== it.vin) || (b === it.id && byId[a] && a !== it.vin)) ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') +
     (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="${tr`그림 고르기`}">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(cap1(x.n))}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
-    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
+    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener noreferrer">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
 // 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
 const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
@@ -8058,7 +8108,7 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
 const inRep = (id, from, r) => [from, r, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
 function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
-  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
+  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener noreferrer" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
 }
 function inSrc(id, path, name) {
   const n = inNode(id, path), list = path.length ? (n.file || n.fn ? [[n.file || '', n.fn || '']] : []) : arr(OBJ[id].files).map(f => [f, '']);
