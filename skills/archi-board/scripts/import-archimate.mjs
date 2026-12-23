@@ -67,6 +67,13 @@ if (B.texts !== undefined) { delete B.texts; dropped.push('texts'); }
 if (B.chunks !== null && typeof B.chunks === 'object' && !Array.isArray(B.chunks) && B.chunks.dir !== undefined) { delete B.chunks.dir; dropped.push('chunks.dir'); }
 if (dropped.length) console.error(`받지 않은 칸: ${dropped.join(' · ')} — 쓰려면 파일을 보드 옆에 두고 다시 적는다`);
 const ids = new Set(), isObj = v => v !== null && typeof v === 'object';
+// 상태 이름은 다섯 칸의 글만, 태그 글자(< >)가 없는 것만 받는다
+if (B.states !== undefined) {
+  const ok = ([k, v]) => ['done', 'part', 'todo', 'cand', 'gone'].includes(k) && typeof v === 'string' && !/[<>]/.test(v);
+  const all = isObj(B.states) && !Array.isArray(B.states) ? Object.entries(B.states) : null, kept = all && all.filter(ok);
+  if (!all) delete B.states; else B.states = Object.fromEntries(kept);
+  if (!all || kept.length < all.length) console.error('states에서 받지 않은 칸이 있다 — 상태 이름은 done · part · todo · cand · gone의 글이고 < >를 쓰지 않는다');
+}
 (function find(o, k) {
   if (!isObj(o)) return;
   if (!Array.isArray(o)) {

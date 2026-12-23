@@ -189,7 +189,7 @@ function canvas(m, was, land) {
     pane.innerHTML = list(t.reqT, t.reqL, Object.keys(REQS).map(no => { const r = REQS[no]; return `<li><button class="row" type="button" data-on="${esc(no)}" aria-pressed="${no === st.on}"><span class="no">${esc(no)}</span><span><b>${esc(r.name)}</b><small>${esc(t.st[r.s] || '')}</small></span><span class="cnt">${esc(t.reaches(r.keys.length))}</span></button></li>`; }));
   } else if (how.pane === 'ucs') {
     const LN = B.lanes || {};
-    pane.innerHTML = list(t.ucT, t.ucL, (B.usecases || []).filter(u => u && u.id).map(u => `<li><button class="row" type="button" data-uc="${esc(u.id)}"><span class="no">${esc(u.s || '')}</span><span><b>${esc(u.t || u.id)}</b><small>${esc((u.lanes || []).map(k => LN[k] ? LN[k][0] : k).join(' · '))}</small></span><span class="cnt">${(u.steps || []).length}</span></button></li>`));
+    pane.innerHTML = list(t.ucT, t.ucL, (B.usecases || []).filter(u => u && u.id).map(u => `<li><button class="row" type="button" data-uc="${esc(u.id)}"><span class="no">${esc(u.s || '')}</span><span><b>${esc(u.t || u.id)}</b><small>${esc((u.lanes || []).map(k => LN[k] ? LN[k][0] : k).join(' · '))}</small></span><span class="cnt">${Array.isArray(u.steps) ? u.steps.length : 0}</span></button></li>`));
   } else if (how.pane === 'impact' || how.pane === 'boxes') {
     const ids = m.ids || [];
     pane.innerHTML = list(how.pane === 'impact' ? t.impT : t.boxT, how.pane === 'impact' ? t.impL : t.boxL, ids.map(id => { const e = byId[id] || {}; const lit = hit && hit.boxes.includes(id);

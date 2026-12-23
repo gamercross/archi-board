@@ -229,6 +229,28 @@ fn drop_files(b: &mut J) {
         eprintln!("받지 않은 칸: {} — 쓰려면 파일을 보드 옆에 두고 다시 적는다", dropped.join(" · "));
     }
 }
+/// 상태 이름은 다섯 칸의 글만, 태그 글자(< >)가 없는 것만 받는다
+fn clean_states(b: &mut J) {
+    let J::Obj(o) = b else { return };
+    let lost = match o.get("states").cloned() {
+        None | Some(J::Undef) => false,
+        Some(J::Obj(s)) => {
+            let (mut kept, mut lost) = (Obj::new(), false);
+            for (k, v) in s.entries() {
+                match v {
+                    J::Str(t) if ["done", "part", "todo", "cand", "gone"].contains(&k) && !t.contains(['<', '>']) => kept.set(k, v.clone()),
+                    _ => lost = true,
+                }
+            }
+            o.set("states", J::Obj(kept));
+            lost
+        }
+        _ => o.remove("states"),
+    };
+    if lost {
+        eprintln!("states에서 받지 않은 칸이 있다 — 상태 이름은 done · part · todo · cand · gone의 글이고 < >를 쓰지 않는다");
+    }
+}
 /// 속성에 담겨 온 나머지 칸의 id도 같은 글자만 남기고, 그 id를 가리키는 열쇠와 글도 같이 바꾼다
 fn clean_ids(mut b: J) -> J {
     let (mut ids, mut seen, mut ren) = (vec![], HashSet::new(), HashMap::new());
@@ -453,6 +475,7 @@ fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
         o.set("relations", J::Arr(relations));
     }
     drop_files(&mut bj);
+    clean_states(&mut bj);
     let bj = clean_ids(bj);
     let text = format!("// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = {};\n", stringify(&bj, 1).unwrap_or_default());
     std::fs::write(out_file, text).map_err(|e| format!("{}: {}", out_file, e))?;
