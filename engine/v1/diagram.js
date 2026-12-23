@@ -10,7 +10,7 @@
  */
 (function (root) {
 'use strict';
-const VERSION = '1.0.0';
+const VERSION = '1.9.0';
 
 /* ───────── 종류 — max: [마디 한도, 선(메시지) 한도]. 이름(ko · en) · 갈래(g)는 아래 글 표에서 채운다. later는 목록에만 있고 아직 그리지 않는다 ───────── */
 const TYPES = {

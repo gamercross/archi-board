@@ -1,5 +1,7 @@
 # archi-board
 
+<!-- 새 판은 여기: 새 저장소로 가는 한 줄이 들어갈 자리 -->
+
 **요구가 바뀌면 어디를 다시 볼지 켜 주는 설계 보드.**
 
 Claude Code에 한 마디 하면 코드와 문서를 읽어 보드를 그린다.
@@ -197,7 +199,9 @@ index.html                          공개 페이지 — 엔진 · 스타일 · 
 en/index.html                       영어 링크 — 미리보기가 영어이고, 열면 같은 보드가 영어로 열린다
 showcase/index.src.html             index.html의 원본 틀 (사이트 띠 · 스튜디오 · 가이드) — 영어 글은 showcase/text.en.js, 한 파일로 묶는 함수는 showcase/single.js
 docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html, 영어 글은 text/en.tsv로 만든 board-text.en.js)
+CHANGELOG.md                        판마다 바뀐 것 · 내 보드에 할 일이 있는지
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
+tools/compare-boards.mjs            보드들을 옛 엔진과 새 엔진으로 열어 나란히 놓는 도구
 engine/v1/board.js · board.css · diagram.js  그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
 skills/archi-board/SKILL.md         Claude가 따르는 절차
 skills/archi-board/references/      데이터 형식 · 코드 읽는 법 · 다이어그램(diagrams.md) · 설계 지도와 발표(design-map.md)
@@ -228,6 +232,7 @@ docs/launch/                        알리기 준비: 별 많은 README 비교(r
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
   - 화면 틀(귀퉁이 단추 · 창 고르기 · 더 보기)을 고쳤다면 `node tools/test-diagram.mjs` — 늘 보이는 단추가 1440에서 7개 · 390에서 4개를 넘지 않는지, 위쪽 높이가 56px 아래인지 센다(`playwright-cli`가 있으면 실제로 열어서도 센다). 새 단추는 더 보기에 넣는다
+  - 새 판을 내기 전에는 이미 만든 보드를 두 엔진으로 연다: `node tools/compare-boards.mjs <보드 폴더 …>`. 오류 · 상자와 선의 수 · 잘린 글 · 그림이 달라진 보드가 맨 위에 나오고, 하나라도 있으면 종료 코드가 1이다(`playwright-cli`가 있어야 한다)
   - CI(`.github/workflows/check.yml`)도 같은 것을 돈다.
 
 ## 라이선스

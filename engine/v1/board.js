@@ -1,4 +1,4 @@
-/*! archi-board engine v1.8.1 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
+/*! archi-board engine v1.9.0 — 무한 보드 위에 ArchiMate 창 · 객체 지도 · 데이터 지도 · 순서도를 그린다.
  * 1.2: 처음 보는 사람용 한 장 그림(layout 'view')과 '처음 보는 사람 / 만드는 사람' 전환.
  * 1.3: 유저 스토리(story)와 첫 화면 플로팅 투어 배너 · 발표(슬라이드) 모드 · 조작 코치마크.
  * 1.4: 보드 위에 판단 차트를 직접 그리는 창(layout 'insight') · 값을 만든 순서(기준 → 값 → 근거 → 그림) 표시.
@@ -12,11 +12,12 @@
  *      지나온 길 — 상자 · 창 · 객체 · 데이터 · 영향 보기를 누르면 브라우저 기록에 한 칸씩 남아 뒤로 · 앞으로(Alt + ← → · ⌫ · 옆 칸 머리의 ←)로 오간다. 확대 · 자리 · 보는 쪽도 함께 돌아온다.
  *      주소의 #(#go=상자 · #fr=창 · #obj=객체 …)로 새로 고치거나 보낸 주소에서도 그 자리가 열리고, 더 보기의 '처음 자리로'는 처음 열었을 때 보던 곳으로 한 번에 간다.
  *      다른 화면 틀(engine/v2) 안에서 열릴 때 쓰는 문 — ArchiBoard.chrome(false)는 네 귀퉁이를 감추고, ArchiBoard.path(host)는 지나온 길을 틀의 기록에 넘긴다. zoom(배율)은 가운데를 잡고 확대한다.
+ * 1.9: 엔진 · 스킬 · ab · 플러그인이 같은 번호를 쓴다. 판마다 바뀐 것은 CHANGELOG.md.
  * 데이터는 window.BOARD (board-data.js)에서 읽는다. 형식: https://github.com/gamercross/archi-board/blob/main/skills/archi-board/references/data-format.md
  * MIT License */
 (() => {
 'use strict';
-const VERSION = '1.8.1';
+const VERSION = '1.9.0';
 /* 가볍게 여는 쪽(1.8.1) — 첫 화면에 안 쓰는 것을 나중에 받는 쪽이 엔진보다 먼저 window.ARCHI_LIGHT를 채운다: {img: {'보드에 적힌 그림 길': [받을 주소, 폭, 높이]}, dia: '그리개 주소', fonts: true}.
    없으면(엔진만 부르는 보드 · 묶은 한 파일) 아래 어느 것도 하지 않고 전과 똑같이 연다. */
 const LIGHT = window.ARCHI_LIGHT || null;
