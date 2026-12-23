@@ -232,7 +232,7 @@ docs/launch/                        launch notes: what popular READMEs share (re
   - Click a flowchart card and see that the story opens and the flowchart moves along with the scenes
   - Open the sample board in a browser once
   - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
-  - Before a release, open the boards you already have with both engines: `node tools/compare-boards.mjs <board folder …>`. It lists boards whose errors, box and line counts or cut-off text changed first (needs `playwright-cli`)
+  - Before a release, open the boards you already have with both engines: `node tools/compare-boards.mjs <board folder …>`. It lists boards whose errors, box and line counts, cut-off text or picture changed first, and exits with 1 if there is any (needs `playwright-cli`)
   - CI (`.github/workflows/check.yml`) runs the same things.
 
 ## License
