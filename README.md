@@ -1,39 +1,93 @@
-# archi-board
+<h1 align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/media/readme/banner-en-dark.png">
+  <img src="docs/media/readme/banner-en-light.png" alt="archi-board. A design board that lights up what to recheck when a requirement changes. A harp seal in a paper boat hat is waving">
+</picture>
+</h1>
 
-**한국어로 보기:** [한국어 README](README.ko.md) · 처음이면 [아키보드 처음 쓰기](docs/start.ko.md)
+<p align="center">It reads your code and docs, then draws one page you can click to see what connects to what.<br>A plugin for Claude Code.</p>
 
-**A design board that lights up what to recheck when a requirement changes.**
+<p align="center"><b><a href="https://gamercross.github.io/archi-board/?board=memo&lang=en">Try it before you install</a></b> · <b><a href="#install">Install</a></b> · <a href="README.ko.md">한국어</a></p>
 
-Say one sentence in Claude Code and it draws the board from your code and docs.
+<p align="center">한국어로 처음이면 <a href="docs/start.ko.md">아키보드 처음 쓰기</a></p>
 
-[![check](https://github.com/gamercross/archi-board/actions/workflows/check.yml/badge.svg)](https://github.com/gamercross/archi-board/actions/workflows/check.yml)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/gamercross/archi-board/actions/workflows/check.yml"><img src="https://github.com/gamercross/archi-board/actions/workflows/check.yml/badge.svg" alt="check"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="license: MIT"></a>
+</p>
 
-![A sample board: the whole board, then the one-page picture, then a click on "Memo server" opens its card and one part inside it](docs/media/demo.gif)
+## Simple to start
 
-<sub>A sample board for a made-up memo app. Zoom from the whole board to one picture, click a box, step inside it.</sub>
+In your project folder, say this.
 
-**Try it without installing:** [gamercross.github.io/archi-board/en](https://gamercross.github.io/archi-board/en/). That board was drawn by archi-board from this repository.
+```
+Make an architecture board for this project
+```
+
+## Quick to grasp
+
+Who uses it, what they get, the order things happen in and what runs underneath, all on one page. Newcomers can read it from top to bottom.
+
+![One board page for a memo app. From the top, one band each: who uses it, help people get, what it does, application, outputs, where it runs](docs/media/readme/glance-en.png)
+
+## Rich in detail
+
+Click a box to see its job, its connections and the file it came from. It also draws 14 kinds of standard diagram, such as class, sequence and ER. If the code doesn't show something, the board leaves it blank.
+
+![The board after a click on the Memo server box. The panel on the right lists what it does and its connections, and names server/api.js as the source](docs/media/readme/detail-en.png)
+
+## How people work with it
+
+<p>
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/readme/how-en-still.png">
+  <img src="docs/media/readme/how-en.gif" alt="One sentence typed in Claude Code turns into a memo app board. A click on Memo server shows its job and source file, and a click on a changed requirement lights up every connected cell">
+</picture>
+</p>
+
+1. **Say it.** Type one sentence in Claude Code.
+2. **Open it.** The board appears in `docs/board/`.
+3. **Click it.** Every box has its job and the file it came from.
+4. **Recheck it.** Click a changed requirement, and the connected functions, screens, data and tests light up.
+
+<sub>A sample for a made-up memo app. The boards are real screens, and the box you type in is drawn. The wait while the board is made is cut short. You can also open <a href="https://gamercross.github.io/archi-board/en/">the larger board</a> drawn from this repository.</sub>
+
+<!-- Slot for the intro film. Once it is chosen, add docs/media/readme/intro-en.mp4 and delete this line and the closing line below.
+## The film
+
+<a href="docs/media/readme/intro-en.mp4"><img src="docs/media/readme/video-poster-en.png" alt="Watch the archi-board film"></a>
+End of the film slot -->
 
 ## Install
 
-In Claude Code, two lines:
+Open Claude Code and enter these one at a time.
 
 ```
 /plugin marketplace add gamercross/archi-board
+```
+
+```
 /plugin install archi-board@archi-board
 ```
 
-Then, in your project folder, say "Make an architecture board for this project". The result appears in `docs/board/`.
-Open `docs/board/index.html` in a browser. It needs internet, because it loads the drawing engine from this repository's GitHub Pages ([why](#two-places-that-update-themselves)). The skill checks the board it writes with a small Node script, so you need Node 18 or later.
+If it asks where to install, pick `Install for you`. If it tells you to run `/reload-plugins`, do that. Then, in a small project folder, say "Make an architecture board for this project". When it is done, open `docs/board/index.html` in a browser.
 
-What you get:
+| You need | Good to know |
+|---|---|
+| Claude Code | It isn't available on Claude's free plan |
+| Node 18 or later | It checks the board for anything missing |
+| Internet | The board loads the drawing engine from this repository's GitHub Pages ([why](#two-places-that-update-themselves)) |
 
-- A plain picture for newcomers: who uses the project, what they get from it, the order things happen in, and what runs underneath.
-- Maps for the people who build it: objects, data, use case flows, and 14 standard diagrams such as class, sequence and ER.
-- Every box points to the file it came from. If the code doesn't show something, the board leaves it blank.
+An AI reads your code and draws this, so parts can be wrong. Please click a box or two and check that the source file is right. It hasn't been checked on Windows yet.
+
+If you get stuck or something is confusing, please [open an issue](https://github.com/gamercross/archi-board/issues).
+
+## Learn more
 
 ### Other coding agents
+
+<details>
+<summary>What was tried in Copilot CLI, Antigravity, Gemini CLI and Codex</summary>
 
 The skill is a plain Agent Skills folder (`skills/archi-board/`: `SKILL.md`, references and Node scripts), so other agents that read that format can load it. The table shows what was tried on one Mac with a copy of the ten-file sample project in [`evals/fixture/bookshelf`](evals/fixture/bookshelf). Each agent was asked "이 프로젝트 아키텍처 보드 만들어줘" ("Make an architecture board for this project"). The board it wrote was then checked by hand with `node skills/archi-board/scripts/check.mjs docs/board/board-data.js`.
 
@@ -49,7 +103,12 @@ Copilot CLI also listed the skill in `copilot skill list` when the folder was co
 
 Two things work in Claude Code only: the hook that leaves a note when you edit a file the board cites, and publishing a board as a claude.ai artifact. The rest is a data file and Node scripts.
 
-## Which tool when
+</details>
+
+### Which tool when
+
+<details>
+<summary>How it differs from similar tools, and what each is good at</summary>
 
 Several skills turn code into pictures, and each is good at something different. The rows about other projects repeat what their own pages said on 2026-12-15. None of them was installed or run for this table.
 
@@ -62,7 +121,12 @@ Several skills turn code into pictures, and each is good at something different.
 
 Where archi-board is behind: it draws 14 kinds of diagram where diagram-design lists 54, it makes no video, and it has been tried in fewer agents than the other three name.
 
-## With and without the plugin
+</details>
+
+### With and without the plugin
+
+<details>
+<summary>On a small project it did not raise the scores. See the numbers as measured</summary>
 
 The same three requests were run with the plugin and without it, three times each, on the ten-file sample project. The tool is `claude plugin eval`, and scores run from 0 to 1.
 
@@ -76,7 +140,12 @@ Run on 2026-12-15: 18 runs on `claude-sonnet-5-5`, judged by `claude-haiku-5-5`,
 
 On a project this small the plugin did not raise any score. Without it, Claude found all six files to recheck and made nothing up, and for those two requests the skill was never invoked. For the picture the skill was invoked every time and scored the same or lower. The graders read the final reply and the list of created files; they do not open the board, and they say nothing about larger projects. The cases, the answer key, every run's score and what the eval cannot measure are in [evals/README.md](evals/README.md).
 
-## What gets drawn
+</details>
+
+### What gets drawn
+
+<details>
+<summary>A front for newcomers and a back for builders</summary>
 
 A board has a **front and a back**. Switch with **newcomers / builders** under **More** at the top right (engine 1.2).
 
@@ -104,7 +173,12 @@ A board has a **front and a back**. Switch with **newcomers / builders** under *
 
 Start with **two front pictures + object map + data map + 2–3 use cases**, and add ArchiMate frames and charts if you need them. How to make the front: [audience.md](skills/archi-board/references/audience.md).
 
-## How it works
+</details>
+
+### How it works
+
+<details>
+<summary>Two files, diagrams, user stories, judgments and charts, things to say, promises</summary>
 
 A board is **two files**.
 
@@ -122,24 +196,24 @@ docs/board/
 When code changes, say "Update the board". It rereads only the changed parts, data and steps, and fixes only those cells. When it changes a status, it gives the evidence (file · commit) in the conversation.
 If a requirement changed, fix the requirement box first, then gather the places to recheck with "If this requirement changes" (`ab impact` in the terminal). Add `ch` to fixed boxes to show the "changed" mark. Installing the plugin also turns on a Claude Code hook (`hooks/hooks.json`). When Claude edits a file the board uses as evidence, the hook leaves Claude a note: "Recheck the board too". It does not block, and it speaks once per file per session.
 
-### Diagrams
+#### Diagrams
 
 Say "Draw a class diagram" or "Draw a sequence diagram". The skill writes only **what exists and what connects** in `diagrams`, and the engine draws it in UML, SysML, ER or DFD notation. Sequence, communication and activity diagrams come from flowcharts you already have; composite structure and package diagrams come from the object map; requirement diagrams come from requirement boxes.
 If you don't name a kind, the default is one class diagram of the whole system and one sequence diagram per function. Which kind answers which question, a short example of each, and the notation table are in [diagrams.md](skills/archi-board/references/diagrams.md). The "Standard diagrams" frame on the sample board has one of each. It cannot draw timing or interaction overview diagrams yet.
 
-### User stories
+#### User stories
 
 Click a flowchart card (the small flowchart inside an object card, or ▶ on a flowchart under a frame) and its story opens.
 Who, what and why come first. As you follow the scenes one by one, "What the user sees", "What happens inside" and "If it fails" in the right panel move together with the flowchart on the board. At the end you see what is left, the branches, and the objects and data it touched.
 Add a `story` field to `usecases`; without it, the fields you already have become the scenes. `sees` (what the user sees) needs evidence (`basis`), like judgments and charts. If it is missing, the check warns.
 
-### Judgments · charts
+#### Judgments · charts
 
 Some values don't come from code as numbers: risk, complexity, progress, the size of a flow. A person or an AI judges them and writes them in `insights`.
 The engine draws heatmaps, bar charts and sankeys, and links them in the frame, box, object and data panels too. With a `layout: 'insight'` frame, you see these **on the board** without opening a panel: the chart, ① the rubric, ② the evidence for each cell, ③ the place in the code, and "how the values were made" (rubric → value → evidence → picture).
 So that scores for the same code don't differ, **write the rubric (`rubric`) first and give evidence (`basis`) for each value.** If evidence is missing, the check warns and the panel says "no evidence".
 
-### Things you can say
+#### Things you can say
 
 - "Make an architecture board" · "Draw the structure on one page"
 - "Draw an object map and a data map" · "Draw it in ArchiMate"
@@ -148,12 +222,17 @@ So that scores for the same code don't differ, **write the rubric (`rubric`) fir
 - "Update the board" · "Fix board-data.js"
 - "Show the risk of each part as a heatmap"
 
-### What it promises
+#### What it promises
 
 - Keys, tokens, passwords, server addresses and people's names never go on a board. For environment variables, only the **name**.
 - Don't copy engine files into your project and edit them. If you need a feature the engine lacks, open an issue in this repository.
 
-## Two places that update themselves
+</details>
+
+### Two places that update themselves
+
+<details>
+<summary>How boards you already made, and the skill, stay current</summary>
 
 | What | How |
 |---|---|
@@ -162,7 +241,12 @@ So that scores for the same code don't differ, **write the rubric (`rubric`) fir
 
 `version` is left empty on purpose. So every push to this repository counts as a new version.
 
-## Without internet · as a claude.ai artifact
+</details>
+
+### Without internet · as a claude.ai artifact
+
+<details>
+<summary>Bundling into one file, and reading in English or Korean</summary>
 
 `board.single.html` is a one-file copy with the engine inside. Use it to open a board without internet or to publish it as a claude.ai artifact.
 The engine is inside, so it **does not change by itself.** Tell the skill "Bundle the board again" and it bundles again with the new engine.
@@ -177,7 +261,12 @@ The showcase in this repository comes in two forms.
 
 More is also where you switch boards. The showcase puts its own logo and menu into slots the engine offers — `ArchiBoard.slot('brand')` (top left) · `slot('menu-top')` · `slot('menu-end')` (the top and the end of More); rows use `.mm-i` and group titles `.mm-h` (engine 1.8). The picture you see when you send the link is `showcase/og.png`, a real board screen.
 
-## Generate a plan from the board
+</details>
+
+### Generate a plan from the board
+
+<details>
+<summary>Drafts of a management plan and a requirements analysis</summary>
 
 It reads the static pictures, dynamic pictures, data flows and requirement boxes on the board and writes **drafts of a project management plan and a requirements analysis** (markdown). Tell the skill "Make a plan from the board", or run it yourself.
 
@@ -190,7 +279,12 @@ If there are frame shots, each picture slot gets the shot of its frame. `--html`
 
 It does not make up cells the board lacks (team meetings · people's names · dates · hardware specs · risk responses and so on). They stay as `[아직]` ("not yet") and are listed at the end of the document and in the terminal. People fill those cells. Where each item is read from is in [plan.md](skills/archi-board/references/plan.md), and samples generated from this repository's board are in [docs/board/plan/](docs/board/plan/).
 
-## Structure
+</details>
+
+### Structure
+
+<details>
+<summary>Folders and files in this repository</summary>
 
 ```
 index.html                          the public page — engine, styles and the first board inside, the rest fetched when used (made by tools/build-showcase.mjs)
@@ -207,11 +301,17 @@ docs/board/plan/                    sample plan and analysis generated from this
 examples/memo/                      a sample board (a small memo app)
 examples/blocks/                    a board drawn from a folder of block files — one file per feature (made-up blocks; `ab blocks` writes the summary and one file per chunk, engine/v2/glance.js opens it as cards and fetches a chunk file when its card is opened; ?view=board is the board view)
 evals/                              with / without eval cases for `claude plugin eval`, a made-up ten-file sample project (fixture/bookshelf) and the answer key (README.md)
-docs/media/demo.gif                 the moving picture at the top of this README (the memo app board, recorded from the real page)
+docs/media/readme/                  the pictures in this README (banner, real screens of the memo app board, how people work with it)
+docs/media/demo.gif                 a moving picture of the memo app board, recorded from the real page
 docs/launch/                        launch notes: what popular READMEs share (readme-study.md) and post drafts (posts.md)
 ```
 
-## When changing the engine (maintainer)
+</details>
+
+### When changing the engine (maintainer)
+
+<details>
+<summary>What to check before you push</summary>
 
 - **Inside v1, only add fields.** If you change the meaning of an existing field or remove it, everyone's boards break.
 - If a change must break the format, make a new `engine/v2/` and give the data `format: 2`. Leave `v1` as it is meanwhile.
@@ -230,6 +330,8 @@ docs/launch/                        launch notes: what popular READMEs share (re
   - If you changed the screen shell (corner buttons · frame picker · More), run `node tools/test-diagram.mjs` — it counts that the always-visible buttons stay at 7 or fewer at 1440 and 4 or fewer at 390, and that the top stays under 56px (with `playwright-cli` it also opens the pages and counts). New buttons go into More
   - CI (`.github/workflows/check.yml`) runs the same things.
 
+</details>
+
 ## License
 
-MIT
+[MIT](LICENSE), except the harp seal artwork: the icon (`.claude-plugin/icon.png` and the site favicon) and the harp seal in this README's pictures (`docs/media/readme/`), (c) 2026 gamercross. Please open an issue and ask before using it in your own product or branding.
