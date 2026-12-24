@@ -412,6 +412,21 @@
       edges: [['s', 'in', 'oflow'], ['in', 'run', 'oflow'], ['run', 'c1'], ['c1', 'c2'], ['c2', 'c3'], ['c3', 'c4'], ['c4', 'd'], ['d', 'e', 'flow', '[맞으면]'], ['d', 'stop', 'flow', '[다르면]'], ['stop', 'x']],
       note: '보드를 고치면 견본도 다시 뽑아 함께 올린다',
       wide: {note: ''}
+    },
+
+    // 타이밍: 그림 있는 상자를 누르면 누가 언제 무엇을 하나 (engine/v1/board.js — openPanel · askDia · inWire)
+    tm_press: {
+      type: 'timing', t: '그림 있는 상자를 눌렀을 때',
+      lanes: [{id: 'viewer', n: '보는 사람'}, {id: 'web', n: '보드 화면'}, {id: 'dia', n: '그리개', l: 'tec'}],
+      events: [
+        ['처음', 'web', '보드 내용을 읽어 화면을 그린다'],
+        ['고를 때', 'viewer', '그림 있는 상자를 누른다', {press: true}],
+        ['곧바로', 'web', '옆 창을 열고 글을 띄운다'],
+        ['곧이어', 'dia', '내용으로 그림을 그린다'],
+        ['곧이어', 'web', '그림 자리를 채운다'],
+        ['더 볼 때', 'viewer', '그림 속 이름을 누른다', {press: true}],
+        ['곧바로', 'web', '그 상자 속으로 들어간다']
+      ]
     }
   });
 })(window.BOARD = window.BOARD || {});
