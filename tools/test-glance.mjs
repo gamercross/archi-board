@@ -320,8 +320,10 @@ let seen = '';
         await ctx.close();
       }
 
-      // other boards on the same engine open as before — and a board without BOARD.still still flies to what is pressed
+      // other boards on the same engine open as before — a press leaves the board where it was, unless the board says still: false (tools/test-topdown.mjs walks that one)
       const ctx = await b.newContext({viewport: {width: 1440, height: 900}, locale: 'ko-KR'});
+      // a page may name the engine at its public address — hand it the engine of this checkout, so the walk checks what is here
+      await ctx.route(u => /^https?:\/\/[^/]+\/archi-board\/engine\/v1\/(board\.js|board\.css|diagram\.js)$/.test(String(u.href || u).split(/[?#]/)[0]), r => r.fulfill({path: path.join(root, 'engine/v1', r.request().url().split(/[?#]/)[0].split('/').pop())}));
       for (const dir of ['examples/memo', 'docs/board', 'examples/blocks/?view=board&c=all']) {
         const p = await ctx.newPage(), errs = [];
         p.on('pageerror', e => errs.push(String(e)));
@@ -330,9 +332,9 @@ let seen = '';
         const cam = () => p.evaluate(() => document.querySelector('#world').style.transform);
         const n = await p.locator('#els .el').count(), before = await cam();
         const el = p.locator('#els .el').first(); await el.evaluate(e => e.focus({preventScroll: true})); await p.keyboard.press('Enter'); await p.waitForTimeout(1100);
-        const open = await p.$eval('#panel', x => !x.hidden), after = await cam(), still = await p.evaluate(() => !!window.BOARD.still);
+        const open = await p.$eval('#panel', x => !x.hidden), after = await cam(), still = await p.evaluate(() => window.BOARD.still !== false);
         ok(n > 0 && open && errs.length === 0, `${dir}: opens on the same engine, a box opens its description, no error`, `${n} boxes · ${errs.join(' · ')}`);
-        ok(still ? before === after : before !== after, still ? `${dir}: BOARD.still — the press does not move the board` : `${dir}: no BOARD.still — the board flies to the box as it always did`, `${before} → ${after}`);
+        ok(still ? before === after : before !== after, still ? `${dir}: the press does not move the board` : `${dir}: still: false — the board flies to the box as it always did`, `${before} → ${after}`);
         await p.close();
       }
       await ctx.close();

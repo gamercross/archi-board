@@ -125,6 +125,7 @@ var state = parse(root.location.search, B), missing = [], me = doc.currentScript
 var base0 = B.lang === 'en' ? 'en' : 'ko', lang0 = new URLSearchParams(root.location.search).get('lang') || base0;
 state.none = (lang0 === base0 && C.say && C.say.none) || TEXT[lang0 === 'en' ? 'en' : 'ko'].none;
 if (B.still == null) B.still = true; // a press opens a description where the board stands
+if (B.topdown == null) B.topdown = false; // the frames keep the fixed sizes they were drawn for (not the top-down sheet of a "view" board)
 if (kept) B.at = kept;               // the page that loads after a button starts where the board stood
 if (new URLSearchParams(root.location.search).has('at')) { // the place has been read — the address is clean again
   try { root.history.replaceState(root.history.state, '', root.location.pathname + query(root.location.search, {open: state.open, left: state.left}, B) + root.location.hash); } catch (e) { /* the place stays in the address */ }
