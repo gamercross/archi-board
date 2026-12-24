@@ -9,6 +9,8 @@
 
 <p align="center"><b><a href="https://gamercross.github.io/archi-board/?board=memo&lang=ko">깔기 전에 눌러 보기</a></b> · <b><a href="#설치">설치하기</a></b> · <a href="README.md">English</a></p>
 
+<p align="center"><b>처음이면 여기부터:</b> <a href="docs/start.ko.md">아키보드 처음 쓰기</a></p>
+
 <p align="center">
   <a href="https://github.com/gamercross/archi-board/actions/workflows/check.yml"><img src="https://github.com/gamercross/archi-board/actions/workflows/check.yml/badge.svg" alt="자동 점검"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="라이선스: MIT"></a>
