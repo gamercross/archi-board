@@ -226,6 +226,22 @@ pub fn run(bd: &Board) -> (Vec<String>, Vec<String>) {
             }
         }
     }
+    // 상태 이름 — 화면 여러 자리에 나오는 짧은 글이다. check.mjs와 같은 말로 알린다
+    if b.has("states") {
+        let states = b.get("states");
+        if !matches!(states, crate::value::V::Obj(_)) {
+            errs.push("states: {done: '있음', todo: '없음'} 꼴이어야 한다".to_string());
+        }
+        for (k, v) in states.entries() {
+            if !["done", "part", "todo", "cand", "gone"].contains(&k.as_str()) {
+                errs.push(format!("states: 모르는 상태 {} (done · part · todo · cand · gone)", k));
+            } else if !matches!(v, crate::value::V::Str(_)) {
+                errs.push(format!("states.{}: 상태 이름은 글이어야 한다", k));
+            } else if v.s().contains(['<', '>']) {
+                errs.push(format!("states.{}: 상태 이름에 < >를 쓰지 않는다", k));
+            }
+        }
+    }
     let st = b.get("start").s();
     if !st.is_empty() && !fid.contains(st) {
         errs.push(format!("start: 없는 창 {}", st));
