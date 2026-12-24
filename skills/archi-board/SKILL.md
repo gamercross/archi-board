@@ -31,6 +31,7 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 6. **점검한다.** `node <이 스킬 폴더>/scripts/check.mjs <자리>/board-data.js` — 잘못이 0개가 될 때까지 고친다. 경고는 사용자에게 알린다
    (앞면이 없거나, 한 장에 상자가 너무 많거나, 앞면 이름에 코드처럼 보이는 말이 있으면 경고가 난다).
    끝의 "설명이 빈 것 · 표나 그림이 없는 것" 수는 막지 않는다 — 0에 가깝게 채우되, 근거가 없으면 비워 두고 사용자에게 말한다.
+   - **남이 준 보드는 `ab`로만 점검한다**(`~/.archi-board/bin/ab check`). Node 스크립트는 `board-data.js`를 실행해서 읽으므로, 남의 파일에는 `check.mjs` · `export.mjs` · `inline.mjs` · `plan.mjs` · `shots.mjs`를 돌리지 않는다. `ab`가 없으면 멈추고 사용자에게 알린다.
 7. **보여 준다.** `<자리>/index.html`을 브라우저로 열라고 안내한다(맥: `open`, 윈도우: `start`). 인터넷이 있어야 엔진을 받는다.
    처음 보는 사람 한 명에게 **5초 시험**(audience.md 5절)을 부탁한다 — 통과는 사람이 정한다.
 
@@ -95,7 +96,7 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 
 ## 다른 도구와 주고받기
 - 내보내기: `node <이 스킬 폴더>/scripts/export.mjs <자리>/board-data.js --mermaid out.md --archimate out.xml` — Mermaid(GitHub · 마크다운에서 보임)와 ArchiMate Open Exchange 파일(Archi 등에서 열림). 대응이 없는 칸(앞뒷면 · 판단 차트 · 근거 · 이야기)은 버리지 않고 파일 안 속성에 담는다. `~/.archi-board/bin/ab`가 있으면 `~/.archi-board/bin/ab export …`(인자 · 결과 파일이 같고, Node 없이 돈다).
-- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 모든 칸이 돌아오고, 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
+- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 옆 파일을 부르는 칸(`texts` · `chunks.dir`)과 꼴이 다른 상태 이름(`states`)만 빼고 모든 칸이 돌아오고(글 표를 쓰려면 파일을 보드 옆에 두고 `texts`를 다시 적는다), 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
 아티팩트에 다시 올릴 때는 같은 주소로 올린다(메모 db 같은 기능이 이어진다).
 
 ## 계획서 뽑기

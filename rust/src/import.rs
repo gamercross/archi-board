@@ -142,6 +142,137 @@ fn pairs<'a>(s: &'a str, open: &str, refname: &str, inner: &str) -> Vec<(&'a str
     out
 }
 
+/// id에 남기는 글자 — 글자(한글 포함) · 숫자 · 밑줄 · 줄표. id는 화면 틀의 속성에 그대로 끼워진다
+fn id_text(s: &str) -> String {
+    s.chars().map(|c| if c.is_alphabetic() || c.is_numeric() || c == '_' || c == '-' { c } else { '_' }).collect()
+}
+/// 열쇠가 곧 id인 칸
+const IDKEYS: [&str; 6] = ["objects", "laneMap", "lanes", "rowNames", "usecaseNotes", "diagrams"];
+
+fn find_ids(v: &mut J, key: &str, ids: &mut Vec<String>, seen: &mut HashSet<String>) {
+    match v {
+        J::Arr(a) => a.iter_mut().enumerate().for_each(|(i, x)| find_ids(x, &i.to_string(), ids, seen)),
+        J::Obj(o) => {
+            let mut add = |s: &str| {
+                if seen.insert(s.to_string()) {
+                    ids.push(s.to_string());
+                }
+            };
+            if let Some(id @ (J::Arr(_) | J::Obj(_))) = o.get("id").cloned() {
+                o.set("id", J::Str(id.tos()));
+            }
+            if let Some(J::Str(s)) = o.get("id") {
+                add(s);
+            }
+            let keys: Vec<String> = o.entries().into_iter().map(|(k, _)| k.to_string()).collect();
+            if IDKEYS.contains(&key) {
+                keys.iter().for_each(|k| add(k));
+            }
+            for k in keys {
+                if let Some(mut x) = o.get(&k).cloned() {
+                    find_ids(&mut x, &k, ids, seen);
+                    o.set(&k, x);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+/// 사람이 읽는 이름과 글 — id와 글자가 같아도 바꾸지 않는다(엔진의 거르기와 같은 규칙)
+const WORDS: [&str; 16] = ["n", "name", "title", "t", "d", "desc", "sub", "label", "kicker", "tag", "cap", "sl", "lead", "one", "what", "why"];
+
+/// key: 이 칸들의 이름 · up: 그 위의 이름 · in_arr: 배열 안에 든 것인가 — 배열로 적은 줄은 셋째 칸부터 글이다
+fn put_ids(v: &J, key: &str, up: &str, in_arr: bool, ren: &HashMap<String, String>) -> J {
+    let one = |x: &J, word: bool, k: &str, u: &str, arr: bool| match x {
+        J::Str(s) if word => J::Str(s.clone()),
+        J::Str(s) => J::Str(ren.get(s).unwrap_or(s).clone()),
+        _ => put_ids(x, k, u, arr, ren),
+    };
+    match v {
+        J::Arr(a) => J::Arr(
+            a.iter()
+                .enumerate()
+                .map(|(i, x)| {
+                    let word = if in_arr { key != "arrange" && (i > 1 || i == 1 && ["w", "r", "v"].contains(&key)) } else { up == "lanes" && i == 0 };
+                    one(x, word, key, up, true)
+                })
+                .collect(),
+        ),
+        J::Obj(o) => {
+            let steps = matches!(o.get("steps"), Some(J::Arr(_)));
+            let mut out = Obj::new();
+            for (k, x) in o.entries() {
+                let nk = if IDKEYS.contains(&key) { ren.get(k).map(|s| s.as_str()).unwrap_or(k) } else { k };
+                let word = key == "rowNames" || WORDS.contains(&k) || k == "s" && steps;
+                out.set(nk, one(x, word, k, key, false));
+            }
+            J::Obj(out)
+        }
+        _ => v.clone(),
+    }
+}
+/// 옆 파일을 부르는 칸은 받지 않는다 — 밖에서 온 파일이 무엇을 부를지 정하지 못하게
+fn drop_files(b: &mut J) {
+    let mut dropped = vec![];
+    if let J::Obj(o) = b {
+        if o.remove("texts") {
+            dropped.push("texts");
+        }
+        if let Some(J::Obj(mut c)) = o.get("chunks").cloned() {
+            if c.remove("dir") {
+                o.set("chunks", J::Obj(c));
+                dropped.push("chunks.dir");
+            }
+        }
+    }
+    if !dropped.is_empty() {
+        eprintln!("받지 않은 칸: {} — 쓰려면 파일을 보드 옆에 두고 다시 적는다", dropped.join(" · "));
+    }
+}
+/// 상태 이름은 다섯 칸의 글만, 태그 글자(< >)가 없는 것만 받는다
+fn clean_states(b: &mut J) {
+    let J::Obj(o) = b else { return };
+    let lost = match o.get("states").cloned() {
+        None | Some(J::Undef) => false,
+        Some(J::Obj(s)) => {
+            let (mut kept, mut lost) = (Obj::new(), false);
+            for (k, v) in s.entries() {
+                match v {
+                    J::Str(t) if ["done", "part", "todo", "cand", "gone"].contains(&k) && !t.contains(['<', '>']) => kept.set(k, v.clone()),
+                    _ => lost = true,
+                }
+            }
+            o.set("states", J::Obj(kept));
+            lost
+        }
+        _ => o.remove("states"),
+    };
+    if lost {
+        eprintln!("states에서 받지 않은 칸이 있다 — 상태 이름은 done · part · todo · cand · gone의 글이고 < >를 쓰지 않는다");
+    }
+}
+/// 속성에 담겨 온 나머지 칸의 id도 같은 글자만 남기고, 그 id를 가리키는 열쇠와 글도 같이 바꾼다
+fn clean_ids(mut b: J) -> J {
+    let (mut ids, mut seen, mut ren) = (vec![], HashSet::new(), HashMap::new());
+    find_ids(&mut b, "", &mut ids, &mut seen);
+    for v in ids {
+        let mut n = id_text(&v);
+        if n == v {
+            continue;
+        }
+        while seen.contains(&n) {
+            n.push('_');
+        }
+        seen.insert(n.clone());
+        ren.insert(v, n);
+    }
+    if ren.is_empty() {
+        b
+    } else {
+        put_ids(&b, "", "", false, &ren)
+    }
+}
+
 fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
     let m = model()?;
     let mut t2k: HashMap<String, String> = HashMap::new();
@@ -186,7 +317,7 @@ fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
     let mut taken: HashSet<String> = HashSet::new();
     let mut mk = |raw: &str| -> String {
         let raw = raw.strip_prefix("id-").unwrap_or(raw);
-        let mut b: String = raw.chars().flat_map(|c| if c.is_ascii_alphanumeric() || c == '_' { vec![c] } else { vec!['_'; c.len_utf16()] }).collect();
+        let mut b: String = id_text(raw);
         if b.is_empty() {
             b = "x".into();
         }
@@ -250,7 +381,10 @@ fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
         }
         if let Some(f) = pv("archi-board.fields") {
             match json_parse(&f) {
-                Ok(v) => v.spread_into(&mut e)?,
+                Ok(v) => {
+                    v.spread_into(&mut e)?;
+                    e.set("id", J::Str(id.clone()));
+                }
                 Err(_) => eprintln!("상자 {}의 archi-board.fields를 읽지 못했다", id),
             }
         }
@@ -340,6 +474,9 @@ fn go(xml_file: &str, out_file: &str) -> Result<(), String> {
         o.set("elements", J::Arr(elements));
         o.set("relations", J::Arr(relations));
     }
+    drop_files(&mut bj);
+    clean_states(&mut bj);
+    let bj = clean_ids(bj);
     let text = format!("// archi-board import-archimate로 만든 파일 — 점검: node check.mjs <이 파일>\nwindow.BOARD = {};\n", stringify(&bj, 1).unwrap_or_default());
     std::fs::write(out_file, text).map_err(|e| format!("{}: {}", out_file, e))?;
     println!("가져옴: 상자 {} · 선 {} → {}", ne, nr, out_file);
