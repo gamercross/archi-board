@@ -1,10 +1,10 @@
 # archi-board
 
+**한국어로 보기:** [한국어 README](README.ko.md) · 처음이면 [아키보드 처음 쓰기](docs/start.ko.md)
+
 **A design board that lights up what to recheck when a requirement changes.**
 
 Say one sentence in Claude Code and it draws the board from your code and docs.
-
-English · [한국어](README.ko.md)
 
 [![check](https://github.com/gamercross/archi-board/actions/workflows/check.yml/badge.svg)](https://github.com/gamercross/archi-board/actions/workflows/check.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
