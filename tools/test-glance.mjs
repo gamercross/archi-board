@@ -23,7 +23,7 @@ const ok = (c, name, more) => { if (c) pass++; else { fail++; console.log(`FAIL 
   const gl = read('engine/v2/glance.js'), css = read('engine/v2/glance.css'), sum = read(`${EX}/board-data.js`), html = read(`${EX}/index.html`), code = gl.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
   ok(!/\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|cookie|sendBeacon/.test(code), 'glance.js sends nothing and stores nothing');
   ok(!/location\.(assign|reload)\(|location\.href\s*=/.test(code) && (code.match(/location\.replace\(/g) || []).length === 1 && /root\.location\.replace\(shell\.href\)/.test(code), 'glance.js never loads the page again — chunk files come as script tags (the one hand-over is ?engine=2, to the v2 shell)');
-  ok(/script\(dir \+ String\(K\.of\[id\]\)/.test(gl) && /script\(V1 \+ 'diagram\.js'\)/.test(gl), 'glance.js: a chunk file and the drawer are fetched when a card is opened');
+  ok(/chunk\(dir \+ String\(K\.of\[id\]\)/.test(gl) && /script\(V1 \+ 'diagram\.js'\)/.test(gl), 'glance.js: a chunk file and the drawer are fetched when a card is opened');
   ok(/<script src="board-data\.js"><\/script>\s*<script src="[^"]*v2\/glance\.js"><\/script>/.test(html) && !/board\.css|chunks\.js|board\.js"/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'page: the summary and glance.js, nothing else');
   // the same words in three places — the screen (both views), the data ab blocks writes, and the texts that explain it
   ok(/say\('있음', 'Done'\)/.test(gl) && /say\('채울 것', 'To fill'\)/.test(gl) && /say\('없음', 'Missing'\)/.test(gl) && !/'일부'|'아직'/.test(code), 'glance.js: the three states are 있음 · 채울 것 · 없음');

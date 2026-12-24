@@ -15,7 +15,7 @@ const S = window.ArchiSteps, R = window.ArchiRoute, A = window.ArchiAdapters;
 const TEXT = {
   ko: {prev: '앞 단계', next: '다음 단계', steps: '보여 주는 차례', models: '이 단계의 모델', follow: '요구 번호 따라가기', followHelp: '번호를 고르면 그 번호가 닿는 모델에 표가 붙고, 아래에 닿는 곳이 차례로 나온다.',
     reaches: n => `${n}곳에 닿는다`, none: '이 보드에는 요구 번호가 없다.', off: '따라가기 끄기', open: '보드에서 열기', loading: '보드를 여는 중…',
-    noBoard: '열 보드가 없습니다', noBoardHelp: '주소에 보드 쪽을 붙여 엽니다.', cross: '보드를 읽지 못했습니다', crossHelp: '보드 쪽이 이 쪽과 같은 곳(같은 서버)에 있어야 합니다. 파일을 바로 열었다면 작은 서버로 여세요.',
+    sameSite: '이 사이트의 보드만 열 수 있어 본보기 보드를 열었습니다.', noBoard: '열 보드가 없습니다', noBoardHelp: '주소에 보드 쪽을 붙여 엽니다.', cross: '보드를 읽지 못했습니다', crossHelp: '보드 쪽이 이 쪽과 같은 곳(같은 서버)에 있어야 합니다. 파일을 바로 열었다면 작은 서버로 여세요.',
     boardOnly: '이 보드에는 보여 줄 단계가 없습니다.', reqT: '요구 번호', reqL: '번호를 누르면 따라가기가 켜진다.', ucT: '유즈케이스', ucL: '누가 와서 무엇을 하나. 누르면 순서도로 따라간다.',
     impT: '바뀌면 다시 볼 곳', impL: '시작점을 누르면 보드에서 이어진 곳이 밝아진다.', boxT: '보드의 상자', boxL: '이 단계의 그림이나 창은 아직 없고, 이 층의 상자만 있다.',
     diaFail: '이 그림을 그리지 못했습니다', st: {done: '있음', part: '일부', todo: '없음', cand: '후보', gone: '뺌'},
@@ -23,7 +23,7 @@ const TEXT = {
     tools: '그림판 도구', zin: '확대', zout: '축소', fit: '처음 모습으로 맞춤', full: '전체 화면', unfull: '전체 화면 끝내기'},
   en: {prev: 'Previous step', next: 'Next step', steps: 'Reading order', models: 'Models in this step', follow: 'Follow a requirement number', followHelp: 'Pick a number: models it reaches get a tag, and the places it reaches are listed in order below.',
     reaches: n => `Reaches ${n} places`, none: 'This board has no requirement numbers.', off: 'Stop following', open: 'Open on the board', loading: 'Opening the board…',
-    noBoard: 'No board to open', noBoardHelp: 'Add the board page to the address.', cross: 'Could not read the board', crossHelp: 'The board page must be on the same server as this page. If you opened a file directly, use a small local server.',
+    sameSite: 'Only boards on this site open here, so this is the example board.', noBoard: 'No board to open', noBoardHelp: 'Add the board page to the address.', cross: 'Could not read the board', crossHelp: 'The board page must be on the same server as this page. If you opened a file directly, use a small local server.',
     boardOnly: 'This board has no steps to show.', reqT: 'Requirement numbers', reqL: 'Press a number to follow it.', ucT: 'Use cases', ucL: 'Who comes and what they do. Press one to follow its flowchart.',
     impT: 'If this changes', impL: 'Press a starting point to light what it reaches on the board.', boxT: 'Boxes on the board', boxL: 'This step has no picture or frame yet, only boxes of its layer.',
     diaFail: 'Could not draw this diagram', st: {done: 'done', part: 'partly', todo: 'not yet', cand: 'candidate', gone: 'dropped'},
@@ -50,7 +50,10 @@ function message(h, p) { frame.hidden = true; pane.hidden = false; pane.innerHTM
 // ── open the board page in the frame ──
 const raw = q.get('board');
 if (!raw) { message(TEXT.ko.noBoard, `${esc(TEXT.ko.noBoardHelp)} <code>?board=…</code><br><a href="?board=../../examples/memo/index.html">메모 앱 보드로 열어 보기 · Open the memo example</a>`); return; }
-const url = new URL(raw, location.href); url.searchParams.delete('engine'); url.hash = '';
+// Only a board page of this same site opens here: it runs as part of this page. The address is resolved first, then judged by its protocol and origin.
+let url = null, refused = false; try { url = new URL(raw, location.href); } catch (e) { /* not an address */ }
+if (!url || !/^https?:$/.test(url.protocol) || url.origin !== location.origin) { url = new URL('../../examples/memo/index.html', location.href); refused = true; }
+url.searchParams.delete('engine'); url.hash = '';
 if (q.get('lang')) url.searchParams.set('lang', q.get('lang'));
 message(TEXT[lang].loading, '');
 frame.addEventListener('load', () => {
@@ -67,6 +70,7 @@ frame.addEventListener('load', () => {
 frame.src = url.href;
 
 function start(w) {
+  if (refused) say(t.sameSite);
   B = w.BOARD; AB = w.ArchiBoard;
   pane.innerHTML = ''; delete pane.dataset.m;
   if (!q.get('lang') && (AB.lang === 'en' || B.lang === 'en')) { lang = 'en'; t = TEXT.en; }
@@ -185,7 +189,7 @@ function canvas(m, was, land) {
     pane.innerHTML = list(t.reqT, t.reqL, Object.keys(REQS).map(no => { const r = REQS[no]; return `<li><button class="row" type="button" data-on="${esc(no)}" aria-pressed="${no === st.on}"><span class="no">${esc(no)}</span><span><b>${esc(r.name)}</b><small>${esc(t.st[r.s] || '')}</small></span><span class="cnt">${esc(t.reaches(r.keys.length))}</span></button></li>`; }));
   } else if (how.pane === 'ucs') {
     const LN = B.lanes || {};
-    pane.innerHTML = list(t.ucT, t.ucL, (B.usecases || []).filter(u => u && u.id).map(u => `<li><button class="row" type="button" data-uc="${esc(u.id)}"><span class="no">${esc(u.s || '')}</span><span><b>${esc(u.t || u.id)}</b><small>${esc((u.lanes || []).map(k => LN[k] ? LN[k][0] : k).join(' · '))}</small></span><span class="cnt">${(u.steps || []).length}</span></button></li>`));
+    pane.innerHTML = list(t.ucT, t.ucL, (B.usecases || []).filter(u => u && u.id).map(u => `<li><button class="row" type="button" data-uc="${esc(u.id)}"><span class="no">${esc(u.s || '')}</span><span><b>${esc(u.t || u.id)}</b><small>${esc((u.lanes || []).map(k => LN[k] ? LN[k][0] : k).join(' · '))}</small></span><span class="cnt">${Array.isArray(u.steps) ? u.steps.length : 0}</span></button></li>`));
   } else if (how.pane === 'impact' || how.pane === 'boxes') {
     const ids = m.ids || [];
     pane.innerHTML = list(how.pane === 'impact' ? t.impT : t.boxT, how.pane === 'impact' ? t.impL : t.boxL, ids.map(id => { const e = byId[id] || {}; const lit = hit && hit.boxes.includes(id);

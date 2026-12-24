@@ -29,6 +29,29 @@ const fontAll = () => { // 글꼴은 나중에 와도 된다 — 스크립트로
 const SEEN = !!(LIGHT && LIGHT.fonts && window.FontFace && document.fonts && window.fetch); // 보이는 글자의 글꼴만 받는다(아래 "글꼴은 보이는 만큼")
 if (!SEEN) fontAll();
 if (!window.BOARD) { document.body.insertAdjacentHTML('afterbegin', `<p style="padding:24px;font:16px system-ui">board-data.js를 board.js보다 먼저 불러 window.BOARD를 채워 주세요.</p>`); return; }
+/* 이름표(id)는 화면 틀의 속성에 그대로 끼워지므로, 그리기 전에 틀을 깨는 글자(< > " ' & `)를 밑줄로 바꾼다. 가리키는 곳도 같이 바꿔 이어진 것이 끊기지 않는다.
+   그런 글자가 없는 보드는 아무것도 바뀌지 않는다. 그림 길(images)의 열쇠는 이름표가 아니라 주소라 두고, 쓰는 자리에서 거른다. */
+(B => {
+  const BAD = /[<>"'&`]/, ids = new Set(), bad = new Set(), obj = v => v && typeof v === 'object', add = v => { ids.add(v); if (BAD.test(v)) bad.add(v); };
+  // fn(칸들, 이 칸들의 이름, 그 위의 이름, 배열 안에 든 것인가)
+  const each = fn => { const seen = new Set(), walk = (o, k, up, inArr) => { if (!obj(o) || seen.has(o)) return; seen.add(o); fn(o, k, up, inArr); const A = Array.isArray(o); Object.keys(o).forEach(x => { if (x !== 'images') walk(o[x], A ? k : x, A ? up : k, A); }); }; walk(B, '', '', false); };
+  // 사람이 읽는 이름과 글 — 이름표와 글자가 같아도 바꾸지 않는다. 배열로 적은 줄은 셋째 칸부터 글이다(상자 · 선 · 순서), 줄(lanes)은 첫 칸이 이름이다
+  const WORDS = ['n', 'name', 'title', 't', 'd', 'desc', 'sub', 'label', 'kicker', 'tag', 'cap', 'sl', 'lead', 'one', 'what', 'why'], FIRST = {frames: 'title', cards: 'n', usecases: 't', insights: 't'};
+  const word = (o, x, k, up, inArr) => Array.isArray(o) ? (inArr ? k !== 'arrange' && (x > 1 || +x === 1 && ['w', 'r', 'v'].includes(k)) : up === 'lanes' && +x === 0) : k === 'rowNames' || WORDS.includes(x) || x === 's' && Array.isArray(o.steps);
+  each((o, k, up, inArr) => {
+    if (Array.isArray(o)) { if (k === 'elements' && !inArr) o.forEach(e => { if (Array.isArray(e) && e.length > 1) { if (obj(e[1])) e[1] = String(e[1]); add(String(e[1])); } }); return; }
+    if (obj(o.id)) o.id = String(o.id);
+    if (typeof o.id === 'string') add(o.id);
+    Object.keys(o).forEach(x => { if (BAD.test(x)) add(x); });
+  });
+  if (!bad.size) return;
+  const to = new Map(); bad.forEach(v => { let n = v.replace(/[<>"'&`]/g, '_'); while (ids.has(n)) n += '_'; ids.add(n); to.set(v, n); });
+  each((o, k, up, inArr) => {
+    if (inArr && FIRST[k] && to.has(o.id) && o[FIRST[k]] == null) o[FIRST[k]] = o.id; // 이름을 안 적어 이름표가 이름으로 보이던 것은 보이던 글자 그대로
+    Object.keys(o).forEach(x => { if (typeof o[x] === 'string' && to.has(o[x]) && !word(o, x, k, up, inArr)) o[x] = to.get(o[x]); });
+    if (!Array.isArray(o) && Object.keys(o).some(x => to.has(x))) Object.entries(o).forEach(([x, v]) => { if (k === 'objects' && to.has(x) && obj(v) && !v.name) v.name = x; delete o[x]; o[to.get(x) || x] = v; });
+  });
+})(window.BOARD);
 /* ───────── 말(한국어 · 영어) ─────────
    엔진이 붙이는 글은 코드에는 한국어로 적고 tr로 감싼다. 한국어로 볼 때는 적힌 그대로 나오고, 영어로 볼 때는 아래 표에서 찾는다(열쇠 = 한국어 글귀, 사이에 낀 값은 {}).
    영어 쪽의 {0}은 첫 값, {0|box|boxes}는 첫 값이 1이면 앞 · 아니면 뒤 낱말이다. 글을 고치거나 더하면 표도 같이 고친다 — tools/test-english.mjs가 빠진 줄 · 안 쓰는 줄을 찾는다.
@@ -525,9 +548,16 @@ const TEXT_EN = {
   '그 밖의 창': 'Other frames',
   '{}개': '{0} {0|frame|frames}'
 };
+// 보드가 부르는 파일은 이 쪽과 같은 사이트의 것만 받는다. 파일로 바로 연 쪽이면 그 폴더 아래 것만 받는다. 받을 것이면 다 푼 주소를, 아니면 빈 글을 준다 — 본 주소와 부르는 주소가 늘 같게
+const near = f => {
+  try { const u = new URL(f, document.baseURI), p = location;
+    const ok = /^https?:$/.test(u.protocol) ? u.origin === p.origin : u.protocol === 'file:' && p.protocol === 'file:' && u.host === p.host && !/%2f|%5c/i.test(u.pathname) && u.pathname.startsWith(p.pathname.replace(/[^/]*$/, ''));
+    return ok ? u.href : '';
+  } catch (e) { return ''; }
+};
 // 어느 말로 볼까: 주소의 ?lang → 전에 고른 것 → 브라우저의 말(ko면 한국어, 아니면 영어) → 보드의 말. 글 표도 lang도 없는 보드는 늘 한국어이고 언어 단추가 없다
 const LKEY = 'archi-board:lang', HERE = document.currentScript, SRC = HERE && HERE.src || '';
-const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object(window.BOARD.texts), tableOf = k => Object(window.BOARD_TEXT)[k];
+const BASE = window.BOARD.lang === 'en' ? 'en' : 'ko', FILES = Object.fromEntries(Object.entries(Object(window.BOARD.texts)).map(([k, v]) => [k, [].concat(v || []).map(near).filter(Boolean)]).filter(([, v]) => v.length)), tableOf = k => Object(window.BOARD_TEXT)[k];
 let LANGS = ['ko', 'en'].filter(k => k === BASE || FILES[k] || tableOf(k));
 const wantLang = () => {
   const has = v => { const k = String(v || '').slice(0, 2).toLowerCase(); return LANGS.includes(k) ? k : ''; };
@@ -682,8 +712,11 @@ if (STN) Object.keys(ST).forEach(k => { if (typeof STN[k] === 'string' && STN[k]
 const FORMAT = 1;
 if (B.format && Math.floor(B.format) !== FORMAT) console.warn(tr`[archi-board] 데이터 형식 ${B.format}은 이 엔진(v${FORMAT})과 다릅니다. engine/v${Math.floor(B.format)}/를 쓰세요.`);
 const arr = v => Array.isArray(v) ? v : [];
-const FRAMES = arr(B.frames).map(f => Object.assign({kicker: '', title: f.id, weight: 3, w: 900, layout: 'rows', sub: '', desc: '', why: '', recent: [], ring: [], center: []}, f));
+// 엔진이 셈해 채우는 칸은 보드에 적혀 있어도 받지 않는다 — 셈하지 않고 지나간 것에 보드가 적은 값이 남지 않게
+const unset = (list, keys) => { list.forEach(o => keys.forEach(k => { delete o[k]; })); return list; };
+const FRAMES = arr(B.frames).map(f => Object.assign({kicker: '', title: f.id, weight: 3, w: 900, layout: 'rows', sub: '', desc: '', why: '', recent: [], ring: [], center: []}, f, f.w == null ? {} : {w: +f.w || 900}));
 // 창마다 누구를 위한 것인가 — 'view' 처음 보는 사람(사용자 · 평가자 · 새 팀원), 'build' 만드는 사람. 한 장 그림은 기본이 view, 나머지는 build
+unset(FRAMES, ['items', 'bands', 'vrows', 'tcols', 'tbot', 'ringG', 'mx', 'ix', 'insHTML', 'dl', 'c', 'stl', 'w0', 'dom', 'sum']);
 const AUD = f => (f && (f.aud === 'view' || f.aud === 'build')) ? f.aud : (f && f.layout === 'view' ? 'view' : 'build');
 const HASV = FRAMES.some(f => AUD(f) === 'view');
 let AUDM = 'build';
@@ -691,6 +724,7 @@ if (HASV) { AUDM = 'view'; try { const m = localStorage.getItem(AKEY); if (m ===
 const E = arr(B.elements).map(x => Array.isArray(x)
   ? (([f, id, t, n, d, s, c, extra]) => Object.assign({f, id, t, n, d: d || '', s: s || 'rule', c: c || ''}, extra || {}))(x)
   : Object.assign({d: '', s: 'rule', c: ''}, x));
+unset(E, ['dom', 'vin', 'vbox', 'vcol']);
 const R = arr(B.relations).map(r => Array.isArray(r) ? r : [r.from, r.to, r.type]);
 const FLOWS = arr(B.flows).map(x => Array.isArray(x) ? x : [x.from, x.to, x.label || '', x.lift || 0]);
 const TOUR = arr(B.tour).map(t => Object.assign({f: [], ids: [], p: ''}, t));
@@ -700,8 +734,10 @@ const UC = arr(B.usecases).map(u => Object.assign({d: '', s: u.t || u.id, rel: [
     ? {a: st[0], b: st[1], t: st[2], c: st[3] || '', r: !!(st[4] && st[4].r), alt: (st[4] && st[4].alt) || '', loop: (st[4] && st[4].loop) || ''}
     : Object.assign({c: '', r: false, alt: '', loop: ''}, st))
 }));
+unset(UC, ['dom', 'arrows', 'labels', 'heads', '_st']);
 const UCI = Object.fromEntries(UC.map(u => [u.id, u]));
 const SCR = arr(B.screens).map(x => Object.assign({url: '', mv: '', fe: [], be: [], els: [], uc: '', k: 0}, x));
+unset(SCR, ['dom']);
 const IMG = B.images || {};
 // 그림 하나 — images 열쇠 · 경로. 값이 {light, dark}면 어두운 화면에서 dark를 쓴다(1.7). 둘 다 넣고 CSS가 고르므로 화면 색이 바뀌면 그림도 바로 바뀐다
 const imgOf = k => { const v = IMG[k] || k; return v && typeof v === 'object' ? {light: v.light || v.dark || '', dark: v.dark || v.light || ''} : {light: v || '', dark: ''}; };
@@ -740,7 +776,8 @@ Object.entries(OM.objects || {}).forEach(([id, o]) => {
   OBJ[id] = Object.assign({one: '', what: '', why: '', how: [], holds: [], api: [], calls: [], fails: [], rules: [], change: [], files: []}, o);
   ON[id] = o.name || id; OST[id] = o.kind || '';
 });
-const L2O = k => (OM.laneMap || {})[k] || (LN[k] ? LN[k][1] : k);
+unset(PKG, ['dom']); unset(Object.values(OBJ), ['id', 'pk', 'row', 'dom']);
+const L2O = k => String((OM.laneMap || {})[k] || (LN[k] ? LN[k][1] : k));
 const EXTRA = arr(OM.extra);
 const UCX = OM.usecaseNotes || {};
 const JOURNEY = arr(OM.journey).filter(id => UCI[id]);
@@ -771,8 +808,9 @@ const OE = [...OEM.values()];
 function dirText(c) { return [c.o && tr`보냄 ${c.o}`, c.i && tr`받음 ${c.i}`, c.sf && tr`안에서 ${c.sf}`].filter(Boolean).join(' · '); }
 // 데이터 지도
 const DMAP = B.dataMap || {};
-const DS = arr(DMAP.stores).map(s => Object.assign({l: 'app', life: '', d: ''}, s));
+const DS = arr(DMAP.stores).map(s => Object.assign({life: '', d: ''}, s, {l: LK[s.l] ? s.l : 'app'}));
 const DM = arr(DMAP.data).map(x => Object.assign({k: '', one: '', shape: [], w: [], r: [], lim: '—', life: '', never: '—', change: '—', tests: []}, x));
+unset(DM, ['dom']);
 const DFLOW = arr(DMAP.flow).map(s => Object.assign({d: '', dm: []}, s));
 const DMI = {}; DM.forEach(x => { DMI[x.id] = x; x.s = x.s || 'done'; });
 const DSI = {}; DS.forEach(s => { DSI[s.id] = s; s.ids = DM.filter(x => x.st === s.id).map(x => x.id); });
@@ -791,10 +829,13 @@ DM.forEach(x => [['w',tr('쓴다')],['r',tr('읽는다')],['v',tr('거친다')]]
 // 카드 창 — layout 'cards' 창마다 카드를 격자로 놓는다. 사진 · 칸 · 이어지는 카드 · 메모(claude.ai db)
 const CARDS = arr(B.cards).filter(x => FRAMES.some(f => f.id === x.f && f.layout === 'cards'))
   .map(x => Object.assign({no: '', k: '', n: x.id, tag: '', s: '', sl: '', img: '', lead: '', sections: [], refs: [], els: [], to: [], links: [], alt: false}, x));
+unset(CARDS, ['dom', 'from']);
 const CI = {}; CARDS.forEach(x => { CI[x.id] = x; x.from = []; });
 CARDS.forEach(x => { x.to = x.to.filter(id => CI[id]); x.to.forEach(id => CI[id].from.push(x.id)); });
 const cardsOf = f => CARDS.filter(x => x.f === f.id);
 const cst = x => x.sl || ST[x.s] || '';
+// 보드에 적힌 링크 — 웹 주소 · 메일 · 상대 주소만 누를 수 있고, 그 밖은 글자로만 보인다
+const linkTo = (l, cls) => { const m = /^([a-z][a-z0-9+.-]*):/i.exec(String(l.href).replace(/[\0-\x20]/g, '')); return l.href != null && (!m || /^(https?|mailto)$/i.test(m[1])) ? `<a class="${cls}" href="${esc(l.href)}" target="_blank" rel="noopener noreferrer">${esc(l.t)}</a>` : `<span>${esc(l.t)}</span>`; };
 const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
 
 // 보는 쪽 고르기 — 창 고르기 판의 머리와 더 보기, 두 곳에 같은 단추가 나온다
@@ -915,6 +956,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const insLab = k => byId[k] ? {n: byId[k].n, a: `data-go="${esc(k)}"`} : OBJ[k] ? {n: ON[k], a: `data-obj="${esc(k)}"`} : DMI[k] ? {n: DMI[k].n, a: `data-dm="${esc(k)}"`} : {n: String(k), a: ''};
 const insName = k => insLab(k).n;
 const insBtn = k => { const l = insLab(k); return l.a ? `<button class="go" type="button" ${l.a}>${esc(l.n)}</button>` : esc(l.n); };
+// 자리와 크기는 선 · 이름표의 글에 그대로 끼워지므로 수만 둔다 — 자리를 못 받은 것에 보드가 적은 값이 남지 않게
+const numeric = (list, keys) => list.forEach(o => keys.forEach(k => { if (o[k] != null && typeof o[k] !== 'number') o[k] = +o[k] || 0; }));
+numeric([...E, ...UC, ...SCR, ...CARDS, ...PKG, ...Object.values(OBJ)], ['x', 'y', 'w', 'h', 'lx', 'ly', 'ih']);
+numeric(DM, ['x', 'y', 'lx', 'ly', 'w2', 'h2']); numeric(FRAMES, ['x', 'y', 'h', 'ch', 'cols', 'imgRatio']);
 function place(it, x, y, w, h) { it.lx = x; it.ly = y; it.w = w; it.h = h; }
 function rows(f, items, y) {
   const per = Math.max(1, Math.floor((f.w - 2 * PAD - LAB + G) / (EW + G)));
@@ -1192,7 +1237,7 @@ function meter(c, tl) {
   if (!tot) return '';
   return `<span class="mbar${tl ? ' tl' : ''}">` + ['done','part','todo','cand','gone'].map(k => c[k] ? `<i class="${k}" style="width:${c[k] / tot * 100}%"></i>` : '').join('') + '</span>';
 }
-function countText(c, L = ST) { return ['done','part','todo','cand','gone'].filter(k => c[k]).map(k => `${L[k]} ${c[k]}`).join(' · '); }
+function countText(c, L = ST) { return ['done','part','todo','cand','gone'].filter(k => c[k]).map(k => `${esc(L[k])} ${c[k]}`).join(' · '); }
 
 FRAMES.forEach(f => {
   f.c = counts(f.layout === 'datamap' ? DM : f.layout === 'cards' ? cardsOf(f) : f.layout === 'time' ? f.items.filter(x => x.t === 'wp') : f.items);
@@ -1255,13 +1300,13 @@ if (STN) Object.keys(VST).forEach(k => { if (typeof STN[k] === 'string' && STN[k
   b.dataset.aud = AUD(FR[it.f]); b.dataset.fid = it.f;
   b.style.cssText = `left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px`;
   const chg = it.ch ? `<b class="chip chg" title="${esc(it.ch)}">${tr`바뀜`}</b>` : ''; // 1.6: 바뀐 상자(ch) 표시
-  if (isView(it)) b.innerHTML = (ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : '') + (VST[it.s] ? `<b class="chip ${it.s}">${VST[it.s]}</b>` : '') + chg +
+  if (isView(it)) b.innerHTML = (ICON[it.t] ? `<svg class="vic" viewBox="0 0 22 17" aria-hidden="true">${ICON[it.t]}</svg>` : '') + (VST[it.s] ? `<b class="chip ${it.s}">${esc(VST[it.s])}</b>` : '') + chg +
     `<span class="vn">${esc(it.n)}</span>` + (it.sub ? `<span class="vs">${esc(it.sub)}</span>` : '');
   else if (isTime(it)) {
     const lane = (FR[it.f].vrows || []).some(r => r.label && r.ids.includes(it.id));
     const ew = it.t === 'wp' ? [it.when, lane ? '' : it.who].filter(Boolean).join(' · ') : (it.sub || '');
-    b.innerHTML = `<span class="en">${stName(it) ? `<b class="chip ${it.s}">${stName(it)}</b>` : ''}${chg}${esc(it.n)}</span>` + (ew ? `<span class="ew">${esc(ew)}</span>` : '');
-  } else b.innerHTML = `<span class="et"><i>${EN ? ko.replace(/^Application /, 'App ') : ko}${it.no ? ' ' + esc(it.no) : ''}</i>${ST[it.s] ? `<b class="chip ${it.s}">${ST[it.s]}</b>` : ''}${chg}</span><span class="en">${esc(it.n)}</span>` +
+    b.innerHTML = `<span class="en">${stName(it) ? `<b class="chip ${it.s}">${esc(stName(it))}</b>` : ''}${chg}${esc(it.n)}</span>` + (ew ? `<span class="ew">${esc(ew)}</span>` : '');
+  } else b.innerHTML = `<span class="et"><i>${EN ? ko.replace(/^Application /, 'App ') : ko}${it.no ? ' ' + esc(it.no) : ''}</i>${ST[it.s] ? `<b class="chip ${it.s}">${esc(ST[it.s])}</b>` : ''}${chg}</span><span class="en">${esc(it.n)}</span>` +
     (it.t === 'wp' ? `<span class="ew">${esc(it.when)} · ${esc(it.who)}</span>` : '');
   b.addEventListener('click', () => { if (!moved) select(it.id, false); });
   $('#els').append(b); it.dom = b;
@@ -1279,7 +1324,7 @@ UC.forEach(u => {
   const top = SQ.head + SQ.lane;
   u.lanes.forEach((k, i) => {
     const el = LN[k][1];
-    h += `<button class="lh" type="button" data-el="${el}" data-o="${L2O(k)}" data-l="${layerOf(el)}" style="left:${cx(i) - lw / 2 + 6}px;width:${lw - 12}px">${esc(LN[k][0])}</button>`;
+    h += `<button class="lh" type="button" data-el="${esc(el)}" data-o="${esc(L2O(k))}" data-l="${layerOf(el)}" style="left:${cx(i) - lw / 2 + 6}px;width:${lw - 12}px">${esc(LN[k][0])}</button>`;
     sv += `<line class="ll" x1="${cx(i)}" y1="${top - 4}" x2="${cx(i)}" y2="${u.h - 10}"/>`;
   });
   let labels = '';
@@ -1316,7 +1361,7 @@ if (FSCR) SCR.forEach((x, i) => {
   const d = document.createElement('article');
   d.className = 'scr'; d.dataset.aud = AUD(FSCR); d.dataset.fid = FSCR.id;
   d.style.cssText = `left:${x.x}px;top:${x.y}px;width:${x.w}px;height:${x.h}px`;
-  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
+  d.innerHTML = `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(x.t)} 크게 보기`}"><img src="${esc(urlOf(IMG[x.img] || x.img))}" alt="${esc(x.t)}" loading="lazy" decoding="async"></button>` +
     `<div class="sb"><div class="st1"><em>${i + 1}</em><b>${esc(x.t)}</b></div><span class="url">${esc(x.url)}</span>` +
     `<h4>${tr`움직이면 이렇게 보인다`}</h4><p class="mv" style="margin:0">${esc(x.mv)}</p>` +
     `<h4>${tr`프론트 — 이어진 기능`}</h4><ul>${x.fe.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` +
@@ -1346,9 +1391,9 @@ CARDS.forEach(x => {
     x.els.filter(id => byId[id]).map(id => `<button class="go" type="button" data-e="${id}">${esc(byId[id].n)}</button>`).join('') +
     x.from.map(id => `<button class="go sg" type="button" data-cd="${esc(id)}" title="${esc(cardName(id))}">← ${esc(CI[id].no || CI[id].n)}</button>`).join('');
   const acts = x.to.map(id => `<button class="btn" type="button" data-cd="${esc(id)}">→ ${esc(cardName(id))}</button>`).join('') +
-    x.links.map(l => `<a class="btn" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('');
+    x.links.map(l => linkTo(l, 'btn')).join('');
   d.innerHTML = (hasPic(x) ? `<button class="shot" type="button" style="height:${x.ih}px" aria-label="${tr`${esc(cardName(x.id))} 크게 보기`}">${picTag(x.dia, x.img, cardName(x.id), x.hl, f.fit && Math.round(x.ih / x.w * 1000) / 1000)}</button>` : '') +
-    `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${x.s || 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
+    `<header>${x.no ? `<em class="${x.alt ? 'br' : ''}">${esc(x.no)}</em>` : ''}<div class="sh">${x.k ? `<small>${esc(x.k)}</small>` : ''}<b>${esc(x.n)}</b></div>${x.tag ? `<span class="stp">${esc(x.tag)}</span>` : ''}${cst(x) ? `<b class="chip ${ST[x.s] ? x.s : 'part'}">${esc(cst(x))}</b>` : ''}</header>` +
     `<div class="sbd">${x.lead ? `<p class="lead full">${esc(x.lead)}</p>` : ''}${x.sections.map(cardSec).join('')}` +
     (tags ? `<div class="tags full">${tags}</div>` : '') + (acts ? `<div class="sacts full">${acts}</div>` : '') + `</div>` +
     (f.notes ? `<div class="notes"><h5>${esc(f.notes.title || tr('메모'))}<span data-cnt></span></h5><ul class="nl" data-list></ul>` +
@@ -1413,7 +1458,7 @@ function cardPanel(f) {
   const cs = cardsOf(f), tot = cs.reduce((a, x) => a + NOTES[x.id].length, 0);
   const lk = f.links || [];
   // 창 옆 칸에 더하는 목록: more: [{h, list, ol}] — 항목은 **굵게**가 된다
-  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => `<a class="btn pri" href="${esc(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a>`).join('')}</div>` : '') +
+  return (f.more || []).map(m => `<div><h3>${esc(m.h || '')}</h3><${m.ol ? 'ol' : 'ul class="dot"'}>${(m.list || []).map(t => `<li>${md(t)}</li>`).join('')}</${m.ol ? 'ol' : 'ul'}></div>`).join('') + (lk.length ? `<div class="row">${lk.map(l => linkTo(l, 'btn pri')).join('')}</div>` : '') +
     `<div><h3>${tr`카드 ${cs.length}`}${f.notes ? ` · ${esc(f.notes.title || tr('메모'))} ${tot}` : ''}</h3><ul class="sclist">${cs.map(x => `<li><button class="go" type="button" data-cd="${esc(x.id)}">${esc(cardName(x.id))}<small>${[x.tag, cst(x)].filter(Boolean).map(esc).join(' · ')}</small></button><span class="sn">${NOTES[x.id].length ? NOTES[x.id].map(n => (n.done ? '✓ ' : '· ') + esc(n.text)).join('<br>') : x.to.length ? '→ ' + x.to.map(id => esc(CI[id].no || CI[id].n)).join(' · ') : ''}</span></li>`).join('')}</ul></div>`;
 }
 const lb = $('#lightbox');
@@ -1508,7 +1553,7 @@ const head = t => String(t).split(' — ')[0];
     const d = document.createElement('article');
     d.className = 'ob'; d.dataset.l = o.pk.l; d.dataset.o = id; d.dataset.aud = AUD(FO); d.dataset.fid = FO.id;
     d.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;
-    d.innerHTML = `<button class="oh" type="button" data-open><i>«${esc(OST[id])}»</i><b>${esc(ON[id])}</b>${ST[st] ? `<b class="chip ${st}">${ST[st]}</b>` : ''}</button>` +
+    d.innerHTML = `<button class="oh" type="button" data-open><i>«${esc(OST[id])}»</i><b>${esc(ON[id])}</b>${ST[st] ? `<b class="chip ${st}">${esc(ST[st])}</b>` : ''}</button>` +
       `<div class="obb"><p class="one">${esc(o.one)}</p>` +
       (o.api.length ? `<h5>${tr`받는 일 · ${o.api.length}`}</h5><ul class="oapi">${o.api.slice(0, 4).map(t => `<li>${esc(head(t))}</li>`).join('')}</ul>` : '') +
       (o.holds.length ? `<h5>${tr`가진 것`}</h5><p class="ohold">${esc(o.holds[0])}</p>` : '') +
@@ -2144,7 +2189,7 @@ function repHTML(it, rep, from) { // from: 이 상자를 see로 가리킨 상자
     // 그림이 없는 칸 — 선으로 이어진 상자가 있으면 "이어진 것" 그림이 저절로 들어간다(누를 때 그린다). 발표 중에는 쓰지 않는다
     (!pics.length && !inPres() && byId[it.id] && R.some(([a, b]) => (a === it.id && byId[b] && b !== it.vin) || (b === it.id && byId[a] && a !== it.vin)) ? `<figure class="inf" data-fig="context" data-of="${esc(it.id)}" hidden></figure>` : '') +
     (pics.length ? `<div class="rpg">${pics.length > 1 ? `<div class="rpn" role="group" aria-label="${tr`그림 고르기`}">${pics.map((x, i) => `<button type="button" data-pic="${i}" aria-pressed="${i === on}">${esc(cap1(x.n))}</button>`).join('')}</div>` : ''}${pics.map(pane).join('')}</div>` : '') + (own ? '' : repTable(it, Object.assign({}, rep, {dia: [].concat(rep.dia || [])[0]}), 0)) +
-    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
+    (src.length ? `<section class="rps"><h3>${tr`원본`}</h3>${src.map(s => `<blockquote>${s.t ? `<p>${esc(s.t)}</p>` : ''}<footer><span>${esc(s.at || '')}</span>${/^(https?:|\.{0,2}\/|#|[\w.-]+\/)/.test(s.href || '') ? `<a class="btn" href="${esc(s.href)}" target="_blank" rel="noopener noreferrer">${tr`원본 열기`}</a>` : ''}</footer></blockquote>`).join('')}</section>` : '') + '</div>';
 }
 // 보고서 칸 하나를 연다: 글 → 그림(이름 줄) → 표 → 원본 → 이어진 것(rest). 상자가 아니어도 된다 — it은 {id, n, d}면 충분하다(객체 카드는 {id, n: ON[id], d: o.one})
 const openRep = (it, rep, kick, rest) => openPanel(rep.k || kick || '', it.n, repHTML(it, rep) + repMore(it, rest), 'rep');
@@ -2204,7 +2249,7 @@ function select(id, flyTo) {
   const [ko, en, lk] = TYPES[it.t], rep0 = repOf(it), via = rep0 ? inVia(it) : viaOf(it), auto = rep0 || (via && !via.f) ? '' : autoHTML(it, via), rep = rep0 || via || auto ? rep0 || {} : null; // 보여 줄 그림 · 표가 있으면 넓은 칸을 쓴다
   let h = '';
   if (rep) { /* 설명글 · 바뀜 · 요구는 보고서가 보여 준다 */ } else {
-  if (stName(it)) h += `<div><b class="chip ${it.s}${isTime(it) ? ' tl' : ''}">${stName(it)}</b></div>`;
+  if (stName(it)) h += `<div><b class="chip ${it.s}${isTime(it) ? ' tl' : ''}">${esc(stName(it))}</b></div>`;
   if (it.d) h += `<p>${esc(it.d)}</p>`;
   if (it.ch) h += `<p class="chgn"><b class="chip chg">${tr`바뀜`}</b> ${esc(it.ch)}</p>`;
   if (it.t === 'requirement') h += reqSec(it);
@@ -2276,12 +2321,12 @@ function openFrame(id) {
   if (linked.length) h += `<div><h3>${tr`이어진 창`}</h3><ul>${linked.map(x => `<li><button class="go" type="button" data-fr="${x}">${esc(FR[x].title)}</button></li>`).join('')}</ul></div>`;
   if (f.layout === 'time') f.items.filter(x => x.t === 'plateau').sort((a, b) => a.col - b.col).forEach(p => {
     const its = f.items.filter(x => x.t === 'wp' && x.col === p.col);
-    h += `<div><h3>${esc(p.n)}${stName(p) ? ` <b class="chip ${p.s} tl">${stName(p)}</b>` : ''} · ${its.length}</h3>${its.length ? fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${stName(x) ? `<b class="chip ${x.s} tl">${stName(x)}</b>` : ''}</li>`), 8) : `<p class="note">${tr`이 때에 든 일이 없다`}</p>`}</div>`;
+    h += `<div><h3>${esc(p.n)}${stName(p) ? ` <b class="chip ${p.s} tl">${esc(stName(p))}</b>` : ''} · ${its.length}</h3>${its.length ? fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${stName(x) ? `<b class="chip ${x.s} tl">${esc(stName(x))}</b>` : ''}</li>`), 8) : `<p class="note">${tr`이 때에 든 일이 없다`}</p>`}</div>`;
   });
-  else if (f.layout === 'view') arr(f.vrows).forEach(r => { h += `<div><h3>${esc(r.label)}</h3>${fold(r.ids.map(id => `<li>${goBtn(id).replace(/<small>.*?<\/small>/, '')}${VST[byId[id].s] ? `<b class="chip ${byId[id].s}">${VST[byId[id].s]}</b>` : ''}</li>`), 8)}</div>`; });
+  else if (f.layout === 'view') arr(f.vrows).forEach(r => { h += `<div><h3>${esc(r.label)}</h3>${fold(r.ids.map(id => `<li>${goBtn(id).replace(/<small>.*?<\/small>/, '')}${VST[byId[id].s] ? `<b class="chip ${byId[id].s}">${esc(VST[byId[id].s])}</b>` : ''}</li>`), 8)}</div>`; });
   else for (const [lk, ko] of LAYERS) {
     const its = f.items.filter(x => TYPES[x.t][2] === lk);
-    if (its.length) h += `<div><h3>${tr`${ko} 층 · ${its.length}`}</h3>${fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${ST[x.s] ? `<b class="chip ${x.s}">${ST[x.s]}</b>` : ''}</li>`), 8)}</div>`;
+    if (its.length) h += `<div><h3>${tr`${ko} 층 · ${its.length}`}</h3>${fold(its.map(x => `<li>${goBtn(x.id).replace(/<small>.*?<\/small>/, '')}${ST[x.s] ? `<b class="chip ${x.s}">${esc(ST[x.s])}</b>` : ''}</li>`), 8)}</div>`;
   }
   if (f.layout === 'cards') h += cardPanel(f);
   openPanel(f.kicker, f.title, h);
@@ -2394,7 +2439,7 @@ function openObj(id) {
 }
 function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 원본이 이미 보여 준 것을 뺀다
   const o = OBJ[id], st = byId[id] ? byId[id].s : 'done';
-  let h = inside ? '' : `<div class="tags"><span class="verb">«${esc(OST[id])}»</span><span class="verb">${esc(o.pk.n)}</span>${ST[st] ? `<b class="chip ${st}">${ST[st]}</b>` : ''}</div>` + thumb(o.img, ON[id]);
+  let h = inside ? '' : `<div class="tags"><span class="verb">«${esc(OST[id])}»</span><span class="verb">${esc(o.pk.n)}</span>${ST[st] ? `<b class="chip ${st}">${esc(ST[st])}</b>` : ''}</div>` + thumb(o.img, ON[id]);
   if (!inside) h += `<p class="lead">${esc(o.one)}</p><p>${esc(o.what)}</p>`;
   if (!inside || o.why) h += `<p class="why"><b>${tr`왜 따로 있나`}</b> ${esc(o.why)}</p>`;
   if (o.how.length) h += `<div><h3>${tr`안에서 도는 순서`}</h3><ol>${o.how.map(liT).join('')}</ol></div>`;
@@ -2425,7 +2470,7 @@ function objBody(id, inside) { // inside: 객체 안 칸에서는 글 · 표 · 
   if (o.change.length) h += `<div><h3>${tr`고칠 때 볼 것`}</h3>${fold(o.change.map(liT), 5, 'dot')}</div>`;
   if (o.files.length && !inside) h += `<div><h3>${tr`파일`}</h3><ul class="files">${o.files.map(t => `<li><code>${esc(t)}</code></li>`).join('')}</ul></div>`;
   const shots = SCR.map((x, i) => [x, i]).filter(([x]) => x.els.includes(id) || OUC[id].some(({u}) => u.id === x.uc));
-  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${urlOf(IMG[x.img] || x.img)}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 객체가 움직이는 화면 · ${shots.length}`}</h3><div class="shots">${shots.map(([x, i]) => `<button type="button" data-scr="${i}" title="${esc(x.t)}"><img src="${esc(urlOf(IMG[x.img] || x.img))}" alt="${esc(x.t)}" loading="lazy"><span>${i + 1}. ${esc(x.t)}</span></button>`).join('')}</div></div>`;
   h += insSec(INS.filter(i => i.refs.has(id)));
   if (byId[id]) h += `<div><h3>${tr`보드의 상자`}</h3><button class="go" type="button" data-go="${id}">${esc(byId[id].n)}<small>${esc(FR[byId[id].f].title)}</small></button></div>`;
   return h;
@@ -2439,7 +2484,7 @@ function openUCInfo(id) {
   h += `<div><h3>${tr`나오는 객체 · ${objs.length}`}</h3><ul>${objs.map(o => `<li>${objBtn(o)}<small class="eln">${dirText(involveO(u, o))}</small></li>`).join('')}</ul></div>`;
   h += `<div><h3>${tr`칸 · ${u.steps.length}`}</h3><ol class="steps">${u.steps.map((s, k) => `<li><button class="go wide" type="button" data-objuc="${id}:${k}"><span class="verb">${esc(s.a === s.b ? tr`${inName(L2O(s.a))} 안에서` : inName(L2O(s.a)) + ' → ' + inName(L2O(s.b)))}${s.r ? tr(' (답)') : ''}</span>${s.alt ? `<span class="alt">${esc(s.alt)}</span>` : ''}${esc(s.t)}${s.c ? ` <code>${esc(s.c)}</code>` : ''}</button></li>`).join('')}</ol></div>`;
   const shots = SCR.map((s, i) => [s, i]).filter(([s]) => s.uc === id);
-  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${urlOf(IMG[s.img] || s.img)}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
+  if (shots.length) h += `<div><h3>${tr`이 순서가 보이는 화면`}</h3><div class="shots">${shots.map(([s, i]) => `<button type="button" data-scr="${i}" title="${esc(s.t)}"><img src="${esc(urlOf(IMG[s.img] || s.img))}" alt="${esc(s.t)}" loading="lazy"><span>${i + 1}. ${esc(s.t)}</span></button>`).join('')}</div></div>`;
   h += `<div><h3>${tr`들어 있는 창`}</h3><button class="go" type="button" data-fr="${u.f}">${esc(FR[u.f].title)}</button></div>`;
   openPanel(tr`유즈케이스 · ${u.steps.length}칸`, u.t, h, true);
   board.classList.add('focus', 'ofocus');
@@ -2496,7 +2541,7 @@ function inLinks(id, path) { // [상대, 방향, 주고받는 것]
 const inRep = (id, from, r) => [from, r, byId[id], ...(OREF[id] || []).map(k => byId[k]).filter(x => repOf(x) && [].concat(repOf(x).of || []).includes(id))].find(x => x && repOf(x)) || null;
 function srcBox(list, name) {
   const base = String(OM.repo || '').replace(/\/?$/, '/'), ok = /^https:\/\//.test(base);
-  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
+  return `<section class="rps"><h3>${name || tr('원본')}</h3><blockquote>${list.map(([f, fn]) => `<footer><span>${f ? `<code>${esc(f)}</code>` : ''}${fn ? ` <code>${esc(fn)}</code>` : ''}</span>${ok && /^[\w.][\w./-]*$/.test(f) ? `<a class="rlk" href="${esc(base + f)}" target="_blank" rel="noopener noreferrer" aria-label="${tr`${esc(f)} 원본 열기`}">${tr`원본 열기`}</a>` : ''}</footer>`).join('')}</blockquote></section>`;
 }
 function inSrc(id, path, name) {
   const n = inNode(id, path), list = path.length ? (n.file || n.fn ? [[n.file || '', n.fn || '']] : []) : arr(OBJ[id].files).map(f => [f, '']);
@@ -2621,7 +2666,7 @@ function storyOf(u) {
   if (!scenes.length) scenes = u.steps.map((st, i) => ({steps: [i], title: st.t, sees: '', basis: []}));
   scenes.forEach(sc => { if (!sc.title) sc.title = sc.steps.map(i => u.steps[i].t).join(' · '); });
   return (u._st = {who: s.who ? byId[s.who] : null, goal: s.goal ? byId[s.goal] : null, why: s.why || '', want: s.want || '', summary: s.summary || '',
-    branches: arr(s.branches).map(b => Object.assign({at: 0, when: '', then: '', end: ''}, b)), scenes});
+    branches: arr(s.branches).map(b => Object.assign({when: '', then: '', end: ''}, b, {at: +(b && b.at) || 0})), scenes});
 }
 const laneN = k => LN[k] ? LN[k][0] : k;
 function sceneChain(u, sc) {
@@ -2793,7 +2838,7 @@ function insHeat(x, bare) {
 }
 function insBar(x) {
   const items = arr(x.items).map(([k, v]) => [k, +v || 0]), mx = +x.max || Math.max(1, ...items.map(i => i[1])), u = esc(x.unit || '');
-  return `<div class="insbar">${items.map(([k, v]) => `<div class="ib"><span class="il">${ST[k] ? `<b class="chip ${k}">${ST[k]}</b>` : insBtn(k)}</span><span class="it"><i class="${ST[k] ? k : ''}" style="width:${clamp(v / mx * 100, 0, 100).toFixed(1)}%"></i></span><b class="iv">${v}${u}</b></div>`).join('')}</div>`;
+  return `<div class="insbar">${items.map(([k, v]) => `<div class="ib"><span class="il">${ST[k] ? `<b class="chip ${k}">${esc(ST[k])}</b>` : insBtn(k)}</span><span class="it"><i class="${ST[k] ? k : ''}" style="width:${clamp(v / mx * 100, 0, 100).toFixed(1)}%"></i></span><b class="iv">${v}${u}</b></div>`).join('')}</div>`;
 }
 function insSankey(x) {
   const links = arr(x.links).map(([a, b, v]) => [String(a), String(b), +v]).filter(l => l[2] > 0 && l[0] !== l[1]);
@@ -3081,7 +3126,7 @@ $('#lgV').innerHTML = [
   [tr('상자 색'), `<span class="lgc">${LAYERS.filter(([k]) => E.some(x => TYPES[x.t][2] === k && AUD(FR[x.f]) === 'view')).map(([k]) => `<span><i class="sw" style="background:var(--l-${k})"></i>${({mot: tr('까닭 · 요구'), str: tr('할 수 있는 것'), bus: tr('사람 · 하는 일'), app: tr('프로그램'), tec: tr('바탕 기술'), imp: tr('만드는 순서')})[k]}</span>`).join('')}</span>`],
   [tr('실선 화살표'), tr('다음으로 이어지거나, 돕는다')],
   [tr('점선 화살표'), tr('이루거나, 넘겨주거나, 읽고 쓴다')],
-  [tr('귀퉁이의 말'), STN ? [VST.part, VST.todo, VST.cand, VST.gone].join(' · ') + '. ' + tr('없으면 다 된 것') : tr('일부 · 아직 · 후보 · 뺌. 없으면 다 된 것')],
+  [tr('귀퉁이의 말'), STN ? [VST.part, VST.todo, VST.cand, VST.gone].map(esc).join(' · ') + '. ' + tr('없으면 다 된 것') : tr('일부 · 아직 · 후보 · 뺌. 없으면 다 된 것')],
   [tr('상자를 누르면'), tr('이어진 것만 밝게 남고 설명이 나온다')],
   [tr('움직이기'), tr('끌면 옮기고, Ctrl(⌘) + 휠로 키운다. Shift + ← →는 앞 · 다음 창')]
 ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
@@ -3089,7 +3134,7 @@ $('#lgL').innerHTML = LAYERS.map(([k, ko, en]) => `<div><span class="sw" style="
   `<div><span class="sw" style="background:var(--l-pla)"></span><span>${tr`이행의 단계`} <small style="color:var(--mute)">Plateau</small></span></div>`;
 $('#lgS').innerHTML = [['cut','0 12px 0 12px',tr('동기 (목표 · 원칙 · 제약)')],['round','10px',tr('능력 · 프로세스 · 작업 묶음')],['pill','20px',tr('서비스')],['square','3px',tr('행위자 · 구성요소 · 객체 · 노드')]]
   .map(([, br, t]) => `<div><span class="sw" style="border-radius:${br};background:var(--soft)"></span><span>${t}</span></div>`).join('');
-$('#lgT').innerHTML = Object.entries(ST).map(([k, v]) => `<div><b class="chip ${k}">${v}</b><span>${{done:tr('만들어서 돈다'),part:tr('일부만 있다'),todo:tr('아직 없다 (점선)'),cand:tr('후보, 정하지 않음 (점선)'),gone:tr('뺐다')}[k]}</span></div>`).join('');
+$('#lgT').innerHTML = Object.entries(ST).map(([k, v]) => `<div><b class="chip ${k}">${esc(v)}</b><span>${{done:tr('만들어서 돈다'),part:tr('일부만 있다'),todo:tr('아직 없다 (점선)'),cand:tr('후보, 정하지 않음 (점선)'),gone:tr('뺐다')}[k]}</span></div>`).join('');
 $('#lgR').innerHTML = Object.entries(RELS).map(([k, [ko, en]]) => {
   const st = ES[k];
   return `<div><svg width="64" height="16" viewBox="0 0 64 16" aria-hidden="true"><path class="e" style="opacity:1" d="M6 8L58 8"${st.d ? ` stroke-dasharray="${st.d}"` : ''}${st.s ? ` marker-start="url(#m-${st.s})"` : ''}${st.e ? ` marker-end="url(#m-${st.e})"` : ''}/></svg><span>${ko}${ko === en ? '' : ` <small style="color:var(--mute)">${en}</small>`}</span></div>`;
@@ -3457,7 +3502,7 @@ else { // 글 표는 그 말로 볼 때만 받는다. 못 받으면 보드의 �
   const go = () => { delete window.__archiBoardGo; if (tableOf(want) || want === BASE) return boot(want); LANGS = [BASE]; boot(BASE); };
   if (document.readyState === 'loading' && HERE && !HERE.async && !HERE.defer) { // 쪽을 읽는 중이면 바로 뒤에 끼워 넣어 차례를 지킨다 — 엔진 다음 줄에서 ArchiBoard를 부르는 쪽도 그대로 돈다
     window.__archiBoardGo = go;
-    document.write(files.map(f => `<script src="${String(f).replace(/"/g, '%22')}"><\/script>`).join('') + '<script>window.__archiBoardGo()<\/script>');
+    document.write(files.map(f => `<script src="${f.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}"><\/script>`).join('') + '<script>window.__archiBoardGo()<\/script>');
   } else { const next = () => { const f = files.shift(); if (!f) return go(); const t = document.createElement('script'); t.src = f; t.onload = t.onerror = next; document.head.append(t); }; next(); }
 }
 })();
