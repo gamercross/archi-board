@@ -314,7 +314,7 @@ yau010	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%97%8
 opupfd	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EB%AC%B4%EC%97%87%EC%9D%B4-%EA%B7%B8%EB%A0%A4%EC%A7%80%EB%82%98
 5btrtg	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EB%B3%B4%EB%93%9C%EC%97%90%EC%84%9C-%EA%B3%84%ED%9A%8D%EC%84%9C-%EB%BD%91%EA%B8%B0
 yo5lv3	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%96%B4%EB%96%BB%EA%B2%8C-%EB%8F%99%EC%9E%91%ED%95%98%EB%82%98
-7gd9pn	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%84%A4%EC%B9%98--claude-code%EC%97%90%EC%84%9C-%EB%91%90-%EC%A4%84
+qiip2a	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%84%A4%EC%B9%98
 rbd1we	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%9D%B8%ED%84%B0%EB%84%B7-%EC%97%86%EC%9D%B4--claudeai-%EC%95%84%ED%8B%B0%ED%8C%A9%ED%8A%B8%EB%A1%9C
 r44p1l	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EA%B5%AC%EC%A1%B0
 kpb1t5	https://github.com/gamercross/archi-board/blob/main/README.ko.md#%EC%97%94%EC%A7%84%EC%9D%84-%EA%B3%A0%EC%B9%A0-%EB%95%8C-%EA%B4%80%EB%A6%AC%EC%9E%90
@@ -813,7 +813,7 @@ v49399	Says one sentence to Claude Code
 vllhes	A task for the drawing AI
 ntr8tu	If it goes wrong
 bu1jgd	Outside a project folder there is no code to read
-gzl5c0	Then, in the project folder, say "Make an architecture board for this project". The result appears in docs/board/.
+53g2bp	Then, in a small project folder, say "Make an architecture board for this project". When it is done, open docs/board/index.html in a browser.
 wc1wex	README · Install
 g6sw2n	Code or needs changed
 jforlv	Fix · hook note
@@ -2192,7 +2192,6 @@ inlwj5	The person who asks for a board and then changes code with it.
 7ob8kk	Instead of drawing by hand, they want to get a board with one sentence and fix only the changed cells when code changes.
 oiwmmd	On the board they mostly use the back. It shows which file a part is in, what it connects to, and what to recheck when one thing changes.
 u4wsbb	Copying engine files into their own project and editing them — then they don't get new features
-mk3w8b	Then, in the project folder, say "Make an architecture board for this project".
 0fogkb	Ask: make · update · bundle
 a34c6y	The BPMN start event where a user tells the agent in plain words to work on a board or bundle it into one file.
 17hsmd	Board work starts when a person says one sentence, such as "Make an architecture board", "Update the board" or "Bundle the board again".

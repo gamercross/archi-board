@@ -169,6 +169,9 @@ add('화면 · 카드 · 그 밖', with_(b => {
   b.texts = 'x';
 }));
 add('글 표', with_(b => { b.lang = 'ko'; b.texts = { ko: 'a.js', fr: 'b.js', en: ['here.js', 'gone.js', 'https://x/y.js'] }; }), { files: ['here.js'] });
+add('상태 이름', with_(b => { b.states = { done: '됨 <b>', todo: 3, soon: '곧', part: '일부' }; }));
+add('상태 이름의 꼴', with_(b => { b.states = '있음'; }));
+add('상태 이름이 비었다', with_(b => { b.states = null; }));
 add('요구 번호', with_(b => {
   b.elements.push(el('v', 'alone', 'requirement', '홀로', { s: 'part' }));
   b.elements.push(el('v', 'r', 'requirement', '요구', { no: 'FR-1', s: 'done' }), el('v', 'r2', 'requirement', '둘', { no: 'FR-1', s: 'part' }),

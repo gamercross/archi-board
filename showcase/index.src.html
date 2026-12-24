@@ -21,7 +21,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#E3E9F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C0F14" media="(prefers-color-scheme: dark)">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23E3E9F2'/%3E%3Cg fill='none' stroke='%234A6FD6' stroke-width='1.6'%3E%3Cpath d='M9.8 13C9.8 17 16 15.4 16 19M22.2 13C22.2 17 16 15.4 16 19'/%3E%3C/g%3E%3Cg stroke='%232A4AA8' stroke-width='1.5'%3E%3Crect x='4.5' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23CDF3F6'/%3E%3Crect x='17' y='5.5' width='10.5' height='7.5' rx='1.5' fill='%23FFF3A6'/%3E%3Crect x='10.7' y='19' width='10.5' height='7.5' rx='1.5' fill='%23CBEBB8'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23f4ead0'/%3E%3Cg fill='%231c2b50' stroke='none'%3E%3Cg transform='translate(256 230) rotate(-5) scale(1.17)'%3E%3Cpath d='M-6-164-98-42 0-18 96-46Z'/%3E%3Cpath d='M-178-52 0-2 178-66 128 58Q0 32-124 62Z'/%3E%3C/g%3E%3Cg transform='translate(256 382) scale(1.46)'%3E%3Cellipse cx='-66' cy='1' rx='21' ry='28' transform='rotate(5 -66 0)'/%3E%3Cellipse cx='66' rx='21' ry='28' transform='rotate(-8 66 0)'/%3E%3Cpath d='M-20 14Q0 3 20 14 17 30 0 32-17 30-20 14Z' stroke='%231c2b50' stroke-width='7' stroke-linejoin='round'/%3E%3Cpath d='M0 30V42M-32 56Q-16 55 0 42 16 55 32 55' fill='none' stroke='%231c2b50' stroke-width='11' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="https://gamercross.github.io/archi-board/.claude-plugin/icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -528,18 +528,53 @@ window.BOARD = {
     const ko = await srcOf(k);
     if (!isEn()) return ko;
     if (k === 'starter') return ko.replace(/^\/\/.*\n/, SITE_TEXT.starterHead + '\n').replace("  format: 1,\n", "  format: 1,\n  lang: 'en',   // the engine's own words: 'ko' or 'en'\n").replace(/'((?:[^'\\\n]|\\.)*)'/g, (m, t) => Object.hasOwn(SITE_TEXT.starter, t) ? "'" + SITE_TEXT.starter[t].replace(/'/g, "\\'") + "'" : m);
-    try { const { texts, ...b } = swapped(evalBoardSrc(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
+    try { const { texts, ...b } = swapped(readBoard(ko), await tableFor(k)); return 'window.BOARD = ' + JSON.stringify({ format: b.format, lang: 'en', ...b }, null, 2) + ';\n'; } catch (_) { return ko; }
   }
 
   // custom 보드 로드 (localStorage에 있으면 복원)
-  function evalBoardSrc(src) {
-    const win = {};
-    const fn = new Function('window', src + '\n;return window.BOARD;');
-    return fn(win);
+  // 붙여 넣은 글은 실행하지 않고 읽는다 — window.BOARD에 값(글 · 수 · 참거짓 · 목록 · 묶음)을 넣는 꼴만 받는다. 아키보드의 diagrams.js처럼 diagrams 칸을 덧붙이는 꼴도 받는다
+  function readBoard(src) {
+    let i = 0, B; const NL = /[\n\r\u2028\u2029]/;
+    const fail = () => { throw new Error(S`줄 ${src.slice(0, i).split(/\r\n|[\n\r]/).length}: 읽을 수 없는 글이다. 보드에는 값만 적는다(함수 · 계산식은 쓰지 않는다)`); };
+    const eat = re => { re.lastIndex = i; const m = re.exec(src); if (m) i = re.lastIndex; return m; };
+    const gap = () => { eat(/(?:\s|\/\/[^\n\r\u2028\u2029]*|\/\*[^]*?\*\/)*/y); }, need = c => { gap(); if (src[i] !== c) fail(); i++; };
+    const ESC = { n: '\n', t: '\t', r: '\r', b: '\b', f: '\f', v: '\v', 0: '\0' };
+    const text = () => { // 따옴표 셋 모두 — `` 안의 ${ }는 계산식이라 받지 않는다
+      const q = src[i++]; let o = '';
+      for (;;) {
+        const c = src[i++]; if (c === undefined) fail(); if (c === q) return o;
+        if (q === '`' ? c === '$' && src[i] === '{' : c === '\n' || c === '\r') fail();
+        if (c !== '\\') { o += c === '\r' ? (src[i] === '\n' ? '' : '\n') : c; continue; }
+        const m = eat(/u\{([0-9a-f]{1,6})\}|u([0-9a-f]{4})|x([0-9a-f]{2})/iy); if (m) { const n = parseInt(m[1] || m[2] || m[3], 16); if (n > 0x10ffff) fail(); o += String.fromCodePoint(n); continue; }
+        const e = src[i++]; if (e === undefined || /[ux1-9]/.test(e) || e === '0' && /\d/.test(src[i])) fail();
+        if (NL.test(e)) { if (e === '\r' && src[i] === '\n') i++; continue; } o += Object.hasOwn(ESC, e) ? ESC[e] : e;
+      }
+    };
+    const NAME = /[\p{ID_Start}$_][\p{ID_Continue}$]*/uy, NUM = /(?:0x[0-9a-f]+|(?:0|[1-9]\d*)(?:\.\d*)?(?:e[+-]?\d+)?|\.\d+(?:e[+-]?\d+)?)(?![\w$.])/iy, WORD = { true: true, false: false, null: null, undefined };
+    const key = () => { const c = src[i]; let k; if (c === '"' || c === "'") k = text(); else { const n = eat(NUM); if (n) k = String(Number(n[0])); else { const m = eat(NAME); if (!m) fail(); k = m[0]; } } if (k === '__proto__') fail(); return k; };
+    const value = () => {
+      gap(); const c = src[i];
+      if (c === '"' || c === "'" || c === '`') return text();
+      if (c === '[' || c === '{') {
+        const list = c === '[', end = list ? ']' : '}', o = list ? [] : {}; i++;
+        for (;;) { gap(); if (src[i] === end) { i++; return o; } if (list) o.push(value()); else { const k = key(); need(':'); o[k] = value(); } gap(); if (src[i] === ',') i++; else if (src[i] !== end) fail(); }
+      }
+      const sign = eat(/[+-]\s*/y), n = eat(NUM); if (n) return sign && sign[0][0] === '-' ? -Number(n[0]) : Number(n[0]); if (sign) fail();
+      const w = eat(NAME); if (!w || !Object.hasOwn(WORD, w[0])) fail(); return WORD[w[0]];
+    };
+    for (;;) {
+      gap(); while (src[i] === ';') { i++; gap(); } if (i >= src.length) return B;
+      if (eat(/window\s*\.\s*BOARD\s*=(?!=)/y)) B = value();
+      else if (eat(/window\s*\.\s*BOARD_[A-Z]+\s*=(?!=)/y)) value(); // 보드 옆에 적어 둔 다른 값 — 읽고 지나간다
+      else if (B && eat(/window\s*\.\s*BOARD\s*\.\s*diagrams\s*=(?!=)/y)) B.diagrams = value();
+      else if (B && eat(/\(function \(B\) \{\s*B\.diagrams = Object\.assign\(B\.diagrams \|\| \{\},/y)) { B.diagrams = Object.assign(B.diagrams || {}, value()); gap(); if (!eat(/\);?\s*\}\)\(window\.BOARD = window\.BOARD \|\| \{\}\)/y)) fail(); }
+      else fail();
+      const was = i; gap(); if (i < src.length && src[i] !== ';' && !NL.test(src.slice(was, i))) fail();
+    }
   }
   if (wantKey === 'custom') {
-    try { B.custom = (PRESET && PRESET !== 'starter' && B[PRESET]) || evalBoardSrc(PRESET === 'starter' ? STARTER_SRC : SAVED); }
-    catch (_) { B.custom = evalBoardSrc(STARTER_SRC); PRESET = 'starter'; }
+    try { B.custom = (PRESET && PRESET !== 'starter' && B[PRESET]) || readBoard(PRESET === 'starter' ? STARTER_SRC : SAVED); }
+    catch (_) { B.custom = readBoard(STARTER_SRC); if (!SAVED) PRESET = 'starter'; } // 저장해 둔 글을 못 읽으면 판에는 빈 보드를 두고, 스튜디오에는 그 글과 까닭을 그대로 보인다
   }
 
   const params = new URLSearchParams(location.search);
@@ -549,7 +584,7 @@ window.BOARD = {
   const enFiles = [...(TABLE[boardKey] || (boardKey === 'custom' && TABLE[PRESET]) || []), SITE_EN];
   window.BOARD.texts = { en: enFiles.map(url) };
   if (L.one) { window.BOARD_TEXT = { en: {} }; enFiles.forEach(p => (0, eval)(inPage(p))); } // 한 파일은 글 표도 쪽 안에 있다
-  if (window.BOARD.lang === 'en') window.BOARD.texts.ko = 'data:text/javascript,(window.BOARD_TEXT=window.BOARD_TEXT||{}).ko={}'; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
+  if (window.BOARD.lang === 'en') (window.BOARD_TEXT = window.BOARD_TEXT || {}).ko = {}; // 영어로 쓴 내 보드를 한국어로 볼 때: 보드 글은 그대로, 엔진과 사이트의 글만 한국어
 
   const tabMap = { self: 'tabSelf', memo: 'tabMemo', custom: 'tabCustom' };
   const activeTabEl = document.getElementById(tabMap[boardKey] || 'tabSelf');
@@ -624,7 +659,7 @@ window.BOARD = {
 
     function runCheckInBrowser(srcText) {
       let BD;
-      try { BD = evalBoardSrc(srcText); }
+      try { BD = readBoard(srcText); }
       catch (e) { return { ok: false, errs: [S`문법 오류: ${e.message}`], warns: [], stats: '', board: null }; }
       if (!BD || typeof BD !== 'object') return { ok: false, errs: [S('window.BOARD = {…} 를 찾지 못했습니다.')], warns: [], stats: '', board: null };
 
@@ -822,7 +857,8 @@ ${guard(engineJsText)}
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     }
     document.getElementById('stExportSingle').addEventListener('click', async () => {
-      const src = codeEl.value; downloadBlob('board.single.html', buildSingleHtml(await packImgs(src), await diaPack(src)), 'text/html;charset=utf-8');
+      const src = codeEl.value; try { readBoard(src); } catch (_) { updateStudio(false); drawerEl.hidden = false; document.getElementById('stCheckBar').setAttribute('aria-expanded', 'true'); return; } // 못 읽는 글은 묶지 않고 까닭을 보인다
+      downloadBlob('board.single.html', buildSingleHtml(await packImgs(src), await diaPack(src)), 'text/html;charset=utf-8');
     });
     document.getElementById('stExportJs').addEventListener('click', async () => {
       downloadBlob('board-data.js', await packImgs(codeEl.value), 'text/javascript;charset=utf-8');

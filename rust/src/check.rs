@@ -1146,6 +1146,23 @@ pub fn run(bd: &Board, data_file: &Path) -> Result<Report, String> {
     if *lang != J::Undef && !is_in(lang, &["ko", "en"]) {
         o.err(format!("lang: 모르는 말 {} — ko · en 가운데 하나(없으면 ko)", lang.tos()));
     }
+    // 상태 이름 — 화면 여러 자리에 나오는 짧은 글이다
+    let states = g(b, "states");
+    if *states != J::Undef {
+        if !matches!(states, J::Obj(_)) {
+            o.err("states: {done: '있음', todo: '없음'} 꼴이어야 한다".into());
+        } else {
+            for (k, v) in entries(states) {
+                if !["done", "part", "todo", "cand", "gone"].contains(&k.as_str()) {
+                    o.err(format!("states: 모르는 상태 {} (done · part · todo · cand · gone)", k));
+                } else if !matches!(v, J::Str(_)) {
+                    o.err(format!("states.{}: 상태 이름은 글이어야 한다", k));
+                } else if v.tos().contains(['<', '>']) {
+                    o.err(format!("states.{}: 상태 이름에 < >를 쓰지 않는다", k));
+                }
+            }
+        }
+    }
     let texts = g(b, "texts");
     if *texts != J::Undef {
         if !matches!(texts, J::Obj(_)) {
