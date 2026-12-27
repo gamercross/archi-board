@@ -1,4 +1,4 @@
-/*! archi-board engine v1.8.1 — MIT License */
+/*! archi-board engine v1.9.0 — MIT License */
 /* 글꼴(IBM Plex)은 board.js가 화면을 띄운 뒤에 부른다 — 여기서 부르면 인터넷이 어정쩡할 때 화면이 안 나온다 */
 /* 무한 보드 — 작업을 창(프레임)으로 늘어놓고, 창 크기는 중요도, 창 안은 ArchiMate 층별 캔버스. 멀리서는 창 이름만, 가까이 가면 안의 상자와 선. */
 :root{

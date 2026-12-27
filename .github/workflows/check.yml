@@ -13,6 +13,10 @@ jobs:
           node --check engine/v1/board.js
           node --check engine/v1/diagram.js
           for f in engine/v2/*.js; do node --check "$f"; done
+      - name: 번호 하나 — 엔진 · 스킬 · ab · 플러그인이 같은 번호인지 · CHANGELOG에 그 판이 있는지
+        run: node tools/test-version.mjs
+      - name: 판 견주기의 판정 — 오류 · 수 · 잘린 글이 달라지면 잡는지(브라우저로 여는 갈래는 CI에 브라우저가 없어 건너뛴다)
+        run: node tools/test-compare.mjs
       - name: 예시 및 스킬 아키텍처 데이터 점검
         run: |
           node skills/archi-board/scripts/check.mjs examples/memo/board-data.js
