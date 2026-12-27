@@ -2798,7 +2798,7 @@ function openList() {
 }
 
 /* ───────── 객체 지도: 자세히 보기 · 따라가기 ───────── */
-const objBtn = id => `<button class="go" type="button" data-obj="${id}">${esc(ON[id])}<small>${esc(OST[id])}</small></button>`;
+const objBtn = id => `<button class="go" type="button" data-obj="${esc(id)}">${esc(ON[id])}<small>${esc(OST[id])}</small></button>`;
 const liT = t => `<li>${esc(t)}</li>`;
 // 긴 목록은 처음 n개만 보이고 나머지는 "더 보기"로 접는다 — 한 번에 읽을 글을 줄인다
 function fold(items, n = 5, cls = '') {
