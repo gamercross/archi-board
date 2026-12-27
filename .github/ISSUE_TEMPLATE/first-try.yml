@@ -1,0 +1,44 @@
+name: 써 본 이야기 · First try
+description: 어디까지 했고 어디서 막혔는지 알려 주세요. 견본만 보셨어도 좋습니다. (English is fine too.)
+title: "[써 봄] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        이 글은 누구나 볼 수 있습니다. 비밀번호 · 키 · 이름 · 회사나 과제의 코드는 지우고 남겨 주세요.
+  - type: dropdown
+    id: reached
+    attributes:
+      label: 어디까지 했나요?
+      options:
+        - 견본만 봄
+        - 설치하다 막힘
+        - 설치함
+        - 내 보드를 만듦
+    validations:
+      required: true
+  - type: textarea
+    id: stuck
+    attributes:
+      label: 막히거나 헷갈린 곳은 어디였나요?
+      description: 화면에 나온 글이 있으면 그대로 붙여 주세요. 없었으면 "없음"이라고 적으면 됩니다.
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: 쓰는 컴퓨터
+      options:
+        - 맥
+        - 윈도우
+        - 리눅스
+        - 폰이나 태블릿으로 견본만 봄
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: 다음에도 쓸 것 같나요?
+      description: 아니라면 까닭도 한 줄 적어 주세요. 솔직할수록 도움이 됩니다.
+    validations:
+      required: true
