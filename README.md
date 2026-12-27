@@ -5,7 +5,13 @@
 </picture>
 </h1>
 
+**archi-board continues in a new project.**<br>
+1.9.0 is the last version in this repository. The engine and the next versions are being built in a new project, and its address will be added here once it is public. Boards you have already made will keep opening.
+
 <!-- new home: one line linking to the new repository goes here -->
+
+**Please respect the license.**<br>
+The code in this repository is under the MIT License, so you are free to use and change it. When you copy or share the code, please keep the copyright notice (© 2026 gamercross) and the license text with it. The harp seal artwork is not covered by MIT, so please open an issue and ask before using it in your own product or branding. The license will change from the next version.
 
 <p align="center">It reads your code and docs, then draws one page you can click to see what connects to what.<br>A plugin for Claude Code.</p>
 
