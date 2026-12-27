@@ -2,6 +2,7 @@
 // archi-board 데이터 점검 — board-data.js의 id · 종류 · 연결이 서로 맞는지 본다. 브라우저 없이 돈다.
 // 쓰는 법: node check.mjs <board-data.js> [engine/v1/board.js]
 // 잘못이 있으면 줄마다 하나씩 쓰고 1로 끝난다. 경고(빈 설명 등)는 끝을 막지 않는다.
+// `ab check`(rust/src/check.rs · reqs.rs)가 같은 규칙 · 같은 글을 낸다. 고치면 둘 다 고친다 (tools/test-check.mjs가 견준다)
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -334,6 +335,14 @@ frames.filter(f => f.notes && !f.notes.collection).forEach(f => err(`창 ${f.id}
 arr(B.matrixRows).forEach(id => { if (!eid.has(id)) err(`matrixRows: 없는 상자 ${id}`); });
 arr(B.arrange).forEach(col => arr(col).forEach(row => (Array.isArray(row) ? row : [row]).forEach(id => { if (!fid.has(id)) err(`arrange: 없는 창 ${id}`); })));
 if (B.lang !== undefined && !['ko', 'en'].includes(B.lang)) err(`lang: 모르는 말 ${B.lang} — ko · en 가운데 하나(없으면 ko)`);
+if (B.states !== undefined) {
+  if (!B.states || typeof B.states !== 'object' || Array.isArray(B.states)) err("states: {done: '있음', todo: '없음'} 꼴이어야 한다");
+  else Object.entries(B.states).forEach(([k, v]) => {
+    if (!ST.slice(0, 5).includes(k)) err(`states: 모르는 상태 ${k} (done · part · todo · cand · gone)`);
+    else if (typeof v !== 'string') err(`states.${k}: 상태 이름은 글이어야 한다`);
+    else if (/[<>]/.test(v)) err(`states.${k}: 상태 이름에 < >를 쓰지 않는다`);
+  });
+}
 if (B.texts !== undefined) {
   if (!B.texts || typeof B.texts !== 'object' || Array.isArray(B.texts)) err("texts: {en: 'board-text.en.js'} 꼴이어야 한다");
   else Object.entries(B.texts).forEach(([k, t]) => {

@@ -304,6 +304,10 @@ impl<'a> Ex<'a> {
     }
     fn archimate(&self) -> R<String> {
         let b = self.b;
+        let lang = match b.get("lang")? {
+            J::Str(s) if s == "en" => "en",
+            _ => "ko",
+        };
         let mut extra = Obj::new();
         for k in b.keys()? {
             if k != "elements" && k != "relations" {
@@ -312,11 +316,11 @@ impl<'a> Ex<'a> {
         }
         let pd = ["archi-board.frame", "archi-board.status", "archi-board.code", "archi-board.extra", "archi-board.fields"];
         let pref = |n: &str| format!("propid-{}", pd.iter().position(|x| *x == n).map(|i| i as i64 + 1).unwrap_or(0));
-        let prop = |n: &str, v: &J| format!("<property propertyDefinitionRef=\"{}\"><value xml:lang=\"ko\">{}</value></property>", pref(n), xe(v));
+        let prop = |n: &str, v: &J| format!("<property propertyDefinitionRef=\"{}\"><value xml:lang=\"{}\">{}</value></property>", pref(n), lang, xe(v));
         let mut o: Vec<String> = vec![
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>".into(),
             "<model xmlns=\"http://www.opengroup.org/xsd/archimate/3.0/\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocation=\"http://www.opengroup.org/xsd/archimate/3.0/ http://www.opengroup.org/xsd/archimate/3.1/archimate3_Model.xsd\" identifier=\"id-board\">".into(),
-            format!("  <name xml:lang=\"ko\">{}</name>", xe(&or(b.get("title")?, J::Str("archi-board".into())))),
+            format!("  <name xml:lang=\"{}\">{}</name>", lang, xe(&or(b.get("title")?, J::Str("archi-board".into())))),
             "  <properties>".into(),
             format!("    {}", prop("archi-board.extra", &J::Str(stringify(&J::Obj(extra), 0).unwrap_or_default()))),
             "  </properties>".into(),
@@ -329,10 +333,10 @@ impl<'a> Ex<'a> {
                 return Err("TypeError: Cannot read properties of undefined (reading 'replace')".into());
             };
             o.push(format!("    <element identifier=\"{}\" xsi:type=\"{}\">", xid(&e.get("id")?), tn.replace(' ', "")));
-            o.push(format!("      <name xml:lang=\"ko\">{}</name>", xe(&e.get("n")?)));
+            o.push(format!("      <name xml:lang=\"{}\">{}</name>", lang, xe(&e.get("n")?)));
             let d = e.get("d")?;
             if d.truthy() {
-                o.push(format!("      <documentation xml:lang=\"ko\">{}</documentation>", xe(&d)));
+                o.push(format!("      <documentation xml:lang=\"{}\">{}</documentation>", lang, xe(&d)));
             }
             let mut more = Obj::new();
             let ks = e.keys()?;

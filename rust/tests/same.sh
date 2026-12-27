@@ -209,7 +209,20 @@ cat >"$X/foreign.xml" <<'EOF'
 EOF
 printf '<model><name>bad extra</name><properties><property propertyDefinitionRef="p1"><value>[1, 2, "x"]</value></property></properties><elements></elements><propertyDefinitions><propertyDefinition identifier="p1"><name>archi-board.extra</name></propertyDefinition></propertyDefinitions></model>' >"$X/arrextra.xml"
 printf '<model>no elements</model>' >"$X/noel.xml"
-for f in foreign.xml arrextra.xml noel.xml missing.xml; do
+# id에 못 쓰는 글자 — 속성에 담겨 온 칸까지 같은 글자로 바뀐다 (한글 · 줄표는 그대로, 겹치면 밑줄을 더한다)
+cat >"$X/oddid.xml" <<'EOF'
+<model><name>odd</name><properties><property propertyDefinitionRef="p1"><value>{"texts":{"en":"x.js"},"chunks":{"v":1,"dir":"x","of":{}},"arrange":[[["a","b","f &lt;1&gt;"]]],"rowNames":{"a b":"a b"},"flows":[["a b","a b","a b"]],"usecases":[{"id":"u 1","s":"a b","f":"f &lt;1&gt;","steps":[["é q","é q","a b"]]}],"dataMap":{"data":[{"id":"d 1","w":[["a b","a b"]]}]},"frames":[{"id":"f &lt;1&gt;","title":"f &lt;1&gt;"},{"id":"f__1_"},{"id":["배","열 😀"]},{"id":7}],"objectMap":{"objects":{"a b":{"name":"x"},"가-나":{"id":"a b"}},"packages":[{"ids":["a b","가-나"]}]},"images":{"a b":"a b","그림 길.png":"p"},"lanes":{"é q":["x","a b"]}}</value></property></properties><elements>
+<element identifier="id-가-나 😀" xsi:type="Goal"><name>1</name><properties><property propertyDefinitionRef="p2"><value>{"id":"&lt;b&gt;","see":"a b","parts":[{"id":"p &amp; q"}]}</value></property><property propertyDefinitionRef="p3"><value>f &lt;1&gt;</value></property></properties></element>
+</elements><propertyDefinitions><propertyDefinition identifier="p1"><name>archi-board.extra</name></propertyDefinition><propertyDefinition identifier="p2"><name>archi-board.fields</name></propertyDefinition><propertyDefinition identifier="p3"><name>archi-board.frame</name></propertyDefinition></propertyDefinitions></model>
+EOF
+# 상태 이름 — 다섯 칸의 글만 남는다
+st() { printf '<model><name>states</name><properties><property propertyDefinitionRef="p1"><value>{"states":%s,"sub":"x"}</value></property></properties><elements></elements><propertyDefinitions><propertyDefinition identifier="p1"><name>archi-board.extra</name></propertyDefinition></propertyDefinitions></model>' "$2" >"$X/$1.xml"; }
+st st-mix '{"todo":"R&amp;amp;D","done":"&lt;b&gt;x","part":["a"],"cand":"","other":"y","1":"z"}'
+st st-ok '{"todo":"없음","done":"있음"}'
+st st-list '["a"]'
+st st-null 'null'
+st st-text '"a"'
+for f in foreign.xml oddid.xml st-mix.xml st-ok.xml st-list.xml st-null.xml st-text.xml arrextra.xml noel.xml missing.xml; do
   run o node "$sc/import-archimate.mjs" "$X/$f" "$X/i-o.js"; run n "$AB" import "$X/$f" "$X/i-n.js"
   sed "s#i-[on]\.js#OUT#" "$T/o.out" >"$T/o.out2"; mv "$T/o.out2" "$T/o.out"; sed "s#i-[on]\.js#OUT#" "$T/n.out" >"$T/n.out2"; mv "$T/n.out2" "$T/n.out"
   case $f in missing.xml) same "가져오기 $f" ;; *) same "가져오기 $f" err ;; esac
@@ -407,6 +420,14 @@ run o node "$sc/inline.mjs"; run n "$AB" inline
 same "묶기 빠진 인자" err
 run o node "$sc/inline.mjs" ""; run n "$AB" inline ""
 same "묶기 빈 인자" err
+
+# 상태 이름 점검 — ab check와 check.mjs가 같은 줄을 낸다
+for v in '{done: "<b>", part: ["a"], todo: "R&D", other: "x"}' '["a"]' '{done: "있음"}'; do
+  printf 'window.BOARD = {states: %s};' "$v" >"$Y/states.js"
+  node "$sc/check.mjs" "$Y/states.js" 2>&1 | grep -o 'states.*' | sort >"$Y/st-o"; "$AB" check "$Y/states.js" 2>&1 | grep -o 'states.*' | sort >"$Y/st-n"
+  samefile "상태 이름 점검 $v" "$Y/st-o" "$Y/st-n"
+done
+[ "$(grep -c . "$Y/st-n")" = 0 ] && ok || bad "상태 이름 점검: 맞는 이름은 알리지 않는다"
 
 # 엔진 자리를 주면(--engine) 그 엔진으로 묶는다 — 플러그인의 엔진이 ab보다 새것일 때
 E2=$T/plug

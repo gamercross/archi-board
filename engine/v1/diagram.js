@@ -2,6 +2,7 @@
 /* 다이어그램 그리개 — 내용(spec)만 적으면 표준 표기(UML 2.5.1 · DFD · ER)의 SVG를 돌려준다. 바깥 의존성이 없고 DOM 없이도 돈다(node 시험).
  *   window.ArchiDiagram = {version, types, check(spec, board, {lang}), svg(spec, opt), layout(spec, opt), resolve(spec, board, {lang}), text: {ko, en}}
  *   spec: {id, type, t, nodes: [{id, n, row, col, …}], edges: [[보내는, 받는, 종류, 말, {a: '1', b: '0..*'}]], groups, note}
+ *         타이밍은 {lanes: [{id, n}], events: [[언제, lane id, 말, {press: true}]]}
  *         보드에 이미 있는 내용에서 저절로 — {type: 'sequence', of: '<유즈케이스 id>'} · {type: 'class', of: ['<객체 id>', …]}
  *   opt:  {hl: [마디 id] — 그 마디만 밝게(나머지는 흐리게, 테두리도 굵게), big: 발표용 큰 글자, theme: 'light' | 'dark'(없으면 엔진의 CSS 변수를 따른다), bg: false면 바탕 없음, board: 보드 데이터,
  *         lang: 'ko' | 'en' — 그리개가 붙이는 글의 말(없으면 ko). 보드의 글은 부르는 쪽이 옮겨서 넘긴다}
@@ -27,7 +28,7 @@ const TYPES = {
   state: {max: [10, 14]},
   er: {max: [8, 10]},
   requirement: {max: [8, 10]},
-  timing: {later: true},
+  timing: {max: [4, 12]},
   overview: {later: true},
   composite: {max: [14, 18]},
   context: {max: [9, 10]}
@@ -77,6 +78,13 @@ const TEXT = {
     later: (w, n, t) => `${w}: ${n}(${t})은 아직 그리지 못한다`,
     dupId: (w, what, id) => `${w}: ${what} id가 겹친다: ${id}`,
     noLifelines: w => `${w}: lifelines(라이프라인)가 비었다`,
+    press: '누름',
+    noLanes: w => `${w}: lanes(누가)가 비었다`,
+    noEvents: w => `${w}: events(일)가 비었다`,
+    evLane: (w, i, k) => `${w} 일 ${i}: 없는 lane ${k}`,
+    evEmpty: (w, i) => `${w} 일 ${i}: 말이 비었다`,
+    manyLanes: (w, n, max) => `${w}: 하는 이가 ${n}— ${max}을 넘으면 휴대폰에서 글자가 작아진다. 그림을 둘로 나눈다`,
+    manyEvents: (w, n, max) => `${w}: 일이 ${n}개 — ${max}개를 넘으면 한눈에 안 들어온다. 그림을 둘로 나눈다`,
     msgLife: (w, i, k) => `${w} 메시지 ${i}: 없는 라이프라인 ${k}`,
     msgEmpty: (w, i) => `${w} 메시지 ${i}: 말이 비었다`,
     frameKind: (w, i, k) => `${w} 틀 ${i}: 모르는 틀 ${k} (loop · alt · opt)`,
@@ -149,6 +157,13 @@ const TEXT = {
     later: (w, n, t) => `${w}: ${n} (${t}) cannot be drawn yet`,
     dupId: (w, what, id) => `${w}: duplicate ${what} id: ${id}`,
     noLifelines: w => `${w}: lifelines is empty`,
+    press: 'press',
+    noLanes: w => `${w}: lanes is empty`,
+    noEvents: w => `${w}: events is empty`,
+    evLane: (w, i, k) => `${w} event ${i}: no such lane ${k}`,
+    evEmpty: (w, i) => `${w} event ${i}: it has no text`,
+    manyLanes: (w, n, max) => `${w}: ${n} lanes — past ${max} the text gets small on a phone. Split the diagram in two`,
+    manyEvents: (w, n, max) => `${w}: ${n} events — past ${max} it is hard to take in. Split the diagram in two`,
     msgLife: (w, i, k) => `${w} message ${i}: no such lifeline ${k}`,
     msgEmpty: (w, i) => `${w} message ${i}: it has no text`,
     frameKind: (w, i, k) => `${w} fragment ${i}: unknown fragment ${k} (loop · alt · opt)`,
@@ -1173,6 +1188,63 @@ function sequence(spec, S, P, wide) {
   return {nodes: LL.map((l, i) => ({id: l.id, k: 'lifeline', x: X[i] - heads[i].w / 2, y: headH - heads[i].h, w: heads[i].w, h: heads[i].h, shape: 'rect', cx: X[i]})), groups: FR.map(f => ({id: 'frame' + f.i, x: f.x0, y: f.y0, w: f.x1 - f.x0, h: f.y1 - f.y0})), edges, acts: acts.map(a => ({l: LL[a.l].id, y0: a.y0, y1: a.y1})), warns, lifeEnd: bottom};
 }
 
+/* ───────── 타이밍 다이어그램 — 누가(세로 칸) 언제(위에서 아래) 무엇을 하나. press인 일부터 다음 press 앞까지가 "눌렀을 때의 반응" ─────────
+ * 휴대폰(390px)에서 읽히게 시간을 아래로 흘린다(UML의 가로 시간 축과 다르다). 일 하나가 줄 하나라 잇는 선은 줄 사이 틈을 하나씩 따로 쓴다 — 선끼리 겹치지 않는다 */
+const evOf = e => (Array.isArray(e) ? Object.assign({}, e[3] || {}, {at: e[0], who: e[1], t: e[2]}) : Object.assign({}, e));
+function timing(spec, S, P, wide) {
+  const LN = arr(spec.lanes).filter(l => l && l.id != null), ix = {}; LN.forEach((l, i) => { ix[l.id] = i; });
+  const EV = arr(spec.events).map(evOf).filter(e => ix[e.who] != null);
+  const n = LN.length, fs = S.lab;
+  if (!n) return {nodes: [], edges: [], groups: [], warns: []};
+  const gap = 6 * S.p, pad = 5 * S.p, vgap = (wide ? 18 : 24) * S.p, inset = 4 * S.p;
+  const atW = Math.max(0, ...EV.map(e => Math.min(tw(e.at || '', S.small, true), 72 * S.f)));
+  const gutter = atW ? atW + 8 * S.p : 0;
+  const ats = EV.map(e => (e.at ? wrap(e.at, 72 * S.f, S.small, true) : []));
+  // 칸 폭 — 그림 전체가 380쯤(390px 화면에서 거의 줄지 않는다). 낱말을 끊지 않는 말(영어)은 가장 긴 낱말만큼 넓힌다
+  const word = TX.whole ? Math.max(0, ...EV.map(e => wordW(e.t, fs, true)), ...LN.map(l => wordW(l.n || l.id, fs, true))) + pad * 2 : 0;
+  const cw = Math.max((360 * S.f - gutter - gap * (n - 1) - inset * 2) / n, word, 76 * S.f);
+  const bw = Math.min(cw, 190 * S.f), X = LN.map((l, i) => gutter + inset + i * (cw + gap) + cw / 2);
+  const right = gutter + inset * 2 + n * cw + (n - 1) * gap;
+  const heads = LN.map(l => { const ls = wrapBal(l.n || l.id, bw - pad * 2, fs, true); return {ls, h: blockH(ls.length, fs, S) + pad * 2}; });
+  const headH = Math.max(...heads.map(h => h.h));
+  const nodes = [], edges = [], groups = [];
+  LN.forEach((l, i) => {
+    P.add(`<g data-n="${esc(l.id)}">`).rect(X[i] - bw / 2, 0, bw, headH, fill(l.l || 'app'), 6 * S.p);
+    P.lines(heads[i].ls, X[i], (headH - blockH(heads[i].ls.length, fs, S)) / 2, {fs, b: 700, a: 'middle', own: l.id}).add('</g>');
+    nodes.push({id: l.id, k: 'lane', x: X[i] - bw / 2, y: 0, w: bw, h: headH, shape: 'rect'});
+  });
+  // 자리 — press마다 새 묶음(반응 띠)
+  let y = headH + vgap / 2, band = null;
+  const rows = EV.map((e, i) => {
+    if (i === 0 || e.press) { if (i) y += 20 * S.p; band = e.press ? {id: 'press' + i, from: i, y0: y - 6 * S.p} : null; if (band) groups.push(band); y += band ? 2 * S.p : 0; }
+    else y += vgap;
+    const ls = (e.press ? [TX.press] : []).concat(wrap(e.t || '', bw - pad * 2, fs, true)), h = Math.max(blockH(ls.length, fs, S) + pad * 2, ats[i].length * S.small * S.lh);
+    const r = {e, i, ls, h, y, x: X[ix[e.who]], id: '~' + (i + 1)};
+    y += h; if (band) band.y1 = y + 6 * S.p;
+    return r;
+  });
+  groups.forEach(g => { g.x = 0; g.w = right; g.y = g.y0; g.h = g.y1 - g.y0; P.rect(g.x, g.y, g.w, g.h, 'g-mot g-o1', 8 * S.p); });
+  rows.forEach((r, i) => {
+    const e = r.e, lane = LN[ix[e.who]];
+    if (ats[i].length && (i === 0 || e.at !== rows[i - 1].e.at || e.press)) P.lines(ats[i], inset, r.y + pad, {fs: S.small, b: 600, role: 'at'});
+    P.add(`<g data-n="${r.id}">`).rect(r.x - bw / 2, r.y, bw, r.h, fill(lane.l || 'app'), 6 * S.p);
+    if (e.press) P.add(`<rect x="${R(r.x - bw / 2)}" y="${R(r.y)}" width="${R(bw)}" height="${R(r.h)}" rx="${R(6 * S.p)}" class="g-ln" style="stroke-width:${R(S.sw * .6)}"/>`);
+    const top = r.y + (r.h - blockH(r.ls.length, fs, S)) / 2;
+    r.ls.forEach((t, k) => P.text(r.x, top + k * fs * S.lh + fs * S.lh / 2 + fs * .35, t, {fs, b: e.press && k === 0 ? 700 : 600, a: 'middle', own: r.id}));
+    P.add('</g>');
+    nodes.push({id: r.id, k: e.press ? 'press' : 'event', x: r.x - bw / 2, y: r.y, w: bw, h: r.h, shape: 'rect'});
+  });
+  // 잇는 선 — 같은 묶음 안에서만, 앞 일의 아래에서 다음 일의 위로
+  rows.slice(1).forEach((r, k) => {
+    const a = rows[k]; if (r.e.press) return;
+    const y0 = a.y + a.h, mid = y0 + (r.y - y0) / 2 - 2 * S.p;
+    const pts = a.x === r.x ? [[a.x, y0], [r.x, r.y]] : [[a.x, y0], [a.x, mid], [r.x, mid], [r.x, r.y]];
+    P.path('M' + pts.map(p => `${R(p[0])},${R(p[1])}`).join(' L'), 'g-ln'); arrow(P, 'fill', pts[pts.length - 1], pts[pts.length - 2], Object.assign({}, S, {p: S.p * .7}));
+    edges.push({a: a.id, b: r.id, k: 'next', pts});
+  });
+  return {nodes, edges, groups: groups.map(g => ({id: g.id, x: g.x, y: g.y, w: g.w, h: g.h})), warns: []};
+}
+
 /* ───────── 보드에 이미 있는 내용에서 — of: 순서도 · 객체 id, from: 다른 다이어그램에서 골라 쓰기 ───────── */
 const LAYER_OF = t => (/^b|^product$/.test(t) ? 'bus' : /^a|^dobject$/.test(t) ? 'app' : /^(node|syssw|tservice|artifact)$/.test(t) ? 'tec' : /^(plateau|wp)$/.test(t) ? 'imp' : /^(capability|resource|course)$/.test(t) ? 'str' : 'mot');
 const head = s => String(s).split(/\s+—\s+|\s+-\s+/)[0].trim();
@@ -1448,6 +1520,7 @@ function build(spec0, opt) {
   let L;
   if (!T || T.later) { L = {nodes: [], edges: [], groups: [], warns: []}; P.text(0, S.name, T ? TX.laterPic(TX.types[spec.type][0]) : TX.unknownPic(spec.type || TX.none), {fs: S.name, b: 700}); }
   else if (spec.type === 'sequence') L = sequence(spec, S, P, wide);
+  else if (spec.type === 'timing') L = timing(spec, S, P, wide);
   else if (spec.type === 'communication' && !arr(spec.nodes).length) L = graph(commSpecOf(spec, wide), DEF.communication, S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   else L = graph(spec, DEF[spec.type], S, P, wide, arr(opt.hl != null ? opt.hl : spec.hl));
   L.warns = rs.errs.concat(L.warns);
@@ -1459,7 +1532,7 @@ function build(spec0, opt) {
   if (L.lifeEnd) inc(x0, L.lifeEnd, 1, 0);
   if (!Number.isFinite(x0)) { x0 = y0 = 0; x1 = 200; y1 = 60; }
   if (spec.note) { const ls = wrap(spec.note, Math.max(x1 - x0, 320), S.body, true); P.lines(ls, x0, y1 + 16 * S.p, {fs: S.body, b: 600, role: 'note'}); y1 += 16 * S.p + blockH(ls.length, S.body, S); x1 = Math.max(x1, x0 + linesW(ls, S.body, true)); }
-  const m = wide ? 10 * S.p : DEF[spec.type] && DEF[spec.type].margin ? DEF[spec.type].margin * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
+  const m = wide || spec.type === 'timing' ? 10 * S.p : DEF[spec.type] && DEF[spec.type].margin ? DEF[spec.type].margin * S.p : S.margin, vx = x0 - m, vy = y0 - m, w = x1 - x0 + 2 * m, h = y1 - y0 + 2 * m;
   const limit = opt.big ? 1640 : 1200;
   if (w > limit) L.warns.push(TX.tooWide(Math.round(w), limit));
   return {spec, S, P, L, box: {x: vx, y: vy, w, h}, type: T};
@@ -1494,6 +1567,14 @@ function check(spec0, board) {
     arr(spec.frames).forEach((f, i) => { if (!['loop', 'alt', 'opt', 'par', 'break', 'ref'].includes(f.k || 'opt')) errs.push(TX.frameKind(w, i + 1, f.k)); if (!(f.from >= 0 && (f.to == null ? f.from : f.to) < n && (f.to == null || f.to >= f.from))) errs.push(TX.frameRange(w, i + 1, n - 1)); arr(f.else).forEach(el => { if (!(el.at > f.from && el.at <= (f.to == null ? f.from : f.to))) errs.push(TX.frameElse(w, i + 1)); }); });
     if (ids.size > T.max[0]) warns.push(TX.manyLife(w, ids.size, T.max[0]));
     if (n > T.max[1]) warns.push(TX.manyMsgs(w, n, T.max[1]));
+  } else if (spec.type === 'timing') {
+    const ids = dup(arr(spec.lanes).map(l => l && l.id), TX.lifeline), EV = arr(spec.events).map(evOf);
+    if (!ids.size) errs.push(TX.noLanes(w));
+    if (!EV.length) errs.push(TX.noEvents(w));
+    arr(spec.lanes).forEach(l => { if (!l || l.id == null) errs.push(TX.noId(w)); else if (l.l != null && !LAYER.includes(l.l)) errs.push(TX.badColor(w, l.id, l.l, LAYER.join(' · '))); });
+    EV.forEach((e, i) => { if (!ids.has(e.who)) errs.push(TX.evLane(w, i + 1, e.who)); if (!e.t) warns.push(TX.evEmpty(w, i + 1)); });
+    if (ids.size > T.max[0]) warns.push(TX.manyLanes(w, ids.size, T.max[0]));
+    if (EV.length > T.max[1]) warns.push(TX.manyEvents(w, EV.length, T.max[1]));
   } else {
     const def = DEF[spec.type], nodes = arr(spec.nodes), ids = dup(nodes.map(n => n.id).concat(arr(spec.groups).map(g => g.id)), TX.node), lane = new Set(arr(spec.lanes).map(l => l.id));
     if (spec.detail != null && !['name', 'concept', 'spec'].includes(spec.detail)) errs.push(TX.detail(w));
