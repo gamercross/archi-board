@@ -95,6 +95,7 @@ four.elements.push({ f: [MARK], id: 'e8', t: ['goal'], n: '배열로 적은 칸'
 { // 한 장 그림이 셈하는 칸(td · vno · vup · vrw)도 보드에서 읽지 않고, 재려고 글로 짜는 상자의 class도 거른다
   const v1 = read('engine/v1/board.js'), drop = l => (v1.match(new RegExp(`\\nunset\\(${l}, \\[([^\\]]*)\\]`)) || ['', ''])[1];
   ok(drop('FRAMES').includes("'td'") && ['vin', 'vbox', 'vno', 'vup', 'vrw'].every(k => drop('E').includes(`'${k}'`)), '엔진: 한 장 그림이 셈하는 칸을 보드에서 읽지 않는다', drop('FRAMES') + ' / ' + drop('E'));
+  ok(/\nconst objBtn = id => `<button [^>]*data-obj="\$\{esc\(id\)\}">/.test(v1), '엔진: 객체 단추의 이름을 거른다');
   ok(!/class="\$\{tdClass\(/.test(v1), '엔진: 재려고 글로 짜는 상자의 class를 거른다');
 }
 
@@ -233,6 +234,11 @@ else {
         await p.evaluate(() => { const b = document.querySelector('#panel [data-b]'); if (b) b.click(); }); await p.waitForTimeout(150); n += await zz(p);
         ok(cards === 1 && n === 0, `연 화면: 한눈에 — 카드 · 옆 칸의 값에 ${form}이 와도 틀을 깨지 못한다`, `카드 ${cards} · 표식 ${n}`);
       }
+    }
+    for (const [form, v] of [['글', '"><u class="zz">표식</u>'], ['목록', ['"><u class="zz">표식</u>']]]) { // 순서의 설명을 열면 나오는 객체 단추 — 줄의 묶음(laneMap)이 없는 객체를 가리켜도 이름은 글로만 나온다
+      const p = await page(); await visit(p, plain({ frames: [{ id: 'f', title: '창', w: 900 }, { id: 'om', title: '객체', w: 900, layout: 'objects' }], lanes: { a: ['사람', 'e'], b: ['앱', 'e'] }, usecases: [{ id: 'u', f: 'f', t: '일', lanes: ['a', 'b'], steps: [['a', 'b', '부른다'], ['b', 'a', '답한다']] }], objectMap: { packages: [{ n: '묶음', ids: ['o'] }], objects: { o: { name: '객체' } }, laneMap: { a: v, b: 'o' } } }), [E1], '');
+      const got = await p.evaluate(async () => { if (!window.ArchiBoard) return { drawn: false }; ArchiBoard.path(null).open('#ucx=u'); await new Promise(r => setTimeout(r, 60)); return { drawn: true, buttons: document.querySelectorAll('#pB button.go[data-obj]').length, marks: document.querySelectorAll('u.zz').length }; });
+      ok(got.drawn && got.buttons >= 2 && got.marks === 0, `연 화면: 순서 설명의 객체 단추 — 이름에 ${form}이 와도 글로만 나온다`, JSON.stringify(got));
     }
     { // 단계 보기의 순서 목록 — 칸 수 자리에는 센 수만 나온다
       const p = await page(), data = plain({ lanes: { a: ['사람', 'e'] }, usecases: [{ id: 'u', f: 'f', t: '일', lanes: ['a'], steps: { length: '<u class="zz">표식</u>' } }, { id: 'w', f: 'f', t: '둘', lanes: ['a'], steps: [['a', 'a', '한다']] }] });

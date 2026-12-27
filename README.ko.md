@@ -119,7 +119,7 @@ Claude Code에서만 되는 것은 둘이다. 보드가 근거로 쓰는 파일�
 | 여러 종류 가운데 골라, 내 브랜드 색과 글꼴로 다듬은 그림 한 장 | [diagram-design](https://github.com/cathrynlavery/diagram-design) | "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 54 diagram types." 종류 가운데 "Requirement traceability"가 있다. | [소개 글](https://github.com/cathrynlavery/diagram-design#readme), 2026-12-15 |
 | 요구와 설계를 이어 두기: 요구를 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 켜진다. 처음 보는 사람용 앞면과 만드는 사람용 뒷면이 한 보드에 있고 ArchiMate 층으로 나뉜다 | archi-board | 이 저장소 | |
 
-archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 14종이고 diagram-design은 54종이라고 적었다. 영상은 만들지 않는다. 돌려 본 AI의 수도 나머지 셋이 적어 둔 것보다 적다.
+archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 15종이고 diagram-design은 54종이라고 적었다. 영상은 만들지 않는다. 돌려 본 AI의 수도 나머지 셋이 적어 둔 것보다 적다.
 
 </details>
 

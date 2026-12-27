@@ -5,7 +5,7 @@ SVG나 사진을 손으로 만들지 않는다. 밝은 화면 · 어두운 화�
 그리개를 직접 부를 때는 `ArchiDiagram.svg(그림, {board, lang: 'en'})`처럼 말을 넘긴다(안 넘기면 한국어). 그리개가 스스로 붙이는 글만 바뀐다. 이름과 말은 영어로 적은 보드를 넘긴다.
 
 아래 예는 모두 메모 앱 보드(`examples/memo/board-data.js`)에 그대로 넣으면 그려진다(시험이 그려 본다).
-그려진 모습은 [아키보드 보드](https://gamercross.github.io/archi-board/)의 "표준 그림" 창에 열네 종류가 한 장씩 있다.
+그려진 모습은 [아키보드 보드](https://gamercross.github.io/archi-board/)의 "표준 그림" 창에 열다섯 종류가 한 장씩 있다.
 
 ## 부르면 이 차례로 한다
 

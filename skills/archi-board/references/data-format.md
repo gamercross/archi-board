@@ -26,7 +26,7 @@
 | `insights` | 아니오 | 판단 · 차트 — 사람이나 AI가 매긴 값 (열지도 · 막대 · 흐름도). 엔진 1.1 이상 |
 | `screens` · `images` | 아니오 | 화면 사진 카드 (layout `screens` 창). `images`는 패널 안 사진에도 쓴다 — 아래 "패널 안 사진" |
 | `panelBudget` | 아니오 | 패널에서 먼저 보이는 글자 수(기본 600, 300~3000). 넘으면 뒤쪽 설명을 "더 보기"로 접는다. 단추 · 그림 · 표는 접지 않는다 |
-| `diagrams` | 아니오 | 다이어그램 열네 종류 — 내용만 적으면 엔진이 그린다. 적는 법은 [diagrams.md](diagrams.md) |
+| `diagrams` | 아니오 | 다이어그램 열다섯 종류 — 내용만 적으면 엔진이 그린다. 적는 법은 [diagrams.md](diagrams.md) |
 | `cards` | 아니오 | 장면 · 단계 카드 (layout `cards` 창, 여러 개 가능) |
 | `legend` | 아니오 | "읽는 법"에 더할 문단. `**굵게**`만 된다 |
 | `matrixRows` · `rowNames` | 아니오 | 앱 × 유즈케이스 표 (layout `matrix` 창) |
