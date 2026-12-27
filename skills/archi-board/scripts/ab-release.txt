@@ -1,8 +1,8 @@
 # ab(archi-board의 Rust 도구) 실행 파일 — 낸 판과 확인값(sha256). get-ab.sh가 이 파일과 맞을 때만 놓는다.
 # 내는 차례는 rust/내는_법.md
-version ab-v0.3.0
-aarch64-apple-darwin 5fba01f3986014c9c7a6c18a6f93d28f988dca9c541c01586afa173779d478c2
-x86_64-apple-darwin 5fbed45da807e5c9b70c78c6dde1568b7625a2dc49af35a1b564c804689a0663
-x86_64-unknown-linux-musl 51a387969eb92e60ce9c7751c3f3369272beb2e703af014b6e20594fc32d0cca
-aarch64-unknown-linux-musl fcec53711a6fb9e3b2975e034fd544c4fb7897a1a2e01e16f565173d34e3ed56
-x86_64-pc-windows-msvc 926c17c88f6e3f632d4fbc7ad792b44d5fcc87eb67af62b72806fb8f479a9cfe
+version v1.9.0
+aarch64-apple-darwin fcb4ef57ee5ffa5d8367c709a9326283a242d924306a3084f5b37dbb3f4e3cfa
+x86_64-apple-darwin fddd4e84fa8a0d619955e0793456f2eb130af6acab5a1b27d890436b9ff51654
+x86_64-unknown-linux-musl bd58b78a3d750251cce033747acdbd10ff4ed4d00109ec53737d8c872908260a
+aarch64-unknown-linux-musl 8badec846d39ecc94f3815561c79d52f6db88f09446cfdf8ea17f2bb1e00b6a2
+x86_64-pc-windows-msvc 02721cef57d3b2b3383ed7f7d4806fbbe54912b1080acff3befc4e38c3df3abc
