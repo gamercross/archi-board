@@ -81,15 +81,21 @@ four.elements.push({ f: [MARK], id: 'e8', t: ['goal'], n: '배열로 적은 칸'
   const B = clean(structuredClone(raw)), id = B.elements[0][1];
   ok(!/[<>"'&`]/.test([B.frames[0].id, id, B.elements[1].id, B.usecases[0].id, Object.keys(B.objectMap.objects)[0], B.dataMap.data[0].id].join('')), '엔진: id에 틀을 깨는 글자가 없다');
   ok(B.elements[0][0] === B.frames[0].id && B.lanes.p[1] === id && B.elements[0][3] === '이름 "그대로"', '엔진: 가리키는 곳은 같이 바뀌고 이름 글은 그대로다');
-  const N = clean({ frames: [{ id: 'R&D', title: 'R&D' }, { id: 'A&B' }], elements: [['R&D', 'Q&A', 'goal', 'Q&A', 'Q&A'], { f: 'R&D', id: 'P&L', t: 'goal', n: 'P&L', see: 'Q&A' }], relations: [['Q&A', 'P&L', 'flow']], arrange: [[['a', 'b', 'R&D']]],
+  const N = clean({ frames: [{ id: 'R&D', title: 'R&D' }, { id: 'A&B' }], elements: [['R&D', 'Q&A', 'goal', 'Q&A', 'Q&A'], { f: 'R&D', id: 'P&L', t: 'goal', n: 'P&L', see: 'Q&A' }], relations: [['Q&A', 'P&L', 'flow', { say: 'Q&A' }]], arrange: [[['a', 'b', 'R&D']]],
     lanes: { p: ['Q&A', 'Q&A'] }, usecases: [{ id: 'U&I', t: 'U&I', lanes: ['p'], steps: [['p', 'p', 'Q&A']] }], objectMap: { objects: { 'O&M': {} }, laneMap: { p: 'O&M' } }, dataMap: { data: [{ id: 'D&D', n: 'D&D', w: [['O&M', 'O&M']] }] } }), x = N.elements;
-  const names = [N.frames[0].title, N.frames[1].title, x[0][3], x[0][4], x[1].n, N.lanes.p[0], N.usecases[0].t, N.usecases[0].steps[0][2], Object.values(N.objectMap.objects)[0].name, N.dataMap.data[0].n, N.dataMap.data[0].w[0][1]].join(' ');
-  ok(names === 'R&D A&B Q&A Q&A P&L Q&A U&I Q&A O&M D&D O&M', '엔진: id와 글자가 같은 이름은 그대로 보인다', names);
+  const names = [N.frames[0].title, N.frames[1].title, x[0][3], x[0][4], x[1].n, N.lanes.p[0], N.usecases[0].t, N.usecases[0].steps[0][2], Object.values(N.objectMap.objects)[0].name, N.dataMap.data[0].n, N.dataMap.data[0].w[0][1], N.relations[0][3].say].join(' ');
+  ok(names === 'R&D A&B Q&A Q&A P&L Q&A U&I Q&A O&M D&D O&M Q&A', '엔진: id와 글자가 같은 이름은 그대로 보인다', names);
   ok([x[0][0], x[1].f, N.arrange[0][0][2]].every(v => v === N.frames[0].id) && [x[1].see, N.relations[0][0], N.lanes.p[1]].every(v => v === x[0][1]) && N.objectMap.laneMap.p === Object.keys(N.objectMap.objects)[0] && N.dataMap.data[0].w[0][0] === N.objectMap.laneMap.p && !/&/.test(N.frames[0].id + x[0][1] + N.objectMap.laneMap.p), '엔진: 이름을 그대로 두어도 가리키는 곳은 맞다');
   for (const d of ['docs/board', 'examples/memo', 'examples/blocks']) {
     const w = {}; for (const f of ['board-data.js', 'diagrams.js']) if (fs.existsSync(path.join(root, d, f))) vm.runInNewContext(read(`${d}/${f}`), { window: w });
     const was = JSON.stringify(w.BOARD); ok(JSON.stringify(clean(w.BOARD)) === was, `엔진: ${d}는 한 글자도 바뀌지 않는다`);
   }
+}
+
+{ // 한 장 그림이 셈하는 칸(td · vno · vup · vrw)도 보드에서 읽지 않고, 재려고 글로 짜는 상자의 class도 거른다
+  const v1 = read('engine/v1/board.js'), drop = l => (v1.match(new RegExp(`\\nunset\\(${l}, \\[([^\\]]*)\\]`)) || ['', ''])[1];
+  ok(drop('FRAMES').includes("'td'") && ['vin', 'vbox', 'vno', 'vup', 'vrw'].every(k => drop('E').includes(`'${k}'`)), '엔진: 한 장 그림이 셈하는 칸을 보드에서 읽지 않는다', drop('FRAMES') + ' / ' + drop('E'));
+  ok(!/class="\$\{tdClass\(/.test(v1), '엔진: 재려고 글로 짜는 상자의 class를 거른다');
 }
 
 // ④ 옆 파일과 링크 — 쪽 없이
@@ -207,6 +213,17 @@ else {
           for (const f of B.frames) { A.openFrame(f.id); look(); } for (const e of B.elements) { A.path(null).open('#go=' + e.id); look(); A.impact(e.id); look(); }
           A.openObj('o'); look(); A.openInsight('i'); look(); for (const k of [0, 1, 2]) { A.openStory('u', k); look(); } return { drawn: true, n }; });
         ok(got.drawn && got.n === 0, `연 화면: 판 — ${what}에 ${form}이 와도 틀을 깨지 못한다`, JSON.stringify(got));
+      }
+      const tall = v => ({ frames: [{ id: 'f', title: '창', w: 900, layout: 'view', td: { u: v, M: { nf: v }, bgs: {}, foot: v, K: {}, es: [] } }, { id: 'o', title: '예전', w: 900, layout: 'view', topdown: false, td: { u: v, M: { nf: v }, bgs: {} } }, { id: 'm', title: '지도', w: 900, layout: 'view', map: true, td: { u: v, M: { nf: v }, bgs: {} } }],
+        elements: ['f', 'o', 'm'].flatMap(f => [{ f, id: f + 'a', t: 'goal', n: '하나', s: v, row: 0 }, { f, id: f + 'b', t: 'acomp', n: '둘', row: 1, kids: [f + 'c', f + 'd'], chain: false }, { f, id: f + 'c', t: 'aservice', n: '셋' }, { f, id: f + 'd', t: 'aservice', n: '넷' }]).map(e => ({ ...e, vno: v, vup: v, vrw: v, vin: v, vbox: v })),
+        relations: ['f', 'o', 'm'].map(f => [f + 'a', f + 'b', 'serving', { say: v, trunk: true }]),
+        diagrams: { t: { type: 'timing', t: v, note: v, lanes: [{ id: 'a', n: v, l: v }, { id: v, n: '둘' }], events: [[v, 'a', v, { press: true }], ['1초', 'a', '답한다', { press: v }]] } } });
+      for (const [form, v] of FORMS) for (const [width, height] of [[1440, 900], [390, 844]]) {
+        const p = await page(); await p.setViewportSize({ width, height }); await visit(p, plain(tall(v)), ['/engine/v1/diagram.js', E1], '');
+        const got = await p.evaluate(async () => { const A = window.ArchiBoard, B = window.BOARD; if (!A) return { drawn: false }; let n = 0; const look = () => { n = Math.max(n, document.querySelectorAll('u.zz').length); }; look();
+          for (const f of B.frames) { A.openFrame(f.id); look(); } for (const e of B.elements) { A.path(null).open('#go=' + e.id); look(); A.impact(e.id); look(); }
+          const d = document.body.appendChild(document.createElement('div')); for (const o of [{}, { big: true }, { theme: 'dark', bg: false }]) { const g = window.ArchiDiagram.svg(B.diagrams.t, { ...o, board: B }); d.innerHTML = typeof g === 'string' ? g : g.svg; look(); } return { drawn: true, n, timing: !!d.querySelector('svg') }; });
+        ok(got.drawn && got.n === 0 && got.timing, `연 화면: 한 장 그림의 새 칸 · 타이밍 그림 — ${width}에서 ${form}이 와도 틀을 깨지 못한다`, JSON.stringify(got));
       }
       const card = v => ({ states: all(v), chunks: { v: 1, date: v, of: { f: 'f.js' }, cards: { f: { n: [v, 1, 1], peek: [[v, v], ['todo', v]] } }, lines: [['f', 'f', v]] } });
       const inside = v => `window.BOARD_CHUNK = ${JSON.stringify({ f: { frame: {}, elements: [{ f: 'f', id: 'e', t: 'goal', n: v, sub: v, s: v, rep: { rows: [[v, v], ['채울 것', v], ['자리', v]], later: [v, v] } }, { f: 'f', id: 'e2', t: 'goal', n: '둘', s: 'todo' }], links: [['e', 'e2', '', v]] } })};`;
