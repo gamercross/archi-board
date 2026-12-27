@@ -32,13 +32,14 @@ ok(judge([{ name: '첫 화면', diff: 0, newShakes: 3, old: base, new: base }]).
 // ② 깨뜨린 엔진
 let has = !process.argv.includes('--no-browser'); if (has) try { execFileSync('which', ['playwright-cli'], { stdio: 'ignore' }); } catch (_) { has = false; }
 if (has) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-compare-')), engine = path.join(root, 'engine'), BLANK = '보드가 통째로 안 보임';
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'test-compare-')), engine = path.join(root, 'engine'), BLANK = '보드가 통째로 안 보임', NUMBERED = '이름 앞의 번호가 바뀜';
   const breaks = [
     ['그대로', 0, null],
     ['열자마자 멈춤', 3, d => fs.writeFileSync(path.join(d, 'v1/board.js'), 'throw new Error("일부러 깨뜨림");')],
     ['콘솔 오류 하나', 2, d => fs.appendFileSync(path.join(d, 'v1/board.js'), '\nconsole.error("일부러 낸 오류");')],
     ['선 하나가 빠짐', 1, d => fs.appendFileSync(path.join(d, 'v1/board.js'), '\ndocument.querySelector("#world path.e").remove();')],
     ['이름이 잘림', 1, d => fs.appendFileSync(path.join(d, 'v1/board.css'), '\n.el .vn{display:block!important;max-width:30px!important;overflow:hidden!important;white-space:nowrap!important}')],
+    [NUMBERED, 1, d => fs.appendFileSync(path.join(d, 'v1/board.js'), '\ndocument.querySelectorAll("#world .el .vn").forEach((e, i) => { e.querySelectorAll(".vno").forEach(x => x.remove()); e.insertAdjacentHTML("afterbegin", `<i class="vno">${i + 51}</i> `); });')],
     ['눌러도 안 열림', 1, d => fs.appendFileSync(path.join(d, 'v1/board.css'), '\n#panel{display:none!important}')],
     // 아래 넷은 상자와 선이 「있기는」 하다 — 눈에 보이는 것이나 그림으로만 잡힌다
     [BLANK, 1, d => fs.appendFileSync(path.join(d, 'v1/board.css'), '\n#world{opacity:0!important}')],
@@ -52,6 +53,7 @@ if (has) {
       const [r] = await compare([path.join(root, 'examples/memo')], { oldRoot: engine, newRoot: b.dir, out: b.out, sizes: [{ w: 1440, h: 900 }] });
       ok(r.rank === b.rank && (b.rank || r.diff === 0), b.name, `바라던 판정 ${b.rank}, 나온 판정 ${r.rank} · 그림 차이 ${r.diff}`);
       if (b.name === BLANK) ok(r.why.some(w => /그림이 .+ 다름/.test(w)) && r.why.some(w => /보이는 상자 \d+ → 0$/.test(w)), `${b.name} — 까닭에 그림과 보이는 상자가 나옴`, r.why.join(' / '));
+      if (b.name === NUMBERED) ok(!r.why.some(w => /안 열림/.test(w)), `${b.name} — 같은 상자를 찾아 누름`, r.why.join(' / '));
       console.log(`${b.name}: ${['같음', '달라짐', '오류가 늚', '못 엶'][r.rank]}${r.why[0] ? ' — ' + r.why[0] : ''}`);
     } }));
     // 명령줄 — 내도 되는지를 종료 코드로 보는 사람이 있다

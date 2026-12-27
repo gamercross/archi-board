@@ -75,10 +75,11 @@ const measure = ({ BOX, LINE }) => {
 const pickBox = ({ PICK, want }) => {
   const all = [...document.querySelectorAll(PICK)], at = e => { const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, top = r.width > 4 && x > 0 && y > 0 && x < innerWidth && y < innerHeight && document.elementFromPoint(x, y); return top && e.contains(top) ? { x, y, d: Math.hypot(x - innerWidth / 2, y - innerHeight / 2) } : null; };
   const name = e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 80);
-  if (want) { const e = all.filter(x => name(x) === want.name)[want.nth], p = e && !want.far && at(e); if (!e) return null; if (!p) e.click(); return { ...p, ...want, far: !p }; }
+  const key = e => { const c = e.cloneNode(true); c.querySelectorAll('.vno').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ''); }; // 새 판이 이름 앞에 붙이는 차례 번호와 빈칸은 빼고 같은 상자를 찾는다
+  if (want) { const e = all.filter(x => key(x) === want.key)[want.nth], p = e && !want.far && at(e); if (!e) return null; if (!p) e.click(); return { ...p, ...want, far: !p }; }
   const best = all.map(e => ({ e, p: at(e) })).filter(x => x.p).sort((a, b) => a.p.d - b.p.d)[0] || { e: all.find(e => e.offsetWidth), far: true }; if (!best.e) return null;
   if (best.far) best.e.click();
-  const n = name(best.e); return { x: best.p && best.p.x, y: best.p && best.p.y, far: !!best.far, name: n, nth: all.filter(e => name(e) === n).indexOf(best.e) };
+  const k = key(best.e); return { x: best.p && best.p.x, y: best.p && best.p.y, far: !!best.far, name: name(best.e), key: k, nth: all.filter(e => key(e) === k).indexOf(best.e) };
 };
 const isOpen = () => { const p = document.querySelector('#panel'); return !!p && !p.hidden && p.offsetWidth > 0; };
 const pixels = async ([a, b]) => { // 두 그림에서 눈에 띄게 다른 점의 몫(%)
@@ -137,7 +138,7 @@ export async function compare(boards, { oldRoot, newRoot, out, log = () => {}, s
     if (!fs.existsSync(path.join(dir, 'index.html'))) return { ...r, rank: 3, why: ['index.html이 없음'], diff: 0 };
     const board = { dir: fs.realpathSync(dir), top: fs.realpathSync(top) }, tab = await browser.newPage();
     r.shots = (await Promise.all(sizes.map(async size => { const shots = [];
-      const pair = async () => { const a = await side(browser, board, oldRoot, size, null), b = await side(browser, board, newRoot, size, a.open.box && { name: a.open.box.name, nth: a.open.box.nth, far: a.open.box.far }); return [a, b]; };
+      const pair = async () => { const a = await side(browser, board, oldRoot, size, null), b = await side(browser, board, newRoot, size, a.open.box && { name: a.open.box.name, key: a.open.box.key, nth: a.open.box.nth, far: a.open.box.far }); return [a, b]; };
       const [a, b] = await pair(), tries = [[a, b]];
       r.used = b.used; r.blocked = [...new Set([...r.blocked, ...a.blocked, ...b.blocked])]; r.versions = [a.first.version || r.versions[0], b.first.version || r.versions[1]];
       for (const [k, label] of [['first', '첫 화면'], ['open', '상자를 연 화면']]) {

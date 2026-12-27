@@ -28,7 +28,7 @@ const HELP: &str = "ab — archi-board 보조 도구
   ab brief <board-data.js>              보드를 한 화면 글로 줄인다 (창 · 허브 · 유즈케이스 · 객체 · 데이터 · 판단)
   ab trace <board-data.js> <id>         상자 · 객체 · 데이터 · 창 · 유즈케이스 하나를 둘러싼 것을 모은다
   ab impact <board-data.js> <id>        상자(보통 요구) 하나가 바뀌면 다시 볼 상자 · 객체 · 데이터 · 유즈케이스 · 시험 · 코드
-  ab check <board-data.js>              id · 연결 · 요구 번호(reqs) 점검 (글자 한도 · 종류 표는 node check.mjs가 맡는다)
+  ab check <board-data.js>              node check.mjs와 같은 점검 — id · 연결 · 종류 · 글 한도 · 요구 번호 · 다이어그램(node가 있을 때)
   ab req <board-data.js> [번호] [--prd PRD.md] [--md 파일] [--strict]   요구 번호 표 · 번호 하나가 닿는 곳 · PRD와 대 보기
   ab steps <board-data.js>              엔진 v2의 단계 순서 표 — 창 · 순서도 · 그림이 일곱 단계 가운데 어디로 가는지와 고른 까닭 (마크다운 표)
   ab blocks <블록 폴더> <나갈 폴더> [--title 이름] [--engine 주소] [--one 파일] [--check]   블록 폴더(덩어리/이름.md)에서 보드 데이터를 뽑는다 — 처음 받는 요약 + 덩어리마다 파일
@@ -80,22 +80,23 @@ fn main() {
         }
         "check" => {
             let (p, bd) = load(1);
-            let (mut errs, mut warns) = check::run(&bd);
-            match reqs::diagrams(&bd, &p) {
-                Ok(d) => reqs::run(&bd, &d, &mut errs, &mut warns),
+            let r = match check::run(&bd, &p) {
+                Ok(r) => r,
                 Err(e) => {
-                    eprintln!("diagrams.js를 읽지 못했다: {}", e);
+                    eprintln!("{}", e);
                     exit(1)
                 }
-            }
-            for w in &warns {
+            };
+            for w in &r.warns {
                 println!("경고 · {}", w);
             }
-            for e in &errs {
+            for e in &r.errs {
                 println!("잘못 · {}", e);
             }
-            println!("상자 {} · 관계 {} · 객체 {} · 데이터 {} — 잘못 {} · 경고 {}", bd.els.len(), bd.rels.len(), bd.objects().len(), bd.data().len(), errs.len(), warns.len());
-            if !errs.is_empty() {
+            for line in &r.info {
+                println!("{}", line);
+            }
+            if !r.errs.is_empty() {
                 exit(1)
             }
         }

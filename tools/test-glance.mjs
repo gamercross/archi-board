@@ -23,7 +23,7 @@ const ok = (c, name, more) => { if (c) pass++; else { fail++; console.log(`FAIL 
   const gl = read('engine/v2/glance.js'), css = read('engine/v2/glance.css'), sum = read(`${EX}/board-data.js`), html = read(`${EX}/index.html`), code = gl.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
   ok(!/\bfetch\(|XMLHttpRequest|localStorage|sessionStorage|cookie|sendBeacon/.test(code), 'glance.js sends nothing and stores nothing');
   ok(!/location\.(assign|reload)\(|location\.href\s*=/.test(code) && (code.match(/location\.replace\(/g) || []).length === 1 && /root\.location\.replace\(shell\.href\)/.test(code), 'glance.js never loads the page again — chunk files come as script tags (the one hand-over is ?engine=2, to the v2 shell)');
-  ok(/script\(dir \+ String\(K\.of\[id\]\)/.test(gl) && /script\(V1 \+ 'diagram\.js'\)/.test(gl), 'glance.js: a chunk file and the drawer are fetched when a card is opened');
+  ok(/chunk\(dir \+ String\(K\.of\[id\]\)/.test(gl) && /script\(V1 \+ 'diagram\.js'\)/.test(gl), 'glance.js: a chunk file and the drawer are fetched when a card is opened');
   ok(/<script src="board-data\.js"><\/script>\s*<script src="[^"]*v2\/glance\.js"><\/script>/.test(html) && !/board\.css|chunks\.js|board\.js"/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'page: the summary and glance.js, nothing else');
   // the same words in three places — the screen (both views), the data ab blocks writes, and the texts that explain it
   ok(/say\('있음', 'Done'\)/.test(gl) && /say\('채울 것', 'To fill'\)/.test(gl) && /say\('없음', 'Missing'\)/.test(gl) && !/'일부'|'아직'/.test(code), 'glance.js: the three states are 있음 · 채울 것 · 없음');
@@ -320,8 +320,10 @@ let seen = '';
         await ctx.close();
       }
 
-      // other boards on the same engine open as before — and a board without BOARD.still still flies to what is pressed
+      // other boards on the same engine open as before — a press leaves the board where it was, unless the board says still: false (tools/test-topdown.mjs walks that one)
       const ctx = await b.newContext({viewport: {width: 1440, height: 900}, locale: 'ko-KR'});
+      // a page may name the engine at its public address — hand it the engine of this checkout, so the walk checks what is here
+      await ctx.route(u => /^https?:\/\/[^/]+\/archi-board\/engine\/v1\/(board\.js|board\.css|diagram\.js)$/.test(String(u.href || u).split(/[?#]/)[0]), r => r.fulfill({path: path.join(root, 'engine/v1', r.request().url().split(/[?#]/)[0].split('/').pop())}));
       for (const dir of ['examples/memo', 'docs/board', 'examples/blocks/?view=board&c=all']) {
         const p = await ctx.newPage(), errs = [];
         p.on('pageerror', e => errs.push(String(e)));
@@ -330,9 +332,9 @@ let seen = '';
         const cam = () => p.evaluate(() => document.querySelector('#world').style.transform);
         const n = await p.locator('#els .el').count(), before = await cam();
         const el = p.locator('#els .el').first(); await el.evaluate(e => e.focus({preventScroll: true})); await p.keyboard.press('Enter'); await p.waitForTimeout(1100);
-        const open = await p.$eval('#panel', x => !x.hidden), after = await cam(), still = await p.evaluate(() => !!window.BOARD.still);
+        const open = await p.$eval('#panel', x => !x.hidden), after = await cam(), still = await p.evaluate(() => window.BOARD.still !== false);
         ok(n > 0 && open && errs.length === 0, `${dir}: opens on the same engine, a box opens its description, no error`, `${n} boxes · ${errs.join(' · ')}`);
-        ok(still ? before === after : before !== after, still ? `${dir}: BOARD.still — the press does not move the board` : `${dir}: no BOARD.still — the board flies to the box as it always did`, `${before} → ${after}`);
+        ok(still ? before === after : before !== after, still ? `${dir}: the press does not move the board` : `${dir}: still: false — the board flies to the box as it always did`, `${before} → ${after}`);
         await p.close();
       }
       await ctx.close();

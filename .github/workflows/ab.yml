@@ -6,6 +6,8 @@ on:
     paths:
       - 'rust/**'
       - 'engine/v1/**'
+      - 'skills/archi-board/scripts/check.mjs'
+      - 'tools/test-check.mjs'
       - 'engine/v2/steps.js'
       - 'tools/steps.mjs'
       - 'tools/fixtures/v2/**'
@@ -41,6 +43,8 @@ jobs:
       - run: cargo build --locked --release --manifest-path rust/Cargo.toml
       - name: 옛것(Node)과 새것(ab)이 글자까지 같은지
         run: sh rust/tests/same.sh rust/target/release/ab
+      - name: ab check가 check.mjs와 같은지
+        run: node tools/test-check.mjs rust/target/release/ab
       - name: hooks.json 명령 — ab가 없거나 망가지면 Node 훅, 둘 다 없으면 조용히
         run: sh rust/tests/hookcmd.sh rust/target/release/ab
       - name: 묶기 · 꺼내기 차례 — ab가 없거나 망가지면 node 명령, PATH의 ab는 부르지 않는다
