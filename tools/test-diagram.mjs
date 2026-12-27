@@ -35,6 +35,8 @@ const EXTRA = {
   x_sequence: { type: 'sequence', lifelines: [{ id: 'u', n: '손님', k: 'actor' }, { id: 'a', n: '가게' }, { id: 'b', n: '창고', l: 'tec' }],
     msgs: [['u', 'a', '주문한다'], ['a', 'b', '재고를 묻는다'], ['b', 'a', '있다', { r: true }], ['a', 'a', '값을 셈한다'], ['a', 'b', '꺼내 달라고 한다', { async: true }], ['a', 'u', '영수증', { r: true }]],
     frames: [{ k: 'alt', from: 2, to: 4, guard: '재고가 있으면', else: [{ at: 4, guard: '없으면' }] }, { k: 'loop', from: 1, to: 2, guard: '물건마다' }] },
+  x_timing: { type: 'timing', lanes: [{ id: 'u', n: '손님' }, { id: 'w', n: '화면' }, { id: 's', n: '서버', l: 'tec' }, { id: 'd', n: '저장소', l: 'tec' }],
+    events: [['', 'w', '목록을 보여 준다'], ['0초', 'u', '주문 단추를 누른다', { press: true }], ['0초', 'w', '단추를 잠그고 "보내는 중"을 띄운다'], ['1초', 's', '재고를 확인한다'], ['', 'd', '주문 한 줄을 적어 둔다'], ['2초', 'w', '끝났다고 알린다'], ['5초', 'u', '취소를 누른다', { press: true }], ['', 'u', '화면을 닫는다']] },
   x_package: { type: 'package', nodes: [{ id: 'ui', n: '화면' }, { id: 'core', n: '셈', st: 'framework', row: 1, col: 0 }, { id: 'kit', n: '도구 모음', sub: ['날짜', '돈'], row: 1, col: 1 }, { id: 'io', n: '저장', row: 2, col: 0 }], groups: [{ id: 'app', n: '가게 앱', ids: ['ui', 'core'] }],
     edges: [['ui', 'core', 'import'], ['core', 'kit', 'access'], ['core', 'io'], ['ui', 'kit', 'merge']] },
   x_package_auto: { type: 'package', of: 'objects' },
@@ -138,6 +140,10 @@ for (const [id0, spec, B, lang] of RUN) {
   const sq = A.svg(EXTRA.x_sequence), u = A.svg(EXTRA.x_usecase);
   if (!sq.includes('>alt<') || !sq.includes('[없으면]') || !sq.includes('>loop<')) bad('표기', '시퀀스의 틀(alt · else · loop)이 안 나온다');
   if (!u.includes('«include»') || !u.includes('«extend»')) bad('표기', '유스케이스의 «include» · «extend»가 안 나온다');
+  const tm = A.layout(EXTRA.x_timing), at = id => tm.nodes.find(n => n.id === id);
+  if (tm.groups.length !== 2 || tm.edges.some(e => e.b === '~2' || e.b === '~7') || tm.edges.length !== 5) bad('표기', `타이밍의 누름 묶음 ${tm.groups.length} · 잇는 선 ${tm.edges.length} — 묶음 둘, 선 다섯(누름 앞에서는 끊는다)`);
+  if (tm.groups[1].y - (tm.groups[0].y + tm.groups[0].h) < 6) bad('표기', '타이밍의 누름 띠 둘이 붙었다');
+  if (tm.nodes.filter(n => n.k === 'press').length !== 2 || !(at('~2').y < at('~3').y && at('~3').y < at('~4').y)) bad('표기', '타이밍의 일이 위에서 아래로 차례대로 놓이지 않았다');
   const pk = A.svg(EXTRA.x_package), dp = A.svg(EXTRA.x_deploy), cm = A.svg(EXTRA.x_comm), cl = A.layout(EXTRA.x_comm);
   ['«import»', '«access»', '«merge»', '«framework»', '가게 앱'].forEach(t => { if (!pk.includes(t)) bad('표기', `패키지 다이어그램에 "${t}"가 없다`); });
   ['«device» 서버', '«manifest»', '«artifact»', 'HTTPS'].forEach(t => { if (!dp.includes(t)) bad('표기', `배치 다이어그램에 "${t}"가 없다`); });
@@ -276,7 +282,7 @@ for (const [id0, spec, B, lang] of RUN) {
   const errs = s => A.check(s, B).errs.join(' | '), warns = s => A.check(s, B).warns.join(' | ');
   const want = (w, text, re) => { if (!re.test(text)) bad('점검', `${w}를 잡지 못했다 — "${text}"`); };
   want('모르는 종류', errs({ type: 'nope' }), /모르는 종류/);
-  want('아직 못 그리는 종류', errs({ type: 'timing' }), /아직/);
+  want('아직 못 그리는 종류', errs({ type: 'overview' }), /아직/);
   want('없는 id', errs({ type: 'class', nodes: [{ id: 'a', n: '가' }], edges: [['a', 'zz', 'assoc']] }), /zz가 마디에 없다/);
   want('다중도 꼴', errs({ type: 'class', nodes: [{ id: 'a', n: '가' }, { id: 'b', n: '나' }], edges: [['a', 'b', 'assoc', '', { a: '1.*' }]] }), /다중도/);
   want('겹친 자리', errs({ type: 'class', nodes: [{ id: 'a', n: '가', row: 0, col: 0 }, { id: 'b', n: '나', row: 0, col: 0 }] }), /겹친다/);
@@ -296,7 +302,7 @@ for (const [id0, spec, B, lang] of RUN) {
   // 되풀이를 빠져나가는 말 — 한국어는 "…면"으로, 영어는 짧은 꼴로. 말을 안 넘기면 한국어이고, 영어로 그린 뒤에도 한국어로 돌아온다
   const loop = (g, lang) => { const s = { type: 'activity', of: 'q' }, b = { usecases: [{ id: 'q', t: 'Q', lanes: ['a'], steps: [['a', 'a', 'go', '', { loop: g }]] }], lanes: { a: ['A'] } }; return A.resolve(s, b, { lang }).edges.map(e => e[3]).filter(Boolean).join(' '); };
   [['until there are 0 errors', 'en', '[else] [no errors]'], ['until it passes', 'en', '[else] [it passes]'], ['each box', 'en', '[each box] [else]'], ['잘못이 0개가 될 때까지', undefined, '[아니면] [잘못이 0개면]']].forEach(([g, l, w]) => { const r = loop(g, l); if (r !== w) bad('되풀이 말', `${g} → ${r} (${w}여야 한다)`); });
-  [{ type: 'nope' }, { type: 'timing' }, { type: 'class', of: 'x' }, { type: 'class', nodes: [{ id: 'a', k: 'q', row: -1 }], edges: [['a', 'z', 'q', '', { a: '1.*', from: 'x' }]] }, { type: 'sequence', lifelines: [], msgs: [['a', 'b', '']] }].forEach(s => { const c = A.check(s, EN, { lang: 'en' }); if (!c.errs.length || HAN.test(c.errs.concat(c.warns).join() + A.svg(s, { board: EN, lang: 'en' }))) bad('영어 점검', `${s.type}: 잘못을 영어로 말하지 않는다 — ${c.errs.join(' | ')}`); });
+  [{ type: 'nope' }, { type: 'overview' }, { type: 'timing', lanes: [{ id: 'a', n: 'A' }], events: [['', 'b', '']] }, { type: 'class', of: 'x' }, { type: 'class', nodes: [{ id: 'a', k: 'q', row: -1 }], edges: [['a', 'z', 'q', '', { a: '1.*', from: 'x' }]] }, { type: 'sequence', lifelines: [], msgs: [['a', 'b', '']] }].forEach(s => { const c = A.check(s, EN, { lang: 'en' }); if (!c.errs.length || HAN.test(c.errs.concat(c.warns).join() + A.svg(s, { board: EN, lang: 'en' }))) bad('영어 점검', `${s.type}: 잘못을 영어로 말하지 않는다 — ${c.errs.join(' | ')}`); });
 }
 
 // ───────── 엔진 화면 틀(1.8 네 귀퉁이) — 늘 보이는 단추 수 · 위쪽 높이 ─────────

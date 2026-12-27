@@ -30,9 +30,16 @@ var doc = root.document;
 if (!doc) return;
 var BD = root.BOARD || {}, K = BD.chunks && BD.chunks.of && typeof BD.chunks.of === 'object' ? BD.chunks : null;
 var me = doc.currentScript, V2 = me && me.src ? me.src.replace(/[^\/]*$/, '') : '', V1 = V2.replace(/v2\/$/, 'v1/');
-var Q = new URLSearchParams(root.location.search), attr = function (s) { return String(s).replace(/"/g, '%22'); };
+var Q = new URLSearchParams(root.location.search), attr = function (s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); };
 var VIEW = !K || Q.get('view') === 'board' ? 'board' : 'glance', early = doc.readyState === 'loading' && me && !me.async && !me.defer;
 function script(src) { return new Promise(function (ok, no) { var s = doc.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { no(new Error(src)); }; doc.head.appendChild(s); }); }
+// A chunk file is fetched only from this site; for a page opened as a file, only from below the page's own folder. Any other counts as one that did not arrive. Gives the resolved address, or '' — what was checked is what is fetched.
+function near(u) {
+  try { var x = new URL(u, doc.baseURI), p = root.location;
+    var ok = /^https?:$/.test(x.protocol) ? x.origin === p.origin : x.protocol === 'file:' && p.protocol === 'file:' && x.host === p.host && !/%2f|%5c/i.test(x.pathname) && x.pathname.indexOf(p.pathname.replace(/[^\/]*$/, '')) === 0;
+    return ok ? x.href : '';
+  } catch (e) { return ''; }
+}
 function sheet(href) { var l = doc.createElement('link'); l.rel = 'stylesheet'; l.href = href; doc.head.appendChild(l); }
 root.ArchiGlance = {version: '1.0.0', view: VIEW};
 if (K && Q.get('engine') === '2' && V2) { // the v2 shell (engine/v2/index.html) shows the board view of this page, as switch.js does for a v1 page
@@ -158,8 +165,9 @@ function start() {
     });
   }
   var dir = K.dir ? String(K.dir).replace(/\/+$/, '') + '/' : '';
+  function chunk(f) { var u = near(f); return u ? script(u) : Promise.reject(new Error(f)); }
   function fetchChunk(id) {
-    if (!wait[id]) wait[id] = (CH[id] ? Promise.resolve() : script(dir + String(K.of[id]).split('/').map(encodeURIComponent).join('/'))).then(function () { take(id); if (!took[id]) lost[id] = true; }, function () { lost[id] = true; });
+    if (!wait[id]) wait[id] = (CH[id] ? Promise.resolve() : chunk(dir + String(K.of[id]).split('/').map(encodeURIComponent).join('/'))).then(function () { take(id); if (!took[id]) lost[id] = true; }, function () { lost[id] = true; });
     return wait[id];
   }
   function drawer() { if (!adWait) adWait = (root.ArchiDiagram ? Promise.resolve() : script(V1 + 'diagram.js')).then(function () { AD = root.ArchiDiagram || null; }, function () { AD = null; }); return adWait; }
@@ -172,7 +180,7 @@ function start() {
   }
 
   var mark = function (i) {
-    if (typeof i === 'string') i = Math.max(0, SK.indexOf(i));
+    if (i !== 0 && i !== 1 && i !== 2) i = Math.max(0, SK.indexOf(i)); // 번호 셋이나 상태 이름 셋만 — 다른 값은 태그에 들어가지 않는다
     return '<svg class="mk mk' + i + '" viewBox="0 0 14 14" aria-hidden="true">' + (i === 0 ? '<circle cx="7" cy="7" r="6"/>' : i === 1 ? '<circle cx="7" cy="7" r="5" class="ring"/><path d="M7 2a5 5 0 0 0 0 10z"/>' : '<circle cx="7" cy="7" r="5" class="ring"/>') + '</svg>';
   };
   var counts = function (n) { return ST.map(function (s, i) { return '<span>' + mark(i) + esc(s) + ' <b>' + n[i] + '</b></span>'; }).join(''); };

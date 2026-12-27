@@ -39,6 +39,12 @@ impl Obj {
             None => self.v.push((k.to_string(), val)),
         }
     }
+    /// `delete o[k]` — 있었으면 true
+    pub fn remove(&mut self, k: &str) -> bool {
+        let n = self.v.len();
+        self.v.retain(|(kk, _)| kk != k);
+        self.v.len() < n
+    }
     pub fn get(&self, k: &str) -> Option<&J> {
         self.v.iter().find(|(kk, _)| kk == k).map(|(_, v)| v)
     }

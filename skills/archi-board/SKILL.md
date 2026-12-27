@@ -2,6 +2,8 @@
 name: archi-board
 description: 프로젝트 코드와 문서를 읽어 무한 보드 한 장을 만들거나 고친다. 앞면은 처음 보는 사람(사용자 · 평가자 · 새 팀원)용 — 누가 쓰고 무엇을 받고 어떤 차례로 도는지를 쉬운 말로 그린 한 장 그림(ArchiMate 층별 뷰)과 차례 사슬, 뒷면은 만드는 사람용 — 객체 지도 · 데이터 지도 · 유즈케이스 순서도 · 판단 차트, 그리고 요구(PRD)가 바뀌면 다시 볼 곳을 비추는 영향 보기. 데이터 파일 board-data.js만 쓰고, 엔진은 공용 주소에서 불러와 엔진이 좋아지면 보드도 저절로 바뀐다. "아키텍처 보드 만들어줘", "구조를 한 장으로 그려줘", "사용자 · 평가자도 이해하게 큰 그림", "발표용 아키텍처 그림", "설계 지도 그려줘", "요구에서 설계까지 이어서 보여 줘", "이 보드로 발표하게 해줘", "클래스 다이어그램 그려줘", "시퀀스 다이어그램 그려줘", "이 기능을 액티비티로 그려줘", "패키지 · 배치 · ER 다이어그램 그려줘", "이 프로젝트를 다이어그램으로 그려줘", "객체 지도", "이 객체 안을 자세히 보여줘", "데이터 지도", "ArchiMate로 그려줘", "보드 업데이트해줘", "board-data.js 고쳐줘"일 때 쓴다.
 license: MIT
+metadata:
+  version: "1.9.0"
 compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 연다.
 ---
 
@@ -37,8 +39,8 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 
 ## 다이어그램
 
-"클래스 다이어그램 그려줘", "시퀀스 다이어그램 그려줘", "이 기능을 액티비티로 그려줘"일 때 [references/diagrams.md](references/diagrams.md)를 읽는다. 내용만 `diagrams`에 적으면 엔진이 열네 종류를 표준 표기로 그린다 — SVG를 손으로 만들지 않는다.
-종류를 말하지 않았으면 **전체 클래스 한 장 + 기능마다 시퀀스 한 장**(순서도에서 저절로)이 기본이다. 타이밍 · 인터랙션 개요는 아직 못 그린다고 말한다.
+"클래스 다이어그램 그려줘", "시퀀스 다이어그램 그려줘", "이 기능을 액티비티로 그려줘"일 때 [references/diagrams.md](references/diagrams.md)를 읽는다. 내용만 `diagrams`에 적으면 엔진이 열다섯 종류를 표준 표기로 그린다 — SVG를 손으로 만들지 않는다.
+종류를 말하지 않았으면 **전체 클래스 한 장 + 기능마다 시퀀스 한 장**(순서도에서 저절로)이 기본이다. 누가 언제 무엇을 하고 누르면 무엇이 반응하는지는 `timing`이다. 인터랙션 개요는 아직 못 그린다고 말한다.
 
 ## 설계 지도 · 발표
 
@@ -96,7 +98,7 @@ compatibility: Node 18 이상(점검 스크립트). 보드는 브라우저로 �
 
 ## 다른 도구와 주고받기
 - 내보내기: `node <이 스킬 폴더>/scripts/export.mjs <자리>/board-data.js --mermaid out.md --archimate out.xml` — Mermaid(GitHub · 마크다운에서 보임)와 ArchiMate Open Exchange 파일(Archi 등에서 열림). 대응이 없는 칸(앞뒷면 · 판단 차트 · 근거 · 이야기)은 버리지 않고 파일 안 속성에 담는다. `~/.archi-board/bin/ab`가 있으면 `~/.archi-board/bin/ab export …`(인자 · 결과 파일이 같고, Node 없이 돈다).
-- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 모든 칸이 돌아오고, 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
+- 가져오기: `node <이 스킬 폴더>/scripts/import-archimate.mjs <model.xml> <자리>/board-data.js`. 이 스킬이 내보낸 파일이면 옆 파일을 부르는 칸(`texts` · `chunks.dir`)과 꼴이 다른 상태 이름(`states`)만 빼고 모든 칸이 돌아오고(글 표를 쓰려면 파일을 보드 옆에 두고 `texts`를 다시 적는다), 다른 도구의 파일이면 상자 · 선만 온다. 그 뒤 [reading-code.md](references/reading-code.md)의 "다른 형식에서 가져올 때" 순서로 채운다. `ab`가 있으면 `~/.archi-board/bin/ab import <model.xml> <자리>/board-data.js`.
 아티팩트에 다시 올릴 때는 같은 주소로 올린다(메모 db 같은 기능이 이어진다).
 
 ## 계획서 뽑기

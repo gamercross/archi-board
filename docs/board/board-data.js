@@ -152,9 +152,9 @@ window.BOARD = {
       imgRatio: 0.52,
       ch: 478,
       fit: true, // 그림을 큰 글자로, 카드에 맞는 쪽(눕힘 · 세움)으로
-      sub: '다이어그램 열네 종류, 한 장씩',
+      sub: '다이어그램 열다섯 종류, 한 장씩',
       desc: '카드마다 그 종류가 답하는 질문이 한 줄 적혀 있다. 그림을 누르면 크게 뜨고, 카드 아래 단추로 다음 종류나 보드의 그 칸으로 간다.',
-      why: '어떤 종류를 그릴 수 있는지 한눈에 고르게 하려고 둔다. 그림은 모두 내용만 적으면 엔진이 그린다. 타이밍과 인터랙션 개요는 아직 그리지 못한다.'
+      why: '어떤 종류를 그릴 수 있는지 한눈에 고르게 하려고 둔다. 그림은 모두 내용만 적으면 엔진이 그린다. 인터랙션 개요는 아직 그리지 못한다.'
     },
     {
       id: 'v_usecase',
@@ -349,7 +349,8 @@ window.BOARD = {
     {f: 'v_models', id: 'md_communication', no: '11', k: '동적 모델', n: '커뮤니케이션 다이어그램', dia: 'com_create', lead: '같은 말을 누가 누구와 이어졌나로 본다. 번호가 차례다.', els: ['dy1'], to: ['md_state']},
     {f: 'v_models', id: 'md_state', no: '12', k: '동적 모델', n: '상태 다이어그램', dia: 'st_follow', lead: '누를 때마다 화면이 어떤 상태로 바뀌나.', els: ['dy2'], to: ['md_er']},
     {f: 'v_models', id: 'md_er', no: '13', k: '데이터 설계', n: 'ER 다이어그램', dia: 'er_create', lead: '표와 표가 어떻게 이어지나. 상자와 상자의 다대다를 선 한 줄로 푼다.', els: ['da1'], to: ['md_requirement']},
-    {f: 'v_models', id: 'md_requirement', no: '14', k: '요구분석', n: '요구 다이어그램', dia: 'req_fr3', lead: '요구를 어떻게 확인하고, 그 요구에서 무엇이 나왔나.', els: ['fr3', 'fr1'], to: ['md_usecase']},
+    {f: 'v_models', id: 'md_requirement', no: '14', k: '요구분석', n: '요구 다이어그램', dia: 'req_fr3', lead: '요구를 어떻게 확인하고, 그 요구에서 무엇이 나왔나.', els: ['fr3', 'fr1'], to: ['md_timing']},
+    {f: 'v_models', id: 'md_timing', no: '15', k: '동적 모델', n: '타이밍 다이어그램', dia: 'tm_press', lead: '누가 언제 무엇을 하나, 누르면 무엇이 반응하나.', els: ['dy1'], to: ['md_usecase']},
     {
       f: 'practices',
       id: 'c_dual',

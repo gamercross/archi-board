@@ -5,6 +5,8 @@
 </picture>
 </h1>
 
+<!-- 새 판은 여기: 새 저장소로 가는 한 줄이 들어갈 자리 -->
+
 <p align="center">코드와 문서를 읽고, 무엇이 어디로 이어지는지 눌러 보는 한 장을 그려요.<br>클로드 코드에서 쓰는 플러그인이에요.</p>
 
 <p align="center"><b><a href="https://gamercross.github.io/archi-board/?board=memo&lang=ko">깔기 전에 눌러 보기</a></b> · <b><a href="#설치">설치하기</a></b> · <a href="README.md">English</a></p>
@@ -119,7 +121,7 @@ Claude Code에서만 되는 것은 둘이다. 보드가 근거로 쓰는 파일�
 | 여러 종류 가운데 골라, 내 브랜드 색과 글꼴로 다듬은 그림 한 장 | [diagram-design](https://github.com/cathrynlavery/diagram-design) | "An agent skill that draws diagrams as one self-contained HTML + SVG file, in your brand. 54 diagram types." 종류 가운데 "Requirement traceability"가 있다. | [소개 글](https://github.com/cathrynlavery/diagram-design#readme), 2026-12-15 |
 | 요구와 설계를 이어 두기: 요구를 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 켜진다. 처음 보는 사람용 앞면과 만드는 사람용 뒷면이 한 보드에 있고 ArchiMate 층으로 나뉜다 | archi-board | 이 저장소 | |
 
-archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 14종이고 diagram-design은 54종이라고 적었다. 영상은 만들지 않는다. 돌려 본 AI의 수도 나머지 셋이 적어 둔 것보다 적다.
+archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 15종이고 diagram-design은 54종이라고 적었다. 영상은 만들지 않는다. 돌려 본 AI의 수도 나머지 셋이 적어 둔 것보다 적다.
 
 </details>
 
@@ -163,7 +165,7 @@ archi-board가 뒤지는 곳도 있다. 그리는 다이어그램은 14종이고
 | **유저 스토리** | 순서도 카드를 누르면 누가 무엇을 원해서 어떤 장면을 지나는지가 먼저 열리고, 장면을 따라가면 순서도의 칸이 같이 움직인다. 사용자가 보는 것에는 근거를 단다 |
 | **요구 · 바뀌면 다시 볼 곳** | 요구(PRD 한 줄)마다 번호 · 인수 기준 · 확인 방법 · 시험. 요구를 누르고 "이 요구가 바뀌면"을 누르면 다시 볼 상자 · 객체 · 데이터 · 순서도 · 시험이 함께 밝게 남는다. 바뀐 상자에는 '바뀜' 표시(엔진 1.6) |
 | **객체 안으로** | 객체를 누르면 안쪽 부품과 가진 것 · 하는 일 · 이어진 것 · 원본이 나온다. 부품을 누르면 한 단계 더 들어가고, 위의 길이나 Esc로 나온다. 앞면의 상자를 눌러도 같은 안쪽이 나온다(엔진 1.7) |
-| **다이어그램 열네 종류** | 유스케이스 · 액티비티 · 자료 흐름도 · 클래스 · 객체 · 패키지 · 컴포넌트 · 배치 · 안쪽 구조 · 시퀀스 · 커뮤니케이션 · 상태 · ER · 요구. 내용만 적으면 엔진이 표준 표기로 그린다 |
+| **다이어그램 열다섯 종류** | 유스케이스 · 액티비티 · 자료 흐름도 · 클래스 · 객체 · 패키지 · 컴포넌트 · 배치 · 안쪽 구조 · 시퀀스 · 커뮤니케이션 · 상태 · ER · 요구 · 타이밍. 내용만 적으면 엔진이 표준 표기로 그린다 |
 | **보고서** | 상자를 누르면 옆 칸에 글 → 그림 → 표 → 원본이 나온다. 요구 · 기능 · 사람 · 순서 · CRC 표는 보드 칸에서 저절로 만든다(엔진 1.7) |
 | **판단 · 차트** | 사람이나 AI가 코드를 보고 매긴 값(열지도 · 막대 · 흐름도). 값마다 근거와 기준을 함께 둔다 |
 | **카드 창 · 화면 사진** | 장면 · 단계 카드, 화면 사진, 앱 × 유즈케이스 표 |
@@ -199,7 +201,7 @@ docs/board/
 #### 다이어그램
 
 "클래스 다이어그램 그려줘", "시퀀스 다이어그램 그려줘"라고 하면 스킬이 **무엇이 있고 무엇이 이어지나**만 `diagrams`에 적고, 엔진이 UML · SysML · ER · DFD 표기로 그린다. 시퀀스 · 커뮤니케이션 · 액티비티는 이미 적은 순서도에서, 안쪽 구조 · 패키지는 객체 지도에서, 요구는 요구 상자에서 저절로 나온다.
-종류를 말하지 않으면 전체 클래스 한 장과 기능마다 시퀀스 한 장이 기본이다. 어떤 질문에 어떤 종류를 쓰는지, 종류마다 예 한 토막, 표기 표는 [diagrams.md](skills/archi-board/references/diagrams.md). 그려진 모습은 예시 보드의 "표준 그림" 창에 한 장씩 있다. 타이밍 · 인터랙션 개요 다이어그램은 아직 못 그린다.
+종류를 말하지 않으면 전체 클래스 한 장과 기능마다 시퀀스 한 장이 기본이다. 어떤 질문에 어떤 종류를 쓰는지, 종류마다 예 한 토막, 표기 표는 [diagrams.md](skills/archi-board/references/diagrams.md). 그려진 모습은 예시 보드의 "표준 그림" 창에 한 장씩 있다. 인터랙션 개요 다이어그램은 아직 못 그린다.
 
 #### 유저 스토리
 
@@ -291,7 +293,9 @@ index.html                          공개 페이지 — 엔진 · 스타일 · 
 en/index.html                       영어 링크 — 미리보기가 영어이고, 열면 같은 보드가 영어로 열린다
 showcase/index.src.html             index.html의 원본 틀 (사이트 띠 · 스튜디오 · 가이드) — 영어 글은 showcase/text.en.js, 한 파일로 묶는 함수는 showcase/single.js
 docs/board/                         스킬 자체를 4계층 · BPMN으로 설명하는 보드 (board-data.js + index.html, 영어 글은 text/en.tsv로 만든 board-text.en.js)
+CHANGELOG.md                        판마다 바뀐 것 · 내 보드에 할 일이 있는지
 tools/build-showcase.mjs            index.html을 만드는 도구 (--check는 원본과 같은지만 본다)
+tools/compare-boards.mjs            보드들을 옛 엔진과 새 엔진으로 열어 나란히 놓는 도구
 engine/v1/board.js · board.css · diagram.js  그리는 엔진 (GitHub Pages로 나간다. 다른 사람의 보드가 불러 쓴다)
 skills/archi-board/SKILL.md         Claude가 따르는 절차
 skills/archi-board/references/      데이터 형식 · 코드 읽는 법 · 다이어그램(diagrams.md) · 설계 지도와 발표(design-map.md)
@@ -328,6 +332,7 @@ docs/launch/                        알리기 준비: 별 많은 README 비교(r
   - 순서도 카드를 눌러 이야기가 열리고 장면을 따라 순서도가 같이 움직이는지 본다
   - 예시 보드를 브라우저로 한 번 연다
   - 화면 틀(귀퉁이 단추 · 창 고르기 · 더 보기)을 고쳤다면 `node tools/test-diagram.mjs` — 늘 보이는 단추가 1440에서 7개 · 390에서 4개를 넘지 않는지, 위쪽 높이가 56px 아래인지 센다(`playwright-cli`가 있으면 실제로 열어서도 센다). 새 단추는 더 보기에 넣는다
+  - 새 판을 내기 전에는 이미 만든 보드를 두 엔진으로 연다: `node tools/compare-boards.mjs <보드 폴더 …>`. 오류 · 상자와 선의 수 · 잘린 글 · 그림이 달라진 보드가 맨 위에 나오고, 하나라도 있으면 종료 코드가 1이다(`playwright-cli`가 있어야 한다)
   - CI(`.github/workflows/check.yml`)도 같은 것을 돈다.
 
 </details>

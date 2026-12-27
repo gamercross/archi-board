@@ -93,6 +93,7 @@ window.SITE_TEXT = {
     '{} 이름': '{0} name',
     '설명을 적는다.': 'Write a description.',
     '문법 오류: {}': 'Syntax error: {0}',
+    '줄 {}: 읽을 수 없는 글이다. 보드에는 값만 적는다(함수 · 계산식은 쓰지 않는다)': 'line {0}: this text cannot be read. A board holds values only (no functions or expressions)',
     'window.BOARD = {…} 를 찾지 못했습니다.': 'Could not find window.BOARD = {…}.',
     '{} id가 겹친다: {}': 'duplicate {0} id: {1}',
     'format {} — 형식 1용이다': 'format {0}: this engine reads format 1',

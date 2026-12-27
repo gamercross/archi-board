@@ -120,7 +120,9 @@ pub fn run(bd: &Board, dias: &[(String, V)], errs: &mut Vec<String>, warns: &mut
         look(&format!("순서도 {}", u.get("id").s()), u.get("reqs"), errs, warns);
     }
     for (id, o) in bd.objects() {
-        look(&format!("객체 {}", id), o.get("reqs"), errs, warns);
+        // check.mjs의 `o && o.reqs` — 객체 자리에 빈 글 · 0 · false가 있으면 그 값을 본다
+        let falsy = matches!(o, V::Str(s) if s.is_empty()) || matches!(o, V::Bool(false)) || o.num() == Some(0.0);
+        look(&format!("객체 {}", id), if falsy { o } else { o.get("reqs") }, errs, warns);
     }
     for x in b.get("dataMap").get("stores").arr() {
         look(&format!("놓이는 곳 {}", x.get("id").s()), x.get("reqs"), errs, warns);
@@ -137,7 +139,7 @@ pub fn run(bd: &Board, dias: &[(String, V)], errs: &mut Vec<String>, warns: &mut
             look(&format!("그림 {} 마디 {}", id, n.get("id").s()), n.get("reqs"), errs, warns);
         }
     }
-    // 요구가 있음 · 일부인데 아무것도 닿지 않으면(선 · reqs · tests 모두 없음) 끊김
+    // 요구가 있음 · 일부인데 아무것도 닿지 않으면(선 · reqs · tests 모두 없음) 끊김. 선은 있는데 채우는 선(realization)만 없으면 따로 알린다
     for x in bd.els.iter().filter(|x| x.get("t").s() == "requirement" && matches!(x.get("s").s(), "done" | "part")) {
         let id = x.get("id").s();
         let line = bd.rels.iter().any(|(a, c, _)| a == id || c == id);
@@ -147,6 +149,8 @@ pub fn run(bd: &Board, dias: &[(String, V)], errs: &mut Vec<String>, warns: &mut
                 id,
                 x.get("s").s()
             ));
+        } else if !bd.rels.iter().any(|(_, c, t)| c == id && t == "realization") {
+            warns.push(format!("요구 {}: 상태가 {}인데 이 요구를 채우는 상자가 없다 — 채우는 상자에서 realization 선을 잇는다", id, x.get("s").s()));
         }
     }
 }
@@ -192,7 +196,8 @@ mod tests {
         assert!(w[1].starts_with("순서도 save: reqs의 fr1는 번호 꼴이 아니다"));
         assert!(w[2].starts_with("순서도 save: reqs의 FR-2는 뺀 요구(gone)다"));
         assert_eq!(w[3], "순서도 save: reqs에 FR-1가 두 번 있다");
-        assert!(w[4].starts_with("요구 rq_c: 상태가 part인데 어디에도 이어지지 않았다")); // rq_a는 FR-1이 쓰여 이어졌다
-        assert_eq!(w.len(), 5);
+        assert!(w[4].starts_with("요구 rq_a: 상태가 done인데 이 요구를 채우는 상자가 없다")); // FR-1이 쓰였지만 채우는 선이 없다
+        assert!(w[5].starts_with("요구 rq_c: 상태가 part인데 어디에도 이어지지 않았다"));
+        assert_eq!(w.len(), 6);
     }
 }

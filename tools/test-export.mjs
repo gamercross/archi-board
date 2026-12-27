@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 왕복 시험 — board-data.js → ArchiMate 파일 → board-data.js 로 돌려 상자 · 선 · 나머지 칸이 그대로인지 본다.
+// 왕복 시험 — board-data.js → ArchiMate 파일 → board-data.js 로 돌려 상자 · 선 · 나머지 칸이 그대로인지 본다. 옆 파일을 부르는 칸(texts)만 가져올 때 버린다.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,7 +20,8 @@ for (const b of ['docs/board', 'examples/memo']) {
   const o = load(src), n = load(back), fail = [];
   if (o.elements.map(norm).join('|') !== n.elements.map(norm).join('|')) fail.push('상자');
   if (o.relations.map(rel).join('|') !== n.relations.map(rel).join('|')) fail.push('선');
-  Object.keys(o).filter(k => !['elements', 'relations'].includes(k) && J(o[k]) !== J(n[k])).forEach(k => fail.push(k));
+  if ('texts' in n || n.chunks && 'dir' in n.chunks) fail.push('옆 파일을 부르는 칸이 남았다');
+  Object.keys(o).filter(k => !['elements', 'relations', 'texts'].includes(k) && J(o[k]) !== J(n[k])).forEach(k => fail.push(k));
   if (!/flowchart LR/.test(fs.readFileSync(md, 'utf8'))) fail.push('mermaid');
   try { execFileSync('node', [path.join(sc, 'check.mjs'), back], { stdio: 'pipe' }); } catch (e) { fail.push('check.mjs'); }
   console.log(`${b}: ${fail.length ? '다름 — ' + fail.join(', ') : '왕복이 그대로다'}`);
